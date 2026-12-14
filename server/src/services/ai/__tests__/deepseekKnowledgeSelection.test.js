@@ -1,10 +1,33 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ entries: [], selected: new Map(), events: [], calls: [] }));
+const state = vi.hoisted(() => ({
+  entries: [], selected: new Map(), events: [], calls: [],
+  vectorStatus: "ok", vectorCalls: [],
+}));
 vi.mock("../../../models/KnowledgeEntry.js", () => ({
   default: {
-    find: () => ({ select: () => ({ sort: () => ({ limit: () => ({ lean: async () => state.entries }) }) }) }),
+    find: (filter) => ({
+      select: () => ({
+        lean: async () => {
+          const ids = filter?._id?.$in;
+          if (!ids) return state.entries;
+          const wanted = new Set(ids.map(String));
+          return state.entries.filter((entry) => wanted.has(String(entry._id)));
+        },
+      }),
+    }),
     findById: (id) => ({ select: () => ({ lean: async () => state.selected.get(String(id)) }) }),
+  },
+}));
+vi.mock("../embedding.service.js", () => ({
+  // Mirrors the real contract: at most `limit` candidates, ranked, ids only.
+  searchKnowledgeBaseDetailed: async (query, options) => {
+    state.vectorCalls.push({ query, options });
+    if (state.vectorStatus !== "ok") return { status: state.vectorStatus, results: [] };
+    return {
+      status: "ok",
+      results: state.entries.slice(0, options.limit).map((entry) => ({ _id: entry._id })),
+    };
   },
 }));
 vi.mock("../providers/deepseek.provider.js", () => ({
@@ -30,17 +53,48 @@ const set = (...entries) => {
 const select = (refs) => { state.events = [{ type: "text", content: JSON.stringify({ refs }) }]; };
 
 describe("searchDeepseekKnowledgeBase", () => {
-  beforeEach(() => { state.entries = []; state.selected = new Map(); state.events = []; state.calls = []; });
+  beforeEach(() => {
+    state.entries = []; state.selected = new Map(); state.events = []; state.calls = [];
+    state.vectorStatus = "ok"; state.vectorCalls = [];
+  });
 
   it("trả no-hit hợp lệ khi model chọn refs rỗng", async () => {
     set(entry("1")); select([]);
-    await expect(searchDeepseekKnowledgeBase("Huong dan tap squat", { now })).resolves.toMatchObject({ results: [], retrieval: { coverage: "full", eligibleCount: 1, safeCount: 1 } });
+    await expect(searchDeepseekKnowledgeBase("Huong dan tap squat", { now })).resolves.toMatchObject({ results: [], retrieval: { coverage: "vector_candidates", eligibleCount: 1, safeCount: 1 } });
   });
 
-  it("trả candidate cuối cohort và rank server-owned", async () => {
-    set(...Array.from({ length: 64 }, (_, i) => entry(String(i + 1)))); select(["kb_64"]);
+  it("phục vụ corpus lớn hơn 64 entry mà không còn chạm corpus cap", async () => {
+    set(...Array.from({ length: 500 }, (_, i) => entry(String(i + 1)))); select(["kb_3"]);
     const result = await searchDeepseekKnowledgeBase("Huong dan tap squat", { now });
-    expect(result.results[0]).toMatchObject({ _id: "64", status: "published", reviewStatus: "reviewed", retrievalMethod: "llm_selection", retrievalRank: 1, revision: 1 });
+    expect(result.results[0]).toMatchObject({ _id: "3", retrievalMethod: "llm_selection", retrievalRank: 1 });
+    expect(result.retrieval).toMatchObject({ method: "vector_llm_selection", coverage: "vector_candidates", candidateCount: 24 });
+  });
+
+  it("chỉ gửi cho selector số candidate vector trả về", async () => {
+    set(...Array.from({ length: 100 }, (_, i) => entry(String(i + 1)))); select([]);
+    await searchDeepseekKnowledgeBase("Huong dan tap squat", { now });
+    expect(state.vectorCalls[0].options).toMatchObject({ limit: 24, threshold: 0.6 });
+    expect(JSON.parse(state.calls[0][0][1].content).candidates).toHaveLength(24);
+  });
+
+  it("trả candidate cuối pool và rank server-owned", async () => {
+    set(...Array.from({ length: 24 }, (_, i) => entry(String(i + 1)))); select(["kb_24"]);
+    const result = await searchDeepseekKnowledgeBase("Huong dan tap squat", { now });
+    expect(result.results[0]).toMatchObject({ _id: "24", status: "published", reviewStatus: "reviewed", retrievalMethod: "llm_selection", retrievalRank: 1, revision: 1 });
+  });
+
+  it("giữ thứ hạng vector khi dựng candidate cho selector", async () => {
+    set(entry("a"), entry("b"), entry("c")); select([]);
+    await searchDeepseekKnowledgeBase("Huong dan tap squat", { now });
+    expect(JSON.parse(state.calls[0][0][1].content).candidates.map((item) => item.question))
+      .toEqual(["Question a", "Question b", "Question c"]);
+  });
+
+  it("fail closed khi embedding provider không dùng được", async () => {
+    set(entry("1")); select(["kb_1"]); state.vectorStatus = "embedding_unavailable";
+    const result = await searchDeepseekKnowledgeBase("Huong dan tap squat", { now });
+    expect(result).toMatchObject({ results: [], retrieval: { coverage: "retrieval_unavailable", method: "vector_llm_selection", safeCount: 0 } });
+    expect(state.calls).toHaveLength(0);
   });
 
   it("coi candidate injection là data và chỉ dùng ref allowlist model trả", async () => {
@@ -62,15 +116,10 @@ describe("searchDeepseekKnowledgeBase", () => {
     expect(getCitableKnowledgeSources(result.results)).toEqual([{ title: "Public source", uri: "https://example.org/a" }]);
   });
 
-  it("dừng corpus cap trước khi loại candidate private", async () => {
-    set(...Array.from({ length: 65 }, (_, i) => entry(String(i + 1), i === 0 ? { answer: "client Jane sdt 0912345678" } : {})));
-    await expect(searchDeepseekKnowledgeBase("Huong dan tap squat", { now })).rejects.toMatchObject({ code: "KB_TRIAL_CORPUS_LIMIT" });
-    expect(state.calls).toHaveLength(0);
-  });
-
   it("dừng khi safe payload vượt byte cap", async () => {
     set(entry("1", { answer: "x".repeat(65 * 1024) }));
     await expect(searchDeepseekKnowledgeBase("Huong dan tap squat", { now })).rejects.toMatchObject({ code: "KB_TRIAL_CORPUS_LIMIT" });
+    expect(state.calls).toHaveLength(0);
   });
 
   it("loại record private khỏi prompt và metadata nêu số loại", async () => {
@@ -89,10 +138,11 @@ describe("searchDeepseekKnowledgeBase", () => {
     expect(state.calls).toHaveLength(0);
   });
 
-  it("query privacy bị block không gọi provider", async () => {
+  it("query privacy bị block không gọi provider hay vector search", async () => {
     const result = await searchDeepseekKnowledgeBase("Tôi muốn tự tử", { now });
     expect(result).toMatchObject({ retrieval: { coverage: "privacy_blocked", eligibleCount: 0 } });
     expect(state.calls).toHaveLength(0);
+    expect(state.vectorCalls).toHaveLength(0);
   });
 
   it.each([

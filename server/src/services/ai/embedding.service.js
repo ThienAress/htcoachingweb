@@ -11,16 +11,22 @@ import {
 import { withKnowledgeEvidenceDefaults } from "../../utils/knowledgeBase.js";
 import {
   buildKnowledgeRetrievalFilter,
+  KNOWLEDGE_RETRIEVAL_MAX_LIMIT,
   rankKnowledgeCandidates,
 } from "./retrievalRuntime.js";
+import { searchKnowledgeLexically } from "./knowledgeLexicalSearch.service.js";
 import {
   EMBEDDING_DIMENSION,
   EMBEDDING_MODEL,
+  CONTENT_EMBEDDING_PROFILE_ID,
+  CONTENT_EMBEDDING_VERSION,
   EMBEDDING_PROFILE_ID,
   EMBEDDING_VERSION,
   getEmbeddingProfile,
 } from "./embeddingProfile.js";
 export {
+  CONTENT_EMBEDDING_PROFILE_ID,
+  CONTENT_EMBEDDING_VERSION,
   EMBEDDING_DIMENSION,
   EMBEDDING_MODEL,
   EMBEDDING_PROFILE_ID,
@@ -33,6 +39,10 @@ export {
 const EMBEDDING_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const EMBEDDING_TIMEOUT_MS = Number(process.env.EMBEDDING_TIMEOUT_MS) || 15000;
 const MAX_FALLBACK_ENTRIES = Number(process.env.KB_MAX_SCAN_ENTRIES) || 500;
+// A body match is weaker evidence than a question match, so it is discounted rather
+// than excluded: it should surface an entry nothing else found, not outrank a direct
+// question hit of equal cosine.
+export const CONTENT_MATCH_WEIGHT = 0.95;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 100;
 const embeddingCache = new Map();
@@ -46,19 +56,27 @@ function normalizeEmbeddingText(text) {
     .replace(/\s+/g, " ");
 }
 
+// Questions are short by nature; an answer segment is not, so the content profile
+// gets its own ceiling instead of loosening the one question embeddings rely on.
+const QUESTION_INPUT_LIMIT = 1000;
+export const CONTENT_INPUT_LIMIT = 2000;
+const CONTENT_TITLE_LIMIT = 200;
+
 export function prepareEmbeddingInput(
   text,
-  { inputType = "document", profileId = EMBEDDING_PROFILE_ID } = {},
+  { inputType = "document", profileId = EMBEDDING_PROFILE_ID, title = "" } = {},
 ) {
   const profile = getEmbeddingProfile(profileId);
   if (!profile) throw new Error(`Embedding profile không được hỗ trợ: ${profileId}`);
   if (!new Set(["query", "document"]).has(inputType)) {
     throw new Error(`Embedding input type không được hỗ trợ: ${inputType}`);
   }
+  const isContentDocument = profile.format === "content" && inputType === "document";
+  const limit = isContentDocument ? CONTENT_INPUT_LIMIT : QUESTION_INPUT_LIMIT;
   const cleanText = normalizeEmbeddingText(text);
   if (!cleanText) throw new Error("Text rỗng, không thể tạo embedding");
-  if (cleanText.length > 1000) {
-    throw new Error("Text embedding vượt quá 1000 ký tự");
+  if (cleanText.length > limit) {
+    throw new Error(`Text embedding vượt quá ${limit} ký tự`);
   }
 
   let preparedText = cleanText;
@@ -67,6 +85,12 @@ export function prepareEmbeddingInput(
       inputType === "query"
         ? `task: question answering | query: ${cleanText}`
         : `title: none | text: ${cleanText}`;
+  } else if (profile.format === "content") {
+    const cleanTitle = normalizeEmbeddingText(title).slice(0, CONTENT_TITLE_LIMIT);
+    preparedText =
+      inputType === "query"
+        ? `task: question answering | query: ${cleanText}`
+        : `title: ${cleanTitle || "none"} | text: ${cleanText}`;
   }
   return {
     inputType,
@@ -255,6 +279,119 @@ export async function generateEmbedding(text, options = {}) {
   });
 }
 
+// How many embedding requests may be in flight at once. Gemini also exposes
+// `:batchEmbedContents`, which would collapse these into one call, but that endpoint
+// is unverified for EMBEDDING_MODEL — see docs/plans/113, Open Questions. Until
+// somebody confirms it against a real key, bounded concurrency is the honest path:
+// same results, more requests.
+const EMBEDDING_CONCURRENCY = Math.min(
+  Math.max(Number(process.env.KB_EMBEDDING_CONCURRENCY) || 4, 1),
+  8,
+);
+
+/**
+ * Embeds many texts, at most {@link EMBEDDING_CONCURRENCY} at a time.
+ *
+ * Reuses `generateEmbedding`, so the cache, the in-flight de-duplication and the
+ * provider metrics behave exactly as they do for a single call. One text failing
+ * does not fail the rest: that element comes back as `{ index, error }`, because a
+ * caller chunking a document would rather lose one boundary than the whole pass.
+ *
+ * @returns {Promise<{ results: (number[]|null)[], errors: {index:number,error:Error}[] }>}
+ */
+export async function generateEmbeddingsBatch(texts, options = {}) {
+  const inputs = Array.isArray(texts) ? texts : [];
+  const results = new Array(inputs.length).fill(null);
+  const errors = [];
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < inputs.length) {
+      const index = cursor++;
+      if (options.signal?.aborted) return;
+      try {
+        results[index] = await generateEmbedding(inputs[index], options);
+      } catch (error) {
+        errors.push({ index, error });
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(EMBEDDING_CONCURRENCY, inputs.length) }, worker),
+  );
+  return { results, errors };
+}
+
+export const MAX_CONTENT_SEGMENTS = 3;
+
+/**
+ * Splits an answer into at most {@link MAX_CONTENT_SEGMENTS} embeddable segments,
+ * cutting on sentence boundaries so a segment never ends mid-claim. Text past the
+ * last segment is dropped on purpose: the opening of an answer carries the claim,
+ * and silently embedding a truncated tail would be worse than embedding less.
+ */
+export function splitAnswerForEmbedding(answer, limit = CONTENT_INPUT_LIMIT) {
+  const clean = String(answer || "").trim();
+  if (!clean) return [];
+  if (clean.length <= limit) return [clean];
+
+  const sentences = clean.match(/[^.!?\n]+[.!?]*\s*|\n+/g) || [clean];
+  const segments = [];
+  let current = "";
+  for (const sentence of sentences) {
+    if (segments.length >= MAX_CONTENT_SEGMENTS) break;
+    // A single sentence longer than the limit cannot be split on a boundary;
+    // take the leading slice rather than dropping the sentence entirely.
+    const piece = sentence.length > limit ? sentence.slice(0, limit) : sentence;
+    if (current && current.length + piece.length > limit) {
+      segments.push(current.trim());
+      current = piece;
+    } else {
+      current += piece;
+    }
+  }
+  if (current.trim() && segments.length < MAX_CONTENT_SEGMENTS) {
+    segments.push(current.trim());
+  }
+  return segments.filter(Boolean);
+}
+
+/**
+ * Builds the answer-body vectors for an entry. Never throws: content retrieval is
+ * an improvement on top of question matching, so a provider hiccup must leave the
+ * entry writable and still retrievable on its question.
+ */
+export async function buildContentEmbeddings(question, answer, options = {}) {
+  const segments = splitAnswerForEmbedding(answer);
+  if (segments.length === 0) {
+    return { contentEmbeddings: [], contentEmbeddingStatus: "pending", contentEmbeddingVersion: null };
+  }
+  try {
+    const contentEmbeddings = [];
+    for (const text of segments) {
+      contentEmbeddings.push({
+        text,
+        embedding: await generateEmbedding(text, {
+          inputType: "document",
+          profileId: CONTENT_EMBEDDING_PROFILE_ID,
+          title: question,
+          signal: options.signal,
+        }),
+      });
+    }
+    return {
+      contentEmbeddings,
+      contentEmbeddingStatus: "ready",
+      contentEmbeddingVersion: CONTENT_EMBEDDING_VERSION,
+    };
+  } catch (error) {
+    safeLog.error("kb.content_embedding_failed", error);
+    incrementMetric("kb.content_embedding_failures");
+    return { contentEmbeddings: [], contentEmbeddingStatus: "failed", contentEmbeddingVersion: null };
+  }
+}
+
 export function cosineSimilarity(vecA, vecB) {
   if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) {
     return 0;
@@ -276,10 +413,14 @@ export function cosineSimilarity(vecA, vecB) {
 const normalizeVectorSearchScore = (cosine) =>
   Math.min(Math.max((Number(cosine) + 1) / 2, 0), 1);
 
-const readAtlasIndexName = (variantsOnly) => {
-  const indexName = variantsOnly
-    ? process.env.KB_VARIANT_VECTOR_INDEX
-    : process.env.KB_VECTOR_INDEX;
+const ATLAS_INDEX_ENV = Object.freeze({
+  primary: "KB_VECTOR_INDEX",
+  variant: "KB_VARIANT_VECTOR_INDEX",
+  content: "KB_CONTENT_VECTOR_INDEX",
+});
+
+const readAtlasIndexName = (scope) => {
+  const indexName = process.env[ATLAS_INDEX_ENV[scope] || ATLAS_INDEX_ENV.primary];
   const normalized = String(indexName || "").trim();
   return /^[a-z0-9_-]+$/i.test(normalized) ? normalized : null;
 };
@@ -292,8 +433,18 @@ const buildCurrentReviewFilter = (now) => ({
   ],
 });
 
+const atlasScope = (options) =>
+  (options.variantsOnly ? "variant" : options.contentOnly ? "content" : "primary");
+
+const ATLAS_VECTOR_PATH = Object.freeze({
+  primary: "embedding",
+  variant: "variants.embedding",
+  content: "contentEmbeddings.embedding",
+});
+
 async function atlasVectorSearch(KnowledgeEntry, queryVector, options) {
-  const indexName = readAtlasIndexName(options.variantsOnly);
+  const scope = atlasScope(options);
+  const indexName = readAtlasIndexName(scope);
   if (!indexName) return null;
 
   const filter = {
@@ -304,16 +455,17 @@ async function atlasVectorSearch(KnowledgeEntry, queryVector, options) {
     ...buildCurrentReviewFilter(options.now),
   };
 
-  const vectorPath = options.variantsOnly ? "variants.embedding" : "embedding";
   const vectorSearch = {
     index: indexName,
-    path: vectorPath,
+    path: ATLAS_VECTOR_PATH[scope],
     queryVector,
     numCandidates: Math.min(Math.max(options.limit * 20, 50), 200),
     limit: Math.min(Math.max(options.limit * 4, options.limit), 40),
-    ...(options.variantsOnly
-      ? { parentFilter: filter, nestedOptions: { scoreMode: "max" } }
-      : { filter }),
+    // Both variants and content segments are arrays of vectors on one entry, so the
+    // entry scores by its best segment rather than once per segment.
+    ...(scope === "primary"
+      ? { filter }
+      : { parentFilter: filter, nestedOptions: { scoreMode: "max" } }),
   };
   const entries = await KnowledgeEntry.aggregate([
     {
@@ -348,7 +500,15 @@ async function atlasVectorSearch(KnowledgeEntry, queryVector, options) {
   ]);
 
   return entries.map((entry) => {
-    if (!options.variantsOnly) return { ...entry, matchSource: "primary" };
+    if (scope === "content") {
+      return {
+        ...entry,
+        matchedQuestion: entry.question,
+        matchSource: "content",
+        similarity: Number(entry.similarity) * CONTENT_MATCH_WEIGHT,
+      };
+    }
+    if (scope === "primary") return { ...entry, matchSource: "primary" };
     let matchedQuestion = entry.question;
     let bestVariantScore = -1;
     for (const variant of entry.variants || []) {
@@ -371,32 +531,34 @@ async function boundedFallbackSearch(KnowledgeEntry, queryVector, options) {
       embeddingVersion: options.embeddingVersion,
       category: options.category,
       requireVariants: options.variantsOnly,
+      requireContentEmbeddings: options.contentOnly,
     }),
     ...buildCurrentReviewFilter(options.now),
   };
 
   const entries = await KnowledgeEntry.find(filter)
     .select(
-      "+embedding +variants question answer category tags status embeddingStatus variantCount embeddingVersion sources evidenceLevel reviewStatus freshnessClass reviewDueAt reviewedAt revision _id",
+      "+embedding +variants +contentEmbeddings question answer category tags status embeddingStatus variantCount embeddingVersion contentEmbeddingVersion sources evidenceLevel reviewStatus freshnessClass reviewDueAt reviewedAt revision _id",
     )
     .sort({ usageCount: -1, updatedAt: -1 })
     .limit(Math.min(Math.max(MAX_FALLBACK_ENTRIES, 50), 2000))
     .lean();
 
+  const hasVector = (item) => item?.embedding?.length === EMBEDDING_DIMENSION;
   const candidates = entries
-    .filter((entry) =>
-      options.variantsOnly
-        ? entry.variants?.some(
-            (variant) => variant.embedding?.length === EMBEDDING_DIMENSION,
-          )
-        : entry.embedding?.length === EMBEDDING_DIMENSION,
-    )
+    .filter((entry) => {
+      if (options.variantsOnly) return entry.variants?.some(hasVector);
+      if (options.contentOnly) return entry.contentEmbeddings?.some(hasVector);
+      return hasVector(entry);
+    })
     .map((entry) => {
-      let rawCosineSimilarity = options.variantsOnly
+      let rawCosineSimilarity = options.variantsOnly || options.contentOnly
         ? -1
         : cosineSimilarity(queryVector, entry.embedding);
       let matchedQuestion = entry.question;
-      let matchSource = options.variantsOnly ? "variant" : "primary";
+      let matchSource = options.variantsOnly
+        ? "variant"
+        : options.contentOnly ? "content" : "primary";
       if (!options.primaryOnly) {
         for (const variant of entry.variants || []) {
           if (variant.embedding?.length !== EMBEDDING_DIMENSION) continue;
@@ -405,6 +567,20 @@ async function boundedFallbackSearch(KnowledgeEntry, queryVector, options) {
             rawCosineSimilarity = variantSimilarity;
             matchedQuestion = variant.text;
             matchSource = "variant";
+          }
+        }
+      }
+      if (!options.variantsOnly && !options.primaryOnly) {
+        for (const segment of entry.contentEmbeddings || []) {
+          if (segment.embedding?.length !== EMBEDDING_DIMENSION) continue;
+          // Discounted so a question that matches as well as a body wins the tie:
+          // the question is what the entry promises to answer.
+          const contentSimilarity =
+            cosineSimilarity(queryVector, segment.embedding) * CONTENT_MATCH_WEIGHT;
+          if (contentSimilarity > rawCosineSimilarity) {
+            rawCosineSimilarity = contentSimilarity;
+            matchedQuestion = entry.question;
+            matchSource = "content";
           }
         }
       }
@@ -439,6 +615,7 @@ async function boundedFallbackSearch(KnowledgeEntry, queryVector, options) {
 const VECTOR_FALLBACK_METRICS = Object.freeze({
   root: "kb.vector_root_fallbacks",
   variant: "kb.vector_variant_fallbacks",
+  content: "kb.vector_content_fallbacks",
   combined: "kb.vector_combined_fallbacks",
 });
 
@@ -447,13 +624,20 @@ const recordVectorFallback = (scope) => {
   incrementMetric(VECTOR_FALLBACK_METRICS[scope]);
 };
 
+// A caller that must fail closed needs to tell "the provider is down" apart from
+// "the corpus has no answer": both return no results, only one is a degradation.
+const retrieval = (status, results = []) => ({ status, results });
+
 async function searchKnowledgeBaseInternal(query, options = {}) {
   const cleanQuery = String(query || "").trim();
-  if (!cleanQuery || cleanQuery.length > 500) return [];
+  if (!cleanQuery || cleanQuery.length > 500) return retrieval("query_rejected");
 
   const rawThreshold = Number(options.threshold);
   const boundedOptions = {
-    limit: Math.min(Math.max(Number(options.limit) || 3, 1), 10),
+    limit: Math.min(
+      Math.max(Number(options.limit) || 3, 1),
+      KNOWLEDGE_RETRIEVAL_MAX_LIMIT,
+    ),
     threshold: Number.isFinite(rawThreshold)
       ? Math.min(Math.max(rawThreshold, 0), 1)
       : 0.75,
@@ -471,7 +655,7 @@ async function searchKnowledgeBaseInternal(query, options = {}) {
       ...buildCurrentReviewFilter(boundedOptions.now),
     },
   );
-  if (!hasEntries) return [];
+  if (!hasEntries) return retrieval("no_entries");
 
   let queryVector;
   try {
@@ -481,14 +665,23 @@ async function searchKnowledgeBaseInternal(query, options = {}) {
     });
   } catch (error) {
     safeLog.error("kb.query_embedding_failed", error);
-    return [];
+    return retrieval("embedding_unavailable");
   }
 
   const hasRootAtlasIndex = Boolean(readAtlasIndexName(false));
   const hasVariantAtlasIndex = Boolean(readAtlasIndexName(true));
   if (!hasRootAtlasIndex && !hasVariantAtlasIndex) {
     recordVectorFallback("combined");
-    return boundedFallbackSearch(KnowledgeEntry, queryVector, boundedOptions);
+    return retrieval(
+      "ok",
+      rankKnowledgeCandidates(
+        [
+          ...(await boundedFallbackSearch(KnowledgeEntry, queryVector, boundedOptions)),
+          ...(await lexicalStage(KnowledgeEntry, cleanQuery, boundedOptions)),
+        ],
+        boundedOptions,
+      ),
+    );
   }
 
   let atlasResults;
@@ -531,7 +724,17 @@ async function searchKnowledgeBaseInternal(query, options = {}) {
     ...buildCurrentReviewFilter(boundedOptions.now),
   });
   if (!hasVariantEntries) {
-    return rankKnowledgeCandidates(normalizedAtlas, boundedOptions);
+    return retrieval(
+      "ok",
+      rankKnowledgeCandidates(
+        [
+          ...normalizedAtlas,
+          ...(await contentStage(KnowledgeEntry, queryVector, boundedOptions)),
+          ...(await lexicalStage(KnowledgeEntry, cleanQuery, boundedOptions)),
+        ],
+        boundedOptions,
+      ),
+    );
   }
 
   let variantResults;
@@ -556,27 +759,95 @@ async function searchKnowledgeBaseInternal(query, options = {}) {
     });
   }
 
-  return rankKnowledgeCandidates(
-    [
-      ...normalizedAtlas,
-      ...variantResults.map((entry) => withKnowledgeEvidenceDefaults(entry)),
-    ],
-    boundedOptions,
+  return retrieval(
+    "ok",
+    rankKnowledgeCandidates(
+      [
+        ...normalizedAtlas,
+        ...variantResults.map((entry) => withKnowledgeEvidenceDefaults(entry)),
+        ...(await contentStage(KnowledgeEntry, queryVector, boundedOptions)),
+        ...(await lexicalStage(KnowledgeEntry, cleanQuery, boundedOptions)),
+      ],
+      boundedOptions,
+    ),
   );
 }
 
-export async function searchKnowledgeBase(query, options = {}) {
+/**
+ * Keyword candidates to fuse with the vector ones. Runs on every search, including
+ * the no-Atlas path, because an English exercise name is exactly what vector search
+ * loses and it is cheap to ask for: one indexed query, no provider call.
+ */
+async function lexicalStage(KnowledgeEntry, query, boundedOptions) {
+  return searchKnowledgeLexically(KnowledgeEntry, query, {
+    embeddingVersion: boundedOptions.embeddingVersion,
+    category: boundedOptions.category,
+    limit: boundedOptions.limit,
+    reviewFilter: buildCurrentReviewFilter(boundedOptions.now),
+  });
+}
+
+/**
+ * Answer-body matches on Atlas. This stage exists only because an Atlas root search
+ * cannot reach `contentEmbeddings`; the bounded scan already scores them inline, so
+ * running this without a dedicated index would duplicate that work on every query.
+ * Consequence to keep in mind: an Atlas deployment without `KB_CONTENT_VECTOR_INDEX`
+ * has no content retrieval at all.
+ */
+async function contentStage(KnowledgeEntry, queryVector, boundedOptions) {
+  if (!readAtlasIndexName("content")) return [];
+  const hasContentEntries = await KnowledgeEntry.exists({
+    ...buildKnowledgeRetrievalFilter({
+      embeddingVersion: boundedOptions.embeddingVersion,
+      category: boundedOptions.category,
+      requireContentEmbeddings: true,
+    }),
+    ...buildCurrentReviewFilter(boundedOptions.now),
+  });
+  if (!hasContentEntries) return [];
+
+  let results;
+  try {
+    results = await atlasVectorSearch(KnowledgeEntry, queryVector, {
+      ...boundedOptions,
+      contentOnly: true,
+    });
+  } catch {
+    // Same reasoning as variants: a content-index problem must not discard hits
+    // the other stages already found.
+    results = null;
+  }
+  if (!Array.isArray(results) || results.length === 0) {
+    recordVectorFallback("content");
+    results = await boundedFallbackSearch(KnowledgeEntry, queryVector, {
+      ...boundedOptions,
+      contentOnly: true,
+    });
+  }
+  return results.map((entry) => withKnowledgeEvidenceDefaults(entry));
+}
+
+/**
+ * Vector search with the outcome attached. `status` is "ok" when the provider
+ * answered, otherwise it names why there is nothing to rank; callers that must
+ * fail closed read it instead of guessing from an empty array.
+ */
+export async function searchKnowledgeBaseDetailed(query, options = {}) {
   const startedAt = performance.now();
   try {
-    const results = await searchKnowledgeBaseInternal(query, options);
-    if (results.length === 0) incrementMetric("kb.search_no_hits");
-    return results;
+    const outcome = await searchKnowledgeBaseInternal(query, options);
+    if (outcome.results.length === 0) incrementMetric("kb.search_no_hits");
+    return outcome;
   } finally {
     observeMetric(
       "kb.search_latency_ms",
       Number((performance.now() - startedAt).toFixed(2)),
     );
   }
+}
+
+export async function searchKnowledgeBase(query, options = {}) {
+  return (await searchKnowledgeBaseDetailed(query, options)).results;
 }
 
 export function clearEmbeddingCacheForTests() {

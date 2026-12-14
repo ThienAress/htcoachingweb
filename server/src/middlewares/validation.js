@@ -2916,3 +2916,37 @@ export const validateTrainerPurchaseQuote = [
   query("billingCycle").isIn(["month", "year"]).withMessage("billingCycle gói huấn luyện viên không hợp lệ"),
   handleValidationErrors,
 ];
+
+// Nạp tài liệu Knowledge Base. Tệp do multer xử lý và được kiểm magic bytes ở
+// knowledgeDocumentUpload.js; ở đây chỉ kiểm các trường đi kèm trong form.
+export const validateKnowledgeDocumentUpload = [
+  body("title").optional().isString().trim().isLength({ min: 1, max: 300 })
+    .withMessage("Tên tài liệu không quá 300 ký tự"),
+  body("category").optional().isString().trim().isLength({ min: 1, max: 60 })
+    .withMessage("Nhóm tài liệu không hợp lệ"),
+  body("sources").optional().isString().isLength({ max: 8000 })
+    .withMessage("Danh sách nguồn quá dài"),
+  body("chunkingProfile").optional().isIn(["recursive-v1", "semantic-v1"])
+    .withMessage("Cách cắt tài liệu không hợp lệ"),
+  body("confirmedEmbeddingCalls").optional().isInt({ min: 0, max: 5000 })
+    .withMessage("Số lượt tạo vector đã xác nhận không hợp lệ"),
+  handleValidationErrors,
+];
+
+export const validateKnowledgeDocumentId = [
+  param("id").isMongoId().withMessage("Mã tài liệu không hợp lệ"),
+  handleValidationErrors,
+];
+
+export const validateKnowledgeDocumentList = [
+  query("page").optional().isInt({ min: 1, max: 1000 }).withMessage("Trang không hợp lệ"),
+  query("limit").optional().isInt({ min: 1, max: 50 }).withMessage("Số lượng mỗi trang không hợp lệ"),
+  handleValidationErrors,
+];
+
+export const validateKnowledgeDocumentChunks = [
+  param("id").isMongoId().withMessage("Mã tài liệu không hợp lệ"),
+  query("page").optional().isInt({ min: 1, max: 1000 }).withMessage("Trang không hợp lệ"),
+  query("limit").optional().isInt({ min: 1, max: 50 }).withMessage("Số lượng mỗi trang không hợp lệ"),
+  handleValidationErrors,
+];

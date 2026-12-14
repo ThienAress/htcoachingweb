@@ -3,11 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ entry: null }));
 vi.mock("../../../models/KnowledgeEntry.js", () => ({
   default: {
-    find: () => ({
-      select: () => ({ sort: () => ({ limit: () => ({ lean: async () => [state.entry] }) }) }),
-    }),
+    find: () => ({ select: () => ({ lean: async () => [state.entry] }) }),
     findById: () => ({ select: () => ({ lean: async () => state.entry }) }),
   },
+}));
+// Candidates now come from vector search; this suite is about the selector deadline,
+// so the vector stage is a fixed, instant answer.
+vi.mock("../embedding.service.js", () => ({
+  searchKnowledgeBaseDetailed: async () => ({
+    status: "ok",
+    results: [{ _id: state.entry?._id }],
+  }),
 }));
 vi.mock("../../../observability/providerUsageMetrics.js", () => ({
   recordDeepSeekRequest: vi.fn(),

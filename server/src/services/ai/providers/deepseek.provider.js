@@ -5,7 +5,10 @@ import {
 import { resolveDeepseekEndpoint } from "../../../config/deepseekEndpoint.js";
 import { isDeepseekProfileActive } from "../../../config/deepseekProfile.js";
 import { recordDeepseekTelemetry } from "../../../observability/deepseekRequestTelemetry.js";
-import { KNOWLEDGE_SELECTION_TIMEOUT_MS } from "../knowledgeSelectionPolicy.js";
+import {
+  KNOWLEDGE_SELECTION_TIMEOUT_MS,
+  QUERY_REWRITE_TIMEOUT_MS,
+} from "../knowledgeSelectionPolicy.js";
 import {
   byteLength,
   formatToolsForProvider,
@@ -39,17 +42,24 @@ const createSignal = (external, timeoutMs) => {
 
 const limitsFor = (options) => {
   const surface = options.surface || "chat";
-  if (!["chat", "kb_selection", "web_grounding"].includes(surface)) throw protocolError("DEEPSEEK_OPTIONS_INVALID");
+  if (!["chat", "kb_selection", "web_grounding", "query_rewrite"].includes(surface)) throw protocolError("DEEPSEEK_OPTIONS_INVALID");
   if (options.responseFormat && !["text", "json_object"].includes(options.responseFormat)) {
     throw protocolError("DEEPSEEK_OPTIONS_INVALID");
   }
-  const limit = surface === "kb_selection" ? 256 : surface === "web_grounding" ? 1800 : 2048;
+  // query_rewrite returns one short standalone question; a hard cap keeps a model
+  // that ignores the instruction from turning a rewrite into an essay.
+  const limit = surface === "kb_selection" ? 256 : surface === "query_rewrite" ? 120
+    : surface === "web_grounding" ? 1800 : 2048;
   const requested = Number(options.maxOutputTokens);
   const maxTokens = Number.isFinite(requested) && requested > 0
     ? Math.min(Math.floor(requested), limit) : limit;
   const remaining = options.deadlineAt === undefined ? Infinity : Number(options.deadlineAt) - Date.now();
   const desired = Number(options.timeoutMs);
-  const surfaceTimeout = surface === "kb_selection" ? KNOWLEDGE_SELECTION_TIMEOUT_MS : surface === "web_grounding" ? 20_000 : PROVIDER_TIMEOUT;
+  // query_rewrite sits on the chat hot path and fails open, so its ceiling is short:
+  // past it the old regex join is a better answer than waiting.
+  const surfaceTimeout = surface === "kb_selection" ? KNOWLEDGE_SELECTION_TIMEOUT_MS
+    : surface === "query_rewrite" ? QUERY_REWRITE_TIMEOUT_MS
+    : surface === "web_grounding" ? 20_000 : PROVIDER_TIMEOUT;
   const timeout = Math.min(surfaceTimeout, Number.isFinite(desired) && desired > 0 ? desired : surfaceTimeout, remaining);
   if (!Number.isFinite(timeout) || timeout <= 0) throw protocolError("DEEPSEEK_DEADLINE_EXCEEDED");
   return { surface, maxTokens, timeout: Math.floor(timeout) };

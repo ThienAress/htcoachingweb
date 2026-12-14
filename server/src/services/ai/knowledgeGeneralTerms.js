@@ -72,17 +72,77 @@ const foldForCue = (value) =>
 // "an toàn" (chữ thường) là tính từ, không phải tên "An" ("cho an toàn"). Không dùng cờ i: "An Toàn" viết hoa vẫn là tên.
 const SAFE_ADJECTIVE_PATTERN = /(?<![\p{L}\p{N}_])an toàn(?![\p{L}\p{N}_])/gu;
 
-// Giữ nguyên độ dài chuỗi để vị trí khớp của các bước sau không bị lệch.
-export const maskGeneralKnowledgeTerms = (value) =>
-  String(value || "")
-    .replace(GENERAL_TERM_PATTERN, (match, offset, whole) => {
-      const before = whole.slice(Math.max(0, offset - 24), offset);
-      return ADDRESS_TERM_BEFORE_PATTERN.test(foldForCue(before)) ||
-        CAPITALIZED_WORD_RIGHT_BEFORE_PATTERN.test(before)
-        ? match
-        : match.toLocaleLowerCase("vi");
-    })
+// Tên bài tập giữ tiếng Anh theo luật dự án nên rất nhiều và luôn có tên mới; liệt kê từng tên trong
+// GENERAL_TERMS sẽ luôn sót ("Goblet Squat" từng bị che thành "[đã ẩn tên]"). Thay vào đó nhận theo cấu
+// trúc: một đến ba từ bổ nghĩa rồi một danh từ động tác. Cả hai vế đều là danh sách đóng, không nhận một
+// từ viết hoa bất kỳ: nếu nhận thì "Hùng Goblet Squat" bị nuốt trọn thành tên bài tập và tên người lọt ra
+// ngoài. Cố ý không có từ vốn là họ hoặc địa danh (Arnold, Pendlay, Zercher, Copenhagen).
+const EXERCISE_MODIFIERS = [
+  "Goblet", "Bulgarian", "Split", "Romanian", "Front", "Back", "Overhead", "Incline", "Decline", "Flat",
+  "Sumo", "Hack", "Box", "Jump", "Pistol", "Single-Leg", "Single-Arm", "Stiff-Leg", "Bent-Over", "Seated",
+  "Standing", "Lying", "Walking", "Reverse", "Lateral", "Rear", "Face", "Hip", "Glute", "Leg", "Calf",
+  "Cable", "Dumbbell", "Barbell", "Kettlebell", "Machine", "Close-Grip", "Wide-Grip", "Hammer", "Preacher",
+  "Concentration", "Skull", "Tricep", "Triceps", "Bicep", "Biceps", "Chest", "Shoulder", "Military",
+  "Landmine", "T-Bar", "Trap-Bar", "Nordic", "Side", "Push", "Pull", "Upright", "Pec",
+];
+const EXERCISE_MOVEMENTS = [
+  "Squat", "Squats", "Deadlift", "Deadlifts", "Press", "Row", "Rows", "Lunge", "Lunges", "Curl", "Curls",
+  "Raise", "Raises", "Fly", "Flys", "Flyes", "Thrust", "Thrusts", "Bridge", "Bridges", "Pull", "Pulldown",
+  "Pushdown", "Extension", "Extensions", "Swing", "Swings", "Dip", "Dips", "Plank", "Push-Up", "Push-Ups",
+  "Pull-Up", "Pull-Ups", "Chin-Up", "Chin-Ups", "Shrug", "Shrugs", "Crunch", "Step-Up", "Step-Ups",
+  "Kickback", "Kickbacks", "Twist", "Carry", "Walk",
+];
+const termAlternation = (terms) =>
+  [...terms].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
+const EXERCISE_NAME_PATTERN = new RegExp(
+  `(?<![\\p{L}\\p{N}_])(?:(?:${termAlternation(EXERCISE_MODIFIERS)})[ \\t-]+){1,3}` +
+    `(?:${termAlternation(EXERCISE_MOVEMENTS)})(?![\\p{L}\\p{N}_])`,
+  "giu",
+);
+
+// Cụm chung chỉ được hạ chữ thường khi không có dấu hiệu là họ tên ngay trước nó.
+const lowerUnlessNameCue = (match, offset, whole) => {
+  const before = whole.slice(Math.max(0, offset - 24), offset);
+  return ADDRESS_TERM_BEFORE_PATTERN.test(foldForCue(before)) ||
+    CAPITALIZED_WORD_RIGHT_BEFORE_PATTERN.test(before)
+    ? match
+    : match.toLocaleLowerCase("vi");
+};
+
+// Tên bài tập cần guard chặt hơn cụm chung vì người dùng hay viết tên mình liền kề:
+// - phía trước: một từ viết hoa cách bởi dấu câu, ngoặc, gạch, NBSP hay ký tự rộng bằng 0 vẫn là
+//   dấu hiệu họ tên ("Hùng, Goblet Squat", "Hùng (Goblet Squat)");
+// - phía sau: một từ viết hoa ngay sau cụm có thể là tên ("Goblet Squat Mai 0912345678").
+const NAME_SEPARATED_BEFORE_PATTERN = /\p{Lu}[\p{L}\p{M}'’-]*[^\p{L}\p{N}\n]+$/u;
+const CAPITALIZED_WORD_RIGHT_AFTER_PATTERN = /^[^\p{L}\p{N}\n.!?]*\p{Lu}/u;
+// Không dùng cửa sổ độ dài cố định: chèn nhiều khoảng trắng ("Goblet Squat    Mai") từng đẩy tên ra
+// khỏi cửa sổ. Phần trước được gộp mọi chuỗi dấu phân cách thành một khoảng trắng rồi mới xét; phần
+// sau xét tới hết chuỗi bằng pattern có neo, nên vẫn tuyến tính.
+const SEPARATOR_RUN_PATTERN = /[^\p{L}\p{N}\n]+/gu;
+const lowerExerciseUnlessNameCue = (match, offset, whole) => {
+  const before = whole.slice(0, offset).replace(SEPARATOR_RUN_PATTERN, " ").slice(-24);
+  const after = whole.slice(offset + match.length);
+  return ADDRESS_TERM_BEFORE_PATTERN.test(foldForCue(before)) ||
+    NAME_SEPARATED_BEFORE_PATTERN.test(before) ||
+    CAPITALIZED_WORD_RIGHT_AFTER_PATTERN.test(after)
+    ? match
+    : match.toLocaleLowerCase("vi");
+};
+
+/**
+ * Hạ chữ thường các cụm chung để bộ dò tên không coi chúng là họ tên.
+ * Giữ nguyên độ dài chuỗi để vị trí khớp của các bước sau không bị lệch.
+ *
+ * `exerciseNames` chỉ bật cho tìm kiếm Knowledge Base nội bộ. Truy vấn gửi ra ngoài và AI Suggest
+ * phải giữ mức chặt (Plan 112): ở đó tên bài tập viết hoa từng vô tình chặn luôn tên người đứng
+ * cạnh, và nới nó ra làm lộ những lỗ có sẵn của bộ dò tên ("Tuấn tiểu đường tập Goblet Squat").
+ */
+export const maskGeneralKnowledgeTerms = (value, { exerciseNames = false } = {}) => {
+  const text = String(value || "");
+  return (exerciseNames ? text.replace(EXERCISE_NAME_PATTERN, lowerExerciseUnlessNameCue) : text)
+    .replace(GENERAL_TERM_PATTERN, lowerUnlessNameCue)
     .replace(SAFE_ADJECTIVE_PATTERN, "an_toan");
+};
 
 // Tên tổ chức và tiêu đề tài liệu có chứa từ y khoa ("Sports Medicine", "Clients with Hypertension").
 // Thay bằng cụm trung tính trước khi dò dữ liệu sức khỏe cá nhân để dòng dẫn nguồn không bị coi là hồ sơ bệnh.

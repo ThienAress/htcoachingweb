@@ -25,7 +25,11 @@ bị nhận diện nhầm (Plan 096C) qua được bộ lọc mà không phải 
    một người cụ thể, chẩn đoán/thuốc kèm liều của bản thân, URL bản ghi riêng tư.
 2. **Cho qua** (mục kiến thức và tìm kiếm nội bộ): tự mô tả tình trạng thông thường không kèm định danh ("Tôi bị skinny fat", "em bị béo bụng",
    "mình thừa cân", "đau lưng", cả bệnh lý phổ biến như tiểu đường, huyết áp cao). Câu trả lời cho bệnh lý nặng kèm lưu ý tham khảo bác sĩ.
-3. **Chặt hơn cho truy vấn gửi ra ngoài (tìm web):** không gửi mô tả bệnh cá nhân; chặn hoặc cắt phần mô tả trước khi gửi.
+3. ~~**Chặt hơn cho truy vấn gửi ra ngoài (tìm web):** không gửi mô tả bệnh cá nhân; chặn hoặc cắt phần mô tả trước khi gửi.~~
+   **Thay bằng quyết định chủ sở hữu 2026-10-27:** truy vấn tìm web chỉ che giấy tờ và định danh trực tiếp
+   (số điện thoại, email, CCCD/CMND, địa chỉ nhà, số tài khoản ngân hàng, bằng lái xe, hộ chiếu, biển số xe, mã
+   giấy tờ khác, thông tin xác thực). Tên, bệnh, thuốc, số đo và ngày sinh được hỏi. Vẫn chặn nội dung bị cấm và ý
+   định tự hại. AI Suggest giữ mức chặt cũ vì nội dung của nó có thể được trích lại cho khách khác.
 
 ## Cấu trúc file bị ảnh hưởng (dự kiến)
 
@@ -54,8 +58,10 @@ bị nhận diện nhầm (Plan 096C) qua được bộ lọc mà không phải 
 - AC-006: Cùng câu khi kèm tên, số điện thoại, email, ngày sinh, địa chỉ hoặc số định danh vẫn bị chặn.
 - AC-007: Dữ liệu y tế cụ thể gắn với một người (kết quả xét nghiệm, số đo, thuốc kèm liều, chẩn đoán dành cho bản thân) vẫn bị chặn.
 
-### REQ-004 — Truy vấn gửi ra ngoài giữ chặt
-- AC-008: Truy vấn tìm web không mang mô tả bệnh cá nhân hay định danh ra ngoài; hành vi chặn định danh hiện có không đổi.
+### REQ-004 — Truy vấn gửi ra ngoài chỉ giữ lại giấy tờ
+- AC-008 (đổi 2026-10-27 theo chủ sở hữu): Truy vấn tìm web không mang giấy tờ hay định danh trực tiếp ra ngoài (số
+  điện thoại, email, CCCD, địa chỉ nhà, số tài khoản, bằng lái, hộ chiếu, biển số, mã giấy tờ, thông tin xác thực);
+  sau khi che mà vẫn còn dạng định danh thì từ chối hẳn. Tên, bệnh, thuốc, số đo và ngày sinh được cho qua.
 
 ### REQ-005 — An toàn khi trả lời
 - AC-009: Khi khách nói về bệnh lý nặng, câu trả lời của trợ lý có lưu ý tham khảo bác sĩ và không đưa lời khuyên điều trị; nếu hiện chưa có thì thêm một quy tắc nhỏ, có test hành vi.

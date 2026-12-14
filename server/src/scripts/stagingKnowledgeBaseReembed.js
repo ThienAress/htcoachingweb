@@ -26,7 +26,7 @@ import {
   verifyKnowledgeRollbackPostState,
   verifyKnowledgeRollbackPreState,
 } from "./stagingKnowledgeBaseReembed.state.js";
-import { generateEmbedding } from "../services/ai/embedding.service.js";
+import { buildContentEmbeddings, generateEmbedding } from "../services/ai/embedding.service.js";
 
 export {
   assertKnowledgeReembedConnectedTarget,
@@ -74,6 +74,7 @@ const defaultDependencies = {
     generateKnowledgeTargetStates({
       ...options,
       generateEmbedding,
+      buildContentEmbeddings,
     }),
   createSnapshot: createEncryptedKnowledgeSnapshot,
   readSnapshot: readEncryptedKnowledgeSnapshot,
