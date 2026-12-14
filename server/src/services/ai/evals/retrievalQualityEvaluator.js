@@ -1,5 +1,6 @@
 import {
   isKnowledgeEntryStale,
+  KNOWLEDGE_MATCH_SOURCES,
   rankKnowledgeCandidates,
 } from "../retrievalRuntime.js";
 
@@ -12,7 +13,9 @@ const REQUIRED_METRICS = Object.freeze([
   "legacyExclusionRate",
 ]);
 
-const MATCH_SOURCES = new Set(["primary", "variant"]);
+// Shared with the runtime so a golden case can exercise every channel the ranker
+// accepts, and no more.
+const MATCH_SOURCES = new Set(KNOWLEDGE_MATCH_SOURCES);
 const KNOWLEDGE_STATUSES = new Set(["draft", "published", "archived"]);
 const EMBEDDING_STATUSES = new Set(["pending", "ready", "failed"]);
 const EVIDENCE_LEVELS = new Set([

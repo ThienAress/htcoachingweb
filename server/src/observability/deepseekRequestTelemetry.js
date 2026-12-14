@@ -13,7 +13,7 @@ export const recordDeepseekTelemetry = ({ surface, model, success, startedAt, fi
   toolCount, usage, errorCode, status, headersAt = null, firstByteAt = null,
   receivedBytes = 0, requestBytes = 0, reasoningObserved = false }) => {
   safeLog.info("ai.deepseek_request_completed", {
-    surface: ["chat", "kb_selection", "web_grounding"].includes(surface) ? surface : "unknown",
+    surface: ["chat", "kb_selection", "web_grounding", "query_rewrite"].includes(surface) ? surface : "unknown",
     model: typeof model === "string" && /^[a-z0-9._-]{1,100}$/i.test(model) ? model : "unknown",
     success: success === true,
     durationMs: duration(performance.now() - startedAt),

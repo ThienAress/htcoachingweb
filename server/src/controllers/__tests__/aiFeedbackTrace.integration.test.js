@@ -2959,11 +2959,9 @@ describe("AI answer trace and feedback review", () => {
     const filler = " official evidence".repeat(30);
     const canonicalQuery =
       `Nghiên cứu mới nhất nói gì về bài tập của Ronaldo cho tôi, my name is zoraqx.${filler}`;
-    const expectedSearchQuery =
-      `Nghiên cứu mới nhất nói gì về bài tập của Ronaldo cho tôi, my name is [đã ẩn tên].${filler}`.slice(
-        0,
-        300,
-      );
+    // Chính sách tìm web chỉ che giấy tờ (chủ sở hữu, 2026-10-27): tên tự giới thiệu được giữ. Bất biến
+    // chính của test không đổi: truy vấn là câu khách gõ, không phải câu do model tự soạn.
+    const expectedSearchQuery = canonicalQuery.slice(0, 300);
     const modelGeneratedPrivateQuery =
       "ronaldo official workout advice for hoang thien 170cm 80kg";
     llmStreamMock.mockImplementation(() => {
@@ -3031,7 +3029,6 @@ describe("AI answer trace and feedback review", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(providerBody.contents[0].parts[0].text).toBe(expectedSearchQuery);
     expect(providerBody.contents[0].parts[0].text).toHaveLength(300);
-    expect(JSON.stringify(providerBody)).not.toContain("zoraqx");
     expect(JSON.stringify(providerBody)).not.toContain(
       modelGeneratedPrivateQuery,
     );
@@ -3046,11 +3043,10 @@ describe("AI answer trace and feedback review", () => {
     });
   });
 
+  // Không có "current workout recommendation for bob": xin lịch tập CHO một người không phải tra cứu VỀ
+  // người đó, nên được tìm web theo chính sách chỉ che giấy tờ (chủ sở hữu, 2026-10-27); xem test công
+  // cụ searchKnowledge. Các ca dưới là tra cứu về người thường, vẫn không được tìm web.
   it.each([
-    {
-      message: "current workout recommendation for bob",
-      requestId: "895e406c-47d0-4700-bf7b-253793e6538d",
-    },
     {
       message: "latest routine for my friend mai",
       requestId: "895e406c-47d0-4700-bf7b-253793e6538e",
@@ -3070,6 +3066,15 @@ describe("AI answer trace and feedback review", () => {
     {
       message: "bài tập của zoraqx quux",
       requestId: "895e406c-47d0-4700-bf7b-253793e6544e",
+    },
+    // Rà soát bảo mật 2026-10-28: tra người mà router không gắn public_person_claim.
+    {
+      message: "Trần Thị Bình là ai? cho mình nguồn",
+      requestId: "895e406c-47d0-4700-bf7b-253793e6545f",
+    },
+    {
+      message: "tin tức mới nhất về Trần Thị Bình",
+      requestId: "895e406c-47d0-4700-bf7b-253793e6546a",
     },
   ])(
     "does not expose or execute web search when the canonical query is private: $message",

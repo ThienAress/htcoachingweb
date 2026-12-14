@@ -178,6 +178,9 @@ export const generateKnowledgeTargetStates = async ({
   plan,
   entries,
   generateEmbedding,
+  // Injected like generateEmbedding so this stays a pure planner. Absent, the pass
+  // leaves content vectors untouched instead of guessing at them.
+  buildContentEmbeddings,
   now = new Date(),
 }) => {
   const byId = new Map(entries.map((entry) => [String(entry._id), entry]));
@@ -209,6 +212,11 @@ export const generateKnowledgeTargetStates = async ({
       ...entry,
       embedding,
       variants: targetVariants,
+      // Rebuilt in the same pass so a re-embedded entry is not left with body
+      // vectors from an older profile.
+      ...(buildContentEmbeddings
+        ? await buildContentEmbeddings(entry.question, entry.answer)
+        : {}),
       embeddingStatus: "ready",
       embeddingVersion: QUESTION_ANSWERING_EMBEDDING_VERSION,
       embeddingError: null,

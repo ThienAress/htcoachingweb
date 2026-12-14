@@ -32,6 +32,19 @@ const successfulResponse = () => ({
   }),
 });
 
+// Keyword retrieval issues its own `find` with a `$text` filter alongside the
+// vector stages. These suites are about the vector pipeline, so that query answers
+// with nothing, and assertions below count only bounded-fallback scans — which is
+// the invariant they were written to protect.
+const lexicalFind = () => ({
+  select: vi.fn().mockReturnThis(),
+  sort: vi.fn().mockReturnThis(),
+  limit: vi.fn().mockReturnThis(),
+  lean: vi.fn().mockResolvedValue([]),
+});
+const scanCalls = (findSpy) =>
+  findSpy.mock.calls.filter(([filter]) => !filter?.$text);
+
 describe("embedding provider single-flight", () => {
   beforeEach(() => {
     process.env.GEMINI_API_KEY = "test-key";
@@ -326,8 +339,8 @@ describe("Knowledge Base retrieval parity", () => {
     expect(
       aggregateSpy.mock.calls[1][0][0].$vectorSearch,
     ).not.toHaveProperty("filter");
-    expect(findSpy).toHaveBeenCalledTimes(1);
-    expect(findSpy).toHaveBeenCalledWith(
+    expect(scanCalls(findSpy)).toHaveLength(1);
+    expect(scanCalls(findSpy)[0][0]).toEqual(
       expect.not.objectContaining({ variantCount: { $gt: 0 } }),
     );
   });
@@ -543,12 +556,12 @@ describe("Knowledge Base retrieval parity", () => {
         similarity: 0.7,
       },
     ]);
-    const findSpy = vi.spyOn(KnowledgeEntry, "find");
+    const findSpy = vi.spyOn(KnowledgeEntry, "find").mockImplementation(lexicalFind);
 
     await expect(
       searchKnowledgeBase("Healthy Atlas no-hit", { threshold: 0.75 }),
     ).resolves.toEqual([]);
-    expect(findSpy).not.toHaveBeenCalled();
+    expect(scanCalls(findSpy)).toHaveLength(0);
   });
 
   it("uses the bounded variant fallback when a configured nested index returns no rows", async () => {
@@ -697,7 +710,7 @@ describe("Knowledge Base retrieval parity", () => {
           similarity: 0.95,
         },
       ]);
-    const findSpy = vi.spyOn(KnowledgeEntry, "find");
+    const findSpy = vi.spyOn(KnowledgeEntry, "find").mockImplementation(lexicalFind);
 
     await searchKnowledgeBase("Synthetic healthy variant");
 
@@ -707,7 +720,7 @@ describe("Knowledge Base retrieval parity", () => {
       "kb.vector_variant_fallbacks": 0,
       "kb.vector_combined_fallbacks": 0,
     });
-    expect(findSpy).not.toHaveBeenCalled();
+    expect(scanCalls(findSpy)).toHaveLength(0);
   });
 
   it("normalizes fallback cosine similarity to the same zero-to-one scale as Atlas", async () => {
@@ -914,6 +927,7 @@ describe("Knowledge Base retrieval parity", () => {
         },
       ])
       .mockResolvedValueOnce([]);
+    vi.spyOn(KnowledgeEntry, "find").mockImplementation(lexicalFind);
 
     const results = await searchKnowledgeBase("current Atlas evidence");
 

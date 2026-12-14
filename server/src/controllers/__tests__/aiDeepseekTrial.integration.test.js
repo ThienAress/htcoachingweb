@@ -3,7 +3,7 @@ import request from "supertest";
 import { clearCollections, createTestApp, createTestUser, setupTestDB, teardownTestDB, withAuth } from "../../__tests__/setup.js";
 import ChatConversation from "../../models/ChatConversation.js";
 import KnowledgeEntry from "../../models/KnowledgeEntry.js";
-import { EMBEDDING_VERSION } from "../../services/ai/embeddingProfile.js";
+import { EMBEDDING_DIMENSION, EMBEDDING_VERSION } from "../../services/ai/embeddingProfile.js";
 import { toolRegistry } from "../../services/ai/tools/toolRegistry.js";
 
 vi.mock("../../utils/safeLogger.js", () => ({ safeLog: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -18,6 +18,7 @@ const configureTrial = () => {
     AI_KB_RETRIEVAL_MODE: "llm_selection", DEEPSEEK_MODEL: "deepseek-flash",
     DEEPSEEK_ENDPOINT_PROFILE: "official",
     [deepseekSecretName]: "d".repeat(32), MONGO_URI: "mongodb://localhost/htcoaching_staging",
+    GEMINI_API_KEY: "g".repeat(32),
     CLIENT_URL: "https://staging--htcoachingweb.netlify.app", PUBLIC_API_ORIGIN: "https://htcoachingweb-staging.onrender.com",
     ALLOWED_ORIGINS: "https://staging--htcoachingweb.netlify.app", BACKGROUND_JOBS_ENABLED: "false",
     EMAIL_DELIVERY_MODE: "disabled", F1_RETENTION_ENFORCE: "false", AI_LOG_LEVEL: "error",
@@ -30,13 +31,27 @@ const stream = (content, { tool, done = true } = {}) => {
 };
 const frames = (res) => res.text.split("\n\n").filter(row => row.startsWith("data: ")).map(row => JSON.parse(row.slice(6)));
 const text = (res) => frames(res).filter(row => row.type === "text").map(row => row.content).join("");
+// KB selection now picks candidates by vector, so a fixture needs an embedding and the
+// embedding host needs an answer. The query vector matches the fixture exactly, which
+// keeps similarity at 1 and the candidate set deterministic.
+const EMBEDDING_HOST = "https://generativelanguage.googleapis.com/";
+const fixtureVector = Array.from({ length: EMBEDDING_DIMENSION }, (_, i) => (i === 0 ? 1 : 0));
+const embeddingResponse = () => new Response(
+  JSON.stringify({ embedding: { values: fixtureVector } }),
+  { headers: { "content-type": "application/json" } },
+);
+const servingEmbeddings = (handler) => async (url, options) =>
+  (String(url).startsWith(EMBEDDING_HOST) ? embeddingResponse() : handler(url, options));
 const fixture = (createdBy, index = 0) => ({
   question: `Protein là gì? Nhãn ${index}.`, answer: "Đạm hỗ trợ mô cơ.", category: "nutrition",
   status: "published", embeddingStatus: "ready", embeddingVersion: EMBEDDING_VERSION,
+  embedding: fixtureVector,
   evidenceLevel: "editor_reviewed", reviewStatus: "reviewed", freshnessClass: "stable",
   reviewedAt: new Date(), reviewDueAt: new Date("2099-01-01"), revision: 1, createdBy,
 });
 let app; let fetchMock;
+// Embedding requests are infrastructure for retrieval, not paid generation turns.
+const paidCalls = () => fetchMock.mock.calls.filter(([url]) => !String(url).startsWith(EMBEDDING_HOST));
 const originalGym = toolRegistry.get_gym_info?.execute;
 const submit = (accessToken, body) => withAuth(request(app).post("/api/ai/chat"), accessToken).send(body);
 beforeAll(async () => {
@@ -45,10 +60,10 @@ beforeAll(async () => {
   app = createTestApp(); app.use("/api/ai", routes);
 });
 beforeEach(() => {
-  configureTrial(); fetchMock = vi.fn(async (url) => {
+  configureTrial(); fetchMock = vi.fn(servingEmbeddings(async (url) => {
     if (url !== "https://api.deepseek.com/chat/completions") throw new Error("Unexpected outbound request");
     return stream("Mình hiểu ý bạn, chúng ta có thể trao đổi từng bước nhé.");
-  }); vi.stubGlobal("fetch", fetchMock);
+  })); vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(async () => { if (originalGym) toolRegistry.get_gym_info.execute = originalGym; vi.unstubAllGlobals(); await clearCollections(); });
 afterAll(async () => { vi.unstubAllEnvs(); await teardownTestDB(); });
@@ -76,51 +91,77 @@ describe("real DeepSeek factory/provider at the owned chat SSE seam", () => {
       noGemini: fetchMock.mock.calls.every(([url]) => url === endpoint) })
       .toEqual({ done: "done", model, sentModel: model, prior: true, noGemini: true });
   });
-  it("uses selection and generation without embeddings for a KB paraphrase", async () => {
+  it("uses vector candidates then selection and generation for a KB paraphrase", async () => {
     const { user, accessToken } = await createTestUser();
     const { insertedId } = await KnowledgeEntry.collection.insertOne(fixture(user._id));
-    fetchMock.mockImplementation(async (_url, options) => {
+    fetchMock.mockImplementation(servingEmbeddings(async (_url, options) => {
       const body = JSON.parse(options.body);
       return body.response_format ? stream('{"refs":["kb_1"]}') : stream("Đạm hỗ trợ mô cơ.");
-    });
+    }));
     const res = await submit(accessToken, { message: "Protein có vai trò gì trong cơ thể?" });
     const stored = await ChatConversation.findOne({ userId: user._id }).lean();
-    expect({ calls: fetchMock.mock.calls.length, end: frames(res).at(-1).type,
+    expect({ calls: paidCalls().length, end: frames(res).at(-1).type,
       ids: stored.messages.at(-1).answerTrace.kbEntryIds.length,
       retrieval: stored.messages.at(-1).answerTrace.kbRetrieval,
-      prompt: JSON.parse(fetchMock.mock.calls.at(-1)[1].body).messages[0].content })
+      prompt: JSON.parse(paidCalls().at(-1)[1].body).messages[0].content })
       .toMatchObject({ calls: 2, end: "done", ids: 1,
-        retrieval: { method: "llm_selection", coverage: "full", eligibleCount: 1,
+        retrieval: { method: "vector_llm_selection", coverage: "vector_candidates", eligibleCount: 1,
           safeCount: 1, excludedCount: 0, refs: [{ rank: 1, revision: 1 }] },
         prompt: expect.stringContaining("llm_selection; hạng 1") });
-    expect(fetchMock.mock.calls.every(([url]) => url === "https://api.deepseek.com/chat/completions")).toBe(true);
+    expect(paidCalls().every(([url]) => url === "https://api.deepseek.com/chat/completions")).toBe(true);
     expect(JSON.parse(JSON.stringify(stored.messages.at(-1).answerTrace.kbRetrieval)))
-      .toEqual({ method: "llm_selection", coverage: "full", eligibleCount: 1,
+      .toEqual({ method: "vector_llm_selection", coverage: "vector_candidates", eligibleCount: 1,
         safeCount: 1, excludedCount: 0,
         refs: [{ entryId: insertedId.toString(), rank: 1, revision: 1 }] });
+  });
+  it("rewrites a short follow-up for KB retrieval using only earlier user turns", async () => {
+    const { user, accessToken } = await createTestUser();
+    await KnowledgeEntry.collection.insertOne(fixture(user._id));
+    // The rewrite is the only call capped at 80 output tokens; selection asks for JSON.
+    const isRewrite = (body) => body.max_tokens === 80;
+    fetchMock.mockImplementation(servingEmbeddings(async (_url, options) => {
+      const body = JSON.parse(options.body);
+      if (isRewrite(body)) return stream("Protein nên ăn bao nhiêu mỗi ngày");
+      return body.response_format ? stream('{"refs":["kb_1"]}') : stream("Đạm hỗ trợ mô cơ.");
+    }));
+    const first = await submit(accessToken, { message: "Protein có vai trò gì trong cơ thể?" });
+    const conversationId = frames(first).find((row) => row.type === "done")?.conversationId;
+    const before = paidCalls().length;
+
+    await submit(accessToken, { message: "còn liều lượng thì sao?", conversationId });
+
+    const turn = paidCalls().slice(before).map(([, options]) => JSON.parse(options.body));
+    const rewrites = turn.filter(isRewrite);
+    const selection = turn.find((body) => body.response_format);
+    expect(rewrites).toHaveLength(1);
+    const sentToRewrite = JSON.stringify(rewrites[0].messages);
+    expect(sentToRewrite).toContain("Protein có vai trò gì trong cơ thể?");
+    // The assistant's own reply never goes to the rewriter.
+    expect(sentToRewrite).not.toContain("Đạm hỗ trợ mô cơ.");
+    expect(selection.messages[1].content).toContain("nên ăn bao nhiêu mỗi ngày");
   });
   it("persists bounded no-hit metadata without candidate content", async () => {
     const { user, accessToken } = await createTestUser();
     await KnowledgeEntry.collection.insertOne({ ...fixture(user._id),
       answer: "KB_PUBLIC_ANSWER_SENTINEL", tags: ["KB_PUBLIC_TAG_SENTINEL"] });
-    fetchMock.mockImplementation(async (_url, options) => JSON.parse(options.body).response_format
-      ? stream('{"refs":[]}') : stream("Mình có thể trao đổi nguyên tắc chung."));
+    fetchMock.mockImplementation(servingEmbeddings(async (_url, options) => JSON.parse(options.body).response_format
+      ? stream('{"refs":[]}') : stream("Mình có thể trao đổi nguyên tắc chung.")));
     const res = await submit(accessToken, { message: "Protein có vai trò gì trong cơ thể?" });
     const stored = await ChatConversation.findOne({ userId: user._id }).lean();
-    expect({ end: frames(res).at(-1).type, calls: fetchMock.mock.calls.length,
+    expect({ end: frames(res).at(-1).type, calls: paidCalls().length,
       retrieval: JSON.parse(JSON.stringify(stored.messages.at(-1).answerTrace.kbRetrieval)) })
-      .toEqual({ end: "done", calls: 2, retrieval: { method: "llm_selection",
-        coverage: "full", eligibleCount: 1, safeCount: 1, excludedCount: 0, refs: [] } });
+      .toEqual({ end: "done", calls: 2, retrieval: { method: "vector_llm_selection",
+        coverage: "vector_candidates", eligibleCount: 1, safeCount: 1, excludedCount: 0, refs: [] } });
   });
   it("degrades a slow KB selector to a KB miss instead of failing the chat turn", async () => {
     const { user, accessToken } = await createTestUser();
     await KnowledgeEntry.collection.insertOne(fixture(user._id));
-    fetchMock.mockImplementation((_url, options) => {
+    fetchMock.mockImplementation(servingEmbeddings((_url, options) => {
       if (!JSON.parse(options.body).response_format) return Promise.resolve(stream("Mình có thể trao đổi nguyên tắc chung."));
       return new Promise((_resolve, reject) => {
         options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
       });
-    });
+    }));
     const res = await submit(accessToken, { message: "Protein có vai trò gì trong cơ thể?" });
     const stored = await ChatConversation.findOne({ userId: user._id }).lean();
     expect({ end: frames(res).at(-1).type,
@@ -132,8 +173,8 @@ describe("real DeepSeek factory/provider at the owned chat SSE seam", () => {
   it("keeps non-timeout selector failures fail-closed", async () => {
     const { user, accessToken } = await createTestUser();
     await KnowledgeEntry.collection.insertOne(fixture(user._id));
-    fetchMock.mockImplementation(async (_url, options) => JSON.parse(options.body).response_format
-      ? stream("not json") : stream("Mình có thể trao đổi nguyên tắc chung."));
+    fetchMock.mockImplementation(servingEmbeddings(async (_url, options) => JSON.parse(options.body).response_format
+      ? stream("not json") : stream("Mình có thể trao đổi nguyên tắc chung.")));
     const res = await submit(accessToken, { message: "Protein có vai trò gì trong cơ thể?" });
     expect(frames(res).at(-1).type).toBe("error");
   });
@@ -149,11 +190,34 @@ describe("real DeepSeek factory/provider at the owned chat SSE seam", () => {
     expect({ retrieval: stored.messages[0].answerTrace.kbRetrieval,
       validation }).toEqual({ retrieval: null, validation: undefined });
   });
-  it("surfaces corpus overflow before any paid generation", async () => {
+  it("answers from a corpus past the retired 64-entry ceiling", async () => {
     const { user, accessToken } = await createTestUser();
     await KnowledgeEntry.collection.insertMany(Array.from({ length: 65 }, (_, i) => fixture(user._id, i)));
+    fetchMock.mockImplementation(servingEmbeddings(async (_url, options) => JSON.parse(options.body).response_format
+      ? stream('{"refs":["kb_1"]}') : stream("Đạm hỗ trợ mô cơ.")));
     const res = await submit(accessToken, { message: "Protein có vai trò gì trong cơ thể?" });
-    expect({ last: frames(res).at(-1).type, calls: fetchMock.mock.calls.length }).toEqual({ last: "error", calls: 0 });
+    const stored = await ChatConversation.findOne({ userId: user._id }).lean();
+    expect({ last: frames(res).at(-1).type, calls: paidCalls().length,
+      retrieval: JSON.parse(JSON.stringify(stored.messages.at(-1).answerTrace.kbRetrieval)) })
+      .toMatchObject({ last: "done", calls: 2,
+        retrieval: { method: "vector_llm_selection", coverage: "vector_candidates", safeCount: 24 } });
+  });
+  it("degrades to a KB miss without a selector call when embeddings are unavailable", async () => {
+    const { user, accessToken } = await createTestUser();
+    await KnowledgeEntry.collection.insertOne(fixture(user._id));
+    fetchMock.mockImplementation(async (url, options) => {
+      if (String(url).startsWith(EMBEDDING_HOST)) return new Response("{}", { status: 503 });
+      if (JSON.parse(options.body).response_format) throw new Error("Selector must not run without candidates");
+      return stream("Mình có thể trao đổi nguyên tắc chung.");
+    });
+    // A query no earlier test embedded, so the module-level embedding cache cannot hide the outage.
+    const res = await submit(accessToken, { message: "Chất đạm giúp phục hồi cơ bắp ra sao?" });
+    const stored = await ChatConversation.findOne({ userId: user._id }).lean();
+    expect({ end: frames(res).at(-1).type, calls: paidCalls().length,
+      ids: stored.messages.at(-1).answerTrace.kbEntryIds.length,
+      retrieval: JSON.parse(JSON.stringify(stored.messages.at(-1).answerTrace.kbRetrieval)) })
+      .toEqual({ end: "done", calls: 1, ids: 0, retrieval: { method: "vector_llm_selection",
+        coverage: "retrieval_unavailable", eligibleCount: 0, safeCount: 0, excludedCount: 0, refs: [] } });
   });
   it("never commits a partial response and permits Retry after provider failure", async () => {
     const { user, accessToken } = await createTestUser();
@@ -210,15 +274,15 @@ describe("real DeepSeek factory/provider at the owned chat SSE seam", () => {
     const { user, accessToken } = await createTestUser();
     await KnowledgeEntry.collection.insertOne({ ...fixture(user._id), category: "training",
       question: "Kỹ thuật bài tập tổng quát", answer: "Dùng thư viện bài tập nội bộ để tra cứu động tác." });
-    fetchMock.mockImplementation(async (_url, options) => JSON.parse(options.body).response_format
-      ? stream('{"refs":["kb_1"]}') : stream("Mình hiểu ý bạn, chúng ta có thể trao đổi từng bước nhé."));
+    fetchMock.mockImplementation(servingEmbeddings(async (_url, options) => JSON.parse(options.body).response_format
+      ? stream('{"refs":["kb_1"]}') : stream("Mình hiểu ý bạn, chúng ta có thể trao đổi từng bước nhé.")));
     const res = await submit(accessToken, {
       message: "Cách tập đúng kỹ thuật với bài chưa có trong thư viện?",
     });
     const stored = await ChatConversation.findOne({ userId: user._id }).lean();
-    expect({ done: frames(res).at(-1).type, calls: fetchMock.mock.calls.length,
+    expect({ done: frames(res).at(-1).type, calls: paidCalls().length,
       model: stored.messages.at(-1).answerTrace.model, answer: text(res),
-      requiredTool: JSON.parse(fetchMock.mock.calls.at(-1)[1].body).tool_choice?.function?.name })
+      requiredTool: JSON.parse(paidCalls().at(-1)[1].body).tool_choice?.function?.name })
       .toEqual({ done: "done", calls: 2, model: "server_tool_missing_v1", requiredTool: "search_exercises",
         answer: "Mình chưa thể đối chiếu thư viện bài tập cho yêu cầu này. Bạn thử nêu nhóm cơ và thiết bị hiện có nhé." });
   });
