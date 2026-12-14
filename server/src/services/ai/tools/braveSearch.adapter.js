@@ -1,4 +1,5 @@
-import { prepareExternalKnowledgeQuery } from "../knowledgePrivacy.js";
+import { prepareWebSearchQuery } from "../knowledgePrivacy.js";
+import { isUnboundPersonLookup } from "../requestRouter.js";
 import { selectWebEvidence } from "../webEvidence.js";
 import { synthesizeWebEvidence } from "../webGroundingSynthesis.js";
 import { safeLog } from "../../../utils/safeLogger.js";
@@ -41,10 +42,12 @@ async function boundedJson(response) {
 }
 
 export async function braveSearchKnowledge({ query }, context = {}) {
-  const prepared = prepareExternalKnowledgeQuery(query, {
+  const prepared = prepareWebSearchQuery(query, {
     allowedPublicPersonNames: context.allowedPublicPersonNames,
   });
-  if (!prepared.eligible) return unavailable("privacy_blocked", false, "not_called");
+  if (!prepared.eligible || isUnboundPersonLookup(query, context.allowedPublicPersonNames)) {
+    return unavailable("privacy_blocked", false, "not_called");
+  }
   const key = process.env.BRAVE_SEARCH_API_KEY;
   if (!key || /\s/.test(key)) return unavailable("search_not_configured", false, "not_called");
   if (prepared.query.length > 600 || prepared.query.split(/\s+/).length > 75) {

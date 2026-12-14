@@ -796,44 +796,75 @@ describe("Google grounding source boundary", () => {
     });
   });
 
-  it("keeps a private Lisa DOB away from web search despite an allowed alias", async () => {
+  // Câu NÊU ngày sinh của học viên (không phải tra cứu): ngày sinh và tên không còn bị chặn ở tìm web
+  // (chủ sở hữu, 2026-10-27). Caller cho phép bí danh "Lisa" và câu không phải tra cứu nên được gửi.
+  it("sends a stated birth date next to an allowed alias under the document-only policy", async () => {
     process.env.GEMINI_API_KEY = "test-key";
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await searchKnowledge(
+    await searchKnowledge(
       { query: "Lisa học viên của tôi DOB: 27/03/1997" },
       { allowedPublicPersonNames: ["Lisa"] },
     );
 
-    expect({
-      providerCalls: fetchMock.mock.calls.length,
-      evidence: result.meta,
-      requestCount:
-        getMetricsSnapshot().counters[
-          "provider.gemini_search_grounding_requests"
-        ],
-      privacyBlockedCount:
-        getMetricsSnapshot().counters[
-          "provider.gemini_search_grounding_privacy_blocked"
-        ],
-    }).toEqual({
-      providerCalls: 0,
-      evidence: {
-        evidenceAvailable: false,
-        sourceCount: 0,
-        sources: [],
-        searchOutcome: "not_called",
-        diagnosticCode: "privacy_blocked",
-        providerRequestMade: false,
-      },
-      requestCount: 0,
-      privacyBlockedCount: 1,
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // Chính sách tìm web chỉ che giấy tờ (chủ sở hữu, 2026-10-27): bệnh, ngày sinh, tên không phải tra
+  // cứu về người khác được gửi đi; email vẫn bị che.
+  it("hides the email but sends the rest of a health question", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await searchKnowledge({
+      query: "Hôm nay tôi đau ngực, tên là Nguyễn Văn A, email nguyenvana@example.com",
     });
+
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain("nguyenvana@example.com");
   });
 
   it.each([
-    "Hôm nay tôi đau ngực, tên là Nguyễn Văn A, email nguyenvana@example.com",
+    "Cầu thủ Cristiano Ronaldo DOB 1985-02-05",
+    "latest routine for my friend mai",
+    // Rà soát bảo mật 2026-10-28: tra người không bị router gắn public_person_claim.
+    "Trần Thị Bình là ai? cho mình nguồn",
+    "tin tức mới nhất về Trần Thị Bình",
+    "tìm facebook Trần Thị Bình nguồn",
+    "Nguyen Van An linkedin source",
+    // Rà soát vòng 2: không có cụm tra người cũ, có bệnh trong câu, tên viết thường hoặc một chữ.
+    "Nguyễn Văn An làm nghề gì? nguồn",
+    "Nguyễn Văn An sinh năm bao nhiêu nguồn",
+    "thông tin về Nguyễn Văn An",
+    "Nguyễn Văn An quê ở đâu",
+    "Nguyễn Văn An có vợ chưa",
+    "kênh youtube của Nguyễn Văn An",
+    "Trần Thị Bình bị tiểu đường là ai? cho nguồn",
+    "Trần Thị Bình bị hen suyễn, tìm facebook cô ấy",
+    "tran thi binh la ai",
+    "Bình là ai?",
+    // Rà soát vòng 3: không có cụm tra người nào, câu cũng không về tập luyện, ăn uống, sức khỏe.
+    "Tin mới nhất về Nguyễn Văn Bình",
+    "Nguyễn Văn Bình hiện tại làm gì",
+    "Nguyễn Văn Bình có tiền án không, nguồn?",
+    "Nguyễn Văn Bình lừa đảo mới nhất",
+    "Tell me about Nguyen Van Binh latest",
+    "What happened to Nguyen Van Binh recently",
+    "Nguyễn.Văn.Bình mới nhất",
+    "MAI...",
+  ])("still blocks a lookup about a person before direct tool execution: %s", async (query) => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await searchKnowledge({ query });
+
+    expect({ providerCalled: fetchMock.mock.calls.length, code: result.meta.diagnosticCode })
+      .toEqual({ providerCalled: 0, code: "privacy_blocked" });
+  });
+
+  it.each([
     "Client John Doe has HIV and needs a workout plan",
     "Patient John Doe has diabetes and weighs 80kg",
     "She has HIV and weighs 52kg",
@@ -859,30 +890,16 @@ describe("Google grounding source boundary", () => {
     "Tôi sinh vào ngày 01/02/1990",
     "Ngày sinh của khách hàng Lan là 01/02/1990",
     "bob was born on 1990-01-01",
-    "Cầu thủ Cristiano Ronaldo DOB 1985-02-05",
     "current workout recommendation for bob",
-    "latest routine for my friend mai",
-  ])("blocks personal health data before direct tool execution: %s", async (query) => {
+  ])("sends health, birth-date and name details under the document-only policy: %s", async (query) => {
     process.env.GEMINI_API_KEY = "test-key";
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await searchKnowledge({ query });
 
-    expect({
-      providerCalled: fetchMock.mock.calls.length,
-      evidence: result.meta,
-    }).toEqual({
-      providerCalled: 0,
-      evidence: {
-        evidenceAvailable: false,
-        sourceCount: 0,
-        sources: [],
-        searchOutcome: "not_called",
-        diagnosticCode: "privacy_blocked",
-        providerRequestMade: false,
-      },
-    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.meta.diagnosticCode).not.toBe("privacy_blocked");
   });
 
   it("does not trust a public-person label invented by a model-generated query", async () => {
@@ -910,24 +927,19 @@ describe("Google grounding source boundary", () => {
     });
   });
 
+  // Tra cứu VỀ một người không phải người công khai đã xác minh vẫn bị chặn (chủ sở hữu, 2026-10-27),
+  // kể cả khi caller cho phép một bí danh trùng tên ("Lisa học viên của tôi").
   it.each([
     ["mai thường tập gì?", []],
     ["nguyễn văn a thường tập gì?", []],
     ["MAI thường tập gì?", []],
     ["mai đang tập gì?", []],
-    ["nguyễn văn a...", []],
-    ["MAI...", []],
     ["Lisa cua toi tap gi?", ["Lisa"]],
     ["Lisa học viên của tôi tập gì?", ["Lisa"]],
     ["Ronaldo routine cho mai", ["Ronaldo"]],
-    ["Send workout to John Smith and cite sources", []],
     ["ronaldo routine sources for bob", ["Ronaldo"]],
-    [
-      "ronaldo official workout advice for hoang thien 170cm 80kg",
-      ["Ronaldo"],
-    ],
   ])(
-    "never sends a private identity to the grounding provider: %s",
+    "never looks up a private person through the grounding provider: %s",
     async (query, allowedPublicPersonNames) => {
       process.env.GEMINI_API_KEY = "test-key";
       const fetchMock = vi.fn();
@@ -955,7 +967,31 @@ describe("Google grounding source boundary", () => {
     },
   );
 
-  it("redacts a contextual private name before building the provider payload", async () => {
+  // Nhắc tên mà không tra cứu về người đó: được gửi đi theo chính sách chỉ che giấy tờ.
+  // "nguyễn văn a...", "MAI..." (chỉ có tên, không có chủ đề) nay bị chặn: tên không kèm câu hỏi về tập
+  // luyện, ăn uống, sức khỏe được coi là tra cứu người (rà soát vòng 3); xem khối "still blocks a lookup".
+  it.each([
+    ["Send workout to John Smith and cite sources", []],
+    ["ronaldo official workout advice for hoang thien 170cm 80kg", ["Ronaldo"]],
+    // Tên bài tập không phải tên người, kể cả cạnh "profile", "tin tức", "tiktok".
+    ["Romanian Deadlift profile", []],
+    ["tin tức về Bulgarian Split Squat", []],
+    ["tìm kênh tiktok dạy Goblet Squat", []],
+    ["Cristiano Ronaldo là ai", ["Cristiano Ronaldo"]],
+    // Người hỏi tự giới thiệu tên mình.
+    ["Mình là Trần Thị Mai, sống ở Hà Nội, nghiên cứu mới nhất về protein cho nữ", []],
+    ["Tôi tên Nguyễn Văn Bình bao nhiêu tuổi thì nên tập deadlift, nghiên cứu mới nhất", []],
+  ])("sends a name that is not a lookup under the document-only policy: %s", async (query, allowedPublicPersonNames) => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await searchKnowledge({ query }, { allowedPublicPersonNames });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a contextual name in the provider payload under the document-only policy", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     const fetchMock = vi.fn(async () =>
       new Response(
@@ -991,7 +1027,6 @@ describe("Google grounding source boundary", () => {
 
     const requestBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     const providerQuery = requestBody.contents[0].parts[0].text;
-    expect(providerQuery).toContain("[đã ẩn tên]");
-    expect(providerQuery).not.toMatch(/\bmai\b/iu);
+    expect(providerQuery).toBe("khách hàng mai hỏi cách squat");
   });
 });

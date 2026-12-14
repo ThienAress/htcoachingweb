@@ -1,11 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WeeklyCheckinCard } from "../WeeklyCheckinCard";
 
 describe("WeeklyCheckinCard period selectors", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("uses compact month and week dropdowns with a clear reporting window", () => {
+    // The four available months are based on today's date in Vietnam.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-24T12:00:00+07:00"));
+
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });

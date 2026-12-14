@@ -35,6 +35,18 @@ const URL_PATTERN = /\bhttps?:\/\/[^\s<>{}\[\]]+/gi;
 const LONG_IDENTIFIER_PATTERN = /(?<!\d)\d{9,16}(?!\d)/g;
 const LABELED_IDENTIFIER_PATTERN =
   /\b(?:(?:passport|cccd|cmnd)(?:\s+(?:number|no|id|code))?|(?:account|member|user)\s+(?:id|code)|(?:ma|mã)\s+(?:tai khoan|tài khoản|thanh vien|thành viên|nguoi dung|người dùng))\s*[:=#-]?\s*[a-z0-9][a-z0-9_-]{2,63}\b/giu;
+// Giấy tờ cá nhân (chính sách chủ sở hữu 2026-10-27). Dãy 9–16 chữ số đã bị LONG_IDENTIFIER_PATTERN bắt;
+// các pattern dưới đây bắt phần còn sót: số ngắn hơn khi có nhãn, mã có chữ, và biển số xe.
+const BANK_ACCOUNT_PATTERN =
+  /(?<![\p{L}\p{N}])(?:stk|số\s+tài\s+khoản|so\s+tai\s+khoan|tài\s+khoản\s+ngân\s+hàng|tai\s+khoan\s+ngan\s+hang|account\s+(?:number|no))\s*[:#=.-]?\s*\d(?:[\s.-]?\d){5,18}(?![\p{L}\p{N}])/giu;
+const PASSPORT_PATTERN =
+  /(?<![\p{L}\p{N}])(?:hộ\s+chiếu|ho\s+chieu|passport)(?:\s+(?:số|so|no|number))?\s*[:#=.-]?\s*[a-z]{1,2}\d{6,8}(?![\p{L}\p{N}])/giu;
+const DRIVER_LICENSE_PATTERN =
+  /(?<![\p{L}\p{N}])(?:gplx|giấy\s+phép\s+lái\s+xe|giay\s+phep\s+lai\s+xe|bằng\s+lái(?:\s+xe)?|bang\s+lai(?:\s+xe)?|driver'?s?\s+licen[cs]e)(?:\s+(?:số|so|no|number))?\s*[:#=.-]?\s*[a-z0-9]{6,15}(?![\p{L}\p{N}])/giu;
+// Biển số Việt Nam: 2 số, sê-ri chữ (có thể kèm 1 ký tự), rồi 4–5 số hoặc dạng 123.45. Chỉ chữ in hoa,
+// và phần số phải đủ 4–5 chữ số, để "10RM 100" hay "4x12" không bị nhầm.
+const LICENSE_PLATE_PATTERN =
+  /(?<![\p{L}\p{N}])\d{2}-?[A-Z][A-Z0-9]?[\s.-]?(?:\d{3}\.\d{2}|\d{4,5})(?![\p{L}\p{N}])/gu;
 const SECRET_PATTERN = /\b(?:bearer\s+|api[_ -]?key\s*[:=]?\s*|token\s*[:=]?\s*)[a-z0-9._~+/=-]{8,}\b/gi;
 const CREDENTIAL_ASSIGNMENT_PATTERN =
   /(?:^|[?&#;\s])(?:access[_-]?token|refresh[_-]?token|id[_-]?token|auth(?:orization)?[_-]?token|api[_-]?key|password|passwd|secret|session[_-]?(?:id|token))\s*[:=]\s*[^\s&#,;]{4,}/gi;
@@ -873,8 +885,18 @@ const extractStrongPrivateCueNames = (value) => {
   return [...names];
 };
 
-const extractUnboundPrivateNames = (value, allowedPublicPersonNames = []) => {
-  const text = normalizeAthleteRoleAbbreviations(maskGeneralKnowledgeTerms(value));
+/**
+ * Names in a web search query that do not belong to a vetted public figure. The router uses it
+ * to tell a lookup about a private person from an ordinary question. English exercise names are
+ * masked first, so "Goblet Squat" is not mistaken for a person.
+ */
+export const findUnboundPersonNames = (value, allowedPublicPersonNames = []) =>
+  extractUnboundPrivateNames(String(value || ""), allowedPublicPersonNames, { exerciseNames: true });
+
+// `options.exerciseNames` chỉ truyền từ tìm kiếm Knowledge Base nội bộ và dò tên cho tìm web;
+// mọi đường khác giữ mặc định.
+const extractUnboundPrivateNames =(value, allowedPublicPersonNames = [], options = {}) => {
+  const text = normalizeAthleteRoleAbbreviations(maskGeneralKnowledgeTerms(value, options));
   const names = new Set();
   const multiTokenNameRanges = [];
   const publicDateOfBirthLookup = containsPublicDateOfBirthBinding(
@@ -1505,16 +1527,17 @@ const sourceUrlPrivateRecordRisk = (value, allowedPublicPersonNames) => {
 const escapeRegExp = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const redactDirectIdentifiers = (value, privateNames = []) => {
+// `redactNames: false` chỉ dùng cho truy vấn tìm web: ở đó tên được phép, chỉ giấy tờ bị che.
+const redactDirectIdentifiers = (value, privateNames = [], { redactNames = true } = {}) => {
   let redacted = boundedText(value, 5000);
   const before = redacted;
-  for (const pattern of CONTEXTUAL_PRIVATE_NAME_PATTERNS) {
+  for (const pattern of redactNames ? CONTEXTUAL_PRIVATE_NAME_PATTERNS : []) {
     redacted = redacted.replace(pattern, (...match) => {
       const prefix = match[1];
       return `${prefix}[đã ẩn tên]`;
     });
   }
-  for (const name of privateNames) {
+  for (const name of redactNames ? privateNames : []) {
     redacted = redacted.replace(
       new RegExp(
         `(?<![\\p{L}\\p{N}_])${escapeRegExp(name)}(?![\\p{L}\\p{N}_])`,
@@ -1529,6 +1552,11 @@ const redactDirectIdentifiers = (value, privateNames = []) => {
     .replace(PHONE_PATTERN, "[đã ẩn số điện thoại]")
     .replace(URL_PATTERN, "[đã ẩn đường dẫn]")
     .replace(SECRET_PATTERN, "[đã ẩn thông tin xác thực]")
+    // Cùng nhãn với mã định danh cũ: người đọc truy vấn chỉ cần biết chỗ đó đã bị che.
+    .replace(BANK_ACCOUNT_PATTERN, "[đã ẩn mã định danh]")
+    .replace(PASSPORT_PATTERN, "[đã ẩn mã định danh]")
+    .replace(DRIVER_LICENSE_PATTERN, "[đã ẩn mã định danh]")
+    .replace(LICENSE_PLATE_PATTERN, "[đã ẩn mã định danh]")
     .replace(LABELED_IDENTIFIER_PATTERN, "[đã ẩn mã định danh]")
     .replace(LONG_IDENTIFIER_PATTERN, "[đã ẩn mã định danh]")
     .replace(ADDRESS_PATTERN, "[đã ẩn địa chỉ]")
@@ -1558,6 +1586,13 @@ const isRegistryNameFragment = (name, text, allowedPublicPersonNames) => {
   });
 };
 
+/**
+ * Strict gate: blocks names, health details and identifiers. Besides web search this
+ * is used as a sensitivity detector — the router reads its `ambiguous_person_identity`
+ * reason to spot private-person date-of-birth lookups, and admin feedback review and
+ * conversation titles use it to hide sensitive text. Those callers must keep this
+ * behaviour; web search itself uses {@link prepareWebSearchQuery}.
+ */
 export function prepareExternalKnowledgeQuery(
   value,
   { allowedPublicPersonNames = [] } = {},
@@ -1605,6 +1640,163 @@ export function prepareExternalKnowledgeQuery(
   if (!safeQuery.text) {
     return { eligible: false, reason: "empty_after_redaction" };
   }
+  // A credential written as an assignment ("accessToken=...") is caught by the entry
+  // gate but not by redaction; refuse rather than send what redaction missed.
+  if (hasDirectKnowledgeIdentifier(safeQuery.text)) {
+    return { eligible: false, reason: "direct_identifier" };
+  }
+  return {
+    eligible: true,
+    query: safeQuery.text.slice(0, 500),
+    redacted: safeQuery.redacted,
+  };
+}
+
+// Web-only identifier shapes. Names no longer block on the web path, so identifiers are
+// the one thing that must not leave; these catch the spaced, unlabeled and obfuscated
+// forms the shared patterns miss. Kept out of the shared detector so knowledge entries
+// that quote large figures ("100.000.000 đồng") are not newly rejected.
+const INVISIBLE_CHARACTER_PATTERN = /[\xad\u{200b}-\u{200d}\u{2060}\u{feff}]/gu;
+const UNICODE_SPACE_PATTERN = /[\xa0\u{2000}-\u{200a}\u{202f}\u{205f}\u{3000}]/gu;
+// These run before the shared patterns, whose label rules would take "cccd 0790" or
+// "passport C1234" and leave the rest of a spaced number behind.
+const WEB_LABELED_IDENTIFIER_PATTERNS = [
+  // National ID with any separators ("079 095 001 234", "079/095/001/234").
+  /(?<![\p{L}\p{N}])(?:cccd|cmnd|căn\s+cước(?:\s+công\s+dân)?|can\s+cuoc(?:\s+cong\s+dan)?|chứng\s+minh(?:\s+nhân\s+dân|\s+thư)?|chung\s+minh(?:\s+nhan\s+dan|\s+thu)?)(?:\s+(?:số|so))?\s*[:#=.-]?\s*\d(?:[\s.,/-]*\d){8,15}(?![\p{L}\p{N}])/giu,
+  // Bank account with a loose label, before or after the number.
+  /(?<![\p{L}\p{N}])(?:stk|số\s+tài\s+khoản|so\s+tai\s+khoan|tài\s+khoản(?:\s+ngân\s+hàng)?|tai\s+khoan(?:\s+ngan\s+hang)?|tk(?:\s+(?:ngân\s+hàng|ngan\s+hang|nh))?|account|acc)\s*(?:số|so|no|number)?\s*[:#=.-]?\s*\d(?:[\s.,/-]*\d){5,18}(?![\p{L}\p{N}])/giu,
+  /(?<![\p{L}\p{N}])\d(?:[\s.-]?\d){5,18}\s*(?:là\s+|la\s+)?(?:stk|số\s+tài\s+khoản|so\s+tai\s+khoan|tài\s+khoản|tai\s+khoan)(?![\p{L}\p{N}])/giu,
+  // Obfuscated email: "an [at] gmail [dot] com", "an at gmail dot com", "an @ gmail . com",
+  // "an (a còng) gmail chấm com".
+  /[\p{L}\p{N}._%+-]+\s*(?:\[\s*at\s*\]|\(\s*at\s*\)|\s+at\s+|\(\s*a\s+(?:còng|cong)\s*\)|\s+a\s+(?:còng|cong)\s+)\s*[\p{L}\p{N}-]+(?:\s*(?:\[\s*dot\s*\]|\(\s*dot\s*\))\s*|\s+(?:dot|chấm|cham)\s+|\.)[a-z]{2,}(?![\p{L}\p{N}])/giu,
+  /[\p{L}\p{N}._%+-]+\s*@\s*[\p{L}\p{N}-]+\s*(?:\.|dot|chấm|cham)\s*[a-z]{2,}(?![\p{L}\p{N}])/giu,
+  // Passport with spaces or the label after the number.
+  /(?<![\p{L}\p{N}])(?:hộ\s+chiếu|ho\s+chieu|passport)(?:\s+(?:số|so|no|number))?\s*[:#=.-]?\s*[a-z]{1,2}[\s-]*\d(?:[\s-]*\d){5,7}(?![\p{L}\p{N}])/giu,
+  /(?<![\p{L}\p{N}])[a-z]{1,2}[\s-]?\d(?:[\s-]?\d){5,7}\s*(?:là\s+|la\s+)?(?:hộ\s+chiếu|ho\s+chieu|passport)(?![\p{L}\p{N}])/giu,
+  // Driver's licence with separators.
+  /(?<![\p{L}\p{N}])(?:gplx|giấy\s+phép\s+lái\s+xe|giay\s+phep\s+lai\s+xe|bằng\s+lái(?:\s+xe)?|bang\s+lai(?:\s+xe)?|driver'?s?\s+licen[cs]e)(?:\s+(?:số|so|no|number))?\s*[:#=.-]?\s*(?=[a-z0-9\s-]*\d)[a-z0-9](?:[\s-]?[a-z0-9]){5,14}(?![\p{L}\p{N}])/giu,
+  // Licence plates: labeled in any form, lowercase dotted ("30h-123.45"), spaced ("29 B1 12345").
+  /(?<![\p{L}\p{N}])(?:biển\s+số(?:\s+xe)?|bien\s+so(?:\s+xe)?|bks)\s*[:#=.-]?\s*\d{2}[\s-]?[a-z][a-z0-9]?[\s.-]?\d{3,5}(?:\.\d{2})?(?![\p{L}\p{N}])/giu,
+  /(?<![\p{L}\p{N}])\d{2}[\s-]?[a-z][a-z0-9]?[\s-]\d{3}\.\d{2}(?![\p{L}\p{N}])/giu,
+  /(?<![\p{L}\p{N}])\d{2}\s[A-Z][A-Z0-9]?\s\d{4,5}(?![\p{L}\p{N}])/gu,
+  /(?<![\p{L}\p{N}])\d{2}[a-z][a-z0-9]?\d{4,5}(?![\p{L}\p{N}])/giu,
+  // Other record numbers people paste: social insurance, customer, contract, file numbers.
+  /(?<![\p{L}\p{N}])(?:mã|ma|số|so)\s+(?:(?:số|so)\s+)?(?:đơn(?:\s+hàng)?|don(?:\s+hang)?|học\s+viên|hoc\s+vien|sinh\s+viên|sinh\s+vien|nhân\s+viên|nhan\s+vien|vé|ve|bhxh|bhyt|bảo\s+hiểm(?:\s+xã\s+hội|\s+y\s+tế)?|bao\s+hiem(?:\s+xa\s+hoi|\s+y\s+te)?|khách\s+hàng|khach\s+hang|hợp\s+đồng|hop\s+dong|hồ\s+sơ|ho\s+so|thẻ|the)\s*[:#=.-]?\s*(?=[a-z0-9_-]*\d)[a-z0-9][a-z0-9_-]{3,30}(?![\p{L}\p{N}])/giu,
+];
+// Vietnamese credential labels ("mật khẩu: abc12345", "mã otp: 482913").
+const WEB_CREDENTIAL_PATTERN =
+  /(?<![\p{L}\p{N}])(?:(?:mật\s+khẩu|mat\s+khau|mk|pass(?:word)?|pin)\s*(?:[:=]|\s(?:là|la|is))\s*\S{4,}|(?:mã\s+|ma\s+)?(?:otp|xác\s+thực|xac\s+thuc|xác\s+nhận|xac\s+nhan)\s*[:=]?\s*\d{4,8}(?![\p{L}\p{N}]))/giu;
+// Unlabeled runs of 9–19 digits split by separators ("0790 9500 1234"). Lists of training
+// numbers ("nhịp tim 120 140 160 175", "calo 2000 2200 2400") and amounts ("100.000.000")
+// are not identifiers, so a run counts only when it starts with a zero, as Vietnamese ID,
+// phone and many account numbers do, or passes the Luhn check of a card number.
+const SPACED_DIGIT_RUN_PATTERN = /(?<![\p{L}\p{N}])\d(?:[\s.-]?\d){8,18}(?![\p{L}\p{N}])/gu;
+const GROUPED_AMOUNT_PATTERN = /^\d{1,3}(?:\.\d{3})+$|^\d{1,3}(?:,\d{3})+$/u;
+const WHOLE_PHONE_PATTERN = new RegExp(`^(?:${PHONE_PATTERN.source})$`, "u");
+const passesLuhn = (digits) => {
+  let sum = 0;
+  for (let index = 0; index < digits.length; index += 1) {
+    let digit = Number(digits[digits.length - 1 - index]);
+    if (index % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
+};
+const isIdentifierShapedDigitRun = (match) => {
+  if (!/[\s.-]/u.test(match) || GROUPED_AMOUNT_PATTERN.test(match)) return false;
+  // A spaced phone number is left to the shared phone pattern, which labels it as a phone.
+  if (WHOLE_PHONE_PATTERN.test(match)) return false;
+  const digits = match.replace(/\D/gu, "");
+  if (digits.startsWith("0")) return true;
+  return digits.length >= 13 && passesLuhn(digits);
+};
+// Home address without the shared patterns' comma: "nha toi o 25 nguyen hue quan 1",
+// "nhà ở 25 Nguyễn Huệ quận 1", "tôi sống tại 25 nguyen hue q1".
+const WEB_HOME_ADDRESS_PATTERN =
+  /(?<![\p{L}\p{N}])(?:(?:nhà|nha)(?:\s+(?:tôi|toi|mình|minh|em|anh|chị|chi|tao))?|(?:(?:tôi|toi|mình|minh|em|anh|chị|chi)\s+)?(?:sống|song)|(?:tôi|toi|mình|minh|em|tao))\s+(?:ở|o|tại|tai)\s+(?:(?:số|so|hẻm|hem|ngõ|ngo|ngách|ngach|kiệt|kiet)\s+)?\d{1,4}[\p{L}\d/-]*(?:\s+[\p{L}\d/.-]+){0,8}/giu;
+// Labeled address the shared pattern misses: its \b does not fire before "đ" ("địa chỉ: 25 …").
+const WEB_LABELED_ADDRESS_PATTERN =
+  /(?<![\p{L}\p{N}])(?:địa\s+chỉ|dia\s+chi|address)(?:\s+(?:của\s+|cua\s+)?(?:tôi|toi|mình|minh|em|nhà|nha))?\s*[:=]?\s*(?=[^;\n]{0,20}\d)[^;\n]{3,100}/giu;
+
+const normalizeWebSearchText = (value) =>
+  String(value || "")
+    .normalize("NFKC")
+    .replace(INVISIBLE_CHARACTER_PATTERN, "")
+    .replace(UNICODE_SPACE_PATTERN, " ");
+
+const redactLabeledWebIdentifiers = (value) => {
+  // Addresses first: the shared street pattern would take "hẻm 25/3" and leave the street name.
+  let text = value
+    .replace(WEB_LABELED_ADDRESS_PATTERN, "[đã ẩn địa chỉ]")
+    .replace(WEB_HOME_ADDRESS_PATTERN, "[đã ẩn địa chỉ]")
+    .replace(WEB_CREDENTIAL_PATTERN, "[đã ẩn thông tin xác thực]");
+  for (const pattern of WEB_LABELED_IDENTIFIER_PATTERNS) {
+    text = text.replace(pattern, "[đã ẩn mã định danh]");
+  }
+  return text.replace(SPACED_DIGIT_RUN_PATTERN, (match) =>
+    isIdentifierShapedDigitRun(match) ? "[đã ẩn mã định danh]" : match,
+  );
+};
+
+const redactUnlabeledWebIdentifiers = (value) =>
+  value.replace(WEB_HOME_ADDRESS_PATTERN, "[đã ẩn địa chỉ]");
+
+/**
+ * Web search gate under the owner's 2026-10-27 policy: only identity documents and
+ * direct identifiers are hidden (phone, email, national ID, home address, bank account,
+ * driver's licence, passport, licence plate, other ID numbers, credentials). Names,
+ * health details, medication, body metrics and dates of birth may be searched.
+ * Forbidden content and self-harm intent are still refused.
+ *
+ * Use this only where the query actually leaves for a search provider. Looking up
+ * facts about a private, non-public person stays blocked one level up, in the chat
+ * controller's public-person binding rule; this gate does not decide that.
+ */
+export function prepareWebSearchQuery(
+  value,
+  { allowedPublicPersonNames = [] } = {},
+) {
+  // Full-width digits, zero-width and no-break spaces would otherwise split an identifier
+  // past every pattern below.
+  const query = boundedText(normalizeWebSearchText(value), 500);
+  if (!query) return { eligible: false, reason: "empty_query" };
+  const resolvedPublicPersonNames = Array.isArray(allowedPublicPersonNames)
+    ? [...new Set(allowedPublicPersonNames)]
+    : [];
+  if (containsForbiddenKnowledgeContent(query)) {
+    return { eligible: false, reason: "forbidden_content" };
+  }
+  // identityOnly: the same level internal search uses — self-harm intent and a few
+  // identity-bound health facts still block, ordinary health detail does not.
+  if (
+    containsSensitivePersonalHealth(query, "", resolvedPublicPersonNames, {
+      allowCallerVettedPublicDateOfBirth: true,
+      identityOnly: true,
+    })
+  ) {
+    return { eligible: false, reason: "sensitive_personal_health" };
+  }
+
+  const sharedRedaction = redactDirectIdentifiers(redactLabeledWebIdentifiers(query), [], {
+    redactNames: false,
+  });
+  const webText = redactUnlabeledWebIdentifiers(sharedRedaction.text);
+  const safeQuery = {
+    text: webText,
+    redacted: webText !== query,
+  };
+  if (!safeQuery.text) {
+    return { eligible: false, reason: "empty_after_redaction" };
+  }
+  // Final backstop: names no longer block here, so identifiers are the one thing that
+  // must not leave. Anything the identifier detector still finds after redaction is
+  // refused instead of sent.
+  if (hasDirectKnowledgeIdentifier(safeQuery.text)) {
+    return { eligible: false, reason: "direct_identifier" };
+  }
   return {
     eligible: true,
     query: safeQuery.text.slice(0, 500),
@@ -1637,7 +1829,9 @@ export function prepareKnowledgeRetrievalQuery(value) {
   const privateNames = [
     ...new Set([
       ...extractContextualPrivateNames(query),
-      ...extractUnboundPrivateNames(query, allowedPublicPersonNames),
+      // Tên bài tập tiếng Anh phải tới được bước tìm kiếm (Plan 113); đường này chỉ che tên,
+      // không gửi ra ngoài web.
+      ...extractUnboundPrivateNames(query, allowedPublicPersonNames, { exerciseNames: true }),
     ]),
   ];
   const safeQuery = redactDirectIdentifiers(query, privateNames);
@@ -1682,6 +1876,10 @@ const hasDirectKnowledgeIdentifier = (value) => {
     PHONE_PATTERN,
     SECRET_PATTERN,
     CREDENTIAL_ASSIGNMENT_PATTERN,
+    BANK_ACCOUNT_PATTERN,
+    PASSPORT_PATTERN,
+    DRIVER_LICENSE_PATTERN,
+    LICENSE_PLATE_PATTERN,
     LABELED_IDENTIFIER_PATTERN,
     LONG_IDENTIFIER_PATTERN,
     ADDRESS_PATTERN,

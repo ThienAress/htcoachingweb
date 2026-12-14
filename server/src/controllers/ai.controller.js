@@ -28,6 +28,7 @@ import {
 } from "../services/ai/systemPrompt.js";
 import {
   buildStandaloneRetrievalQuery,
+  isUnboundPersonLookup,
   buildRequestRoutingBlock,
   getAllowedToolNamesForRoute,
   getUrgentSafetyResponse,
@@ -42,6 +43,7 @@ import {
   moderateGuestContent,
 } from "../services/ai/contentModeration.js";
 import { searchAssistantKnowledgeBase } from "../services/ai/knowledgeRetrieval.service.js";
+import { rewriteFollowUpQuery } from "../services/ai/knowledgeQueryRewrite.service.js";
 import { CHAT_KNOWLEDGE_SELECTION_TIMEOUT_MS } from "../services/ai/knowledgeSelectionPolicy.js";
 import { isKnowledgeSelectionTimeout } from "../services/ai/knowledgeSelectionFailure.js";
 import { selectConversationHistory } from "../services/ai/conversationHistory.js";
@@ -89,7 +91,7 @@ import {
 import {
   applyPublicFigureCanonicalNames,
   getPublicPersonLookupNames,
-  prepareExternalKnowledgeQuery,
+  prepareWebSearchQuery,
   prepareKnowledgeRetrievalQuery,
   resolvePublicFigureLookup,
   resolveUnlistedPersonCandidates,
@@ -1398,7 +1400,22 @@ export const chatStream = async (req, res) => {
     });
     const curatedKnowledgeEligible = routingDecision.knowledgeBaseEligible;
     if (curatedKnowledgeEligible) {
-      const preparedRetrieval = prepareKnowledgeRetrievalQuery(retrievalQuery);
+      // Routing has already been decided on the user's own words. The rewrite only
+      // changes what the knowledge search looks for; routing, web search and the
+      // citation gate below keep `retrievalQuery`.
+      let knowledgeQuery = retrievalQuery;
+      if (deepseekProfileActive) {
+        const rewrite = await rewriteFollowUpQuery({
+          message,
+          priorMessages,
+          fallbackQuery: retrievalQuery,
+          signal: abortController.signal,
+          deadlineAt: chatStartTime + CHAT_DEADLINE_MS,
+        });
+        knowledgeQuery = rewrite.query;
+        safeLog.info("ai.kb_query_rewrite", { applied: rewrite.applied, reason: rewrite.reason });
+      }
+      const preparedRetrieval = prepareKnowledgeRetrievalQuery(knowledgeQuery);
       if (preparedRetrieval.eligible) {
         try {
           const retrievalEnvelope = await searchAssistantKnowledgeBase(
@@ -1512,12 +1529,17 @@ export const chatStream = async (req, res) => {
       kbEntryIds.length === 0 &&
       routingDecision.preferredTool === "search_exercises";
     if (routingDecision.webSearchRequired && routingDecision.maxWebSearchCalls > 0) {
-      const missingRequiredPublicPersonBinding =
-        routingDecision.reasonCodes.includes("public_person_claim") &&
-        allowedPublicPersonNames.length === 0;
+      // Same rule the web search tools apply, so a lookup the tool would refuse is never
+      // started here either.
+      const missingRequiredPublicPersonBinding = isUnboundPersonLookup(
+        retrievalQuery,
+        allowedPublicPersonNames,
+      );
+      // Looking up facts about a person who is not a vetted public figure stays blocked here
+      // (owner, 2026-10-27). Past that, the web gate only hides documents and identifiers.
       externalKnowledgeQuery = missingRequiredPublicPersonBinding
         ? { eligible: false, reason: "ambiguous_person_identity" }
-        : prepareExternalKnowledgeQuery(retrievalQuery, {
+        : prepareWebSearchQuery(retrievalQuery, {
             allowedPublicPersonNames,
           });
       if (
@@ -1538,7 +1560,7 @@ export const chatStream = async (req, res) => {
         if (classified.names.length > 0) {
           publicFigureLookup = classified;
           allowedPublicPersonNames = classified.names;
-          externalKnowledgeQuery = prepareExternalKnowledgeQuery(retrievalQuery, {
+          externalKnowledgeQuery = prepareWebSearchQuery(retrievalQuery, {
             allowedPublicPersonNames,
           });
           incrementMetric("ai.public_figure_classifier_accepted");

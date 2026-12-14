@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "planId": "113",
+  "specPath": "docs/specs/rag-vector-retrieval-and-knowledge-ingestion.md",
+  "planPath": "docs/plans/113-restore-vector-retrieval-and-open-knowledge-ingestion.md",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "LLM selection chọn trên top-N vector thay vì toàn corpus",
+      "planStep": "Step 1"
+    },
+    {
+      "id": "TASK-002",
+      "title": "Embed nội dung câu trả lời bên cạnh câu hỏi",
+      "planStep": "Step 2"
+    },
+    {
+      "id": "TASK-003",
+      "title": "Chunking tài liệu giữ heading, overlap và startIndex",
+      "planStep": "Step 3"
+    },
+    {
+      "id": "TASK-004",
+      "title": "Nạp tài liệu thành draft entry có nguồn và privacy gate",
+      "planStep": "Step 3"
+    },
+    {
+      "id": "TASK-005",
+      "title": "Trích xuất text từ PDF bằng unpdf với trần trang, timeout và allowlist mimetype",
+      "planStep": "Step 3"
+    },
+    {
+      "id": "TASK-006",
+      "title": "Embedding theo lô dùng lại cache, dedup và metric của đường đơn lẻ",
+      "planStep": "Step 4"
+    },
+    {
+      "id": "TASK-007",
+      "title": "Chunking theo ngữ nghĩa với trần chi phí, xác nhận trước và degrade về recursive",
+      "planStep": "Step 4"
+    },
+    {
+      "id": "TASK-008",
+      "title": "Truy xuất từ khóa và hợp nhất thứ hạng bằng RRF",
+      "planStep": "Step 5"
+    },
+    {
+      "id": "TASK-009",
+      "title": "Hàng đợi xem lại và tín hiệu KB miss",
+      "planStep": "Step 6"
+    },
+    {
+      "id": "TASK-010",
+      "title": "Viết lại câu hỏi follow-up thành câu độc lập trước khi truy xuất",
+      "planStep": "Step 7"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-001",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-001"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/deepseekKnowledgeSelection.test.js"
+            },
+            {
+              "type": "test",
+              "path": "server/src/controllers/__tests__/aiDeepseekTrial.integration.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-002",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-001"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/deepseekKnowledgeSelection.test.js"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-003",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-002"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/contentEmbedding.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-004",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-002"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/contentEmbedding.test.js"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-005",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-003"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeChunking.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-006",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-004"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeIngestion.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-007",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-004"
+          ],
+          "verifications": [
+            {
+              "type": "command",
+              "command": "cd server && npx vitest run src/routes/__tests__/apiNaming.contract.test.js"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-008",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-005"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeDocumentText.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-009",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-005"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeDocumentText.test.js"
+            },
+            {
+              "type": "command",
+              "command": "npm run security:data-boundaries"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-010",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-006"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/contentEmbedding.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-011",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-007"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeSemanticChunking.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-012",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-007"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeSemanticChunking.test.js"
+            },
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeIngestion.test.js"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-006",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-013",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-008"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeLexicalSearch.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-014",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-008"
+          ],
+          "verifications": [
+            {
+              "type": "command",
+              "command": "npm run test:ai-eval"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-007",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-015",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-009"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeSourceRefresh.test.js"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-008",
+      "acceptanceCriteria": [
+        {
+          "id": "AC-016",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-010"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeQueryRewrite.test.js"
+            },
+            {
+              "type": "test",
+              "path": "server/src/controllers/__tests__/aiDeepseekTrial.integration.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-017",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-010"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeQueryRewrite.test.js"
+            }
+          ]
+        },
+        {
+          "id": "AC-018",
+          "mustHave": true,
+          "taskIds": [
+            "TASK-010"
+          ],
+          "verifications": [
+            {
+              "type": "test",
+              "path": "server/src/services/ai/__tests__/knowledgeQueryRewrite.test.js"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

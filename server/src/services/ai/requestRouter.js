@@ -2,6 +2,7 @@ import { findPublicFigures } from "./publicFigureRegistry.js";
 import { containsPersonalHealthData } from "./personalHealthData.js";
 import { resolveWebPolicy } from "./capabilityPolicy.js";
 import {
+  findUnboundPersonNames,
   getPublicPersonLookupNames,
   isCallerVettedPublicDateOfBirth,
   isCallerVettedPublicPersonClaim,
@@ -184,9 +185,11 @@ const NAMED_PERSON_IN_MESSAGE_PATTERN =
   /\p{Lu}[\p{L}'’-]+[ \t]+\p{Lu}[\p{L}'’-]+/u;
 // A comparison keeps the earlier person even when the message names the other one.
 const PERSON_COMPARISON_FOLLOW_UP_PATTERN = /\b(?:so voi|vs)\b/;
-const MAX_PRIOR_MESSAGES_FOR_PERSON_REFERENCE = 6;
-const MAX_CONTEXTUAL_QUERY_CHARACTERS = 500;
-const MAX_FOLLOW_UP_CHARACTERS = 240;
+// Exported so the model-based follow-up rewrite uses the same bounds as this
+// regex join, instead of a second copy that could drift.
+export const MAX_PRIOR_MESSAGES_FOR_PERSON_REFERENCE = 6;
+export const MAX_CONTEXTUAL_QUERY_CHARACTERS = 500;
+export const MAX_FOLLOW_UP_CHARACTERS = 240;
 
 const stripDiacritics = (value) =>
   value
@@ -802,3 +805,70 @@ export function buildRequestRoutingBlock(
 
   return `\n\n${lines.join("\n")}`;
 }
+
+/**
+ * True when a search query asks about a specific person who is not a vetted public
+ * figure. The chat controller blocks that case before choosing to search; a tool call
+ * the model makes on its own skips that step, so the web search tools check it too.
+ * Owner decision 2026-10-27: names may be searched, people may not be looked up.
+ */
+// "Who is X" asks about a person whatever X looks like, even lowercase or a single word, so
+// it is a lookup unless the caller vetted a public figure and no other name is present.
+// English "who is" counts only as a question opening a sentence, not as a relative clause
+// ("my son who is autistic").
+const PERSON_IDENTITY_CUE_PATTERN =
+  /(?:(?<![\p{L}\p{N}])(?:là\s+ai|la\s+ai|tiểu\s+sử|tieu\s+su|lý\s+lịch|ly\s+lich|biography)|(?:^|[.?!;:]\s*)(?:who\s+is|who's))(?![\p{L}\p{N}])/iu;
+// Wording that asks about someone's life, work or whereabouts, as opposed to a name mentioned
+// in passing ("Send workout to John Smith"). Counts only next to an unbound name.
+const PERSON_LOOKUP_CUE_PATTERN =
+  /(?<![\p{L}\p{N}])(?:facebook|fb|linkedin|instagram|insta|tiktok|twitter|zalo|threads|youtube|profile|tin\s+tức|tin\s+tuc|news|thông\s+tin\s+(?:về|của)|thong\s+tin\s+(?:ve|cua)|tra\s+cứu|tra\s+cuu|làm\s+nghề|lam\s+nghe|nghề\s+nghiệp|nghe\s+nghiep|sinh\s+năm|sinh\s+nam|bao\s+nhiêu\s+tuổi|bao\s+nhieu\s+tuoi|quê|que\s+o|ở\s+đâu|o\s+dau|sống\s+(?:ở|tại)|song\s+(?:o|tai)|địa\s+chỉ|dia\s+chi|công\s+ty|cong\s+ty|làm\s+việc|lam\s+viec|vợ|chồng|co\s+vo|co\s+chong|how\s+old|where\s+(?:does|do|is)|lives?\s+in|works?\s+(?:at|for)|married|wife|husband)(?![\p{L}\p{N}])/iu;
+
+// A query about training, food or health. A name in such a query is the asker or the person
+// the plan is for, not someone to research, so it may be searched (owner, 2026-10-27).
+const FITNESS_TOPIC_PATTERN =
+  /(?<![\p{L}\p{N}])(?:tập|tap|bài\s+tập|bai\s+tap|lịch\s+tập|lich\s+tap|giáo\s+án|giao\s+an|workout|exercise|training|train|routine|squat|deadlift|bench|plank|cardio|gym|hiit|giảm\s+mỡ|giam\s+mo|giảm\s+cân|giam\s+can|tăng\s+cơ|tang\s+co|cơ\s+bắp|co\s+bap|protein|creatine|whey|calo|calories?|dinh\s+dưỡng|dinh\s+duong|nutrition|diet|thực\s+đơn|thuc\s+don|meal|ăn|uống|supplements?|thực\s+phẩm\s+bổ\s+sung|nhịp\s+tim|heart\s+rate|sets?|reps?|rpe|tdee|bmi|cân\s+nặng|can\s+nang|chấn\s+thương|chan\s+thuong|injury|đau|phục\s+hồi|phuc\s+hoi|recovery|giãn\s+cơ|stretch(?:ing)?|yoga|chạy\s+bộ|chay\s+bo|running|giấc\s+ngủ|sleep|bệnh|benh|tiểu\s+đường|tieu\s+duong|huyết\s+áp|huyet\s+ap|mang\s+thai|pregnan(?:t|cy))(?![\p{L}\p{N}])/iu;
+// The asker naming themself ("tôi tên Nguyễn Văn Bình", "mình là Mai", "my name is Lan").
+const SELF_INTRODUCTION_PATTERN =
+  /(?<![\p{L}\p{N}])(?:(?:[Tt]ôi|[Tt]oi|[Mm]ình|[Mm]inh|[Ee]m|[Tt]ớ)\s+(?:tên(?:\s+là)?|ten(?:\s+la)?|là|la)|[Mm]y\s+name\s+is|I\s+am|I'm)\s+(?:\p{Lu}[\p{L}\p{M}'’-]*)(?:\s+\p{Lu}[\p{L}\p{M}'’-]*){0,4}/gu;
+
+export const isUnboundPersonLookup = (query, allowedPublicPersonNames = []) => {
+  const text = String(query || "");
+  const { reasonCodes } = routeAiRequest(text);
+  // A private date-of-birth lookup is private by construction, whatever the caller allowlists.
+  if (reasonCodes.includes("private_person_dob_lookup")) return true;
+  const allowed = Array.isArray(allowedPublicPersonNames) ? allowedPublicPersonNames : [];
+  // Names are checked directly rather than through the strict gate's reason, which a health
+  // detail ("Trần Thị Bình bị tiểu đường là ai?") would mask. The asker's own name is set
+  // aside first, and dots between words ("Nguyễn.Văn.Bình") are read as spaces.
+  const nameText = text
+    .replace(SELF_INTRODUCTION_PATTERN, "tôi")
+    .replace(/(?<=\p{L})\.(?=\p{L})/gu, " ");
+  const selfIntroduced = nameText !== text.replace(/(?<=\p{L})\.(?=\p{L})/gu, " ");
+  const unboundNames = findUnboundPersonNames(nameText, allowed);
+  if (PERSON_IDENTITY_CUE_PATTERN.test(text) && (allowed.length === 0 || unboundNames.length > 0)) {
+    return true;
+  }
+  // After the asker introduces themself, "sống ở", "bao nhiêu tuổi" describe the asker; the
+  // fitness-topic rule below still applies to any other name.
+  if (!selfIntroduced && PERSON_LOOKUP_CUE_PATTERN.test(nameText) && unboundNames.length > 0) {
+    return true;
+  }
+  // Any other query carrying an unvetted name is treated as a lookup unless it is about
+  // training, food or health: a list of lookup wordings is never complete ("Tin mới nhất về
+  // …", "… có tiền án không", "What happened to … recently").
+  if (
+    unboundNames.length > 0 &&
+    !FITNESS_TOPIC_PATTERN.test(nameText) &&
+    !containsPersonalHealthData(nameText)
+  ) {
+    return true;
+  }
+  if (!reasonCodes.includes("public_person_claim")) return false;
+  if (allowed.length === 0) return true;
+  // A lookup about someone still goes through the strict gate, which lets a vetted public
+  // figure through but refuses a private relation even when its name is allowlisted
+  // ("Lisa học viên của tôi tập gì?" with "Lisa" allowed). Name mentions that are not
+  // lookups never reach this branch, so they stay searchable.
+  return prepareExternalKnowledgeQuery(text, { allowedPublicPersonNames: allowed }).reason ===
+    "ambiguous_person_identity";
+};

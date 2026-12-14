@@ -4,9 +4,12 @@ export const LEGACY_EMBEDDING_VERSION =
   `${EMBEDDING_MODEL}:${EMBEDDING_DIMENSION}`;
 export const LEGACY_EMBEDDING_PROFILE_ID = "legacy-symmetric-v1";
 export const QUESTION_ANSWERING_EMBEDDING_PROFILE_ID = "question-answering-v1";
+export const CONTENT_EMBEDDING_PROFILE_ID = "content-retrieval-v1";
 
 const QUESTION_ANSWERING_EMBEDDING_VERSION =
   `${LEGACY_EMBEDDING_VERSION}:${QUESTION_ANSWERING_EMBEDDING_PROFILE_ID}`;
+export const CONTENT_EMBEDDING_VERSION =
+  `${LEGACY_EMBEDDING_VERSION}:${CONTENT_EMBEDDING_PROFILE_ID}`;
 const EMBEDDING_PROFILES = Object.freeze({
   [LEGACY_EMBEDDING_PROFILE_ID]: Object.freeze({
     version: LEGACY_EMBEDDING_VERSION,
@@ -15,6 +18,12 @@ const EMBEDDING_PROFILES = Object.freeze({
   [QUESTION_ANSWERING_EMBEDDING_PROFILE_ID]: Object.freeze({
     version: QUESTION_ANSWERING_EMBEDDING_VERSION,
     format: "question_answering",
+  }),
+  // Answers, not questions. Documents keep the question as the title so a content
+  // vector stays in the same asymmetric space the query side already uses.
+  [CONTENT_EMBEDDING_PROFILE_ID]: Object.freeze({
+    version: CONTENT_EMBEDDING_VERSION,
+    format: "content",
   }),
 });
 
