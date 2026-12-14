@@ -21,7 +21,10 @@ import {
   mapWithConcurrency,
   routesFromPrerenderManifest,
 } from "./prerender-routes.js";
-import { createNoindexFallbackShell } from "./prerender-shell.js";
+import {
+  createNoindexFallbackShell,
+  stripPrerenderOrigin,
+} from "./prerender-shell.js";
 import {
   resolvePrerenderRequirements,
   validatePrerenderSnapshot,
@@ -40,6 +43,7 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = 5174;
+const PRERENDER_ORIGIN = "http://localhost:" + PORT;
 const DIST_DIR = path.resolve(__dirname, "../dist");
 const SITE_URL = "https://htcoachingweb.io.vn";
 const PRERENDER_CONCURRENCY = Number.parseInt(
@@ -179,7 +183,7 @@ const renderRoute = async (browser, route, recipeCache, policy) => {
     });
 
     try {
-      await page.goto("http://localhost:" + PORT + route, {
+      await page.goto(PRERENDER_ORIGIN + route, {
         waitUntil: "domcontentloaded",
         timeout: NAVIGATION_TIMEOUT_MS,
       });
@@ -274,7 +278,13 @@ const renderRoute = async (browser, route, recipeCache, policy) => {
       return false;
     }
 
-    const html = await page.content();
+    const html = stripPrerenderOrigin(await page.content(), PRERENDER_ORIGIN);
+    if (html.includes(PRERENDER_ORIGIN)) {
+      console.warn(
+        "Skipping " + route + ": snapshot still references " + PRERENDER_ORIGIN,
+      );
+      return false;
+    }
 
     const segments = route.split("/").filter(Boolean);
     const routePath =
