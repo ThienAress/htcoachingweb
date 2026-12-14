@@ -5,6 +5,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 import request from "supertest";
 import {
@@ -65,7 +66,10 @@ beforeAll(async () => {
   app.use(errorHandler);
 });
 
-afterEach(clearCollections);
+afterEach(async () => {
+  vi.useRealTimers();
+  await clearCollections();
+});
 afterAll(teardownTestDB);
 
 describe("Progress Hub API", () => {
@@ -198,6 +202,11 @@ describe("Progress Hub API", () => {
   });
 
   it("includes only the current canonical draft for self-managed progress at month start", async () => {
+    // The subscription check reads the system clock separately from the report date.
+    const now = new Date("2026-10-01T12:00:00+07:00");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+
     const client = await createTestUser({
       email: "progress-month-start-self-managed@example.com",
     });
@@ -231,7 +240,7 @@ describe("Progress Hub API", () => {
     const progress = await getClientProgress({
       clientId: client.user._id,
       days: 7,
-      now: new Date("2026-10-01T12:00:00+07:00"),
+      now,
     });
 
     expect(progress.bodyProgress.waistCm.series).toEqual([
