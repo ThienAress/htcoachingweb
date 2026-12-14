@@ -2,17 +2,27 @@ import KnowledgeEntry from "../../models/KnowledgeEntry.js";
 import { normalizeKnowledgeQuestion } from "../../utils/knowledgeBase.js";
 import { deepseekLLMStream } from "./providers/deepseek.provider.js";
 import { EMBEDDING_VERSION } from "./embeddingProfile.js";
+import { searchKnowledgeBaseDetailed } from "./embedding.service.js";
 import { KNOWLEDGE_SELECTION_TIMEOUT_MS } from "./knowledgeSelectionPolicy.js";
 import {
   buildKnowledgeRetrievalFilter,
   isKnowledgeRetrievalEligible,
+  KNOWLEDGE_RETRIEVAL_MAX_LIMIT,
 } from "./retrievalRuntime.js";
 import {
   prepareKnowledgeRetrievalQuery,
   validateKnowledgeEntryPrivacy,
 } from "./knowledgePrivacy.js";
 
-const MAX_CANDIDATES = 64;
+// Vector search decides which entries the selector ever sees, so the corpus can grow
+// without the prompt growing with it. The selector then narrows these to at most three.
+const KB_SELECTION_CANDIDATES = Math.min(
+  Math.max(Number(process.env.KB_SELECTION_CANDIDATES) || 24, 5),
+  KNOWLEDGE_RETRIEVAL_MAX_LIMIT,
+);
+// Below the answering threshold on purpose: recall matters here because the selector
+// still has to justify every ref it returns.
+const KB_SELECTION_THRESHOLD = 0.6;
 const MAX_SAFE_BYTES = 64 * 1024;
 const MAX_RESPONSE_BYTES = 16 * 1024;
 const projection = "+variants.text question answer category tags sources status embeddingStatus embeddingVersion evidenceLevel reviewStatus freshnessClass reviewDueAt reviewedAt revision _id";
@@ -113,7 +123,29 @@ async function readSelection(messages, options) {
   return parsed.refs;
 }
 
-/** Bounded, fail-closed KB selection for the strict DeepSeek staging trial. */
+const emptyEnvelope = (coverage) => ({
+  results: [],
+  retrieval: { method: "vector_llm_selection", coverage, eligibleCount: 0, safeCount: 0, excludedCount: 0, candidateCount: 0 },
+});
+
+/**
+ * Reads the candidates the vector stage picked, straight from the database and
+ * through the same filter the selector trusts. The vector hit only nominates an
+ * id; eligibility, review state and privacy are re-decided on the stored record.
+ */
+async function readCandidateEntries(ids, now, category) {
+  if (ids.length === 0) return [];
+  const entries = await KnowledgeEntry.find({
+    _id: { $in: ids },
+    ...buildKnowledgeRetrievalFilter({ embeddingVersion: EMBEDDING_VERSION, category }),
+    ...reviewFilter(now),
+  }).select(projection).lean();
+  const byId = new Map(entries.map((entry) => [String(entry._id), entry]));
+  // Keep the vector ranking: the selector reads candidates in relevance order.
+  return ids.map((id) => byId.get(String(id))).filter(Boolean);
+}
+
+/** Bounded, fail-closed KB selection for the strict DeepSeek production profile. */
 export async function searchDeepseekKnowledgeBase(query, options = {}) {
   if (options.signal?.aborted) {
     const error = options.signal.reason || new Error("Knowledge selection aborted");
@@ -121,20 +153,30 @@ export async function searchDeepseekKnowledgeBase(query, options = {}) {
     throw error;
   }
   const prepared = prepareKnowledgeRetrievalQuery(query);
-  if (!prepared.eligible) {
-    return { results: [], retrieval: { method: "llm_selection", coverage: "privacy_blocked", eligibleCount: 0, safeCount: 0, excludedCount: 0 } };
-  }
+  if (!prepared.eligible) return emptyEnvelope("privacy_blocked");
   const now = options.now || new Date();
-  const entries = await KnowledgeEntry.find({
-    ...buildKnowledgeRetrievalFilter({ embeddingVersion: EMBEDDING_VERSION, category: options.category }),
-    ...reviewFilter(now),
-  }).select(projection).sort({ _id: 1 }).limit(MAX_CANDIDATES + 1).lean();
-  if (entries.length > MAX_CANDIDATES) throw failure("KB_TRIAL_CORPUS_LIMIT");
+
+  const vector = await searchKnowledgeBaseDetailed(prepared.query, {
+    limit: KB_SELECTION_CANDIDATES,
+    threshold: KB_SELECTION_THRESHOLD,
+    category: options.category,
+    signal: options.signal,
+  });
+  // The provider being down is not the same as the corpus having no answer: say so
+  // in the trace and still return nothing, rather than reading the whole corpus.
+  if (vector.status === "embedding_unavailable") return emptyEnvelope("retrieval_unavailable");
+
+  const entries = await readCandidateEntries(
+    vector.results.map((result) => result._id),
+    now,
+    options.category,
+  );
+  const candidateCount = vector.results.length;
 
   const eligible = entries.filter((entry) => isKnowledgeRetrievalEligible(entry, { embeddingVersion: EMBEDDING_VERSION, now }));
   const safe = eligible.filter((entry) => validateKnowledgeEntryPrivacy(entry).valid);
   const excludedCount = eligible.length - safe.length;
-  const retrieval = { method: "llm_selection", coverage: "full", eligibleCount: eligible.length, safeCount: safe.length, excludedCount };
+  const retrieval = { method: "vector_llm_selection", coverage: "vector_candidates", eligibleCount: eligible.length, safeCount: safe.length, excludedCount, candidateCount };
   const candidates = safe.map((entry, index) => candidateForPrompt(entry, `kb_${index + 1}`));
   if (Buffer.byteLength(JSON.stringify(candidates), "utf8") > MAX_SAFE_BYTES) throw failure("KB_TRIAL_CORPUS_LIMIT");
   if (!candidates.length) return { results: [], retrieval };

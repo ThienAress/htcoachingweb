@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import {
   Brain, Plus, Search, Trash2, Edit3, MessageSquare,
   BarChart3, RefreshCw, ChevronDown, Eye, Star, X, Sparkles, GitMerge, AlertTriangle,
-  ThumbsDown, ThumbsUp, CheckCircle2, Ban, Link2, Download,
+  ThumbsDown, ThumbsUp, CheckCircle2, Ban, Link2, Download, FileText,
 } from "lucide-react";
 import {
   getKBEntries, createKBEntry, updateKBEntry, deleteKBEntry,
@@ -38,6 +38,7 @@ import {
   toDateInputValue,
 } from "./knowledgeBaseAdmin";
 import SelectField from "../../components/SelectField";
+import KnowledgeDocumentsPanel from "./KnowledgeDocumentsPanel";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { getUserErrorMessage } from "../../utils/errorMessages";
 
@@ -748,6 +749,7 @@ export default function KnowledgeBase() {
           { key: "entries", label: "Kiến thức", icon: Brain },
           { key: "suggest", label: "AI Gợi ý", icon: Sparkles },
           { key: "conversations", label: "Cuộc trò chuyện", icon: MessageSquare },
+          { key: "documents", label: "Tài liệu", icon: FileText },
           { key: "search", label: "Test Search", icon: Search },
         ].map(({ key, label, icon: Icon }) => (
           <button
@@ -1246,6 +1248,9 @@ export default function KnowledgeBase() {
           </div>
         </>
       )}
+
+      {/* Tab: Documents */}
+      {tab === "documents" && <KnowledgeDocumentsPanel />}
 
       {/* Tab: Search Test */}
       {tab === "search" && (

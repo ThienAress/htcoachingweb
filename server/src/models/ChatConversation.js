@@ -18,12 +18,24 @@ const kbRetrievalTraceSchema = new mongoose.Schema(
   {
     method: {
       type: String,
-      enum: ["vector", "llm_selection"],
+      // "llm_selection" read the whole corpus; "vector_llm_selection" lets the
+      // selector choose from vector candidates. Both stay valid: traces written
+      // before the cutover keep the old value.
+      enum: ["vector", "llm_selection", "vector_llm_selection"],
       required: true,
     },
     coverage: {
       type: String,
-      enum: ["full", "privacy_blocked", "unknown"],
+      // "full" is the pre-cutover whole-corpus read. "vector_candidates" is the
+      // bounded candidate pool; "retrieval_unavailable" means the embedding
+      // provider did not answer, which is a degradation, not an empty corpus.
+      enum: [
+        "full",
+        "vector_candidates",
+        "retrieval_unavailable",
+        "privacy_blocked",
+        "unknown",
+      ],
       required: true,
     },
     eligibleCount: { type: Number, min: 0, max: 65, default: null },

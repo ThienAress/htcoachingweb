@@ -4,11 +4,14 @@ import mongoose from "mongoose";
 import ChatConversation from "../models/ChatConversation.js";
 import KnowledgeEntry from "../models/KnowledgeEntry.js";
 import {
+  buildContentEmbeddings,
   EMBEDDING_VERSION,
   generateEmbedding,
   searchKnowledgeBase,
 } from "../services/ai/embedding.service.js";
 import { searchAssistantKnowledgeBase } from "../services/ai/knowledgeRetrieval.service.js";
+import { buildReviewQueue } from "../services/ai/knowledgeSourceRefresh.service.js";
+import { sendApiError } from "../utils/sendApiError.js";
 import { KNOWLEDGE_SELECTION_TIMEOUT_MS } from "../services/ai/knowledgeSelectionPolicy.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
@@ -314,6 +317,11 @@ async function createKnowledgeRecord({ payload, userId, source }) {
   }
 
   const embeddingStatus = vectorError ? "failed" : "ready";
+  // Content vectors are additive: a failure here degrades retrieval quality but must
+  // not stop the entry from being created or published.
+  const contentVectors = vectorError
+    ? { contentEmbeddings: [], contentEmbeddingStatus: "pending", contentEmbeddingVersion: null }
+    : await buildContentEmbeddings(payload.question, payload.answer);
   const desiredStatus = payload.status || "draft";
   const published = desiredStatus === "published" && embeddingStatus === "ready";
   const reviewedAt = published ? new Date() : null;
@@ -333,6 +341,7 @@ async function createKnowledgeRecord({ payload, userId, source }) {
     revision: 1,
     status: published ? "published" : desiredStatus === "archived" ? "archived" : "draft",
     ...vectorData,
+    ...contentVectors,
     variantCount: vectorData.variants.length,
     embeddingStatus,
     embeddingVersion: EMBEDDING_VERSION,
@@ -647,6 +656,9 @@ export const updateEntry = async (req, res) => {
       entry.embeddingStatus = "ready";
       entry.embeddingError = null;
       entry.embeddingUpdatedAt = new Date();
+      // The answer may have changed with the question, so the body vectors are
+      // rebuilt alongside. A failure here only downgrades content retrieval.
+      Object.assign(entry, await buildContentEmbeddings(nextQuestion, entry.answer));
       entry.status = desiredStatus;
       applyServerReview();
     } catch (error) {
@@ -881,6 +893,39 @@ export const searchEntries = async (req, res) => {
   }
 };
 
+/**
+ * GET /knowledge-base/review-queue — what a reviewer should look at next.
+ *
+ * Read-only by design: the queue reports, it never re-dates or archives anything.
+ * Scoped to published entries, because a draft is already in somebody's hands.
+ */
+export const getReviewQueue = async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+    const now = new Date();
+    const horizon = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    // Narrow in the database so a large corpus does not come back wholesale: only
+    // entries already flagged stale, or whose deadline is inside the widest lead.
+    const entries = await KnowledgeEntry.find({
+      status: "published",
+      $or: [{ reviewStatus: "stale" }, { reviewDueAt: { $ne: null, $lte: horizon } }],
+    })
+      .select("question category reviewStatus reviewDueAt freshnessClass usageCount lastUsedAt")
+      .sort({ reviewDueAt: 1 })
+      .limit(500)
+      .lean();
+
+    return res.json({
+      success: true,
+      data: buildReviewQueue(entries, { now: now.getTime(), limit }),
+    });
+  } catch (error) {
+    return sendApiError(res, error, "kb.review_queue_failed", {
+      fallbackMessage: "Không tải được danh sách cần xem lại.",
+    });
+  }
+};
+
 export const getStats = async (_req, res) => {
   try {
     const [total, byCategory, byStatus, byEmbeddingStatus, topUsed] = await Promise.all([
@@ -945,6 +990,7 @@ export const regenerateEmbedding = async (req, res) => {
     entry.embeddingVersion = EMBEDDING_VERSION;
     entry.embeddingError = null;
     entry.embeddingUpdatedAt = new Date();
+    Object.assign(entry, await buildContentEmbeddings(entry.question, entry.answer));
     preserveUnstoredEvidenceDefaults(entry);
     await entry.save();
     return res.json({ success: true, message: "Đã tạo lại embedding", data: publicEntry(entry) });
@@ -1344,7 +1390,7 @@ export const suggestFromConversations = async (req, res) => {
     })
       .sort({ updatedAt: -1 })
       .limit(200)
-      .select("messages._id messages.role messages.content messages.feedback messages.feedbackReview messages.answerTrace.routeDomain messages.timestamp title")
+      .select("messages._id messages.role messages.content messages.feedback messages.feedbackReview messages.answerTrace.routeDomain messages.answerTrace.kbEntryIds messages.timestamp title")
       .lean();
     if (!conversations.length) {
       return res.json({
@@ -1386,12 +1432,17 @@ export const suggestFromConversations = async (req, res) => {
             answerIndex: conversation.messages.indexOf(answer),
           });
           if (!prepared.eligible) continue;
+          // A fitness question the assistant answered with nothing from the KB is
+          // the clearest evidence of a real gap: a user asked it, and the corpus
+          // had no answer. Those outrank questions the KB already covered.
+          const kbMiss = !(answer.answerTrace?.kbEntryIds?.length > 0);
           allPairs.push({
             question: prepared.question,
             answer: prepared.answer,
             convTitle: safeConversationTitle(conversation.title),
             source: prepared.source,
             redacted: prepared.redacted,
+            kbMiss,
           });
         }
       }
@@ -1406,6 +1457,9 @@ export const suggestFromConversations = async (req, res) => {
         (pair) =>
           !existingSet.has(normalizeKnowledgeQuestion(pair.question)),
       )
+      // Stable ordering: KB misses first, everything else keeps its original
+      // position, so the sample is still a cross-section of recent conversations.
+      .sort((left, right) => Number(right.kbMiss) - Number(left.kbMiss))
       .slice(0, 30);
     if (!sample.length) {
       return res.json({

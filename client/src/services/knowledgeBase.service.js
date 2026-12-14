@@ -23,3 +23,11 @@ export const getFullConversation = (id, params, signal) =>
   api.get(`${BASE}/conversations/${id}`, { params, signal });
 export const reviewAiFeedback = (conversationId, messageId, status) =>
   api.post(`${BASE}/feedback/${conversationId}/${messageId}/review`, { status });
+
+// Source documents (admin)
+export const getKBDocuments = (params, signal) => api.get(`${BASE}/documents`, { params, signal });
+export const getKBDocumentChunks = (id, params, signal) =>
+  api.get(`${BASE}/documents/${id}/chunks`, { params, signal });
+export const deleteKBDocument = (id) => api.delete(`${BASE}/documents/${id}`);
+// Multipart: axios sets the boundary itself, so no explicit Content-Type here.
+export const uploadKBDocument = (formData) => api.post(`${BASE}/documents`, formData);

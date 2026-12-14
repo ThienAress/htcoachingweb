@@ -9,12 +9,12 @@
   "evalScenarios": 49,
   "testFiles": {
     "client": 205,
-    "server": 390,
+    "server": 402,
     "e2e": 33
   },
   "serverModules": {
-    "models": 84,
-    "controllers": 65,
+    "models": 85,
+    "controllers": 66,
     "routes": 52
   }
 }

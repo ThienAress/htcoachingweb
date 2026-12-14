@@ -5,6 +5,7 @@ import {
   KNOWLEDGE_FRESHNESS_CLASSES,
   KNOWLEDGE_REVIEW_STATUSES,
   KNOWLEDGE_SOURCE_TYPES,
+  MAX_CONTENT_EMBEDDINGS,
   MAX_KNOWLEDGE_SOURCES,
   MAX_KNOWLEDGE_TAGS,
   MAX_KNOWLEDGE_VARIANTS,
@@ -16,7 +17,9 @@ import {
   EMBEDDING_VERSION,
 } from "../services/ai/embeddingProfile.js";
 
-const sourceSchema = new mongoose.Schema(
+// Exported so an ingested document and the entries it produces describe provenance
+// with one definition; a second copy would drift from this one's URL rules.
+export const sourceSchema = new mongoose.Schema(
   {
     type: { type: String, enum: KNOWLEDGE_SOURCE_TYPES, required: true },
     title: { type: String, required: true, trim: true, maxlength: 300 },
@@ -146,6 +149,41 @@ const knowledgeEntrySchema = new mongoose.Schema(
       default: null,
       maxlength: 100,
     },
+    // Vectors for the answer body, so retrieval can match content and not only the
+    // question wording. Deliberately absent from the publish gate below: an entry
+    // written before this existed stays publishable and retrievable on its question.
+    contentEmbeddings: {
+      type: [
+        {
+          text: { type: String, required: true, trim: true, maxlength: 2000 },
+          embedding: {
+            type: [Number],
+            default: [],
+            validate: {
+              validator: (value) =>
+                value.length === 0 || value.length === EMBEDDING_DIMENSION,
+              message: `Content embedding phải có ${EMBEDDING_DIMENSION} chiều`,
+            },
+          },
+        },
+      ],
+      default: [],
+      select: false,
+      validate: {
+        validator: (value) => value.length <= MAX_CONTENT_EMBEDDINGS,
+        message: `Tối đa ${MAX_CONTENT_EMBEDDINGS} content embeddings`,
+      },
+    },
+    contentEmbeddingStatus: {
+      type: String,
+      enum: ["pending", "ready", "failed"],
+      default: "pending",
+    },
+    contentEmbeddingVersion: {
+      type: String,
+      default: null,
+      maxlength: 100,
+    },
     embeddingError: {
       type: String,
       default: null,
@@ -211,6 +249,15 @@ const knowledgeEntrySchema = new mongoose.Schema(
         },
       },
       capturedAt: { type: Date, default: null },
+      // Set when the entry came from an ingested document instead of a conversation.
+      // The offset is the chunk's start in the document text, which is what lets a
+      // reviewer check the draft against the exact place it was taken from.
+      documentId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "KnowledgeDocument",
+        default: null,
+      },
+      documentOffset: { type: Number, default: null, min: 0 },
     },
     status: {
       type: String,
@@ -275,6 +322,18 @@ knowledgeEntrySchema.pre("validate", function syncKnowledgeIntegrity() {
 
 // Indexes
 knowledgeEntrySchema.index({ status: 1, embeddingStatus: 1, category: 1 });
+// Keyword retrieval beside vector search. `default_language: "none"` turns off
+// stemming and stop-word removal: MongoDB has no Vietnamese analyser, and applying
+// the English one would mangle Vietnamese while stripping short tokens that matter.
+// Weighted so a question match outranks a passing mention in an answer body.
+knowledgeEntrySchema.index(
+  { question: "text", answer: "text", tags: "text" },
+  {
+    name: "knowledge_lexical_text",
+    default_language: "none",
+    weights: { question: 10, tags: 5, answer: 1 },
+  },
+);
 knowledgeEntrySchema.index({ tags: 1 });
 knowledgeEntrySchema.index({ usageCount: -1 });
 knowledgeEntrySchema.index({

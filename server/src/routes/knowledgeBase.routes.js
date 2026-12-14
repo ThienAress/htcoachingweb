@@ -3,6 +3,19 @@ import { protect, requireRoles } from "../middlewares/auth.middleware.js";
 import { csrfProtection } from "../middlewares/csrf.js";
 import { prepareStagingAiAcceptanceSearch, settleStagingAiAcceptanceHandler } from "../middlewares/stagingAiAcceptance.js";
 import { getEditorialState, repairEditorialDraft } from "../controllers/knowledgeEditorialRepair.controller.js";
+import { uploadKnowledgeDocument } from "../middlewares/knowledgeDocumentUpload.js";
+import {
+  validateKnowledgeDocumentChunks,
+  validateKnowledgeDocumentId,
+  validateKnowledgeDocumentList,
+  validateKnowledgeDocumentUpload,
+} from "../middlewares/validation.js";
+import {
+  createDocument,
+  deleteDocument,
+  getDocumentChunks,
+  getDocuments,
+} from "../controllers/knowledgeIngestion.controller.js";
 import {
   getEntries,
   createEntry,
@@ -11,6 +24,7 @@ import {
   createFromConversation,
   searchEntries,
   getStats,
+  getReviewQueue,
   regenerateEmbedding,
   mergeVariant,
   getVariants,
@@ -31,6 +45,7 @@ router.use(protect, requireRoles("admin"));
 router.get("/", getEntries);
 router.get("/search", prepareStagingAiAcceptanceSearch, settleStagingAiAcceptanceHandler(searchEntries));
 router.get("/stats", getStats);
+router.get("/review-queue", getReviewQueue);
 router.get("/categories", getCategories);
 router.get("/conversations", getAllConversations);
 router.get("/conversations/:id", getFullConversation);
@@ -52,5 +67,17 @@ router.post("/:id/regenerate-embedding", csrfProtection, regenerateEmbedding);
 router.post("/:id/merge", csrfProtection, mergeVariant);
 router.get("/:id/variants", getVariants);
 router.delete("/:id/variants/:variantId", csrfProtection, deleteVariant);
+
+// Nạp tài liệu nguồn (tài nguyên riêng, không trùng với các pattern "/:id/..." ở trên).
+router.get("/documents", validateKnowledgeDocumentList, getDocuments);
+router.get("/documents/:id/chunks", validateKnowledgeDocumentChunks, getDocumentChunks);
+router.post(
+  "/documents",
+  csrfProtection,
+  uploadKnowledgeDocument,
+  validateKnowledgeDocumentUpload,
+  createDocument,
+);
+router.delete("/documents/:id", csrfProtection, validateKnowledgeDocumentId, deleteDocument);
 
 export default router;

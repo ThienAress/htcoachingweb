@@ -16,16 +16,30 @@ const body = { grounding: { generic: [{ url: "https://who.int/physical-activity"
   snippets: ["Adults should do at least 150–300 minutes of moderate-intensity physical activity throughout the week."] }] } };
 
 describe("Brave search adapter", () => {
-  it("does not externalize private health data or send requests without a key", async () => {
+  it("does not externalize self-harm intent or send requests without a key", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    expect((await braveSearchKnowledge({ query: "Tôi bị đau đầu gối khi squat" })).meta)
+    // Bệnh thông thường giờ được tìm web (chủ sở hữu, 2026-10-27); ý định tự hại vẫn bị chặn.
+    expect((await braveSearchKnowledge({ query: "Tôi muốn tự tử" })).meta)
       .toMatchObject({ evidenceAvailable: false, diagnosticCode: "privacy_blocked", providerRequestMade: false });
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
     expect((await braveSearchKnowledge({ query: "WHO physical activity guidelines" })).meta)
       .toMatchObject({ diagnosticCode: "search_not_configured", providerRequestMade: false });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(synthesis).not.toHaveBeenCalled();
+  });
+
+  // Rà soát bảo mật 2026-10-28: tên hỏi được, tra cứu một người không công khai thì không.
+  it.each([
+    "Trần Thị Bình là ai? cho mình nguồn",
+    "tin tức mới nhất về Trần Thị Bình",
+    "Nguyen Van An linkedin source",
+  ])("does not look up a private person: %s", async (query) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await braveSearchKnowledge({ query })).meta)
+      .toMatchObject({ evidenceAvailable: false, diagnosticCode: "privacy_blocked", providerRequestMade: false });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("searches once through the fixed endpoint and returns only synthesis-bound sources", async () => {

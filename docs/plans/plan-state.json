@@ -3,6 +3,18 @@
   "legacyCutoff": "076",
   "plans": [
     {
+      "id": "113",
+      "title": "Restore vector retrieval and open knowledge ingestion",
+      "path": "docs/plans/113-restore-vector-retrieval-and-open-knowledge-ingestion.md",
+      "priority": "P1",
+      "complexity": "complex",
+      "lifecycle": "in_progress",
+      "verification": "focused",
+      "rollout": "not_started",
+      "owner": "plan-113-rag-architecture",
+      "updatedAt": "2026-10-27"
+    },
+    {
       "id": "096C",
       "title": "Repair draft knowledge publication",
       "path": "docs/plans/096c-repair-draft-knowledge-publication.md",

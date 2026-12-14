@@ -2,7 +2,8 @@
 // Tách riêng khỏi function calling để tránh conflict Gemini API
 // Dùng generateContent (non-streaming) vì kết quả được inject vào conversation
 
-import { prepareExternalKnowledgeQuery } from "../knowledgePrivacy.js";
+import { prepareWebSearchQuery } from "../knowledgePrivacy.js";
+import { isUnboundPersonLookup } from "../requestRouter.js";
 import {
   buildKnowledgeAnswerInstruction,
   selectKnowledgeAnswerSegments,
@@ -267,10 +268,10 @@ export async function searchKnowledge({ query }, context = {}) {
       { code: "unsupported_capability", providerRequestMade: false },
     );
   }
-  const preparedQuery = prepareExternalKnowledgeQuery(query, {
+  const preparedQuery = prepareWebSearchQuery(query, {
     allowedPublicPersonNames: context.allowedPublicPersonNames,
   });
-  if (!preparedQuery.eligible) {
+  if (!preparedQuery.eligible || isUnboundPersonLookup(query, context.allowedPublicPersonNames)) {
     recordGeminiSearchGroundingDisposition("privacy_blocked");
     return unavailableEvidence(
       "Mình không thể gửi dữ liệu cá nhân hoặc thông tin sức khỏe riêng lên web để tra cứu. Bạn có thể hỏi lại theo hướng thông tin chung, không kèm dữ liệu riêng.",

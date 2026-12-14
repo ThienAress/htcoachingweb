@@ -41,6 +41,7 @@ export const KNOWLEDGE_FRESHNESS_CLASSES = ["stable", "periodic", "time_sensitiv
 export const MAX_KNOWLEDGE_VARIANTS = 20;
 export const MAX_KNOWLEDGE_TAGS = 20;
 export const MAX_KNOWLEDGE_SOURCES = 10;
+export const MAX_CONTENT_EMBEDDINGS = 3;
 
 const EXTERNAL_SOURCE_TYPES = new Set([
   "official",
