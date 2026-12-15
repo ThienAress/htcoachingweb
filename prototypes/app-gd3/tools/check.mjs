@@ -9,6 +9,8 @@ const bytes = await readFile(join(root, "data/routes.json"));
 const catalog = JSON.parse(bytes);
 const sha = createHash("sha256").update(bytes).digest("hex");
 assert.equal(sha, "0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572");
+const readme = await readFile(join(root, "README.md"), "utf8");
+assert(readme.includes(sha), "README.md must include the routes.json SHA-256");
 const routes = new Set(catalog.screens.flatMap(screen => screen.states.map(state => state.route)));
 const transitions = await readFile(join(root, "src/transitions.js"), "utf8");
 const targets = [...transitions.matchAll(/:\s*["']([^"']+)["']/g)].map(match => match[1]);

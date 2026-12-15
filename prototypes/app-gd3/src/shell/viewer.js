@@ -32,7 +32,9 @@ export function viewer({ screen, state, flags, base }, content) {
       <ul id="states" role="listbox" aria-label="${shell.state}" hidden>${options}</ul>
     </div>
     ${switches(flags)}
-    <div class="address"><code>${address(base, flags)}</code><button data-copy>${shell.copy}</button></div>
+    <div class="address" role="group" aria-label="${shell.address}">
+      <code>${address(base, flags)}</code><button data-copy>${shell.copy}</button>
+    </div>
     <button data-panel>${shell.panel}</button>
   </header>
   <div class="stage">${frame(screen, state, flags, content)}</div>`;

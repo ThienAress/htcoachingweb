@@ -19,20 +19,22 @@ export function toggle(flags, flag) {
   return flags.includes(flag) ? flags.filter(value => value !== flag) : [...flags, flag];
 }
 
-// Hash navigation from outside the app opens the corresponding fixture.
-// Programmatic steps and browser history keep the current in-memory session.
+// Keep drafts in memory within one flow. Back across a fixture selection
+// reloads that route's data instead of displaying the other fixture's store.
 export function router(catalog, onRoute) {
   let replacement;
+  let flow = performance.timeOrigin;
   const current = () => readRoute(catalog);
   function visit(direct) {
     const page = current();
-    history.replaceState({ prototype: true }, "");
+    if (direct) flow++;
+    history.replaceState({ prototype: flow }, "");
     onRoute(page, direct);
   }
   window.addEventListener("popstate", event => {
     const automatic = location.hash === replacement;
     replacement = undefined;
-    visit(!automatic && !event.state?.prototype);
+    visit(!automatic && event.state?.prototype !== flow);
   });
   visit(true);
   return (base, flags = current().flags, mode = "push") => {
@@ -42,7 +44,7 @@ export function router(catalog, onRoute) {
       location.replace(hash);
       return;
     }
-    if (hash !== location.hash) history.pushState({ prototype: true }, "", hash);
+    if (hash !== location.hash) history.pushState(null, "", hash);
     visit(mode === "direct");
   };
 }

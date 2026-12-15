@@ -38,7 +38,7 @@ function render(state, flags, data) {
     key: state.key, store: data, labels, large: flags.includes("tx2"),
     dark: flags.includes("dark"), isAndroid: flags.includes("android"),
   });
-  const bar = !data.online || state.route === targets.reconnected || Date.now() < restoredUntil;
+  const bar = !data.online || (state.route !== targets.uploading && Date.now() < restoredUntil);
   return '<div class="phone-safe"></div>' + (bar ? network(data.online) : "") + html;
 }
 
@@ -65,31 +65,39 @@ function finishQueue() {
   const count = store.queue.length;
   store.submitted.unshift(...store.queue.reverse());
   store.queue = [];
-  restoredUntil = Date.now() + 3000;
+  if (restoredUntil) restoredUntil = Date.now() + 3000;
   go(targets.empty, page.flags, "auto");
   notify(copy.queueDone(count));
 }
 
-function schedule(direct) {
-  if (!direct && page.base === targets.sending) {
+function schedule(advance) {
+  if (advance && page.base === targets.sending) {
     announce(copy.sending);
     automatic = setTimeout(() => submit(), 1500);
   }
-  if (!direct && page.base === targets.uploading && store.queue.length && store.online) {
+  if (advance && page.base === targets.uploading && store.queue.length && store.online) {
     announce(copy.sending);
     automatic = setTimeout(finishQueue, 1500);
   }
   if (page.base === targets.sent) announce(copy.sent);
   dismissToast();
   const bar = root.querySelector(".stage .ht-netbar--online");
-  if (bar) hideOnline = setTimeout(() => bar.remove(), Math.max(0, restoredUntil - Date.now()));
+  if (bar) hideOnline = setTimeout(() => {
+    bar.remove();
+    restoredUntil = 0;
+  }, Math.max(0, restoredUntil - Date.now()));
 }
 
 function draw(current, direct) {
   const previous = page?.base;
   page = current;
+  // A variant change keeps a direct progress preview paused.
+  const advance = !direct && (previous !== page.base || automatic !== undefined);
   clearTimeout(automatic);
+  automatic = undefined;
   clearTimeout(hideOnline);
+  // Back can reopen a waiting screen after the last item was delivered.
+  if (page.base === targets.waiting && !store?.queue.length) direct = true;
   if (direct) {
     store = createStore(page.base);
     draftRoute = targets.meal;
@@ -104,7 +112,8 @@ function draw(current, direct) {
   store.account = page.state.account;
   root.innerHTML = viewer(page, render(page.state, page.flags, store));
   if (page.flags.includes("panel")) {
-    root.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
+    const anchor = root.querySelector(".scr-cta") ?? root;
+    anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
   }
   bindTools(root, announce);
   bindSheet(root, dismiss);
@@ -114,7 +123,7 @@ function draw(current, direct) {
     root.querySelector(`[data-action="${resumeFocus}"]`)?.focus();
     resumeFocus = undefined;
   }
-  schedule(direct);
+  schedule(advance);
 }
 
 const go = router(catalog, draw);
@@ -178,7 +187,9 @@ function act(action, button) {
     case "flip":
       button.ariaPressed = String(button.ariaPressed !== "true");
       return;
-    case "retake": return go(targets.camera);
+    case "retake":
+      if (!store.camera || store.permission === "denied") return openCamera();
+      return go(targets.camera);
     case "shutter":
     case "gallery":
       store.draft.photo = store.nextPhoto;
@@ -196,7 +207,7 @@ function act(action, button) {
       if (queueLogin) return go(store.online ? targets.uploading : targets.waiting);
       return store.online ? submit("push") : saveMeal();
     case "retry":
-      store.queue = [...store.errors];
+      store.queue = [store.errors[Number(button.closest("[data-index]").dataset.index)]];
       return go(store.online ? targets.uploading : targets.waiting);
     case "remove":
       store.errors.splice(Number(button.closest("[data-index]").dataset.index), 1);

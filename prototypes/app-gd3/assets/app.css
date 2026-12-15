@@ -101,6 +101,7 @@ a { color: #a63700; }
 .highlight span span { font: 400 14px/20px var(--font-sans); color: var(--on-primary-subtle); }
 .ht-banner { text-decoration: none; }
 .phone:has(.cam) { background: #0b0b0c; }
+.ht .cam-hint { margin: auto var(--space-4) var(--space-4); }
 .cam-top span { font: 600 16px/24px var(--font-sans); padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.55); }
 .cam:has([data-action=flash][aria-pressed=true]) img { filter: brightness(1.15); }
 .cam:has([data-action=flip][aria-pressed=true]) img { transform: scaleX(-1); }
@@ -173,7 +174,11 @@ a { color: #a63700; }
 .panel-actions button:first-child { text-align: center; background: #212529; color: white; }
 @media (max-width: 899px) {
   .floating { display: block; }
-  .stage:has(.ht-tabbar, .scr-cta, .cam) + .floating { bottom: 108px; }
+  .stage:has(.ht-tabbar) + .floating { bottom: 108px; }
+  .stage:has(.ht-tabbar, .ht-sheet):has(.scr-overlay) + .floating { bottom: 184px; }
+  .scr-cta:has(.floating) { position: relative; }
+  .scr-cta .floating { position: absolute; bottom: calc(100% + 4px); }
+  .stage:has(.ht-sheet) + .floating { bottom: auto; top: 4px; }
 }
 .flow, .overview > p { max-width: 1536px; margin: auto; padding: 32px clamp(16px, 4vw, 68px); }
 .flow + .flow { border-top: 1px solid #d2d6dc; }

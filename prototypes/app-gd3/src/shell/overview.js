@@ -1,5 +1,5 @@
 import { address } from "../router.js";
-import { shell } from "../copy.js";
+import { copy, shell } from "../copy.js";
 import { createStore } from "../store.js";
 import { frame, switches } from "./viewer.js";
 
@@ -41,7 +41,7 @@ export function overview(catalog, page, render) {
   });
   return `<div class="overview" data-route="${address("overview", flags).slice(1)}">
     <header class="catalog-head">
-      <img src="./assets/brand/htcoaching-wordmark-dark.svg" alt="HTCOACHING">
+      <img src="./assets/brand/htcoaching-wordmark-dark.svg" alt="${copy.brand}">
       <h1>${shell.overview}</h1>${switches(flags)}
     </header>
     ${unknown ? `<p role="status">${shell.unknown}</p>` : ""}

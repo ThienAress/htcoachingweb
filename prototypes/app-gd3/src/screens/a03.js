@@ -55,7 +55,7 @@ export function today({ key, store, labels, large }) {
   const sent = submitted.length || queue.length ? submitted : [lunch];
   const count = copy.count(sent.length + 1);
   let message = "";
-  if (key === "sent") message = toast(copy.delivered(mealName(sent[0].meal)), true);
+  if (key === "sent" && sent.length) message = toast(copy.delivered(mealName(sent[0].meal)), true);
   if (key === "offline" && queue.length) message = toast(copy.saved(mealName(queue.at(-1).meal)));
   if (key === "online") message = toast(copy.queueDone(sent.length));
 
@@ -63,7 +63,7 @@ export function today({ key, store, labels, large }) {
     ${queue.length ? banner(queue.length) : ""}
     ${review ? highlight() : ""}
     <div class="sec-head"><h2 class="sec-title">${copy.todayMeals}</h2>
-      ${large || queue.length ? "" : `<span class="scr-small">${count}</span>`}
+      ${(large && key === "data") || queue.length ? "" : `<span class="scr-small">${count}</span>`}
     </div>
     ${queue.map(item => mealCard(item, "queued", copy.automatic)).join("")}
     ${sent.map(item => mealCard(item, "sent", item.note || copy.noNotes, true)).join("")}
