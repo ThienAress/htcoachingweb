@@ -1,0 +1,24 @@
+import { lunch, snack, dinner } from "./fixtures.js";
+
+export function createStore(route) {
+  const state = {
+    account: "coaching", user: "Lan Anh", online: true, signedIn: true,
+    permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
+    draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
+  };
+  if (["a05-note", "a05-sending", "a16-draft-kept", "a16-sign-in"].includes(route)) {
+    state.draft = { ...lunch };
+  }
+  if (route === "a05-too-large") state.draft = { ...dinner };
+  if (["a04-explain", "a04-system-dialog"].includes(route)) state.permission = "ask";
+  if (route === "a04-denied") state.permission = "denied";
+  if (route === "a04-no-camera") state.camera = false;
+  if (route.startsWith("a16-") || route === "a06-auth-required") state.signedIn = false;
+  if (route.endsWith("-offline") || route === "a06-waiting") state.online = false;
+  if (route === "a03-offline") state.queue = [lunch];
+  if (["a06-waiting", "a06-uploading", "a06-auth-required"].includes(route)) state.queue = [lunch, snack];
+  if (route === "a06-failed") state.errors = [dinner, snack];
+  if (route === "a17-online") state.submitted = [snack, lunch];
+  if (route === "a05-sent") state.submitted = [lunch];
+  return state;
+}

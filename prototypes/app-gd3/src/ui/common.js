@@ -1,0 +1,79 @@
+import { copy, mealName, shell } from "../copy.js";
+import { photoUrl } from "../fixtures.js";
+import { icon } from "./icons.js";
+
+export function escapeText(text) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+export function tabs(labels, active = 0, unread = false) {
+  const actions = ["home", "later", "capture", "later", "later"];
+  const symbols = [icon.home, icon.meals, icon.camera, icon.bell, icon.person];
+  const items = labels.map((label, index) => {
+    const selected = index === active;
+    const capture = index === 2;
+    const dot = unread && index === 3;
+    const mark = dot ? '<span class="ht-tab__dot" aria-hidden="true"></span>' : "";
+    const graphic = capture ? `<span class="ht-capture">${icon.camera}</span>` : symbols[index];
+    const name = capture ? copy.capture : dot ? copy.unread : label;
+    return `<a href="#" data-action="${actions[index]}" aria-label="${name}"
+      class="ht-tab${selected ? " is-active" : ""}${capture ? " ht-tab--capture" : ""}"
+      ${selected ? 'aria-current="page"' : ""}>${graphic}${label}${mark}</a>`;
+  });
+  return `<nav class="ht-tabbar" aria-label="${copy.navigation}">${items.join("")}</nav>`;
+}
+
+export function appbar(title, android, back = false) {
+  const symbol = back ? (android ? icon.androidBack : icon.back) : icon.close;
+  return `<div class="ht-appbar">
+    <button class="ht-iconbtn" data-action="home" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
+    ${title ? `<h1 class="ht-appbar__title">${title}</h1>` : ""}
+    ${android ? "" : '<span class="ht-appbar__spacer"></span>'}
+  </div>`;
+}
+
+export function button(action, label, style = "primary") {
+  return `<button class="ht-btn ht-btn--${style} ht-btn--block" data-action="${action}">${label}</button>`;
+}
+
+export function network(online) {
+  return `<div class="ht-netbar${online ? " ht-netbar--online" : ""}" role="status" aria-live="polite">
+    ${online ? icon.online + copy.online : icon.offline + copy.offline}</div>`;
+}
+
+export function toast(message, link = false) {
+  const action = link ? `<a class="ht-toast__action" href="#" data-action="later">${copy.view}</a>` : "";
+  return `<div class="scr-overlay" role="status" aria-live="polite">
+    <div class="ht-toast">${icon.check}${message}${action}</div></div>`;
+}
+
+export function progress(label) {
+  return `<div class="ht-progress" role="progressbar" aria-label="${label}" aria-valuenow="64"
+    aria-valuemin="0" aria-valuemax="100"><i style="width:64%"></i></div>`;
+}
+
+export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
+
+export function mealCard(item, status, meta, link = false) {
+  const chips = {
+    sending: [spinner, copy.sending], sent: [icon.check, copy.sent], reviewed: [icon.review, copy.reviewed],
+    queued: [icon.offline, copy.waiting], neutral: [icon.clock, copy.nextPhoto],
+    login: [icon.login, copy.needLogin], failed: [icon.error, copy.notSent],
+  };
+  const [symbol, text] = chips[status];
+  const name = mealName(item.meal);
+  const sending = status === "sending";
+  const color = status === "login" ? "queued" : status;
+  const body = `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">
+    <div class="ht-meal__body">
+      <p class="ht-meal__title">${name} · ${item.time}</p>
+      ${meta ? `<p class="ht-meal__meta">${escapeText(meta)}</p>` : ""}
+      <div class="ht-meal__row">
+        <span class="ht-chip ht-chip--${color}">${symbol}${text}</span>
+        ${sending ? '<span class="ht-meal__meta">64%</span>' : ""}
+      </div>
+      ${sending ? progress(copy.sendingMeal(name)) : ""}
+    </div>`;
+  return link ? `<a class="ht-meal" href="#" data-action="later">${body}${icon.chevron}</a>`
+    : `<div class="ht-meal">${body}</div>`;
+}

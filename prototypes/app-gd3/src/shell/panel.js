@@ -1,0 +1,76 @@
+import { controls, shell } from "../copy.js";
+
+const choices = {
+  online: [false, true], signedIn: [false, true], permission: ["ask", "granted", "denied"],
+  camera: [false, true], quality: ["normal", "large", "format"],
+  dark: [false, true], android: [false, true], tx2: [false, true],
+};
+
+function group(key, current) {
+  const [title, ...labels] = controls[key];
+  const options = choices[key].map((option, index) => `<label>
+    <input type="radio" value="${index}" name="${key}" ${current === option ? "checked" : ""}>
+    <span>${labels[index]}</span></label>`);
+  return `<fieldset><legend>${title}</legend><div>${options.join("")}</div></fieldset>`;
+}
+
+export function createPanel(catalog, change, start) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "panel";
+  dialog.setAttribute("aria-labelledby", "panel-title");
+  document.body.append(dialog);
+  let trigger;
+  dialog.onclose = () => {
+    if (trigger?.isConnected) trigger.focus();
+    else if (trigger) document.querySelector(trigger.classList.contains("floating") ? ".floating" : ".tools [data-panel]")?.focus({ preventScroll: true });
+  };
+  dialog.onchange = event => {
+    const { name, value } = event.target;
+    change(name, choices[name][Number(value)]);
+  };
+  dialog.onclick = event => {
+    const element = event.target.closest("button");
+    if (!element) return;
+    dialog.close();
+    if (element.dataset.start) start(element.dataset.start);
+  };
+
+  function open(opener, store, flags) {
+    trigger = opener;
+    const fields = Object.keys(controls).map(key => group(key, store[key] ?? flags.includes(key)));
+    const shortcuts = catalog.flows.map(flow =>
+      `<button data-start="${flow.start}">${shell.start} ${flow.id} · ${flow.name}</button>`);
+    dialog.innerHTML = `<header><h2 id="panel-title">${shell.panel}</h2>
+      <button aria-label="${shell.close}" autofocus>×</button></header>
+      ${fields.join("")}
+      <div class="panel-actions">
+        <button data-start="${catalog.flows[0].start}">${shell.reset}</button>
+        ${shortcuts.join("")}
+      </div>`;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  return { open, dialog };
+}
+
+export function bindSheet(root, dismiss) {
+  const scrim = root.querySelector(".stage .ht-scrim");
+  if (!scrim) return;
+  for (const child of scrim.parentElement.children) {
+    if (child !== scrim) child.inert = true;
+  }
+  const buttons = [...scrim.querySelectorAll("button")];
+  buttons[0].focus({ preventScroll: true });
+  scrim.onkeydown = event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      dismiss();
+    }
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const index = buttons.indexOf(document.activeElement);
+      const next = index + (event.shiftKey ? -1 : 1);
+      buttons[(next + buttons.length) % buttons.length].focus();
+    }
+  };
+}

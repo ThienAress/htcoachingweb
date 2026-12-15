@@ -1,0 +1,72 @@
+import { copy, mealName } from "../copy.js";
+import { breakfast, lunch } from "../fixtures.js";
+import { mealCard, tabs, toast } from "../ui/common.js";
+import { icon } from "../ui/icons.js";
+
+function loading() {
+  return `<div class="scr scr-pad" aria-busy="true">
+    <span class="ht-sr">${copy.loading}</span>
+    <div class="ht-skel" style="height:78px;border-radius:16px"></div>
+    <div class="ht-skel ht-skel--title" style="width:45%;margin-top:8px"></div>
+    ${[60, 55].map(width => `<div class="ht-meal" aria-hidden="true">
+      <div class="ht-skel ht-skel--thumb"></div>
+      <div class="ht-meal__body">
+        <div class="ht-skel ht-skel--title" style="width:${width}%"></div>
+        <div class="ht-skel ht-skel--line" style="width:${width * 2 - 35}%"></div>
+        <div class="ht-skel" style="width:${width - 20}%;height:24px;border-radius:12px"></div>
+      </div></div>`).join("")}
+    <div class="ht-skel ht-skel--title" style="width:30%;margin-top:8px"></div>
+    <div class="ht-skel" style="height:134px;border-radius:16px"></div>
+  </div>`;
+}
+
+function error() {
+  return `<div class="scr scr-center">
+    <div class="ht-empty" role="alert">
+      <div class="ht-empty__art ht-empty__art--danger">${icon.warning}</div>
+      <h2 class="ht-empty__title">${copy.error}</h2>
+      <p class="ht-empty__text">${copy.errorHelp}</p>
+      <button class="ht-btn ht-btn--primary" data-action="home">${icon.retry}${copy.retry}</button>
+    </div></div>`;
+}
+
+function highlight() {
+  return `<a class="ht-card highlight" href="#" data-action="later">
+    <span class="ht-avatar">${copy.avatar}</span>
+    <span><b>${copy.commentTitle}</b><span>${copy.quoted}</span></span>${icon.open}</a>`;
+}
+
+function banner(count) {
+  return `<a class="ht-banner ht-banner--warning" href="#" data-action="queue">
+    ${icon.clock}<div class="ht-banner__body">
+      <b>${copy.pendingCount(count)}</b><span>${copy.automatic}.</span>
+    </div><span class="ht-banner__action">${copy.view}</span></a>`;
+}
+
+export function today({ key, store, labels, large }) {
+  const { queue, submitted, online } = store;
+  const review = key === "data" && !large;
+  const header = `<div class="ht-largetitle"><div><h1>${copy.today}</h1>
+    <p>${online ? copy.date : copy.updated}</p></div></div>`;
+  const navigation = tabs(labels, 0, key === "data");
+  if (key === "loading") return header + loading() + navigation;
+  if (key === "error") return header + error() + navigation;
+
+  const sent = submitted.length || queue.length ? submitted : [lunch];
+  const count = copy.count(sent.length + 1);
+  let message = "";
+  if (key === "sent" && sent.length) message = toast(copy.delivered(mealName(sent[0].meal)), true);
+  if (key === "offline" && queue.length) message = toast(copy.saved(mealName(queue.at(-1).meal)));
+  if (key === "online") message = toast(copy.queueDone(sent.length));
+
+  return `${header}<div class="scr scr-pad">
+    ${queue.length ? banner(queue.length) : ""}
+    ${review ? highlight() : ""}
+    <div class="sec-head"><h2 class="sec-title">${copy.todayMeals}</h2>
+      ${(large && key === "data") || queue.length ? "" : `<span class="scr-small">${count}</span>`}
+    </div>
+    ${queue.map(item => mealCard(item, "queued", copy.automatic)).join("")}
+    ${sent.map(item => mealCard(item, "sent", item.note || copy.noNotes, true)).join("")}
+    ${mealCard(breakfast, "reviewed", copy.breakfastNote, true)}
+  </div>${message}${navigation}`;
+}
