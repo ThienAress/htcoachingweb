@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const catalog = JSON.parse(readFileSync(new URL("../data/routes.json", import.meta.url), "utf8"));
-const states = catalog.screens.flatMap(screen => screen.states).filter(state => state.task === "T1");
+const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2"].includes(state.task));
 const variants = new Map(catalog.variants.map(item => [item.route, item.texts]));
 
 async function inspect(page, route, expected) {
@@ -69,7 +69,7 @@ test.describe("Web", () => {
     await inspect(page, "overview", catalog.flows.map(flow => flow.name));
     await expect(page.locator(".flow")).toHaveCount(9);
     await expect(page.locator(".tile")).toHaveCount(25);
-    await expect(page.locator(".miniature .placeholder")).toHaveCount(19);
+    await expect(page.locator(".miniature .placeholder")).toHaveCount(15);
     const links = await page.locator(".links a").evaluateAll(items => items.map(item => item.hash.slice(1)));
     expect(links.sort()).toEqual(catalog.screens.flatMap(s => s.states.map(item => item.route)).sort());
     for (const state of states.filter(s => s.primary)) {
@@ -79,5 +79,107 @@ test.describe("Web", () => {
     await expect(page.locator(".miniature [data-theme=dark]")).toHaveCount(25);
     await page.locator(".flow").first().getByRole("button").click();
     await expect(page.locator(".stage .phone")).toHaveAttribute("data-route", "a03-data--dark");
+  });
+});
+
+test.describe("Web controls", () => {
+  const phone = page => page.locator(".stage .phone");
+  const button = (page, name) => page.getByRole("button", { name, exact: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("https://fonts.googleapis.com/**", route => route.fulfill({ contentType: "text/css", body: "" }));
+  });
+
+  test("F-C2 starts on the lock screen and Today opens the selected meal", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('.flow button[data-start="lock-review"]').click();
+    const screen = phone(page);
+    await expect(screen).toHaveAttribute("data-route", "lock-review");
+    await screen.getByRole("button", { name: /HLV đã nhận xét bữa ăn/ }).click();
+    await expect(screen).toHaveAttribute("data-route", "a08-reviewed");
+    await button(page, "Quay lại").click();
+    await screen.getByRole("link", { name: /HLV Khoa đã nhận xét/ }).click();
+    await expect(screen.locator("h1")).toHaveText("Bữa sáng");
+    await expect(screen.locator(".cmt-text")).toHaveText("Đủ chất xơ, thêm 1 quả trứng nhé.");
+    await button(page, "Phóng to").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button(page, "Phóng to")).toBeFocused();
+    await button(page, "Quay lại").click();
+    await screen.getByRole("link", { name: /Bữa trưa · 12:30/ }).click();
+    await expect(screen.locator(".cmt-time")).toHaveText("Hôm nay, 14:05");
+    await page.goBack();
+    await page.goBack();
+    await expect(screen.locator("h1")).toHaveText("Bữa sáng");
+  });
+
+  for (const id of ["a07", "a10"]) {
+    test(id + " retries from the error screen", async ({ page }) => {
+      await page.goto("/#" + id + "-error");
+      await button(page, "Thử lại").click();
+      await expect(phone(page)).toHaveAttribute("data-route", id + "-data");
+      await expect(phone(page).getByRole("alert")).toHaveCount(0);
+    });
+  }
+
+  test("1280px toolbar keeps a progress preview paused across variants", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1040 });
+    await page.clock.install();
+    await page.goto("/#a05-sending");
+    await page.getByRole("switch", { name: "Tối" }).click();
+    await page.clock.fastForward(2000);
+    await expect(phone(page)).toHaveAttribute("data-route", "a05-sending--dark");
+    await expect(phone(page).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "64");
+    await expect(page.locator(".tools")).toBeInViewport({ ratio: 1 });
+    const frame = await phone(page).boundingBox();
+    expect(frame.x + frame.width / 2).toBe(640);
+    expect(frame.y + frame.height).toBeLessThanOrEqual(1040);
+  });
+
+  test("Back across state selections restores the previous fixture", async ({ page }) => {
+    await page.goto("/#a06-waiting");
+    await page.locator(".picker button").click();
+    await page.locator('[data-open="a06-empty"]').click();
+    await expect(phone(page)).toHaveAttribute("data-route", "a06-empty");
+    await page.goBack();
+    await expect(phone(page)).toHaveAttribute("data-route", "a06-waiting");
+    await expect(phone(page).locator(".ht-netbar")).toHaveText("Đang mất mạng");
+    await expect(phone(page).locator(".ht-meal")).toHaveCount(2);
+  });
+
+  test("toolbar state picker, clipboard, variants and account links", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/#a03-data");
+    const trigger = page.locator(".picker button");
+    await trigger.click();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await trigger.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#a03-error$/);
+    await trigger.click();
+    await page.getByRole("option", { name: "Có dữ liệu" }).click();
+    await page.getByRole("switch", { name: "Tối" }).click();
+    await page.getByRole("switch", { name: "Android" }).click();
+    await page.getByRole("switch", { name: "Chữ 200%" }).click();
+    await expect(page).toHaveURL(/#a03-data--dark--android--tx2$/);
+    await expect(phone(page)).toHaveCSS("width", "360px");
+    await expect(phone(page)).toHaveCSS("height", "800px");
+    await button(page, "Sao chép").click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("#a03-data--dark--android--tx2");
+    await button(page, "Bảng điều khiển").click();
+    await expect(page.locator("dialog fieldset")).toHaveCount(8);
+    await page.getByRole("radio", { name: "iPhone" }).check();
+    await page.keyboard.press("Escape");
+    await expect(phone(page)).toHaveCSS("width", "390px");
+    await expect(phone(page)).toHaveCSS("height", "844px");
+    await page.locator(".return").click();
+    await page.locator('.links a[href^="#a03-fitness"]').click();
+    await expect(phone(page)).toHaveAttribute("data-account", "fitness");
+    await expect(phone(page)).toHaveText("Chưa dựng");
+    await page.goto("/#unknown");
+    await expect(page.locator(".overview")).toContainText("Không tìm thấy màn này.");
   });
 });
