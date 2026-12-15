@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+<rect width="160" height="160" fill="#ecdfcb"/>
+<circle cx="82" cy="84" r="64" fill="#000000" fill-opacity="0.07"/>
+<circle cx="80" cy="80" r="62" fill="#ffffff"/>
+<circle cx="80" cy="80" r="59" fill="none" stroke="#ece6dc" stroke-width="3"/>
+<circle cx="80" cy="80" r="52" fill="#e6d1a8"/>
+<g fill="#d6bd8c">
+<circle cx="60" cy="74" r="1.6"/><circle cx="72" cy="86" r="1.6"/><circle cx="88" cy="74" r="1.6"/>
+<circle cx="96" cy="84" r="1.6"/><circle cx="66" cy="62" r="1.6"/><circle cx="80" cy="68" r="1.6"/>
+<circle cx="52" cy="88" r="1.6"/><circle cx="84" cy="94" r="1.6"/><circle cx="104" cy="70" r="1.6"/>
+</g>
+<g>
+<circle cx="54" cy="64" r="9" fill="#f5e3a1"/><circle cx="54" cy="64" r="2.4" fill="#d8bf73"/>
+<circle cx="66" cy="52" r="9" fill="#f7e7aa"/><circle cx="66" cy="52" r="2.4" fill="#d8bf73"/>
+<circle cx="81" cy="48" r="9" fill="#f5e3a1"/><circle cx="81" cy="48" r="2.4" fill="#d8bf73"/>
+<circle cx="96" cy="52" r="9" fill="#f7e7aa"/><circle cx="96" cy="52" r="2.4" fill="#d8bf73"/>
+<circle cx="107" cy="63" r="9" fill="#f5e3a1"/><circle cx="107" cy="63" r="2.4" fill="#d8bf73"/>
+</g>
+<g fill="#46559c">
+<circle cx="62" cy="98" r="5"/><circle cx="71" cy="104" r="5"/><circle cx="58" cy="107" r="5"/>
+<circle cx="67" cy="94" r="5"/><circle cx="76" cy="96" r="5"/>
+</g>
+<g fill="#8b97d6">
+<circle cx="60.5" cy="96.5" r="1.4"/><circle cx="69.5" cy="102.5" r="1.4"/><circle cx="56.5" cy="105.5" r="1.4"/>
+<circle cx="65.5" cy="92.5" r="1.4"/><circle cx="74.5" cy="94.5" r="1.4"/>
+</g>
+<g fill="#c48a56">
+<ellipse cx="98" cy="98" rx="6" ry="2.6" transform="rotate(-30 98 98)"/>
+<ellipse cx="106" cy="89" rx="6" ry="2.6" transform="rotate(40 106 89)"/>
+<ellipse cx="92" cy="108" rx="6" ry="2.6" transform="rotate(10 92 108)"/>
+<ellipse cx="104" cy="104" rx="5" ry="2.2" transform="rotate(75 104 104)"/>
+</g>
+<g fill="#5a4b3a">
+<circle cx="86" cy="84" r="0.9"/><circle cx="90" cy="88" r="0.9"/><circle cx="82" cy="90" r="0.9"/>
+<circle cx="94" cy="80" r="0.9"/><circle cx="78" cy="80" r="0.9"/>
+</g>
+</svg>
