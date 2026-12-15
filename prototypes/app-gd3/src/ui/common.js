@@ -1,5 +1,5 @@
 import { copy, historyCopy, mealName, shell } from "../copy.js";
-import { photoUrl } from "../fixtures.js";
+import { lunch, mealDetails, photoUrl } from "../fixtures.js";
 import { icon } from "./icons.js";
 
 export function escapeText(text) {
@@ -7,7 +7,7 @@ export function escapeText(text) {
 }
 
 export function tabs(labels, active = 0, unread = false) {
-  const actions = ["home", "meals", "capture", "later", "later"];
+  const actions = ["home", "meals", "capture", "notifications", "later"];
   const symbols = [icon.home, icon.meals, icon.camera, icon.bell, icon.person];
   const items = labels.map((label, index) => {
     const selected = index === active;
@@ -42,7 +42,7 @@ export function network(online) {
 }
 
 export function toast(message, link = false) {
-  const action = link ? `<a class="ht-toast__action" href="#" data-action="later">${copy.view}</a>` : "";
+  const action = link ? `<a class="ht-toast__action" href="#" data-action="detail" data-meal="sent-0">${copy.view}</a>` : "";
   return `<div class="scr-overlay" role="status" aria-live="polite">
     <div class="ht-toast">${icon.check}${message}${action}</div></div>`;
 }
@@ -54,7 +54,21 @@ export function progress(label) {
 
 export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
 
-export function mealCard(item, status, meta, link = false, missing = false) {
+export function recentMeals(store, offlineHistory = false) {
+  const { submitted, queue } = store;
+  const pending = queue.map(item => mealCard(item, "queued", copy.automatic));
+  const sent = submitted.map((item, index) =>
+    mealCard(item, "sent", item.note || copy.noNotes, `sent-${index}`));
+  if (pending.length || sent.length) return [...pending, ...sent].join("");
+  if (offlineHistory) return mealCard(lunch, "queued", copy.automatic);
+  if (store.lunchReviewed) {
+    const reviewed = mealDetails.reviewedLunch;
+    return mealCard(reviewed, "reviewed", historyCopy.summary(reviewed.comment), "reviewedLunch");
+  }
+  return mealCard(lunch, "sent", lunch.note, "lunch");
+}
+
+export function mealCard(item, status, meta, mealId, missing = false) {
   const chips = {
     sending: [spinner, copy.sending], sent: [icon.check, copy.sent], reviewed: [icon.review, copy.reviewed],
     queued: [icon.offline, copy.waiting], neutral: [icon.clock, copy.nextPhoto],
@@ -77,7 +91,6 @@ export function mealCard(item, status, meta, link = false, missing = false) {
       </div>
       ${sending ? progress(copy.sendingMeal(name)) : ""}
     </div>`;
-  if (!link) return `<div class="ht-meal">${body}</div>`;
-  const attrs = link === true ? 'data-action="later"' : `data-action="detail" data-meal="${link}"`;
-  return `<a class="ht-meal" href="#" ${attrs}>${body}${icon.chevron}</a>`;
+  if (!mealId) return `<div class="ht-meal">${body}</div>`;
+  return `<a class="ht-meal" href="#" data-action="detail" data-meal="${mealId}">${body}${icon.chevron}</a>`;
 }

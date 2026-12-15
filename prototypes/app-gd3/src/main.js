@@ -7,7 +7,9 @@ import { capture } from "./screens/a04.js";
 import { review } from "./screens/a05.js";
 import { queue } from "./screens/a06.js";
 import { mealHistory } from "./screens/a07.js";
-import { mealDetail, openDetail, detailRoute, zoom } from "./screens/a08.js";
+import { mealDetail, openDetail, restoreDetail, returnFromMeal, detailRoute, zoom } from "./screens/a08.js";
+import { notifications, openInbox, readNotice } from "./screens/a10.js";
+import { lockScreen } from "./screens/lock.js";
 import { session } from "./screens/a16.js";
 import { connectivity } from "./screens/a17.js";
 import { network, toast } from "./ui/common.js";
@@ -24,7 +26,7 @@ let page;
 
 const screens = {
   a03: today, a04: capture, a05: review, a06: queue, a07: mealHistory, a08: mealDetail,
-  a16: session, a17: connectivity,
+  a10: notifications, a16: session, a17: connectivity, lock: lockScreen,
 };
 let automatic;
 let hideToast;
@@ -121,6 +123,7 @@ function draw(current, direct) {
     return;
   }
   store.account = page.state.account;
+  if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
   root.innerHTML = viewer(page, render(page.state, page.flags, store));
   if (page.flags.includes("panel")) {
     const anchor = root.querySelector(".scr-cta") ?? root;
@@ -153,6 +156,9 @@ function changeControl(key, value) {
   restoredUntil = value ? Date.now() + 3000 : 0;
   if (value && store.queue.length) return go(targets.uploading);
   if (page.screen.screen === "a07") return go(value ? targets.meals : targets.offlineMeals);
+  if (page.screen.screen === "a10" || (page.base === targets.disconnected && store.offlineInbox)) {
+    return openInbox(store, go);
+  }
   if (page.base === targets.disconnected || page.base === targets.reconnected) {
     if (value) store.submitted = createStore(targets.reconnected).submitted;
     return go(value ? targets.reconnected : targets.disconnected);
@@ -187,7 +193,12 @@ function act(action, button) {
     case "home": return go(targets.home);
     case "meals": return go(store.online ? targets.meals : targets.offlineMeals);
     case "detail": return openDetail(store, button.dataset.meal, page.base, go);
-    case "detail-back": return go(store.detailReturn);
+    case "detail-back": return returnFromMeal(store, go);
+    case "notifications": return openInbox(store, go);
+    case "notice": return readNotice(store, button.dataset.meal, page.base, go);
+    case "read-all":
+      store.unread.clear();
+      return draw(page, false);
     case "zoom": return zoom(button);
     case "later": return notify(shell.later);
     case "capture":

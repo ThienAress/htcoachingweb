@@ -4,8 +4,22 @@ import { targets } from "../transitions.js";
 import { appbar, escapeText, spinner } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 
+// Record the meal reference, never the user's note, in browser history.
+// Submissions are prepended, so count from the end for a stable reference.
+export function restoreDetail(store) {
+  const { detail, detailReturn } = window.history.state;
+  if (detail) {
+    store.detail = detail;
+    store.detailReturn = detailReturn;
+  } else {
+    window.history.replaceState({
+      ...window.history.state, detail: store.detail, detailReturn: store.detailReturn,
+    }, "");
+  }
+}
+
 function selectedMeal(store) {
-  if (store.detail.startsWith("sent-")) return store.submitted[Number(store.detail.slice(5))];
+  if (store.detail.startsWith("sent-")) return store.submitted.at(-1 - Number(store.detail.slice(5)));
   return mealDetails[store.detail];
 }
 
@@ -14,9 +28,22 @@ export function detailRoute(store) {
 }
 
 export function openDetail(store, id, from, go) {
-  store.detail = id;
-  store.detailReturn = from;
+  store.detail = id.startsWith("sent-") ? `sent-${store.submitted.length - 1 - Number(id.slice(5))}` : id;
+  store.detailReturn = from === targets.sent ? targets.home : from;
+  const fromHistory = from === targets.meals || from === targets.offlineMeals;
+  if (!fromHistory) store.photoLoaded = true;
   go(store.photoLoaded ? detailRoute(store) : targets.photoLoading);
+}
+
+export function returnFromMeal(store, go) {
+  const from = store.detailReturn;
+  if ([targets.meals, targets.offlineMeals].includes(from)) {
+    return go(store.online ? targets.meals : targets.offlineMeals);
+  }
+  if ([targets.notifications, targets.disconnected].includes(from)) {
+    return go(store.online ? targets.notifications : targets.disconnected);
+  }
+  go(from);
 }
 
 function photo({ key, store, large, isAndroid }, item) {

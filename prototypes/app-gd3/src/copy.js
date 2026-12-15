@@ -73,6 +73,14 @@ export const copy = {
 };
 
 export const compactHint = "Đã chọn sẵn theo giờ chụp 12:30.";
+export const noticeCopy = {
+  push: "HLV đã nhận xét bữa ăn", time: "12:30", unread: "Chưa đọc.", readAll: "Đánh dấu đã đọc",
+  lunch: "HLV đã nhận xét bữa trưa", plan: "Gói huấn luyện đã được xác nhận",
+  planHelp: "HLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.", friday: "Thứ Sáu, 12/12",
+  empty: "Chưa có thông báo", help: "Khi HLV nhận xét bữa ăn hoặc gói huấn luyện có thay đổi, bạn sẽ thấy ở đây.",
+  error: "Chưa tải được thông báo", retryHelp: "Kiểm tra mạng rồi bấm Thử lại.",
+};
+
 export const historyCopy = {
   title: "Bữa ăn", loading: "Đang tải…", busy: "Đang tải lịch sử bữa ăn",
   week: "Tuần này: 12 bữa đã gửi", today: "Hôm nay · 15/12", yesterday: "Hôm qua · 14/12",

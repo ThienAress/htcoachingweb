@@ -27,4 +27,6 @@ export const targets = {
   photoReload: "a08-photo-reload",
   reviewed: "a08-reviewed",
   unreviewed: "a08-waiting",
+  notifications: "a10-data",
+  lock: "lock-review",
 };

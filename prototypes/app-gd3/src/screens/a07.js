@@ -1,6 +1,6 @@
 import { copy, historyCopy as history } from "../copy.js";
 import { mealDetails } from "../fixtures.js";
-import { mealCard, tabs } from "../ui/common.js";
+import { mealCard, recentMeals, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 
 function loadingCard(title, text, chip) {
@@ -42,17 +42,11 @@ function day(title) {
 }
 
 function cards(store) {
-  const { lunch, breakfast, dinner, snack, saturday } = mealDetails;
+  const { breakfast, dinner, snack, saturday } = mealDetails;
   const offline = !store.online;
-  let recent = store.queue.map(item => mealCard(item, "queued", copy.automatic)).join("");
-  recent += store.submitted.map((item, index) =>
-    mealCard(item, "sent", item.note || copy.noNotes, `sent-${index}`)).join("");
-  if (!recent) {
-    recent = offline ? mealCard(lunch, "queued", copy.automatic) : mealCard(lunch, "sent", lunch.note, "lunch");
-  }
   return `<div class="scr scr-pad">
     ${day(history.today)}
-    ${recent}
+    ${recentMeals(store, offline)}
     ${mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast")}
     ${day(history.yesterday)}
     ${mealCard(dinner, "reviewed", history.summary(copy.dinnerNote), "dinner")}
@@ -70,5 +64,5 @@ export function mealHistory({ key, store, labels }) {
   else if (key === "empty" || key === "error") body = message(key === "error");
   else body = cards(store);
   return `<div class="ht-largetitle"><div><h1>${history.title}</h1><p>${subtitle[key]}</p></div></div>
-    ${body}${tabs(labels, 1)}`;
+    ${body}${tabs(labels, 1, store.online && store.unread.size > 0)}`;
 }

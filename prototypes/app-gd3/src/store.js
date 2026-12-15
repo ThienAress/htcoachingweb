@@ -12,6 +12,8 @@ export function createStore(route) {
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
+    unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
+    offlineInbox: false, lunchReviewed: false,
   };
   if (["a05-note", "a05-sending", "a16-draft-kept", "a16-sign-in"].includes(route)) {
     state.draft = { ...lunch };

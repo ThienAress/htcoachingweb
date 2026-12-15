@@ -28,7 +28,8 @@ export function router(catalog, onRoute) {
   function visit(direct) {
     const page = current();
     if (direct) flow++;
-    history.replaceState({ prototype: flow }, "");
+    const previous = direct ? null : history.state;
+    history.replaceState({ ...previous, prototype: flow }, "");
     onRoute(page, direct);
   }
   window.addEventListener("popstate", event => {
