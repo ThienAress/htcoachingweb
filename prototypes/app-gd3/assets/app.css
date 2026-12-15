@@ -117,6 +117,34 @@ a { color: #a63700; }
 .action-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
 .action-pair .ht-btn { padding-inline: 6px; }
 .queue { padding-top: 8px; }
+.thumb-off { display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.ht-empty .ht-btn { margin-top: 8px; }
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.photo-wait {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font: 500 14px/20px var(--font-sans);
+}
+.reloading { overflow: hidden; border-radius: var(--radius-xl); }
+.reloading img { filter: blur(6px); }
+.cmt-label { font: 500 13px/18px var(--font-display); letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
+.wait-card { display: flex; gap: 12px; align-items: flex-start; }
+.wait-card div { display: flex; flex-direction: column; gap: 2px; }
+.wait-card h2 { font: 600 16px/24px var(--font-sans); }
+.meal-detail { overflow-wrap: anywhere; }
+.meal-detail .kv { white-space: pre-wrap; }
+.tx2 .kv, .tx2 .cmt-label { font-size: 28px; line-height: 36px; }
+.tx2 .kv b { font-size: 26px; line-height: 34px; }
+.photo-view { background: #101112; padding: 0; border: 0; border-radius: 16px; }
+.photo-view::backdrop { background: #000d; }
+.photo-view img { display: block; width: min(95vw, 80dvh, 780px); }
+.photo-view button { margin-left: auto; display: flex; color: white; }
 .problem { display: grid; gap: 12px; }
 .problem .ht-meal { padding: 0; box-shadow: none; }
 .problem .ht-meal__meta { white-space: normal; }

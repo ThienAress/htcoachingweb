@@ -21,4 +21,10 @@ export const targets = {
   signIn: "a16-sign-in",
   disconnected: "a17-offline",
   reconnected: "a17-online",
+  meals: "a07-data",
+  offlineMeals: "a07-offline",
+  photoLoading: "a08-photo-loading",
+  photoReload: "a08-photo-reload",
+  reviewed: "a08-reviewed",
+  unreviewed: "a08-waiting",
 };

@@ -1,0 +1,83 @@
+import { copy, detailCopy as detail, historyCopy, mealName, shell } from "../copy.js";
+import { mealDetails, photoUrl } from "../fixtures.js";
+import { targets } from "../transitions.js";
+import { appbar, escapeText, spinner } from "../ui/common.js";
+import { icon } from "../ui/icons.js";
+
+function selectedMeal(store) {
+  if (store.detail.startsWith("sent-")) return store.submitted[Number(store.detail.slice(5))];
+  return mealDetails[store.detail];
+}
+
+export function detailRoute(store) {
+  return selectedMeal(store).comment ? targets.reviewed : targets.unreviewed;
+}
+
+export function openDetail(store, id, from, go) {
+  store.detail = id;
+  store.detailReturn = from;
+  go(store.photoLoaded ? detailRoute(store) : targets.photoLoading);
+}
+
+function photo({ key, store, large, isAndroid }, item) {
+  if (key === "photo-loading") {
+    return `<div class="shot" role="status"><div class="ht-skel photo-wait">${spinner}${detail.loading}</div></div>`;
+  }
+  if (!store.online && store.detail === "snack") {
+    return `<div class="ht-skel photo-wait" role="status">${icon.noPhoto}${historyCopy.later}</div>`;
+  }
+  const url = photoUrl(item.photo);
+  if (key === "photo-reload") {
+    return `<div class="shot shot--43 reloading">
+      <img class="ht-photo" src="${url}" alt="">
+      <div class="shot-over" role="status">${spinner}${detail.reload}</div>
+    </div>`;
+  }
+  const alt = detail.photo(mealName(item.meal));
+  const showZoom = key !== "reviewed" || (!isAndroid && !large);
+  return `<div class="shot shot--43">
+    <img class="ht-photo" src="${url}" alt="${alt}">
+    ${showZoom ? `<button class="shot-tool" data-action="zoom">${icon.zoom}${detail.zoom}</button>
+      <dialog class="photo-view" aria-label="${alt}">
+        <button class="ht-iconbtn" aria-label="${shell.close}" autofocus>${icon.close}</button>
+        <img src="${url}" alt="${alt}">
+      </dialog>` : ""}
+  </div>`;
+}
+
+export function zoom(button) {
+  const dialog = button.nextElementSibling;
+  dialog.onclick = () => dialog.close();
+  dialog.showModal();
+}
+
+function feedback(item) {
+  if (!item.comment) {
+    return `<section class="ht-card wait-card" aria-labelledby="a08-c3">
+      <span class="ht-notif__icon">${icon.clock}</span>
+      <div><h2 id="a08-c3">${detail.waiting}</h2><p class="scr-small">${detail.help}</p></div>
+    </section>`;
+  }
+  return `<section class="ht-card cmt" aria-labelledby="a08-comment">
+    <h2 class="cmt-label" id="a08-comment">${detail.review}</h2>
+    <div class="cmt-head">
+      <span class="ht-avatar" aria-hidden="true">${copy.avatar}</span>
+      <div><p class="cmt-name">${detail.coach}</p><p class="cmt-time">${item.reviewedAt}</p></div>
+    </div>
+    <p class="cmt-text">${item.comment}</p>
+  </section>`;
+}
+
+export function mealDetail(ctx) {
+  const item = selectedMeal(ctx.store);
+  const chip = item.comment
+    ? `<span class="ht-chip ht-chip--reviewed">${icon.review}${copy.reviewed}</span>`
+    : `<span class="ht-chip ht-chip--sent">${icon.check}${copy.sent}</span>`;
+  return `${appbar(mealName(item.meal), ctx.isAndroid, true, "detail-back")}
+    <div class="scr scr-pad scr-gap meal-detail" tabindex="0">
+      ${photo(ctx, item)}
+      <div class="meta-row"><p class="scr-small">${item.date || copy.date} · ${item.time}</p>${chip}</div>
+      ${item.note ? `<div class="kv"><b>${detail.note}</b>${escapeText(item.note)}</div>` : ""}
+      ${feedback(item)}
+    </div>`;
+}

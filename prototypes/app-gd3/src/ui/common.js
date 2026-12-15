@@ -1,4 +1,4 @@
-import { copy, mealName, shell } from "../copy.js";
+import { copy, historyCopy, mealName, shell } from "../copy.js";
 import { photoUrl } from "../fixtures.js";
 import { icon } from "./icons.js";
 
@@ -7,7 +7,7 @@ export function escapeText(text) {
 }
 
 export function tabs(labels, active = 0, unread = false) {
-  const actions = ["home", "later", "capture", "later", "later"];
+  const actions = ["home", "meals", "capture", "later", "later"];
   const symbols = [icon.home, icon.meals, icon.camera, icon.bell, icon.person];
   const items = labels.map((label, index) => {
     const selected = index === active;
@@ -23,10 +23,10 @@ export function tabs(labels, active = 0, unread = false) {
   return `<nav class="ht-tabbar" aria-label="${copy.navigation}">${items.join("")}</nav>`;
 }
 
-export function appbar(title, android, back = false) {
+export function appbar(title, android, back = false, action = "home") {
   const symbol = back ? (android ? icon.androidBack : icon.back) : icon.close;
   return `<div class="ht-appbar">
-    <button class="ht-iconbtn" data-action="home" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
+    <button class="ht-iconbtn" data-action="${action}" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
     ${title ? `<h1 class="ht-appbar__title">${title}</h1>` : ""}
     ${android ? "" : '<span class="ht-appbar__spacer"></span>'}
   </div>`;
@@ -54,7 +54,7 @@ export function progress(label) {
 
 export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
 
-export function mealCard(item, status, meta, link = false) {
+export function mealCard(item, status, meta, link = false, missing = false) {
   const chips = {
     sending: [spinner, copy.sending], sent: [icon.check, copy.sent], reviewed: [icon.review, copy.reviewed],
     queued: [icon.offline, copy.waiting], neutral: [icon.clock, copy.nextPhoto],
@@ -64,7 +64,10 @@ export function mealCard(item, status, meta, link = false) {
   const name = mealName(item.meal);
   const sending = status === "sending";
   const color = status === "login" ? "queued" : status;
-  const body = `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">
+  const thumb = missing
+    ? `<span class="ht-meal__thumb thumb-off" role="img" aria-label="${historyCopy.missing}">${icon.noPhoto}</span>`
+    : `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">`;
+  const body = `${thumb}
     <div class="ht-meal__body">
       <p class="ht-meal__title">${name} · ${item.time}</p>
       ${meta ? `<p class="ht-meal__meta">${escapeText(meta)}</p>` : ""}
@@ -74,6 +77,7 @@ export function mealCard(item, status, meta, link = false) {
       </div>
       ${sending ? progress(copy.sendingMeal(name)) : ""}
     </div>`;
-  return link ? `<a class="ht-meal" href="#" data-action="later">${body}${icon.chevron}</a>`
-    : `<div class="ht-meal">${body}</div>`;
+  if (!link) return `<div class="ht-meal">${body}</div>`;
+  const attrs = link === true ? 'data-action="later"' : `data-action="detail" data-meal="${link}"`;
+  return `<a class="ht-meal" href="#" ${attrs}>${body}${icon.chevron}</a>`;
 }
