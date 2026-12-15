@@ -1,7 +1,7 @@
 # ADR 0007: Mở namespace `/api/v1` cho hợp đồng dùng chung web và app; `/api` cũ giữ nguyên, chỉ nhận cookie
 
 - **Status**: PROPOSED
-- **Date**: 2026-12-15
+- **Date**: 2026-12-15, cập nhật 2026-12-16 theo quyết định của chủ dự án
 - **Owners**: backend / mobile (chủ dự án duyệt cuối)
 - **Supersedes**: none. Nếu được chấp nhận, ADR này thay phần versioning của ADR 0002 cho phạm vi `/api/v1`; khi đó thêm link hai chiều với ADR 0002.
 
@@ -18,10 +18,11 @@
 
 1. Mở **`/api/v1` chỉ cho bề mặt hợp đồng ổn định** mà web và app cùng dùng: endpoint mới (bữa ăn có ảnh, phiên native, thiết bị push, tự xóa tài khoản,
    danh sách thiết bị) và một số nghiệp vụ cũ được đưa vào khi app cần. `/api` giữ nguyên: chỉ cookie + CSRF, tiếp tục theo ADR 0002 cho phần chỉ web dùng.
-   Nghiệp vụ cũ đầu tiên được đưa vào là **check-in buổi tập** (Phase 4A, ADR 0004): route `/api/v1` cho chế độ HLV/admin trong app khai báo `bearer`;
+   Nghiệp vụ cũ đưa vào trước hết là **số buổi còn lại và lịch sử tập của khách** (MVP, chỉ đọc, `bearer`, cùng kiểm ownership như `GET /api/check-ins/me`),
+   rồi **check-in buổi tập** (Phase 4A, ADR 0004): route `/api/v1` cho chế độ HLV/admin trong app khai báo `bearer`;
    form web giữ `/api/check-ins` (cookie + CSRF) trong thời gian chạy song song. Hai đường gọi chung service check-in, chung kiểm ownership và trạng thái gói,
-   chung phạm vi chống trùng `(orderId, clientRequestId)` và mã thao tác (mục 4). Qua cổng tắt check-in trên web thì route ghi cũ chuyển Deprecated rồi gỡ;
-   route đọc lịch sử cho admin giữ lại, chỉ đọc.
+   chung phạm vi chống trùng `(orderId, clientRequestId)` và mã thao tác (mục 4). Qua cổng gỡ check-in trên web thì gỡ hẳn route ghi cũ, không giữ dự phòng
+   (chủ dự án chốt 16/12/2026); route đọc cũ chỉ giữ cho phần web còn dùng, như trang khách xem lịch sử của mình (`GET /api/check-ins/me`).
 2. Mỗi route `/api/v1` **khai báo chính sách xác thực lúc đăng ký**: `public`, `cookie` (cookie + CSRF), `bearer` (token app) hoặc `cookie|bearer`
    (một trong hai, không bao giờ cả hai trong cùng request). Route không khai báo thì server không khởi động (có test).
 3. Dùng chung lớp phân quyền, ownership và service nghiệp vụ; **không mặc định dùng lại router hay handler cũ** nếu handler phụ thuộc middleware, cookie,
@@ -48,7 +49,7 @@
 ## Consequences
 
 - Positive: ranh giới rõ giữa phần ổn định (hợp đồng) và phần web tự do thay đổi; dễ chứng minh chính sách xác thực từng route; app cũ tiếp tục chạy khi server tiến hóa.
-- Negative/trade-off: một số nghiệp vụ tồn tại ở hai prefix trong thời gian chuyển tiếp (trước hết là check-in buổi tập, tới khi qua cổng tắt check-in
+- Negative/trade-off: một số nghiệp vụ tồn tại ở hai prefix trong thời gian chuyển tiếp (trước hết là check-in buổi tập, tới khi qua cổng gỡ check-in
   trên web); cần kỷ luật đưa nghiệp vụ vào `/api/v1` qua service dùng chung.
 - Rủi ro: rate limit, quota hoặc phân quyền lệch giữa hai prefix; quên khai báo chính sách; app cũ gọi route đã gỡ.
 - Chi phí dài hạn: thấp đến vừa (contract test, cấu hình phiên bản, metric theo phiên bản, test chính sách route).
