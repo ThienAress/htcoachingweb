@@ -46,7 +46,7 @@ function cards(store) {
   const offline = !store.online;
   return `<div class="scr scr-pad">
     ${day(history.today)}
-    ${recentMeals(store, offline)}
+    ${recentMeals(store)}
     ${mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast")}
     ${day(history.yesterday)}
     ${mealCard(dinner, "reviewed", history.summary(copy.dinnerNote), "dinner")}

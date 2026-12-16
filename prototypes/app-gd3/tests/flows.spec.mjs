@@ -119,6 +119,17 @@ test.describe("Mobile F-C1", () => {
     await expect(phone(page).locator(".ht-netbar")).toBeHidden();
   });
 
+  test("meal history shows the meal saved to the offline queue", async ({ page }) => {
+    await open(page, "a05-meal");
+    await phone(page).locator(".ht-seg__opt").last().tap();
+    await configure(page, "Mạng", "Mất mạng");
+    await transition(page, "send", "a03-offline");
+    await transition(page, "meals", "a07-offline");
+    const snack = phone(page).locator(".ht-meal").filter({ hasText: "Bữa phụ · 12:30" });
+    await expect(snack.locator(".ht-chip")).toHaveText("Chờ mạng");
+    await expect(snack).toContainText("Sẽ tự gửi khi có mạng");
+  });
+
   test("expired session keeps photo, meal and literal draft through login", async ({ page }) => {
     await open(page, "a04-camera");
     await transition(page, "shutter", "a05-meal");
@@ -179,7 +190,7 @@ test.describe("Mobile F-C2", () => {
   test("lock notice is neutral and opens the reviewed lunch", async ({ page }) => {
     await open(page, "lock-review");
     const lock = phone(page).locator(".lock-screen");
-    await expect(lock).toHaveText(/^[\s\S]*12:30\s*HTCOACHING\s*HLV đã nhận xét bữa ăn\s*$/);
+    await expect(lock).toHaveText(/^[\s\S]*14:05\s*HTCOACHING\s*HLV đã nhận xét bữa ăn\s*$/);
     await expect(lock).not.toContainText(/Đĩa|cơm|Khoa|bữa trưa|Ghi chú/);
     await expect(lock.locator('img[src*="food"]')).toHaveCount(0);
     await transition(page, "notice", "a08-reviewed");
@@ -239,7 +250,11 @@ test.describe("Mobile F-C2", () => {
   test("offline tabs share the cached inbox and resolve each meal", async ({ page }) => {
     await open(page);
     await configure(page, "Mạng", "Mất mạng");
+    const lunch = phone(page).locator(".ht-meal").filter({ hasText: "Bữa trưa · 12:30" });
+    await expect(lunch.locator(".ht-chip")).toHaveText("Đã gửi");
     await transition(page, "meals", "a07-offline");
+    await expect(lunch.locator(".ht-chip")).toHaveText("Đã gửi");
+    await expect(lunch).not.toContainText("Chờ mạng");
     await expect(phone(page).getByRole("img", { name: "Ảnh chưa tải về máy" })).toBeVisible();
     await transition(page, "notifications", "a17-offline");
     await phone(page).getByRole("link", { name: /bữa tối/ }).tap();

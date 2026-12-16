@@ -113,6 +113,21 @@ test.describe("Web controls", () => {
     await expect(screen.locator("h1")).toHaveText("Bữa sáng");
   });
 
+  test("the offline history fixture uploads its queued lunch on reconnect", async ({ page }) => {
+    await page.goto("/#a07-offline");
+    const screen = phone(page);
+    const lunch = screen.locator(".ht-meal").filter({ hasText: "Bữa trưa · 12:30" });
+    await expect(lunch.locator(".ht-chip")).toHaveText("Chờ mạng");
+    await expect(screen.getByRole("img", { name: "Ảnh chưa tải về máy" })).toBeVisible();
+    await expect(screen.getByRole("heading", { name: /Thứ Bảy/ })).toHaveCount(0);
+    await button(page, "Bảng điều khiển").click();
+    await page.getByRole("radio", { name: "Có mạng", exact: true }).check();
+    await button(page, "Đóng").click();
+    await expect(screen).toHaveAttribute("data-route", "a06-uploading");
+    await expect(screen).toHaveAttribute("data-route", "a06-empty");
+    await expect(screen.locator(".ht-toast")).toHaveText("Đã gửi 1 ảnh trong hàng đợi");
+  });
+
   for (const id of ["a07", "a10"]) {
     test(id + " retries from the error screen", async ({ page }) => {
       await page.goto("/#" + id + "-error");

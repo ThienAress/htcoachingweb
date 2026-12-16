@@ -24,7 +24,7 @@ export function createStore(route) {
   if (route === "a04-no-camera") state.camera = false;
   if (route.startsWith("a16-") || route === "a06-auth-required") state.signedIn = false;
   if (route.endsWith("-offline") || route === "a06-waiting") state.online = false;
-  if (route === "a03-offline") state.queue = [lunch];
+  if (route === targets.saved || route === targets.offlineMeals) state.queue = [lunch];
   if (["a06-waiting", "a06-uploading", "a06-auth-required"].includes(route)) state.queue = [lunch, snack];
   if (route === "a06-failed") state.errors = [dinner, snack];
   if (route === "a17-online") state.submitted = [snack, lunch];

@@ -54,13 +54,12 @@ export function progress(label) {
 
 export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
 
-export function recentMeals(store, offlineHistory = false) {
+export function recentMeals(store) {
   const { submitted, queue } = store;
   const pending = queue.map(item => mealCard(item, "queued", copy.automatic));
   const sent = submitted.map((item, index) =>
     mealCard(item, "sent", item.note || copy.noNotes, `sent-${index}`));
   if (pending.length || sent.length) return [...pending, ...sent].join("");
-  if (offlineHistory) return mealCard(lunch, "queued", copy.automatic);
   if (store.lunchReviewed) {
     const reviewed = mealDetails.reviewedLunch;
     return mealCard(reviewed, "reviewed", historyCopy.summary(reviewed.comment), "reviewedLunch");
