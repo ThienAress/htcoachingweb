@@ -1,3 +1,4 @@
+import { sessionNetwork } from "../sessions.js";
 import { limitedPackage } from "../accounts.js";
 import { createStore } from "../store.js";
 import { targets } from "../transitions.js";
@@ -16,6 +17,7 @@ export function connectivity(ctx) {
 
 export function customerNetwork(page, store, go, redraw) {
   const value = store.online;
+  if (page.screen.screen === "a09") return sessionNetwork(page, store, go, redraw);
   if (store.account === "fitness" || limitedPackage(store)) return redraw();
   if (value && store.queue.length) return go(targets.uploading);
   if (page.screen.screen === "a07") return go(value ? targets.meals : targets.offlineMeals);

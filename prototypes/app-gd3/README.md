@@ -16,7 +16,7 @@ node prototypes/app-gd3/serve.mjs --lan --port 4179
 
 ## Chọn màn
 
-`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng với đủ 97 trạng thái của T1–T5. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. **Bắt đầu luồng** ở Tổng quan mở màn đầu với loại tài khoản của màn đó.
+`#` hoặc `#overview` mở 26 màn theo 10 nhóm luồng với đủ 103 trạng thái của T1–T6. Tổng cộng có 28 khung vì Hôm nay và Tôi cũng xuất hiện trong F-C3. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. **Bắt đầu luồng** ở Tổng quan mở màn đầu với loại tài khoản của màn đó.
 
 Địa chỉ có dạng `#<màn>-<trạng thái>[--<biến thể>]…`. Tài khoản lấy theo trạng thái. Ví dụ:
 
@@ -36,6 +36,15 @@ Trong Tổng quan, chọn **Bắt đầu luồng** ở F-C2 hoặc mở `#lock-r
 - Thẻ nhận xét, thẻ bữa ăn ở Hôm nay và **Xem** sau khi gửi mở đúng bữa đã chọn. Thử `#a08-reviewed--tx2` để xem nhận xét chữ lớn.
 - Khi mất mạng, tab **Thông báo** hiện các mục đã lưu tại `#a17-offline` và tab **Bữa ăn** mở `#a07-offline`.
 
+## Xem buổi tập (F-C3, A09)
+
+Chọn **Bắt đầu luồng** ở F-C3 hoặc mở `#a03-data--panel`. Chạm **Xem lịch sử điểm danh** dưới các bữa ăn, hoặc mở **Tôi** rồi chạm **Buổi tập**. Lần đầu A09 tải khoảng 0,8 giây. Những lần sau, lịch sử mở ngay. Nút **Quay lại** và Back của trình duyệt đưa bạn về màn vừa mở lịch sử.
+
+- `#a09-data` hiển thị gói PT 1 kèm 1 của Lan Anh. Còn 7 trong 24 buổi. Cuộn để xem đủ 17 lượt từ ngày 15/12 về 08/11/2026. Lượt Ngực, Tay lúc 07:05 dùng chung bản ghi với thẻ Điểm danh và lịch sử của HLV. Khách chỉ xem, HLV ghi buổi tập.
+- Chọn **Mất mạng** để xem bản lưu lúc 07:42 (`#a09-offline`), rồi chọn **Có mạng**. Mở `#a09-error` và bấm **Thử lại** để thử tải lại. Mở thẳng `#a09-loading` để xem khung chờ.
+- Tab **Tôi** mở được ở cả năm trạng thái của khách chưa có gói. **Đang phân công HLV** và **Vừa được xác nhận** mở `#a09-empty` với đủ 24 buổi. **Không hoạt động** mở `#a09-ended` với 12 lượt đã tập. Mở thẳng trạng thái này rồi chạm **Quay lại** để về `#a03-inactive`. Các địa chỉ A09 khác về `#a03-data`.
+- Dòng **Buổi tập** ẩn với người tự theo dõi và hai trạng thái **Chưa có gói**, **Chờ xác nhận**.
+
 ## Đăng nhập và đồng ý (F-C4)
 
 Mở `#a01-default--panel` hoặc bắt đầu F-C4 từ Tổng quan. Chọn Google hoặc Apple để thử đăng nhập. Tích mục gửi ảnh để bật **Đồng ý và tiếp tục**. Mục nhắc chụp là tùy chọn. Chọn **Để sau** để xem Hôm nay và thử bật lại quyền khi chụp.
@@ -49,7 +58,7 @@ Mở tab **Tôi** hoặc `#a11-default--panel`.
 - **Thiết bị đăng nhập** cho phép đăng xuất từng máy khác hoặc tất cả máy khác. Dùng **Đăng xuất thiết bị** trong bảng điều khiển để thử lỗi.
 - Trong **Quyền riêng tư và đồng ý**, tắt quyền gửi ảnh rồi chọn **Rút đồng ý**. Ảnh trong hàng đợi sẽ bị hủy. Bấm **Chụp** từ Hôm nay để thử **Bật lại và chụp**.
 - **Xóa tài khoản** mở phần giải thích hậu quả, yêu cầu đăng nhập lại và xác nhận lần cuối. Thời hạn trên mẫu là `[SỐ NGÀY]`. Để thử gửi lại, chọn **Lỗi** trong nhóm **Xóa tài khoản**, đi đến màn lỗi rồi chuyển về **Thành công** và bấm **Thử lại**.
-- **Buổi tập** hiện thông báo chờ bản thử sau. Cuộn đến cuối danh sách để xem phiên bản.
+- **Buổi tập** mở A09 theo trạng thái gói. Cuộn đến cuối danh sách để xem phiên bản.
 
 ## Cập nhật app (A15)
 
@@ -89,7 +98,7 @@ Mở `#h01-data--panel`. Chạm **Check-in** cạnh Minh Quân, chọn **Chân**
 - Tìm “ngoc” để thử buổi cuối của Ngọc Mai. Sau khi ghi, tìm lại để xem lý do gói hết buổi. Tìm “Mai” để thấy cả Thanh Mai đang chờ xác nhận. Chạm dòng Lan Anh để thử ghi buổi thứ hai.
 - Chọn **Mất mạng** khi đang ở H01, ghi một buổi rồi bật **Có mạng**. App tự gửi yêu cầu đang chờ. Số buổi chỉ giảm khi ghi thành công. Để thử lỗi, chọn **Máy chủ từ chối** trong **Gửi check-in**.
 - Chọn **Admin** trong **Loại tài khoản**, ghi một buổi rồi mở dòng tương ứng ở Lịch sử. Chọn **Xóa check-in**, thử **Giữ lại** hoặc **Đăng nhập lại để xóa**. Bản thử mô phỏng xác nhận và hoàn một buổi. Mở thẳng `#h05-admin-delete` để xem hộp thoại.
-- HLV Khoa và Admin Quốc Huy dùng chung danh sách khách mẫu. Mỗi lần đổi loại tài khoản, dữ liệu trở về mẫu ban đầu. Tôi của Admin có thêm **Trang quản trị**. Giờ ghi mặc định là 09:32 ngày 15/12, lịch sử dùng tháng 12/2026.
+- HLV Khoa và Admin Quốc Huy dùng chung danh sách khách mẫu. Mỗi lần đổi loại tài khoản, dữ liệu trở về mẫu ban đầu. Tôi của Admin có thêm **Trang quản trị**. Giờ ghi mặc định là 09:32 ngày 15/12, lịch sử dùng tháng 12/2026. H04 nhóm các lượt theo ngày, mới nhất ở trên. Chạm lượt 06:58 của Lan Anh ngày 11/12 để xem thời gian và nhóm cơ trong H05.
 
 ## Điều phối buổi thử
 
@@ -111,9 +120,9 @@ node node_modules/@playwright/test/cli.js test -c prototypes/app-gd3/playwright.
 node scripts/check-secrets.mjs
 ```
 
-Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 50 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png`, gồm các trạng thái chính và hai ảnh iOS bổ sung của A03 tự theo dõi và chờ xác nhận. Lệnh này cũng in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
+Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 57 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png`, gồm các trạng thái chính, A09 đã kết thúc trên cả hai thiết bị, A03 tự theo dõi và chờ xác nhận trên iOS, cùng ba ảnh iOS chữ 200% của `a03-data`, `a09-data` và `a09-ended`. Lệnh này cũng in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
 
-SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
+SHA-256 của `data/routes.json` là `2083183e072c66a17840178742c57751c71f0cfcd3d261290df9ebe3e5f286b7`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
 
 ## Chữ bổ sung ngoài bảng thiết kế
 
@@ -135,3 +144,11 @@ SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c
 - Nút xem gói báo “Bạn có thể xem gói huấn luyện trên website. Bản thử chỉ mô phỏng bước này.” Hai thẻ cũ dùng ngày “28/11” và “27/11” khi xem chi tiết.
 - Check-in dùng “Không tìm thấy khách nào.”, “Gói đã hết buổi. Liên hệ admin.”, “Lưu thay đổi”, “Đã xóa check-in. {tên} được hoàn lại 1 buổi.”, “Thứ Hai, 15/12 · Quốc Huy”, “Khoa”, “Huấn luyện viên · Đăng nhập bằng Google” và “Bạn thực hiện các việc quản trị trên website HTCOACHING.”
 - Các mẫu động gồm “{n} khách”, “{n} buổi”, “Gói {n} buổi · đang còn {m} buổi”, “{giờ hoặc gói} · còn {n} buổi”, “{giờ} · {nhóm cơ} · còn {n} buổi”, “Check-in cho {tên}”, “{tên} đã check-in lúc {giờ} hôm nay. Chỉ check-in thêm nếu khách tập buổi thứ hai.”, “Chưa check-in được cho {tên}”, “Đã check-in cho {tên} · còn {n} buổi”, “{tên} được hoàn lại 1 buổi. Không hoàn tác được. Bạn cần đăng nhập lại để xác nhận.” và “Thứ Bảy, 13/12 · {giờ}”. Gói của Thu Hà dùng 12 buổi trong dữ liệu mẫu, còn 10 buổi theo bảng.
+- T6 bổ sung bốn dòng hồ sơ A11 cho khách chưa có gói. Tên Google đổi thành Apple khi đăng nhập bằng Apple.
+
+  - “Chưa có gói huấn luyện · Đăng nhập bằng Google”
+  - “Gói huấn luyện đang chờ xác nhận · Đăng nhập bằng Google”
+  - “Đang phân công huấn luyện viên · Đăng nhập bằng Google”
+  - “Gói huấn luyện không hoạt động · Đăng nhập bằng Google”
+
+- Các lượt cũ dùng “{ngày/tháng/năm} · {giờ}”, “Còn {n} buổi”. H04 dùng “{thứ} · {ngày/tháng}”, H05 dùng “{thứ}, {ngày/tháng} · {giờ}”, H02 dùng “{thứ}, {ngày/tháng}, {giờ}”. Lịch giả lập bổ sung Thứ Năm 11/12 và 04/12, Thứ Ba 09/12 và 02/12, Thứ Bảy 06/12.

@@ -124,8 +124,11 @@ test.describe("Mobile F-T2", () => {
     await at(page, "h03-done");
     await expect(row(page, "Lan Anh")).toContainText("còn 6 buổi");
     await history(page);
-    await expect(row(page, "Lan Anh")).toHaveCount(2);
-    await expect(row(page, "Lan Anh").last()).toContainText("07:05 · Ngực, Tay · còn 7 buổi");
+    const today = phone(page).locator('.sec-head:has-text("Hôm nay · 15/12") + .hc-list');
+    const lan = today.locator(".hc-row").filter({ hasText: "Lan Anh" });
+    await expect(lan).toHaveCount(2);
+    await expect(lan.first()).toContainText("09:32 · Ngực · còn 6 buổi");
+    await expect(lan.last()).toContainText("07:05 · Ngực, Tay · còn 7 buổi");
   });
 
   test("offline submission waits and reconnection delivers exactly once", async ({ page }) => {

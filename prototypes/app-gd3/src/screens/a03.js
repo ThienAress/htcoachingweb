@@ -1,4 +1,6 @@
 import { copy, journalCopy, mealName } from "../copy.js";
+import { sessionCopy } from "../sessions-copy.js";
+import { coachingSessions, muscles, today as sessionDay } from "../sessions.js";
 import { breakfast, lunch } from "../fixtures.js";
 import { journalCards, mealCard, recentMeals, tabs, toast } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
@@ -45,6 +47,24 @@ function banner(count) {
     </div><span class="ht-banner__action">${copy.view}</span></a>`;
 }
 
+function attendance(store) {
+  if (store.account !== "coaching") return "";
+  const records = coachingSessions(store).records.filter(record => record.date === sessionDay);
+  const rows = records.map(record => `<div class="ht-row">
+    <span class="ht-row__icon" aria-hidden="true">${icon.calendar}</span>
+    <span class="ht-row__text"><span class="att-name">${muscles(record)}</span>
+      <span class="ht-row__sub">${record.time}</span>
+    </span>
+    <span class="session-balance">${sessionCopy.remaining(record.left)}</span>
+  </div>`);
+  return `<section data-attendance>
+    <div class="sec-head"><h2 class="sec-title">${sessionCopy.attendance}</h2>
+      <a class="sec-link" href="#" data-action="sessions">${sessionCopy.view}</a>
+    </div>
+    <div class="ht-list">${rows.join("")}</div>
+  </section>`;
+}
+
 export function today({ key, store, labels, large }) {
   if (packageRoutes.includes(`a03-${key}`)) return packageToday(key, store, labels);
   if (key === "fitness") {
@@ -78,5 +98,6 @@ export function today({ key, store, labels, large }) {
     </div>
     ${recentMeals(store)}
     ${mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast")}
+    ${attendance(store)}
   </div>${message}${navigation}`;
 }

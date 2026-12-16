@@ -124,6 +124,9 @@ function draw(current, direct, account) {
   }
   if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08") restoreDetail(store);
+  if (page.screen.screen === "a09" && ![targets.loadingSessions, targets.sessionError].includes(page.base)) {
+    store.sessions.loaded = true;
+  }
   if (["h03", "h05"].includes(page.screen.screen) && !restoreCheckin(page.base, store.coach)) {
     return go(targets.history, page.flags, "replace");
   }
@@ -218,7 +221,7 @@ function saveMeal() {
 
 function act(action, button) {
   if (action.startsWith("hc-")) return coachAction(action, button, page, store, go, notify);
-  if (limitedPackage(store) && ["notifications", "profile", "meals"].includes(action)) {
+  if (limitedPackage(store) && ["notifications", "meals"].includes(action)) {
     if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);
     return notify(shell.later);
   }

@@ -6,6 +6,7 @@ import { review } from "./screens/a05.js";
 import { queue } from "./screens/a06.js";
 import { mealHistory } from "./screens/a07.js";
 import { mealDetail } from "./screens/a08.js";
+import { sessions } from "./screens/a09.js";
 import { notifications } from "./screens/a10.js";
 import { profile } from "./screens/a11.js";
 import { devices } from "./screens/a12.js";
@@ -30,7 +31,7 @@ const screens = {
   h04: checkinHistory, h05: checkinDetail, h06: coachProfile,
   a01: welcome, a02: consent,
   a03: today, a04: capture, a05: review, a06: queue, a07: mealHistory, a08: mealDetail,
-  a10: notifications, a16: session, a17: connectivity, lock: lockScreen,
+  a09: sessions, a10: notifications, a16: session, a17: connectivity, lock: lockScreen,
   a11: profile, a12: devices, a13: privacy, a14: deletion, a15: update,
 };
 

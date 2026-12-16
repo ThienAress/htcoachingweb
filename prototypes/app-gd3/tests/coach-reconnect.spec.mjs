@@ -68,7 +68,7 @@ test.describe("Mobile F-T2 reconnect and browser history", () => {
   test("a background receipt does not replace the session being edited", async ({ page }) => {
     await queueFirst(page);
     await transition(page, "hc-history", "h04-data");
-    await row(page, "Lan Anh").tap();
+    await row(page, "Lan Anh").filter({ hasText: "07:05" }).tap();
     await transition(page, "hc-edit", "h02-confirm");
     await note(page).fill("Buổi sáng của Lan Anh");
     await network(page, true);
@@ -109,7 +109,7 @@ test.describe("Mobile F-T2 reconnect and browser history", () => {
     await queueFirst(page);
     await configure(page, "Gửi check-in", "Máy chủ từ chối");
     await transition(page, "hc-history", "h04-data");
-    await row(page, "Lan Anh").tap();
+    await row(page, "Lan Anh").filter({ hasText: "07:05" }).tap();
     await at(page, "h05-hlv");
     await network(page, true);
     await at(page, "h05-hlv");

@@ -1,9 +1,9 @@
 import { coachCopy as text } from "../coach-copy.js";
-import { copy, historyCopy } from "../copy.js";
+import { copy } from "../copy.js";
 import { dialog } from "../ui/account.js";
 import { appbar, button, escapeText } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
-import { muscles } from "./h04.js";
+import { muscles, sessionDate } from "../sessions.js";
 
 function field(label, value) {
   return `<div class="hc-kv"><b>${label}</b><span>${escapeText(value)}</span></div>`;
@@ -18,7 +18,7 @@ function removeDialog(client) {
 
 export function checkinDetail({ store, isAndroid }) {
   const { selected, deleting } = store.coach;
-  const { client, time, note, today, left } = selected;
+  const { client, time, note, date, left } = selected;
   const admin = store.account === "admin";
   const coachFields = field(text.muscles, muscles(selected)) + field(text.note, note || copy.noNotes)
     + field(text.balanceAfter, text.count(left));
@@ -28,7 +28,7 @@ export function checkinDetail({ store, isAndroid }) {
     <div class="scr scr-pad scr-gap">
       <div class="hc-list">
         ${field(text.client, client.name + " · " + text.plan(client.total))}
-        ${field(text.time, (today ? copy.date : historyCopy.saturdayDate) + " · " + time)}
+        ${field(text.time, sessionDate(date) + " · " + time)}
         ${admin ? field(text.author, selected.author ?? text.coach) : coachFields}
       </div>
       ${action}

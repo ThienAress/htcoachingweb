@@ -166,7 +166,7 @@ test.describe("Mobile F-C5", () => {
       await page.setViewportSize({ width: page.viewportSize().width, height: 664 });
       const platform = page.viewportSize().width === 360 ? "--android" : "";
       await page.goto("/#a11-default" + suffix + platform);
-      await phone(page).getByRole("link", { name: /Buổi tập/ }).tap();
+      await phone(page).getByRole("link", { name: /Trợ giúp và liên hệ/ }).tap();
       await expect(phone(page).locator(".ht-toast")).toHaveText("Màn này có ở bản thử sau.");
       const list = phone(page).locator(".profile-list");
       await list.evaluate(node => { node.scrollTop = node.scrollHeight; });

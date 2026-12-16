@@ -1,10 +1,12 @@
 import { targets } from "./transitions.js";
+import { loadSessions, openSessions } from "./sessions.js";
 import { homeRoute } from "./accounts.js";
 import { finishLogin } from "./screens/a01.js";
 import { deletionCopy, welcomeCopy } from "./copy.js";
 import { revokeDevice } from "./screens/a12.js";
 
 export function scheduleAccount(page, store, go, announce) {
+  if (page.base === targets.loadingSessions) return loadSessions(page, store, go, announce);
   if (page.base === targets.deleting) {
     announce(deletionCopy.processing);
     return setTimeout(() => {
@@ -54,6 +56,9 @@ export function returnFocus(previous, route) {
 
 export function accountAction(action, { page, store, go, capture, button }) {
   switch (action) {
+    case "sessions": return openSessions(page, store, go);
+    case "sessions-back": return go(store.sessions.from ?? homeRoute(store), page.flags, "replace");
+    case "sessions-retry": return go(targets.loadingSessions, page.flags, "replace");
     case "profile": return go(store.account === "fitness" ? targets.journalProfile : targets.profile);
     case "devices": return go(targets.devices);
     case "revoke": return revokeDevice(button.dataset.device, store, go);

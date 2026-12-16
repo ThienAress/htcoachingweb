@@ -8,7 +8,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const bytes = await readFile(join(root, "data/routes.json"));
 const catalog = JSON.parse(bytes);
 const sha = createHash("sha256").update(bytes).digest("hex");
-assert.equal(sha, "0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572");
+assert.equal(sha, "2083183e072c66a17840178742c57751c71f0cfcd3d261290df9ebe3e5f286b7");
 const readme = await readFile(join(root, "README.md"), "utf8");
 assert(readme.includes(sha), "README.md must include the routes.json SHA-256");
 const routes = new Set(catalog.screens.flatMap(screen => screen.states.map(state => state.route)));
@@ -27,7 +27,9 @@ for (const filename of files) {
   if (!/\.(?:html|js|mjs|css)$/.test(file) || file === "assets/ht-canvas.css") continue;
   const source = await readFile(join(root, file), "utf8");
   assert(source.trimEnd().split("\n").length < 300, `File too long: ${file}`);
-  if (file === "src/copy.js" || file === "src/coach-copy.js") assert.doesNotMatch(source, rawCopy);
+  if (["src/copy.js", "src/coach-copy.js", "src/sessions-copy.js"].includes(file)) {
+    assert.doesNotMatch(source, rawCopy);
+  }
   if (!file.startsWith("src/") && !file.startsWith("assets/") && file !== "index.html") continue;
   assert.doesNotMatch(source, forbidden, file);
   assert.doesNotMatch(source.replace(/\bfetch\(\s*(['"])\.\/data\/routes\.json\1\s*\)/g, ""), /\bfetch\s*\(/, file);
