@@ -19,6 +19,7 @@ nguồn canonical trước khi thay đổi code.
 ## Điểm vào chính
 
 - [Implementation plans](./plans/README.md)
+- [Bài học rút từ quá trình làm (/improve)](./lessons.md)
 - [HLV chính mặc định và effective coach](./specs/default-lead-coach.md)
 - [Rollout HLV chính mặc định](./operations/runbooks/default-lead-coach.md)
 - [Bàn giao resolver HLV chính — Plan089](./reports/089-effective-coach-delivery.md)
