@@ -16,7 +16,7 @@ node prototypes/app-gd3/serve.mjs --lan --port 4179
 
 ## Chọn màn
 
-`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. T1 đến T3 đã dựng 61 trạng thái trên 17 màn. 8 màn tiếp theo hiện “Chưa dựng”.
+`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. T1 đến T4 đã dựng 73 trạng thái trên 19 màn. Sáu màn H01–H06 và các trạng thái dành cho loại tài khoản ở T5 hiện “Chưa dựng”.
 
 Địa chỉ có dạng `#<màn>-<trạng thái>[--<biến thể>]…`. Tài khoản lấy theo trạng thái. Ví dụ:
 
@@ -55,13 +55,30 @@ Mở tab **Tôi** hoặc `#a11-default--panel`.
 
 Trong **Phiên bản app**, chọn **Khuyến nghị cập nhật** để hiện lời nhắc một lần khi mở Hôm nay. Chọn **Bắt buộc cập nhật** để chặn thao tác trong app. Dùng bảng điều khiển chuyển về **Mới** để tiếp tục với bản nháp và hàng đợi. Nút cập nhật chỉ hiện thông báo mô phỏng.
 
+## HLV nhận xét trên web (F-T1)
+
+Trong Tổng quan, bấm **Bắt đầu luồng** ở F-T1 hoặc mở `#w01-data`. Từ `#a01-staff-account`, chọn **Mở bản web**. W01 và W02 dùng toàn bộ chiều rộng trang.
+
+- W01 mở với **Trạng thái** ở **Tất cả** theo bảng thiết kế. Ba bữa chờ có chấm cam. Bấm chuông để chọn một bữa hoặc mở trực tiếp thẻ trong danh sách. Esc hoặc bấm ra ngoài để đóng danh sách thông báo.
+- Chọn **Khách** và **Trạng thái** bằng chuột hoặc phím mũi tên, Enter và Esc. Khoảng thời gian cố định là 7 ngày. Thử Thảo Vy và Chờ nhận xét, sau đó **Xóa bộ lọc**. Từ W02, bấm **Bữa ăn của khách** để quay lại với bộ lọc đã chọn.
+- W02 giữ bản nháp riêng cho từng bữa. Bấm câu nhanh để chèn vào cuối nội dung, tối đa 500 ký tự. Bản nháp mẫu của Lan Phạm có một khoảng trắng cuối câu để sẵn sàng chèn tiếp và khớp bộ đếm 68/500. Dùng **Bữa trước** và **Bữa chờ tiếp theo** để chuyển bữa.
+- Chọn **Lỗi** trong nhóm **Gửi nhận xét** rồi gửi. Khi thấy lỗi, đổi sang **Thành công** và bấm **Gửi lại**. Sau khoảng 1,5 giây, nhận xét hiện với giờ 14:05 và số bữa chờ giảm. Mở thẳng `#w02-sending` để xem trạng thái đang gửi.
+
+### Thử cả hai vai trong một thẻ trình duyệt
+
+1. Trên màn hình rộng từ 900 px, mở `#a03-data`, chụp và gửi bữa ăn của Lan Anh. Chờ báo đã gửi rồi bấm **Xem phía HLV** trên thanh công cụ.
+2. Bữa của Lan Anh đứng đầu W01. Số trên chuông tăng từ 3 lên 4. Bữa còn trong hàng đợi chỉ xuất hiện sau khi gửi thành công.
+3. Mở bữa của Lan Anh, viết và gửi nhận xét. Bấm **Xem phía khách** ở màn đã gửi rồi chạm thông báo trên màn khóa. Kiểm tra nội dung tại A08, quay lại và mở **Thông báo** để đọc mục mới ở A10.
+
+Hai liên kết đổi vai dùng chung dữ liệu trong trang. Chọn trạng thái trên thanh công cụ, mở liên kết từ Tổng quan hoặc tải lại trang sẽ khởi tạo dữ liệu mẫu.
+
 ## Điều phối buổi thử
 
 Mở **Bảng điều khiển** trên thanh công cụ, hoặc thêm `--panel` để hiện nút bánh răng trên điện thoại. Đổi mạng, giao diện, thiết bị và cỡ chữ ngay trên màn đang xem. Chọn quyền và khả năng của camera trước khi chạm **Chụp**, chọn tình trạng ảnh trước khi bấm máy, đặt phiên hết hạn trước khi gửi. Bật mạng lại sau khi lưu bữa vào hàng đợi để xem ảnh tự gửi. **Đặt lại dữ liệu** về đầu F-C1. **Bắt đầu luồng** mở dữ liệu ban đầu của luồng đã chọn.
 
 Bản thử giữ dữ liệu trong bộ nhớ trang. Tải lại hoặc mở thẳng địa chỉ sẽ dùng dữ liệu mẫu của trạng thái đó. Mở thẳng `#a05-sending` hoặc `#a06-uploading` giữ hình tiến độ để xem. Khi đi theo luồng, các bước này tự chuyển. A05 hiển thị tiến độ 64% trên ảnh theo bảng M-A05. Đăng nhập mô phỏng ở A16 tự gửi tiếp nháp như luồng F-C1.
 
-Camera và thư viện ảnh luân phiên bốn hình minh họa. Các nút đăng nhập, gửi ảnh và mở Cài đặt đều là mô phỏng. Trang chỉ dùng tài nguyên tại đây và Google Fonts.
+Camera và thư viện ảnh luân phiên bốn hình minh họa. Các nút đăng nhập, gửi ảnh, gửi nhận xét và mở Cài đặt đều là mô phỏng. Trang chỉ dùng tài nguyên tại đây và Google Fonts.
 
 ## Kiểm tra
 
@@ -73,7 +90,7 @@ node node_modules/@playwright/test/cli.js test -c prototypes/app-gd3/playwright.
 node scripts/check-secrets.mjs
 ```
 
-Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664 và 1280×1040. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 34 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android}-<route>.png`.
+Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 36 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png` và in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
 
 SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
 
@@ -89,3 +106,6 @@ SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c
 - Tùy theo lựa chọn, A11 và A14 dùng “Khách của HLV Khoa · Đăng nhập bằng Apple”, “Đăng nhập lại bằng tài khoản Apple đang dùng để tiếp tục.” Số máy dùng “{n} thiết bị”.
 - A12 dùng “Đã đăng xuất {thiết bị}”, “Chưa đăng xuất được {thiết bị}”, “Thử lại đăng xuất {thiết bị}” cho cả “Trình duyệt trên máy tính” và “mọi thiết bị khác”. Khi đăng xuất nhiều máy gặp lỗi, app hiện “Các thiết bị khác vẫn đang đăng nhập. Kiểm tra mạng rồi thử lại.”
 - A13 dùng “Đang bật”, “Đồng ý ngày 15/12. Cần mục này để gửi bữa ăn.” và “Ảnh chờ gửi sẽ bị hủy.” A15 dùng “Đây là bản thử. Bạn đang xem mô phỏng cập nhật app.”
+- T4 thêm “Xem phía HLV”, “Xem phía khách” và nhóm điều khiển thứ 13 “Gửi nhận xét” (Thành công, Lỗi). Chuông theo WF-FT1 dùng “Bữa ăn chờ nhận xét”, “{khách} gửi bữa {tên}”, “Xem tất cả bữa ăn” và giờ trên thẻ W01.
+- Bộ lọc dùng “Tất cả khách ({n})”, “{n} bữa · {m} chờ nhận xét”, “{n} bữa · đã nhận xét hết”, “{khách} chưa gửi bữa mới trong 7 ngày gần nhất.”, “Chưa có bữa nào được nhận xét” và “Không có bữa ăn phù hợp với bộ lọc trong 7 ngày gần nhất.”
+- Thông tin gói giả lập của Lan Anh là “Gói 12 buổi, còn 7 buổi”. Nhãn thay theo bữa gồm “{khách} · Bữa {tên}”, “Ảnh bữa {tên} {khách} gửi”, “Bữa khác hôm nay của {khách}”, “Bạn: {nhận xét}”, “{n}/500”, “Đã gửi cho {khách}”, “Bữa chờ tiếp theo: {khách}, {tên} {giờ}” và “HLV đã nhận xét bữa {tên}”.

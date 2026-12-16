@@ -75,7 +75,7 @@ function editor(item, key) {
       <label class="ht-field__label" for="w02-t">${text.label}</label>
       <textarea class="ht-input ht-textarea" id="w02-t" maxlength="${limit}" aria-describedby="review-help" ${disabled}>
 ${escapeText(draft)}</textarea>
-      <p class="ht-field__help" id="review-help">
+      <p class="ht-field__help" id="review-help" ${busy ? "hidden" : ""}>
         <span>${error || busy ? "" : text.help}</span><span data-counter>${draft.length}/${limit}</span>
       </p>
     </div>

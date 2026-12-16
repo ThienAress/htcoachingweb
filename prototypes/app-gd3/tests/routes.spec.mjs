@@ -5,7 +5,9 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const catalog = JSON.parse(readFileSync(new URL("../data/routes.json", import.meta.url), "utf8"));
-const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3"].includes(state.task));
+const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3", "T4"].includes(state.task));
+const appStates = states.filter(state => !state.route.startsWith("w"));
+const webStates = states.filter(state => state.route.startsWith("w"));
 const variants = new Map(catalog.variants.map(item => [item.route, item.texts]));
 
 async function inspect(page, route, expected) {
@@ -18,16 +20,24 @@ async function inspect(page, route, expected) {
   await page.goto("/#" + route);
   const root = page.locator(route === "overview" ? ".overview" : ".stage > [data-route]");
   await expect(root).toHaveAttribute("data-route", route);
+  if (route === "w01-data" && process.env.GD3_SCREENSHOTS === "1") {
+    const ms = await root.evaluate(async frame => {
+      await Promise.all([...frame.querySelectorAll("img")].map(image => image.decode()));
+      return Math.round(performance.now());
+    });
+    console.log(`W01 · ${ms} ms`);
+  }
   const text = (await root.textContent()).replace(/\s+/g, " ");
   for (const value of expected) expect(text).toContain(value);
   if (route !== "overview") {
-    expect(text).not.toMatch(/check-in|còn\s+\d+\s+buổi/i);
+    if (/^(a\d+|lock)-/.test(route)) expect(text).not.toMatch(/check-in|còn\s+\d+\s+buổi/i);
     await expect(root).toHaveAttribute("data-theme", route.includes("--dark") ? "dark" : "light");
     expect(await root.evaluate(node => {
       const elements = [document.documentElement, node, ...node.querySelectorAll(".scr, .scr-cta, .ht-sheet")];
       return elements.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
     })).toEqual([]);
-    await expect(page.locator(".tools")).toBeHidden();
+    if (test.info().project.name === "web") await expect(page.locator(".tools")).toBeVisible();
+    else await expect(page.locator(".tools")).toBeHidden();
   }
   const results = await new AxeBuilder({ page }).analyze();
   const findings = results.violations.filter(v => ["critical", "serious"].includes(v.impact));
@@ -36,7 +46,7 @@ async function inspect(page, route, expected) {
 }
 
 test.describe("iOS", () => {
-  for (const state of states) {
+  for (const state of appStates) {
     for (const suffix of ["", "--dark", "--tx2"]) {
       const route = state.route + suffix;
       test(route, async ({ page }) => {
@@ -48,7 +58,7 @@ test.describe("iOS", () => {
 });
 
 test.describe("Android", () => {
-  for (const state of states) {
+  for (const state of appStates) {
     const route = state.route + "--android";
     test(route, async ({ page }) => {
       await inspect(page, route, variants.get(route) ?? state.texts);
@@ -64,12 +74,34 @@ async function snapshot(page, platform, route) {
   }
 }
 
-test.describe("Web", () => {
+test.describe("Web routes", () => {
+  for (const state of webStates) {
+    test(state.route, async ({ page }) => {
+      await inspect(page, state.route, state.texts);
+      await expect(page.locator(".stage > .desktop")).toBeVisible();
+      await expect(page.locator(".phone, .phone-safe, .ht-netbar")).toHaveCount(0);
+      if (state.primary) await snapshot(page, "web", state.route);
+    });
+  }
+
   test("overview", async ({ page }) => {
+    expect(states).toHaveLength(73);
+    expect(webStates).toHaveLength(12);
+    expect(variants.size).toBe(11);
     await inspect(page, "overview", catalog.flows.map(flow => flow.name));
     await expect(page.locator(".flow")).toHaveCount(9);
     await expect(page.locator(".tile")).toHaveCount(25);
-    await expect(page.locator(".miniature .placeholder")).toHaveCount(8);
+    await expect(page.locator(".miniature .placeholder")).toHaveCount(6);
+    const previews = page.locator(".miniature .desktop");
+    await expect(previews).toHaveCount(2);
+    for (const frame of await previews.all()) {
+      expect(await frame.evaluate(element => {
+        const tile = element.closest(".miniature").getBoundingClientRect();
+        const web = element.getBoundingClientRect();
+        return Math.abs(tile.width - web.width) < 2 && Math.abs(tile.height - web.height) < 2 &&
+          element.clientWidth === 1440 && element.scrollWidth <= element.clientWidth;
+      })).toBe(true);
+    }
     const links = await page.locator(".links a").evaluateAll(items => items.map(item => item.hash.slice(1)));
     expect(links.sort()).toEqual(catalog.screens.flatMap(s => s.states.map(item => item.route)).sort());
     for (const state of states.filter(s => s.primary)) {
@@ -186,7 +218,7 @@ test.describe("Web controls", () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 5000 })
       .toBe("#a03-data--dark--android--tx2");
     await button(page, "Bảng điều khiển").click();
-    await expect(page.locator("dialog fieldset")).toHaveCount(12);
+    await expect(page.locator("dialog fieldset")).toHaveCount(13);
     await page.getByRole("radio", { name: "iPhone" }).check();
     await page.keyboard.press("Escape");
     await expect(phone(page)).toHaveCSS("width", "390px");

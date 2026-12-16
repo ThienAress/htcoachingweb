@@ -80,6 +80,7 @@
 
 .web-main .ht-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; align-self: flex-start; font-size: 16px; }
 .web-main .ht-link .ht-ic { width: 20px; height: 20px; }
+.web-main .back { background: var(--bg); padding-inline: 8px; border-radius: var(--radius-sm); }
 .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .quick .ht-chip { min-height: 44px; }
 .quick .ht-ic { width: 16px; height: 16px; }
