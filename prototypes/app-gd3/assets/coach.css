@@ -52,3 +52,12 @@
 .tx2 .hc-row__sub, .tx2 .hc-label, .tx2 .hc-chips button { font-size: 28px; line-height: 36px; }
 .tx2 .hc-time { flex-wrap: wrap; }
 .tx2 .hc-go, .tx2 .hc-chips button { max-width: 100%; }
+.hc-kv { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; }
+.hc-kv + .hc-kv { border-top: 1px solid var(--border); }
+.hc-kv b { font: 600 13px/18px var(--font-sans); color: var(--text-secondary); }
+.hc-kv span { font: 400 16px/24px var(--font-sans); overflow-wrap: anywhere; white-space: pre-wrap; }
+.hc-history { flex-wrap: wrap; }
+.hc-history button { min-height: var(--touch-min, 44px); }
+.hc-history .ht-ic { transform: rotate(90deg); }
+.tx2 .hc-kv b { font-size: 26px; line-height: 34px; }
+.tx2 .hc-kv span { font-size: 32px; line-height: 42px; }

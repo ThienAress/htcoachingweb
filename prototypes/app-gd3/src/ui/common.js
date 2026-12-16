@@ -13,7 +13,7 @@ export function tabs(labels, active = 0, unread = false) {
   if (labels.length === 5) actions.splice(2, 0, "capture");
   const symbols = {
     home: icon.home, meals: icon.meals, notifications: icon.bell, profile: icon.person,
-    "hc-list": icon.complete, "hc-history": icon.clock, "hc-profile": icon.person,
+    "hc-list": icon.calendar, "hc-history": icon.history, "hc-profile": icon.person,
   };
   const items = labels.map((label, index) => {
     const selected = index === active;

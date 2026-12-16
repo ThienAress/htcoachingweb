@@ -39,7 +39,7 @@ export function applyCheckin(coach, form, reject) {
     return form.from === targets.checkedIn ? targets.checkins : form.from;
   }
   client.left--;
-  const record = { id: form.request, client, time, today: true, groups, note, left: client.left };
+  const record = { id: form.request, client, time, today: true, groups, note, left: client.left, author: form.author };
   coach.records.unshift(record);
   coach.selected = record;
   coach.last = record;
@@ -51,7 +51,7 @@ export function createCoach(route) {
   const customers = clients();
   const [quan, ha, lan, bao, mai] = customers;
   const coach = {
-    customers, pending: [], processed: new Set(), sequence: 0,
+    customers, pending: [], processed: new Set(), sequence: 0, deleting: route === targets.adminDetail,
     search: route === targets.search ? text.example : "",
     records: [
       { id: -1, client: lan, time: "07:05", today: true, groups: [0, 4], note: "", left: lan.left },
@@ -65,7 +65,7 @@ export function createCoach(route) {
     if (route === targets.lastSession) coach.form.groups = new Set([2, 5]);
     if (route === targets.alreadyToday) coach.form.groups.add(0);
   }
-  if (route === targets.checkedIn || route === targets.offlineCheckins || /^h0[45]-/.test(route)) {
+  if ([targets.checkedIn, targets.offlineCheckins, targets.history, targets.sessionDetail, targets.adminDetail].includes(route)) {
     newForm(coach, quan);
     coach.form.groups = new Set([2, 5]);
     coach.form.note = text.sample;

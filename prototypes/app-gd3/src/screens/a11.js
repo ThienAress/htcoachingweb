@@ -3,13 +3,20 @@ import { tabs } from "../ui/common.js";
 import { toggleButton } from "../ui/account.js";
 import { icon } from "../ui/icons.js";
 
-function row(action, art, label, description = "") {
+export function row(action, art, label, description = "") {
   const danger = action === "consequences" ? " ht-row--danger" : "";
-  const arrow = action === "later" && !description ? icon.external : icon.chevron;
+  const arrow = action === "hc-admin" || (action === "later" && !description) ? icon.external : icon.chevron;
   const sub = description ? `<span class="ht-row__sub">${description}</span>` : "";
   return `<a class="ht-row${danger}" href="#" data-action="${action}">
     <span class="ht-row__icon" aria-hidden="true">${art}</span>
     <span class="ht-row__text">${label}${sub}</span>${arrow}</a>`;
+}
+
+export function logoutRow() {
+  return `<button class="ht-row" data-action="logout">
+    <span class="ht-row__icon" aria-hidden="true">${icon.logout}</span>
+    <span class="ht-row__text">${welcomeCopy.logout}</span>
+  </button>`;
 }
 
 export function profile({ store, labels }) {
@@ -36,10 +43,7 @@ export function profile({ store, labels }) {
         ${row("later", icon.document, text.terms)}
       </div>
       <div class="ht-list">
-        <button class="ht-row" data-action="logout">
-          <span class="ht-row__icon" aria-hidden="true">${icon.logout}</span>
-          <span class="ht-row__text">${welcomeCopy.logout}</span>
-        </button>
+        ${logoutRow()}
         ${row("consequences", icon.trash, text.delete)}
       </div>
       <p class="scr-small ver">${text.version}</p>

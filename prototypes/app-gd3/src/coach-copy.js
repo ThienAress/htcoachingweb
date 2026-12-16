@@ -22,4 +22,13 @@ export const coachCopy = {
   reason: "Gói này đã hết buổi hoặc chưa được xác nhận. Liên hệ admin để kiểm tra gói.",
   dismiss: "Đã hiểu", edit: "Sửa",
   success: (name, left) => `Đã check-in cho ${name} · còn ${left} buổi`,
+  month: "Tháng 12/2026", changeMonth: "Đổi tháng, đang xem tháng 12/2026",
+  count: n => `${n} buổi`, client: "Khách", balanceAfter: "Còn lại sau buổi này", author: "Ghi bởi",
+  editCheckin: "Sửa check-in", wrong: "Chọn nhầm khách? Báo admin xóa check-in để hoàn lại buổi cho khách.",
+  remove: "Xóa check-in", question: "Xóa check-in này?", keep: "Giữ lại", verify: "Đăng nhập lại để xóa",
+  refund: name => `${name} được hoàn lại 1 buổi. Không hoàn tác được. Bạn cần đăng nhập lại để xác nhận.`,
+  deleted: name => `Đã xóa check-in. ${name} được hoàn lại 1 buổi.`,
+  adminProfile: "Quản trị viên · Đăng nhập bằng Google", coachProfile: "Huấn luyện viên · Đăng nhập bằng Google",
+  trainer: "Khoa", adminAvatar: "QH", manage: "Trang quản trị", website: "Mở trên website",
+  manageHelp: "Bạn thực hiện các việc quản trị trên website HTCOACHING.",
 };

@@ -1,5 +1,5 @@
 import { router, toggle } from "./router.js";
-import { bindCoach, coachAction, closeCoach, coachNetwork } from "./coach.js";
+import { bindCoach, coachAction, closeCoach, coachNetwork, keepCheckin } from "./coach.js";
 import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
 import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
@@ -148,9 +148,14 @@ function draw(current, direct, account) {
   schedule(advance);
 }
 
-const go = router(catalog, draw, (next, direct) => updateRedirect(next, store, direct));
+const navigate = router(catalog, draw, (next, direct) => updateRedirect(next, store, direct));
+
+function go(...args) {
+  return navigate(...args);
+}
 
 function dismiss() {
+  if (page.base === targets.adminDetail) return keepCheckin(store.coach, go);
   if (page.base.startsWith("h02-")) return closeCoach(store, go);
   if (page.base === targets.recommended) return go(targets.home, page.flags, "replace");
   if (dismissRoutes[page.base]) return go(dismissRoutes[page.base]);
@@ -209,7 +214,7 @@ function saveMeal() {
 }
 
 function act(action, button) {
-  if (action.startsWith("hc-")) return coachAction(action, button, page, store, go);
+  if (action.startsWith("hc-")) return coachAction(action, button, page, store, go, notify);
   if (limitedPackage(store) && ["notifications", "profile", "meals"].includes(action)) {
     if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);
     return notify(shell.later);

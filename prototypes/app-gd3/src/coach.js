@@ -1,6 +1,7 @@
 import { applyCheckin, newForm } from "./checkins.js";
 import { targets } from "./transitions.js";
 import { results } from "./screens/h01.js";
+import { coachCopy as text } from "./coach-copy.js";
 
 function listRoute(store) {
   if (!store.online) return targets.offlineCheckins;
@@ -26,6 +27,7 @@ function submitForm(store, go) {
   const { coach } = store;
   const { form, processed, pending } = coach;
   if (!form.groups.size || processed.has(form.request) || pending.includes(form)) return;
+  form.author = store.account === "admin" ? text.admin : text.coach;
   if (!store.online) {
     pending.push(form);
     return go(targets.offlineCheckins);
@@ -37,11 +39,12 @@ export function coachNetwork(page, store, go) {
   const { coach, online } = store;
   if (online && coach.pending.length) {
     const waiting = coach.pending.splice(0);
+    let destination;
     for (const form of waiting) {
       coach.form = form;
-      applyCheckin(coach, form, store.rejectCheckin);
+      destination = applyCheckin(coach, form, store.rejectCheckin);
     }
-    return go(store.rejectCheckin ? targets.rejected : targets.checkedIn);
+    return go(destination ?? listRoute(store));
   }
   if (!online) coach.search = "";
   go(page.base.startsWith("h01-") ? listRoute(store) : page.base);
@@ -54,9 +57,47 @@ export function closeCoach(store, go) {
   document.querySelector(".stage " + selector)?.focus();
 }
 
-export function coachAction(action, button, page, store, go) {
+export function keepCheckin(coach, go) {
+  coach.deleting = false;
+  go(targets.adminDetail);
+  document.querySelector('.stage [data-action="hc-remove"]').focus();
+}
+
+function deleteCheckin(coach, go, notify) {
+  const { selected, records } = coach;
+  const index = records.indexOf(selected);
+  if (index < 0 || !coach.deleting) return;
+  coach.deleting = false;
+  selected.client.left++;
+  // Removing an earlier session also changes the balance on later receipts.
+  for (const later of records.slice(0, index)) {
+    if (later.client === selected.client) later.left++;
+  }
+  records.splice(index, 1);
+  if (coach.last === selected) coach.last = undefined;
+  go(targets.history);
+  notify(text.deleted(selected.client.name));
+}
+
+export function coachAction(action, button, page, store, go, notify) {
   const { coach } = store;
+  const admin = store.account === "admin";
   switch (action) {
+    case "hc-history": return go(targets.history);
+    case "hc-profile": return go(targets.coachProfile);
+    case "hc-admin": return notify(text.manageHelp);
+    case "hc-record":
+      coach.selected = coach.records.find(record => record.id === Number(button.dataset.record));
+      coach.deleting = false;
+      return go(admin ? targets.adminDetail : targets.sessionDetail);
+    case "hc-remove":
+      if (!admin) return;
+      coach.deleting = true;
+      return go(targets.adminDetail);
+    case "hc-keep": return keepCheckin(coach, go);
+    case "hc-delete":
+      if (admin) deleteCheckin(coach, go, notify);
+      return;
     case "hc-list":
     case "hc-clear":
       coach.search = "";
@@ -68,7 +109,7 @@ export function coachAction(action, button, page, store, go) {
       return go(newForm(coach, client));
     }
     case "hc-edit": {
-      const record = coach.last;
+      const record = page.base === targets.checkedIn ? coach.last : coach.selected;
       return go(newForm(coach, record.client, record, page.base));
     }
     case "hc-group": return changeGroup(button, coach.form);
