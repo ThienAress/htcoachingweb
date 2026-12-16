@@ -17,6 +17,7 @@
 }
 .step__body b { font: 600 16px/24px var(--font-sans); color: var(--text); }
 .ht-empty [data-action="packages"] { margin-top: 8px; }
+.phone[data-theme="light"] .ht-link[data-action="packages"] { color: #a63700; }
 .tx2 .pkg-progress h2 { font-size: 40px; line-height: 48px; overflow-wrap: anywhere; }
 .tx2 .step__body { font-size: 28px; line-height: 36px; overflow-wrap: anywhere; }
 .tx2 .step__body b { font-size: 32px; line-height: 42px; }

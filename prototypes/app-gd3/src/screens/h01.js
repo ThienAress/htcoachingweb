@@ -7,7 +7,8 @@ import { icon } from "../ui/icons.js";
 function searchField(query) {
   const value = escapeText(query).replaceAll('"', "&quot;");
   return `<div class="hc-search" role="search">${icon.search}
-    <input type="text" id="hc-query" aria-label="${text.search}" placeholder="${text.search}"
+    <label class="ht-sr" for="hc-query">${text.search}</label>
+    <input type="text" id="hc-query" placeholder="${text.search}"
       value="${value}" autocomplete="off">
     <button class="ht-iconbtn" aria-label="${text.clear}" data-action="hc-clear"
       ${query ? "" : "hidden"}>${icon.close}</button>

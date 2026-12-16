@@ -1,5 +1,5 @@
 import { shell } from "../copy.js";
-import { address, variants } from "../router.js";
+import { address, toggle, variants } from "../router.js";
 import { targets } from "../transitions.js";
 
 export function switches(flags) {

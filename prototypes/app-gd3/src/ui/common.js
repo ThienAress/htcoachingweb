@@ -101,7 +101,7 @@ export function mealCard(item, status, meta, mealId, missing = false) {
     : `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">`;
   const body = `${thumb}
     <div class="ht-meal__body">
-      <p class="ht-meal__title">${name} · ${item.time}</p>
+      <p class="ht-meal__title">${name} · ${item.dateOnly || item.time}</p>
       ${meta ? `<p class="ht-meal__meta">${escapeText(meta)}</p>` : ""}
       <div class="ht-meal__row">
         <span class="ht-chip ht-chip--${color}">${symbol}${text}</span>

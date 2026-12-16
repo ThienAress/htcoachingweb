@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const catalog = JSON.parse(readFileSync(new URL("../data/routes.json", import.meta.url), "utf8"));
-const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3", "T4"].includes(state.task));
+const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3", "T4", "T5"].includes(state.task));
 const appStates = states.filter(state => !state.route.startsWith("w"));
 const webStates = states.filter(state => state.route.startsWith("w"));
 const variants = new Map(catalog.variants.map(item => [item.route, item.texts]));
@@ -51,7 +51,8 @@ test.describe("iOS", () => {
       const route = state.route + suffix;
       test(route, async ({ page }) => {
         await inspect(page, route, variants.get(route) ?? state.texts);
-        if (state.primary && !suffix) await snapshot(page, "ios", state.route);
+        const extra = ["a03-fitness", "a03-pending"].includes(state.route);
+        if ((state.primary || extra) && !suffix) await snapshot(page, "ios", state.route);
       });
     }
   }
@@ -85,13 +86,13 @@ test.describe("Web routes", () => {
   }
 
   test("overview", async ({ page }) => {
-    expect(states).toHaveLength(73);
+    expect(states).toHaveLength(97);
     expect(webStates).toHaveLength(12);
     expect(variants.size).toBe(11);
     await inspect(page, "overview", catalog.flows.map(flow => flow.name));
     await expect(page.locator(".flow")).toHaveCount(9);
     await expect(page.locator(".tile")).toHaveCount(25);
-    await expect(page.locator(".miniature .placeholder")).toHaveCount(6);
+    await expect(page.locator(".miniature .placeholder")).toHaveCount(0);
     const previews = page.locator(".miniature .desktop");
     await expect(previews).toHaveCount(2);
     for (const frame of await previews.all()) {
@@ -218,7 +219,7 @@ test.describe("Web controls", () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 5000 })
       .toBe("#a03-data--dark--android--tx2");
     await button(page, "Bảng điều khiển").click();
-    await expect(page.locator("dialog fieldset")).toHaveCount(13);
+    await expect(page.locator("dialog fieldset")).toHaveCount(16);
     await page.getByRole("radio", { name: "iPhone" }).check();
     await page.keyboard.press("Escape");
     await expect(phone(page)).toHaveCSS("width", "390px");
@@ -226,7 +227,8 @@ test.describe("Web controls", () => {
     await page.locator(".return").click();
     await page.locator('.links a[href^="#a03-fitness"]').click();
     await expect(phone(page)).toHaveAttribute("data-account", "fitness");
-    await expect(phone(page)).toHaveText("Chưa dựng");
+    await expect(phone(page)).toContainText("Thứ Hai, 15/12 · Tự theo dõi");
+    await expect(phone(page).locator(".placeholder")).toHaveCount(0);
     await page.goto("/#unknown");
     await expect(page.locator(".overview")).toContainText("Không tìm thấy màn này.");
   });

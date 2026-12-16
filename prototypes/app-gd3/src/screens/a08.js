@@ -111,7 +111,7 @@ export function mealDetail(ctx) {
   return `${appbar(mealName(item.meal), ctx.isAndroid, true, "detail-back")}
     <div class="scr scr-pad scr-gap meal-detail" tabindex="0">
       ${photo(ctx, item)}
-      <div class="meta-row"><p class="scr-small">${item.time.includes("/") ? item.time : `${item.date || copy.date} · ${item.time}`}</p>${chip}</div>
+      <div class="meta-row"><p class="scr-small">${item.dateOnly || `${item.date || copy.date} · ${item.time}`}</p>${chip}</div>
       ${item.note ? `<div class="kv"><b>${detail.note}</b>${escapeText(item.note)}</div>` : ""}
       ${fitness ? `<p class="scr-small">${journalCopy.private}</p>` : feedback(item)}
     </div>`;

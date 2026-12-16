@@ -16,7 +16,7 @@ node prototypes/app-gd3/serve.mjs --lan --port 4179
 
 ## Chọn màn
 
-`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. T1 đến T4 đã dựng 73 trạng thái trên 19 màn. Sáu màn H01–H06 và các trạng thái dành cho loại tài khoản ở T5 hiện “Chưa dựng”.
+`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng với đủ 97 trạng thái của T1–T5. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. **Bắt đầu luồng** ở Tổng quan mở màn đầu với loại tài khoản của màn đó.
 
 Địa chỉ có dạng `#<màn>-<trạng thái>[--<biến thể>]…`. Tài khoản lấy theo trạng thái. Ví dụ:
 
@@ -72,9 +72,30 @@ Trong Tổng quan, bấm **Bắt đầu luồng** ở F-T1 hoặc mở `#w01-dat
 
 Hai liên kết đổi vai dùng chung dữ liệu trong trang. Chọn trạng thái trên thanh công cụ, mở liên kết từ Tổng quan hoặc tải lại trang sẽ khởi tạo dữ liệu mẫu.
 
+## Tự theo dõi (F-S1)
+
+Mở `#a03-fitness--panel` hoặc chọn **Tự theo dõi** trong **Loại tài khoản**. Minh Thư dùng HT Fitness+ Smart. Chạm **Chụp**, chụp ảnh, ghi chú rồi chọn **Lưu vào nhật ký**. Bữa vừa lưu đứng đầu Hôm nay và Bữa ăn, kể cả khi mất mạng. Chạm thẻ để xem ảnh và ghi chú riêng. Trong **Tôi**, bật hoặc tắt **Nhắc chụp bữa ăn**.
+
+Để thử quyền lưu ảnh, đăng xuất từ Tôi rồi đăng nhập lại. Chọn **Để sau** tại A02 và thử chụp để xem lại câu hỏi đồng ý.
+
+## Chưa có gói (F-N1)
+
+Mở `#a03-no-package--panel`. Trong **Gói của khách chưa có gói**, lần lượt chọn **Chưa có gói**, **Chờ xác nhận**, **Đang phân công HLV**, **Không hoạt động**, **Vừa được xác nhận**. Hai trạng thái chờ cho biết tiến độ theo ba bước. Gói không hoạt động cho xem lại bữa ăn và nhận xét cũ. Khi gói được xác nhận, Hôm nay hiện HLV phụ trách, tab Chụp và chấm trên tab Thông báo. Có thể thử gửi ảnh như F-C1.
+
+## HLV check-in trong app (F-T2, Phase 4A)
+
+Mở `#h01-data--panel`. Chạm **Check-in** cạnh Minh Quân, chọn **Chân**, chạm **Check-in**. Minh Quân còn 2 buổi. Chọn **Sửa** trên thông báo hoặc mở **Lịch sử** và chọn dòng 09:32 để sửa nhóm cơ và ghi chú. Mở trực tiếp `#h04-data` để thử lịch sử đã có buổi mẫu này.
+
+- Tìm “ngoc” để thử buổi cuối của Ngọc Mai. Sau khi ghi, tìm lại để xem lý do gói hết buổi. Tìm “Mai” để thấy cả Thanh Mai đang chờ xác nhận. Chạm dòng Lan Anh để thử ghi buổi thứ hai.
+- Chọn **Mất mạng** khi đang ở H01, ghi một buổi rồi bật **Có mạng**. App tự gửi yêu cầu đang chờ. Số buổi chỉ giảm khi ghi thành công. Để thử lỗi, chọn **Máy chủ từ chối** trong **Gửi check-in**.
+- Chọn **Admin** trong **Loại tài khoản**, ghi một buổi rồi mở dòng tương ứng ở Lịch sử. Chọn **Xóa check-in**, thử **Giữ lại** hoặc **Đăng nhập lại để xóa**. Bản thử mô phỏng xác nhận và hoàn một buổi. Mở thẳng `#h05-admin-delete` để xem hộp thoại.
+- HLV Khoa và Admin Quốc Huy dùng chung danh sách khách mẫu. Mỗi lần đổi loại tài khoản, dữ liệu trở về mẫu ban đầu. Tôi của Admin có thêm **Trang quản trị**. Giờ ghi mặc định là 09:32 ngày 15/12, lịch sử dùng tháng 12/2026.
+
 ## Điều phối buổi thử
 
 Mở **Bảng điều khiển** trên thanh công cụ, hoặc thêm `--panel` để hiện nút bánh răng trên điện thoại. Đổi mạng, giao diện, thiết bị và cỡ chữ ngay trên màn đang xem. Chọn quyền và khả năng của camera trước khi chạm **Chụp**, chọn tình trạng ảnh trước khi bấm máy, đặt phiên hết hạn trước khi gửi. Bật mạng lại sau khi lưu bữa vào hàng đợi để xem ảnh tự gửi. **Đặt lại dữ liệu** về đầu F-C1. **Bắt đầu luồng** mở dữ liệu ban đầu của luồng đã chọn.
+
+**Loại tài khoản** đổi màn đầu và thanh tab theo loại đã chọn. Loại này được giữ khi đi qua màn dùng chung. Để thử đăng nhập với loại và trạng thái gói đang chọn, dùng lối tắt **Bắt đầu luồng F-C4** trong bảng điều khiển. Đăng nhập mở màn đồng ý cho khách coaching, khách vừa được xác nhận và người tự theo dõi. Khách đang chờ gói vào Hôm nay. HLV và Admin vào Check-in. Riêng **Kết quả đăng nhập** đặt thành **Tài khoản HLV** vẫn mô phỏng bản đầu hướng HLV sang web.
 
 Bản thử giữ dữ liệu trong bộ nhớ trang. Tải lại hoặc mở thẳng địa chỉ sẽ dùng dữ liệu mẫu của trạng thái đó. Mở thẳng `#a05-sending` hoặc `#a06-uploading` giữ hình tiến độ để xem. Khi đi theo luồng, các bước này tự chuyển. A05 hiển thị tiến độ 64% trên ảnh theo bảng M-A05. Đăng nhập mô phỏng ở A16 tự gửi tiếp nháp như luồng F-C1.
 
@@ -90,7 +111,7 @@ node node_modules/@playwright/test/cli.js test -c prototypes/app-gd3/playwright.
 node scripts/check-secrets.mjs
 ```
 
-Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 36 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png` và in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
+Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 50 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png`, gồm các trạng thái chính và hai ảnh iOS bổ sung của A03 tự theo dõi và chờ xác nhận. Lệnh này cũng in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
 
 SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
 
@@ -109,3 +130,8 @@ SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c
 - T4 thêm “Xem phía HLV”, “Xem phía khách” và nhóm điều khiển thứ 13 “Gửi nhận xét” (Thành công, Lỗi). Chuông theo WF-FT1 dùng “Bữa ăn chờ nhận xét”, “{khách} gửi bữa {tên}”, “Xem tất cả bữa ăn” và giờ trên thẻ W01.
 - Bộ lọc dùng “Tất cả khách ({n})”, “{n} bữa · {m} chờ nhận xét”, “{n} bữa · đã nhận xét hết”, “{khách} chưa gửi bữa mới trong 7 ngày gần nhất.”, “Chưa có bữa nào được nhận xét” và “Không có bữa ăn phù hợp với bộ lọc trong 7 ngày gần nhất.”
 - Thông tin gói giả lập của Lan Anh là “Gói 12 buổi, còn 7 buổi”. Nhãn thay theo bữa gồm “{khách} · Bữa {tên}”, “Ảnh bữa {tên} {khách} gửi”, “Bữa khác hôm nay của {khách}”, “Bạn: {nhận xét}”, “{n}/500”, “Đã gửi cho {khách}”, “Bữa chờ tiếp theo: {khách}, {tên} {giờ}” và “HLV đã nhận xét bữa {tên}”.
+- T5 thêm “Loại tài khoản” (Khách coaching, Tự theo dõi, Chưa có gói, HLV, Admin), “Gói của khách chưa có gói” (Chưa có gói, Chờ xác nhận, Đang phân công HLV, Không hoạt động, Vừa được xác nhận) và “Gửi check-in” (Thành công, Máy chủ từ chối).
+- Nhật ký dùng “Đã lưu vào nhật ký.”, “Để chụp và lưu bữa ăn vào nhật ký của bạn.”, “Bạn vẫn lưu được bữa ăn bằng ảnh có sẵn trong máy.”, “Tuần này: {n} bữa đã lưu” và “Hội viên HT Fitness+ Smart · Đăng nhập bằng Apple”.
+- Nút xem gói báo “Bạn có thể xem gói huấn luyện trên website. Bản thử chỉ mô phỏng bước này.” Hai thẻ cũ dùng ngày “28/11” và “27/11” khi xem chi tiết.
+- Check-in dùng “Không tìm thấy khách nào.”, “Gói đã hết buổi. Liên hệ admin.”, “Lưu thay đổi”, “Đã xóa check-in. {tên} được hoàn lại 1 buổi.”, “Thứ Hai, 15/12 · Quốc Huy”, “Khoa”, “Huấn luyện viên · Đăng nhập bằng Google” và “Bạn thực hiện các việc quản trị trên website HTCOACHING.”
+- Các mẫu động gồm “{n} khách”, “{n} buổi”, “Gói {n} buổi · đang còn {m} buổi”, “{giờ hoặc gói} · còn {n} buổi”, “{giờ} · {nhóm cơ} · còn {n} buổi”, “Check-in cho {tên}”, “{tên} đã check-in lúc {giờ} hôm nay. Chỉ check-in thêm nếu khách tập buổi thứ hai.”, “Chưa check-in được cho {tên}”, “Đã check-in cho {tên} · còn {n} buổi”, “{tên} được hoàn lại 1 buổi. Không hoàn tác được. Bạn cần đăng nhập lại để xác nhận.” và “Thứ Bảy, 13/12 · {giờ}”. Gói của Thu Hà dùng 12 buổi trong dữ liệu mẫu, còn 10 buổi theo bảng.

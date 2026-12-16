@@ -1,5 +1,5 @@
 import { router, toggle } from "./router.js";
-import { bindCoach, coachAction, closeCoach, coachNetwork, keepCheckin } from "./coach.js";
+import { bindCoach, coachAction, closeCoach, coachNetwork, keepCheckin, restoreCheckin } from "./coach.js";
 import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
 import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
@@ -124,6 +124,9 @@ function draw(current, direct, account) {
   }
   if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08") restoreDetail(store);
+  if (["h03", "h05"].includes(page.screen.screen) && !restoreCheckin(page.base, store.coach)) {
+    return go(targets.history, page.flags, "replace");
+  }
   root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store), store.account);
   if (page.flags.includes("panel")) {
     const anchor = root.querySelector(".ht-scrim") ? root : root.querySelector(".scr-cta") ?? root;

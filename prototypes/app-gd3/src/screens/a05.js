@@ -1,5 +1,6 @@
 import { android, compactHint, copy, journalCopy, meals } from "../copy.js";
 import { photoUrl } from "../fixtures.js";
+import { targets } from "../transitions.js";
 import { appbar, button, escapeText, progress, spinner } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 import { today } from "./a03.js";

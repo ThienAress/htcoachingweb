@@ -8,6 +8,17 @@ function listRoute(store) {
   return store.coach.search ? targets.search : targets.checkins;
 }
 
+// History entries identify a receipt, never the note or the customer's name.
+export function restoreCheckin(route, coach) {
+  const field = route === targets.checkedIn ? "last" : "selected";
+  const id = history.state.checkinId ?? coach[field]?.id;
+  const record = coach.records.find(item => item.id === id);
+  if (!record) return false;
+  coach[field] = record;
+  history.replaceState({ ...history.state, checkinId: id }, "");
+  return true;
+}
+
 function changeGroup(button, form) {
   const index = Number(button.dataset.group);
   const active = !form.groups.has(index);
@@ -32,7 +43,8 @@ function submitForm(store, go) {
     pending.push(form);
     return go(targets.offlineCheckins);
   }
-  go(applyCheckin(coach, form, store.rejectCheckin));
+  const destination = applyCheckin(coach, form, store.rejectCheckin);
+  go(destination);
 }
 
 export function coachNetwork(page, store, go) {
