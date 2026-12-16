@@ -41,3 +41,5 @@
 .tx2 .profile > div { min-width: 0; overflow-wrap: anywhere; }
 .tx2 .ht-row__sub { overflow-wrap: anywhere; }
 .tx2 .ht-row .ht-ic { flex-shrink: 0; }
+.phone:has([data-action="update"]) .scr-overlay { z-index: 7; top: 8%; bottom: auto; pointer-events: none; }
+.stage:has(.ht-dialog) + .floating { top: 4px; bottom: auto; }

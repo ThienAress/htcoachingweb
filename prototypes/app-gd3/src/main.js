@@ -8,7 +8,8 @@ import { openInbox, readNotice } from "./screens/a10.js";
 import { accountAction, scheduleAccount, changeConsent, dismissRoutes, returnFocus } from "./account.js";
 import { toast } from "./ui/common.js";
 import { targets } from "./transitions.js";
-import { copy, shell } from "./copy.js";
+import { copy, shell, updateCopy } from "./copy.js";
+import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
 
@@ -25,7 +26,7 @@ let restoredUntil = 0;
 let draftRoute = targets.meal;
 let queueLogin = false;
 let resumeFocus;
-const panel = createPanel(catalog, changeControl, route => go(route, page.flags, "direct"));
+const panel = createPanel(catalog, changeControl, route => go(route, page.flags, "reset"));
 
 function renderScreen(state, flags, data) {
   return render(state, flags, data, catalog, restoredUntil);
@@ -85,7 +86,7 @@ function schedule(advance) {
 }
 
 function draw(current, direct) {
-  if (!direct && store.signedOut && current.screen && current.screen.screen !== "a01" && current.base !== targets.deleted) {
+  if (!direct && store.signedOut && current.screen && !["a01", "a15"].includes(current.screen.screen) && current.base !== targets.deleted) {
     return go(targets.welcome, current.flags, "auto");
   }
   const previous = page?.base;
@@ -112,7 +113,7 @@ function draw(current, direct) {
   if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
   root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store));
   if (page.flags.includes("panel")) {
-    const anchor = root.querySelector(".scr-cta") ?? root;
+    const anchor = root.querySelector(".ht-scrim") ? root : root.querySelector(".scr-cta") ?? root;
     anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
   }
   bindTools(root, announce);
@@ -120,6 +121,7 @@ function draw(current, direct) {
     root.querySelector(".meal-detail").scrollTop = 200;
   }
   bindSheet(root, dismiss);
+  if (page.base === targets.required) root.querySelector('[data-action="update"]').focus({ preventScroll: true });
   resumeFocus = returnFocus(previous, page.base);
   if (previous === targets.dialog && page.base === targets.ask) resumeFocus = "ask";
   if (previous === targets.expired && page.base === draftRoute) resumeFocus = "send";
@@ -130,9 +132,10 @@ function draw(current, direct) {
   schedule(advance);
 }
 
-const go = router(catalog, draw);
+const go = router(catalog, draw, (next, direct) => updateRedirect(next, store, direct));
 
 function dismiss() {
+  if (page.base === targets.recommended) return go(targets.home, page.flags, "replace");
   if (dismissRoutes[page.base]) return go(dismissRoutes[page.base]);
   go(page.base === targets.dialog ? targets.ask : draftRoute);
 }
@@ -140,6 +143,8 @@ function dismiss() {
 function changeControl(key, value) {
   if (!(key in store)) return go(page.base, toggle(page.flags, key));
   store[key] = value;
+  if (key === "version") return changeVersion(page, store, go);
+  if (store.version === "required") return;
   if (key !== "online") return;
   restoredUntil = value ? Date.now() + 3000 : 0;
   if (value && store.queue.length) return go(targets.uploading);
@@ -184,6 +189,8 @@ function saveMeal() {
 
 function act(action, button) {
   switch (action) {
+    case "update": return notify(updateCopy.simulated);
+    case "dismiss-update": return dismiss();
     case "home": return go(targets.home);
     case "meals": return go(store.online ? targets.meals : targets.offlineMeals);
     case "detail": return openDetail(store, button.dataset.meal, page.base, go);
@@ -249,7 +256,7 @@ root.addEventListener("click", event => {
   }
   const { start, open, toggle: flag } = button.dataset;
   if (start || open) {
-    go(start || open, page.flags, "direct");
+    go(start || open, page.flags, start ? "reset" : "direct");
     window.scrollTo(0, 0);
     if (open && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
   }

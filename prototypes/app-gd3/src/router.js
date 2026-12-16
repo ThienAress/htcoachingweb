@@ -21,12 +21,18 @@ export function toggle(flags, flag) {
 
 // Keep drafts in memory within one flow. Back across a fixture selection
 // reloads that route's data instead of displaying the other fixture's store.
-export function router(catalog, onRoute) {
+export function router(catalog, onRoute, redirect) {
   let replacement;
   let flow = performance.timeOrigin;
   const current = () => readRoute(catalog);
-  function visit(direct) {
-    const page = current();
+  function visit(direct, reset = false) {
+    let page = current();
+    const target = !reset && redirect(page, direct);
+    if (target) {
+      history.replaceState(history.state, "", address(target, page.flags));
+      page = current();
+      direct = false;
+    }
     if (direct) flow++;
     const previous = direct ? null : history.state;
     history.replaceState({ ...previous, prototype: flow }, "");
@@ -45,7 +51,8 @@ export function router(catalog, onRoute) {
       location.replace(hash);
       return;
     }
-    if (hash !== location.hash) history.pushState(null, "", hash);
-    visit(mode === "direct");
+    if (mode === "replace") history.replaceState(history.state, "", hash);
+    else if (hash !== location.hash) history.pushState(null, "", hash);
+    visit(mode === "direct" || mode === "reset", mode === "reset");
   };
 }

@@ -20,6 +20,8 @@ export const targets = {
   deleting: "a14-processing",
   deleted: "a14-done",
   deletionError: "a14-error",
+  required: "a15-required",
+  recommended: "a15-recommended",
   home: "a03-data",
   saved: "a03-offline",
   ask: "a04-explain",

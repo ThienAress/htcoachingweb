@@ -11,6 +11,7 @@ import { profile } from "./screens/a11.js";
 import { devices } from "./screens/a12.js";
 import { privacy } from "./screens/a13.js";
 import { deletion } from "./screens/a14.js";
+import { update } from "./screens/a15.js";
 import { lockScreen } from "./screens/lock.js";
 import { session } from "./screens/a16.js";
 import { connectivity } from "./screens/a17.js";
@@ -21,7 +22,7 @@ const screens = {
   a01: welcome, a02: consent,
   a03: today, a04: capture, a05: review, a06: queue, a07: mealHistory, a08: mealDetail,
   a10: notifications, a16: session, a17: connectivity, lock: lockScreen,
-  a11: profile, a12: devices, a13: privacy, a14: deletion,
+  a11: profile, a12: devices, a13: privacy, a14: deletion, a15: update,
 };
 
 export function render(state, flags, data, catalog, restoredUntil) {

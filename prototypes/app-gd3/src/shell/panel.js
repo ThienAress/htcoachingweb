@@ -1,6 +1,7 @@
 import { controls, shell } from "../copy.js";
 
 const choices = {
+  version: ["current", "recommended", "required"],
   deleteError: [false, true], revokeError: [false, true],
   loginResult: ["success", "cancel", "network", "unlinked", "staff"],
   online: [false, true], signedIn: [false, true], permission: ["ask", "granted", "denied"],
@@ -23,6 +24,8 @@ export function createPanel(catalog, change, start) {
   document.body.append(dialog);
   let trigger;
   dialog.onclose = () => {
+    const update = document.querySelector('.stage [data-action="update"]');
+    if (update) return update.focus({ preventScroll: true });
     if (trigger?.isConnected) trigger.focus();
     else if (trigger) document.querySelector(trigger.classList.contains("floating") ? ".floating" : ".tools [data-panel]")?.focus({ preventScroll: true });
   };

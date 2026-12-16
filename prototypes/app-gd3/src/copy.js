@@ -17,8 +17,17 @@ export const controls = {
   android: ["Thiết bị", "iPhone", "Android"],
   tx2: ["Cỡ chữ", "Thường", "200%"],
   loginResult: ["Kết quả đăng nhập", "Thành công", "Hủy", "Lỗi mạng", "Apple chưa liên kết", "Tài khoản HLV"],
+  version: ["Phiên bản app", "Mới", "Khuyến nghị cập nhật", "Bắt buộc cập nhật"],
   deleteError: ["Xóa tài khoản", "Thành công", "Lỗi"],
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
+};
+
+export const updateCopy = {
+  required: "Cần cập nhật app",
+  help: "Bản đang dùng đã cũ nên chưa gửi được bữa ăn. Cập nhật xong, ảnh chờ gửi vẫn còn nguyên.",
+  store: "Cập nhật trên App Store", recommended: "Đã có bản mới",
+  benefit: "Bản mới gửi ảnh ổn định hơn khi mạng yếu.", update: "Cập nhật",
+  simulated: "Đây là bản thử. Bạn đang xem mô phỏng cập nhật app.",
 };
 
 export const profileCopy = {
