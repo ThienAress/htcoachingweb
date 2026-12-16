@@ -133,3 +133,63 @@ test.describe("Web T7", () => {
     }
   });
 });
+
+test.describe("Mobile T7 queued edits", () => {
+  const message = "Đã lưu thay đổi check-in của Minh Quân";
+  const row = page => action(page, "hc-record").filter({ hasText: "Minh Quân" });
+  const note = "Tập <b>nhẹ</b> & đều";
+
+  async function editOffline(page, route) {
+    await network(page, false);
+    await transition(page, "hc-edit", "h02-confirm");
+    await button(page, "Ngực").tap();
+    await page.locator("#hc-note").fill(note);
+    await transition(page, "hc-submit", route);
+  }
+
+  for (const detail of [false, true]) {
+    test(`D10–D11 deliver exactly once on ${detail ? "detail" : "history"}`, async ({ page }) => {
+      await open(page, "h04-data");
+      await row(page).tap();
+      await at(page, "h05-hlv");
+      await editOffline(page, "h05-hlv");
+      const chip = phone(page).locator(".ht-chip--queued");
+      await expect(chip).toHaveText("Chờ mạng");
+      await expect(chip.locator("svg")).toHaveCount(1);
+      await expect(phone(page)).toContainText("Thay đổi sẽ tự lưu khi có mạng.");
+      await expect(phone(page)).toContainText(note);
+      await expect(phone(page)).toContainText("Chân, Bụng, Ngực");
+      await transition(page, "hc-history", "h04-data");
+      await expect(row(page).locator(".ht-chip--queued")).toHaveText("Chờ mạng");
+      await expect(row(page)).toContainText("Chân, Bụng, Ngực · còn 2 buổi");
+      await expect(row(page)).toContainText(note);
+      if (detail) await row(page).tap();
+      await network(page, true);
+      await expect(phone(page).locator(".ht-toast")).toHaveText(message);
+      await expect(chip).toHaveCount(0);
+      if (detail) {
+        await expect(phone(page)).toContainText(note);
+        await transition(page, "hc-history", "h04-data");
+      }
+      await network(page, false);
+      await network(page, true);
+      await expect(phone(page).locator(".ht-toast")).toHaveCount(0);
+      await expect(row(page)).toHaveCount(1);
+      await expect(row(page)).toContainText("Chân, Bụng, Ngực · còn 2 buổi");
+    });
+  }
+
+  test("D10–D11 H03 edit returns to offline list and announces both deliveries", async ({ page }) => {
+    await open(page, "h03-done");
+    await editOffline(page, "h01-offline");
+    await button(page, "Check-in cho Thu Hà").tap();
+    await button(page, "Lưng").tap();
+    await transition(page, "hc-submit", "h01-offline");
+    await network(page, true);
+    await at(page, "h03-done");
+    await expect(phone(page).locator(".hc-done")).toContainText(message + ". Đã check-in cho Thu Hà · còn 9 buổi");
+    await transition(page, "hc-history", "h04-data");
+    await expect(row(page)).toHaveCount(1);
+    await expect(row(page)).toContainText("Chân, Bụng, Ngực · còn 2 buổi");
+  });
+});

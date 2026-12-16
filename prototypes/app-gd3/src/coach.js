@@ -54,6 +54,7 @@ function submitForm(page, store, go) {
   form.author = store.account === "admin" ? text.admin : text.coach;
   if (!store.online) {
     pending.push(form);
+    if (form.editing && form.from !== targets.checkedIn) return go(form.from, page.flags, "back");
     return go(targets.offlineCheckins, page.flags, "replace");
   }
   const destination = applyCheckin(coach, form, store.rejectCheckin);
@@ -76,14 +77,17 @@ export function coachNetwork(page, store, go, notify) {
         messages.push(text.rejected(name));
       } else {
         if (onList && request.editing) coach.last = request.editing;
-        messages.push(text.success(name, left));
+        messages.push(request.editing ? text.savedEdit(name) : text.success(name, left));
       }
     }
     if (onList && rejected) {
       coach.form = rejected;
       return go(targets.rejected);
     }
-    if (onList && messages.length) return go(targets.checkedIn);
+    if (onList && messages.length) {
+      coach.delivery = { record: coach.last, message: messages.join(". ") };
+      return go(targets.checkedIn);
+    }
     go(page.base);
     if (rejected) messages.push(text.reason);
     if (messages.length) notify(messages.join(". "), Boolean(rejected));
