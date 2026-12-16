@@ -1,4 +1,7 @@
 export const sessionCopy = {
+  attendance: "Điểm danh", view: "Xem lịch sử điểm danh",
+  noPackage: "Chưa có gói huấn luyện", inactivePackage: "Gói huấn luyện không hoạt động",
+  profile: (state, provider) => `${state} · Đăng nhập bằng ${provider}`,
   loading: "Đang tải buổi tập",
   packageTitle: "Gói tập của tôi",
   active: "Đang tập", ended: "Đã kết thúc", unit: "buổi còn lại",

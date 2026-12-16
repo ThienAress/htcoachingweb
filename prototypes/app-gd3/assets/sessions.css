@@ -1,3 +1,16 @@
+[data-attendance] { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+[data-attendance] .sec-head { flex-wrap: wrap; }
+[data-attendance] .sec-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font: 600 14px/20px var(--font-sans);
+  color: #a63700;
+}
+[data-theme="dark"] [data-attendance] .sec-link { color: var(--primary); }
+.att-name { font-weight: 600; }
+.tx2 [data-attendance] .sec-link { font-size: 28px; line-height: 36px; }
+
 .sessions-error { padding-bottom: 47px; }
 .session-updated { margin: 0; }
 .session-package { display: flex; flex-direction: column; gap: 12px; }

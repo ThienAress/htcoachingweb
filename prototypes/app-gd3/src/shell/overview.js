@@ -11,6 +11,9 @@ function tile(screen, flags, render) {
   const state = screen.states.find(item => item.primary);
   const title = screen.screen.toUpperCase() + " · " + screen.title;
   const html = render(state, flags, createStore(state.route, state.account));
+  // F-N1 lists package states of A03. The ended package belongs under A09 in F-C3.
+  const states = screen.states.filter(item =>
+    item.account !== "fitness" && (item.account !== "nopkg" || screen.screen === "a09"));
   const miniature = screen.screen.startsWith("w") ? "miniature miniature--web" : "miniature";
   return `<article class="tile" data-screen="${screen.screen}">
     <h3>${title}</h3>
@@ -18,7 +21,7 @@ function tile(screen, flags, render) {
       <div inert aria-hidden="true">${frame(screen, state, flags, html)}</div>
       <a href="${address(state.route, flags)}" aria-label="${title}"></a>
     </div>
-    <div class="links">${links(screen.states.filter(item => !["fitness", "nopkg"].includes(item.account)), flags)}</div>
+    <div class="links">${links(states, flags)}</div>
   </article>`;
 }
 

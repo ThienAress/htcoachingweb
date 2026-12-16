@@ -221,7 +221,7 @@ function saveMeal() {
 
 function act(action, button) {
   if (action.startsWith("hc-")) return coachAction(action, button, page, store, go, notify);
-  if (limitedPackage(store) && ["notifications", "profile", "meals"].includes(action)) {
+  if (limitedPackage(store) && ["notifications", "meals"].includes(action)) {
     if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);
     return notify(shell.later);
   }

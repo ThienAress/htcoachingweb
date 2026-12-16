@@ -1,4 +1,7 @@
-import { journalCopy, profileCopy as text, welcomeCopy } from "../copy.js";
+import { journalCopy, packageCopy, profileCopy as text, welcomeCopy } from "../copy.js";
+import { sessionCopy } from "../sessions-copy.js";
+import { sessionRoute } from "../sessions.js";
+import { targets } from "../transitions.js";
 import { tabs } from "../ui/common.js";
 import { toggleButton } from "../ui/account.js";
 import { icon } from "../ui/icons.js";
@@ -19,17 +22,27 @@ export function logoutRow() {
   </button>`;
 }
 
+const packageLabels = {
+  [targets.noPackage]: sessionCopy.noPackage,
+  [targets.pending]: packageCopy.pending,
+  [targets.assigning]: packageCopy.assigning,
+  [targets.inactive]: sessionCopy.inactivePackage,
+};
+
 export function profile({ store, labels }) {
   const fitness = store.account === "fitness";
   const owner = fitness ? journalCopy : text;
+  const provider = text[store.provider];
+  const status = store.account === "nopkg" && packageLabels[store.packageRoute];
+  const description = status ? sessionCopy.profile(status, provider) : owner.owner(provider);
   return `<div class="ht-largetitle"><div><h1>${text.title}</h1></div></div>
     <div class="scr scr-pad profile-list">
       <div class="ht-card profile">
         <span class="ht-avatar" aria-hidden="true">${owner.avatar}</span>
-        <div><b>${store.user}</b><p class="scr-small">${owner.owner(text[store.provider])}</p></div>
+        <div><b>${store.user}</b><p class="scr-small">${description}</p></div>
       </div>
       <div class="ht-list">
-        ${fitness ? "" : row("later", icon.calendar, text.sessions, text.history)}
+        ${sessionRoute(store) ? row("sessions", icon.calendar, text.sessions, text.history) : ""}
         ${row("devices", icon.phone, text.devices, text.count(store.devices.length + 1))}
         ${row("privacy", icon.shield, text.privacy, text.permissions)}
         <div class="ht-row">
@@ -47,5 +60,5 @@ export function profile({ store, labels }) {
         ${row("consequences", icon.trash, text.delete)}
       </div>
       <p class="scr-small ver">${text.version}</p>
-    </div>${tabs(labels, 4, store.online && store.unread.size > 0)}`;
+    </div>${tabs(labels, labels.length - 1, store.online && store.unread.size > 0)}`;
 }
