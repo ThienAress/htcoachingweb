@@ -1,3 +1,8 @@
+export function toggleButton(action, labelId, enabled) {
+  return `<button class="ht-switch${enabled ? " is-on" : ""}" role="switch" data-action="${action}"
+    aria-checked="${enabled}" aria-labelledby="${labelId}"></button>`;
+}
+
 export function dialog({ id, title, body, art, actions, sheet = false, danger = false }) {
   const style = danger ? " ht-dialog__icon--danger" : "";
   return `<div class="ht-scrim${sheet ? " ht-scrim--sheet" : ""}">

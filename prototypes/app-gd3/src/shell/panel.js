@@ -1,6 +1,7 @@
 import { controls, shell } from "../copy.js";
 
 const choices = {
+  deleteError: [false, true], revokeError: [false, true],
   loginResult: ["success", "cancel", "network", "unlinked", "staff"],
   online: [false, true], signedIn: [false, true], permission: ["ask", "granted", "denied"],
   camera: [false, true], quality: ["normal", "large", "format"],

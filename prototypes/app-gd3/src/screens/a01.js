@@ -62,6 +62,7 @@ export function finishLogin(store) {
   if (store.loginResult === "unlinked" && store.provider === "apple") return targets.unlinked;
   if (failures[store.loginResult]) return failures[store.loginResult];
   store.signedIn = true;
+  store.signedOut = false;
   store.sharing = false;
   store.reminders = false;
   return targets.consent;

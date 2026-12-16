@@ -5,7 +5,7 @@ import { viewer, bindTools } from "./shell/viewer.js";
 import { render } from "./screens.js";
 import { openDetail, restoreDetail, returnFromMeal, detailRoute, zoom } from "./screens/a08.js";
 import { openInbox, readNotice } from "./screens/a10.js";
-import { accountAction, scheduleAccount, changeConsent } from "./account.js";
+import { accountAction, scheduleAccount, changeConsent, dismissRoutes, returnFocus } from "./account.js";
 import { toast } from "./ui/common.js";
 import { targets } from "./transitions.js";
 import { copy, shell } from "./copy.js";
@@ -85,6 +85,9 @@ function schedule(advance) {
 }
 
 function draw(current, direct) {
+  if (!direct && store.signedOut && current.screen && current.screen.screen !== "a01" && current.base !== targets.deleted) {
+    return go(targets.welcome, current.flags, "auto");
+  }
   const previous = page?.base;
   page = current;
   // A variant change keeps a direct progress preview paused.
@@ -117,7 +120,7 @@ function draw(current, direct) {
     root.querySelector(".meal-detail").scrollTop = 200;
   }
   bindSheet(root, dismiss);
-  if (previous === targets.withdrawn && page.base === targets.home) resumeFocus = "capture";
+  resumeFocus = returnFocus(previous, page.base);
   if (previous === targets.dialog && page.base === targets.ask) resumeFocus = "ask";
   if (previous === targets.expired && page.base === draftRoute) resumeFocus = "send";
   if (resumeFocus) {
@@ -130,7 +133,7 @@ function draw(current, direct) {
 const go = router(catalog, draw);
 
 function dismiss() {
-  if (page.base === targets.withdrawn) return go(targets.home);
+  if (dismissRoutes[page.base]) return go(dismissRoutes[page.base]);
   go(page.base === targets.dialog ? targets.ask : draftRoute);
 }
 
@@ -232,7 +235,7 @@ function act(action, button) {
       store.errors.splice(Number(button.closest("[data-index]").dataset.index), 1);
       if (!store.errors.length) return go(targets.empty);
       return draw(page, false);
-    default: return accountAction(action, { page, store, go, capture });
+    default: return accountAction(action, { page, store, go, capture, button });
   }
 }
 

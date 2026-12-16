@@ -16,8 +16,11 @@ export function createStore(route) {
     offlineInbox: false, lunchReviewed: false,
     provider: "google", loginResult: "success", reminders: false,
     sharing: ![targets.consent, targets.withdrawn].includes(route),
+    consentToday: false, reviewAlerts: true, deleteError: false, revokeError: false,
+    devices: route === targets.revoked ? ["desktop"] : ["android", "desktop"],
+    lastDevice: "android", signedOut: route === targets.deleted,
   };
-  if (route.startsWith("a01-")) state.signedIn = false;
+  if (route.startsWith("a01-") || state.signedOut) state.signedIn = false;
   if (["a05-note", "a05-sending", "a16-draft-kept", "a16-sign-in"].includes(route)) {
     state.draft = { ...lunch };
   }
