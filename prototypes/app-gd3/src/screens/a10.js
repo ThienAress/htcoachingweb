@@ -12,7 +12,8 @@ export function openInbox(store, go) {
 
 export function readNotice(store, id, from, go) {
   // Opening the simulated push leaves the new inbox item unread until opened in A10.
-  if (from !== targets.lock || !id.startsWith("app-")) store.unread.delete(id);
+  if (from !== targets.lock) store.unread.delete(id);
+  if (from === targets.lock && store.version === "required") store.updateReturn = targets.reviewed;
   if (id === "plan") return go(homeRoute(store));
   if (id === "reviewedLunch") store.lunchReviewed = true;
   openDetail(store, id, from === targets.lock ? targets.home : from, go);
