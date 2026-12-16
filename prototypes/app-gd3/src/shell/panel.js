@@ -1,6 +1,7 @@
 import { controls, shell } from "../copy.js";
 
 const choices = {
+  loginResult: ["success", "cancel", "network", "unlinked", "staff"],
   online: [false, true], signedIn: [false, true], permission: ["ask", "granted", "denied"],
   camera: [false, true], quality: ["normal", "large", "format"],
   dark: [false, true], android: [false, true], tx2: [false, true],
@@ -59,7 +60,7 @@ export function bindSheet(root, dismiss) {
   for (const child of scrim.parentElement.children) {
     if (child !== scrim) child.inert = true;
   }
-  const buttons = [...scrim.querySelectorAll("button")];
+  const buttons = [...scrim.querySelectorAll("button, a[href]")];
   buttons[0].focus({ preventScroll: true });
   scrim.onkeydown = event => {
     if (event.key === "Escape") {

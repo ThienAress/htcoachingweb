@@ -14,7 +14,10 @@ export function createStore(route) {
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
     unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
     offlineInbox: false, lunchReviewed: false,
+    provider: "google", loginResult: "success", reminders: false,
+    sharing: ![targets.consent, targets.withdrawn].includes(route),
   };
+  if (route.startsWith("a01-")) state.signedIn = false;
   if (["a05-note", "a05-sending", "a16-draft-kept", "a16-sign-in"].includes(route)) {
     state.draft = { ...lunch };
   }

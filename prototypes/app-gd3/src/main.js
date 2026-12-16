@@ -2,17 +2,11 @@ import { router, toggle } from "./router.js";
 import { createStore } from "./store.js";
 import { overview } from "./shell/overview.js";
 import { viewer, bindTools } from "./shell/viewer.js";
-import { today } from "./screens/a03.js";
-import { capture } from "./screens/a04.js";
-import { review } from "./screens/a05.js";
-import { queue } from "./screens/a06.js";
-import { mealHistory } from "./screens/a07.js";
-import { mealDetail, openDetail, restoreDetail, returnFromMeal, detailRoute, zoom } from "./screens/a08.js";
-import { notifications, openInbox, readNotice } from "./screens/a10.js";
-import { lockScreen } from "./screens/lock.js";
-import { session } from "./screens/a16.js";
-import { connectivity } from "./screens/a17.js";
-import { network, toast } from "./ui/common.js";
+import { render } from "./screens.js";
+import { openDetail, restoreDetail, returnFromMeal, detailRoute, zoom } from "./screens/a08.js";
+import { openInbox, readNotice } from "./screens/a10.js";
+import { accountAction, scheduleAccount, changeConsent } from "./account.js";
+import { toast } from "./ui/common.js";
 import { targets } from "./transitions.js";
 import { copy, shell } from "./copy.js";
 import { lunch, photos } from "./fixtures.js";
@@ -24,10 +18,6 @@ const announce = message => { document.getElementById("announcement").textConten
 let store;
 let page;
 
-const screens = {
-  a03: today, a04: capture, a05: review, a06: queue, a07: mealHistory, a08: mealDetail,
-  a10: notifications, a16: session, a17: connectivity, lock: lockScreen,
-};
 let automatic;
 let hideToast;
 let hideOnline;
@@ -37,16 +27,8 @@ let queueLogin = false;
 let resumeFocus;
 const panel = createPanel(catalog, changeControl, route => go(route, page.flags, "direct"));
 
-function render(state, flags, data) {
-  const screen = state.route.split("-")[0];
-  if (!["T1", "T2"].includes(state.task) || !screens[screen]) return "";
-  const labels = catalog.accounts.find(account => account.id === state.account).tabs;
-  const html = screens[screen]({
-    key: state.key, store: data, labels, large: flags.includes("tx2"),
-    dark: flags.includes("dark"), isAndroid: flags.includes("android"),
-  });
-  const bar = !data.online || (state.route !== targets.uploading && Date.now() < restoredUntil);
-  return '<div class="phone-safe"></div>' + (bar ? network(data.online) : "") + html;
+function renderScreen(state, flags, data) {
+  return render(state, flags, data, catalog, restoredUntil);
 }
 
 function notify(message) {
@@ -78,6 +60,7 @@ function finishQueue() {
 }
 
 function schedule(advance) {
+  if (advance) automatic = scheduleAccount(page, store, go, announce);
   if (advance && page.base === targets.photoLoading) {
     automatic = setTimeout(() => {
       store.photoLoaded = true;
@@ -119,12 +102,12 @@ function draw(current, direct) {
   }
   if (!page.screen) {
     if (panel.dialog.open) panel.dialog.close();
-    root.innerHTML = overview(catalog, page, render);
+    root.innerHTML = overview(catalog, page, renderScreen);
     return;
   }
   store.account = page.state.account;
   if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
-  root.innerHTML = viewer(page, render(page.state, page.flags, store));
+  root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store));
   if (page.flags.includes("panel")) {
     const anchor = root.querySelector(".scr-cta") ?? root;
     anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
@@ -134,6 +117,7 @@ function draw(current, direct) {
     root.querySelector(".meal-detail").scrollTop = 200;
   }
   bindSheet(root, dismiss);
+  if (previous === targets.withdrawn && page.base === targets.home) resumeFocus = "capture";
   if (previous === targets.dialog && page.base === targets.ask) resumeFocus = "ask";
   if (previous === targets.expired && page.base === draftRoute) resumeFocus = "send";
   if (resumeFocus) {
@@ -146,6 +130,7 @@ function draw(current, direct) {
 const go = router(catalog, draw);
 
 function dismiss() {
+  if (page.base === targets.withdrawn) return go(targets.home);
   go(page.base === targets.dialog ? targets.ask : draftRoute);
 }
 
@@ -167,6 +152,12 @@ function changeControl(key, value) {
   if (page.base === targets.offline && value) return go(targets.meal);
   if (!value && [targets.meal, targets.sending].includes(page.base)) return go(targets.offline);
   draw(page, false);
+}
+
+function capture() {
+  if (!store.sharing) return go(targets.withdrawn);
+  store.draft = { ...lunch, note: "" };
+  openCamera();
 }
 
 function openCamera() {
@@ -201,9 +192,7 @@ function act(action, button) {
       return draw(page, false);
     case "zoom": return zoom(button);
     case "later": return notify(shell.later);
-    case "capture":
-      store.draft = { ...lunch, note: "" };
-      return openCamera();
+    case "capture": return capture();
     case "ask": return go(targets.dialog);
     case "deny":
       store.permission = "denied";
@@ -242,7 +231,8 @@ function act(action, button) {
     case "remove":
       store.errors.splice(Number(button.closest("[data-index]").dataset.index), 1);
       if (!store.errors.length) return go(targets.empty);
-      draw(page, false);
+      return draw(page, false);
+    default: return accountAction(action, { page, store, go, capture });
   }
 }
 
@@ -282,7 +272,7 @@ root.addEventListener("input", event => {
 });
 
 root.addEventListener("change", event => {
-  if (event.target.name !== "meal") return;
+  if (event.target.name !== "meal") return changeConsent(event.target, store, go);
   store.draft.meal = Number(event.target.value);
   root.querySelectorAll(".ht-seg__opt").forEach(label => {
     label.classList.toggle("is-on", label.contains(event.target));

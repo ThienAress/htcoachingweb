@@ -1,4 +1,13 @@
 export const targets = {
+  welcome: "a01-default",
+  signingIn: "a01-signing-in",
+  cancelled: "a01-cancelled",
+  loginError: "a01-network-error",
+  unlinked: "a01-apple-unlinked",
+  staff: "a01-staff-account",
+  consent: "a02-default",
+  agreed: "a02-agreed",
+  withdrawn: "a02-withdrawn",
   home: "a03-data",
   saved: "a03-offline",
   ask: "a04-explain",

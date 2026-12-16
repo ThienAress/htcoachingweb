@@ -16,6 +16,37 @@ export const controls = {
   dark: ["Giao diện", "Sáng", "Tối"],
   android: ["Thiết bị", "iPhone", "Android"],
   tx2: ["Cỡ chữ", "Thường", "200%"],
+  loginResult: ["Kết quả đăng nhập", "Thành công", "Hủy", "Lỗi mạng", "Apple chưa liên kết", "Tài khoản HLV"],
+};
+
+export const welcomeCopy = {
+  title: "Chụp bữa ăn, gửi HLV, xem nhận xét",
+  help: "Dành cho khách đang có gói coaching tại HTCOACHING.",
+  legal: "Khi tiếp tục, bạn đồng ý với", terms: "Điều khoản", and: "và", policy: "Chính sách quyền riêng tư",
+  busy: "Đang đăng nhập…", error: "Chưa kết nối được",
+  retry: "Kiểm tra Wi-Fi hoặc dữ liệu di động rồi bấm lại.",
+  cancelled: "Bạn đã hủy đăng nhập. Chọn Google hoặc Apple để tiếp tục.",
+  unlinked: "Chưa tìm thấy tài khoản của bạn",
+  apple: "Tài khoản Apple này chưa gắn với tài khoản HTCOACHING nào. Nếu bạn vẫn đăng nhập web bằng Google, hãy dùng Google để vào đúng tài khoản.",
+  another: "Dùng tài khoản Apple khác",
+  create: "Chưa có tài khoản? Tiếp tục với Google để tạo, giống trên web.",
+  staff: "Tài khoản này làm việc trên web",
+  web: "App dành cho khách hàng. HLV và quản trị viên tiếp tục dùng bản web HTCOACHING trên máy tính.",
+  open: "Mở bản web", logout: "Đăng xuất",
+};
+
+export const consentCopy = {
+  title: "Trước khi bắt đầu",
+  help: "Chọn những gì bạn cho phép. Đổi lại được bất cứ lúc nào trong Tôi › Quyền riêng tư.",
+  share: "Gửi ảnh bữa ăn và ghi chú cho HLV", required: "Bắt buộc",
+  shareHelp: "Chỉ HLV phụ trách bạn xem được. Cần mục này để chụp và gửi bữa ăn.",
+  reminders: "Nhắc chụp bữa ăn qua thông báo", optional: "Tùy chọn",
+  remindersHelp: "Nhắc vào giờ ăn nếu bạn chưa gửi ảnh. Tắt được bất cứ lúc nào.",
+  policy: "Đọc chính sách quyền riêng tư", accept: "Đồng ý và tiếp tục",
+  disabled: "Đồng ý mục bắt buộc để tiếp tục.",
+  withdrawn: "Cần đồng ý để gửi bữa ăn",
+  reason: "Bạn đã rút đồng ý “Gửi ảnh bữa ăn và ghi chú cho HLV”. Bật lại để chụp và gửi bữa ăn mới.",
+  restore: "Bật lại và chụp",
 };
 
 export const meals = ["Sáng", "Trưa", "Tối", "Phụ"];
