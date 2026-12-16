@@ -3,11 +3,12 @@
 [data-attendance] .sec-link {
   display: inline-flex;
   align-items: center;
-  min-height: var(--touch-min);
+  min-height: 44px;
   font: 600 14px/20px var(--font-sans);
   color: #a63700;
 }
 [data-theme="dark"] [data-attendance] .sec-link { color: var(--primary); }
+.phone--android [data-attendance] .sec-link { min-height: 48px; }
 .att-name { font-weight: 600; }
 .tx2 [data-attendance] .sec-link { font-size: 28px; line-height: 36px; }
 

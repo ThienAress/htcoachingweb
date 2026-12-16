@@ -82,7 +82,7 @@ export function sessions({ key, store, isAndroid }) {
   const ended = `<div class="ht-banner ht-banner--info">${icon.info}
     <div class="ht-banner__body"><span>${text.inactive}</span></div>
   </div>`;
-  return `${header}<div class="scr scr-pad">
+  return `${header}<div class="scr scr-pad" tabindex="0" role="region" aria-label="${profileCopy.sessions}">
     ${key === "offline" ? `<p class="scr-small session-updated">${copy.updated}</p>` : ""}
     ${client.left ? "" : ended}
     ${packageCard(client)}

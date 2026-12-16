@@ -5,10 +5,24 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const catalog = JSON.parse(readFileSync(new URL("../data/routes.json", import.meta.url), "utf8"));
-const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3", "T4", "T5"].includes(state.task));
+const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3", "T4", "T5", "T6"].includes(state.task));
 const appStates = states.filter(state => !state.route.startsWith("w"));
 const webStates = states.filter(state => state.route.startsWith("w"));
 const variants = new Map(catalog.variants.map(item => [item.route, item.texts]));
+
+async function checkCustomer(root, route) {
+  if (!route.startsWith("a09-")) {
+    const outsideAttendance = await root.evaluate(screen => {
+      const copy = screen.cloneNode(true);
+      copy.querySelectorAll("[data-attendance]").forEach(card => card.remove());
+      return copy.textContent.replace(/\s+/g, " ");
+    });
+    expect(outsideAttendance).not.toMatch(/check-in|còn\s+\d+\s+buổi/i);
+  }
+  for (const control of await root.locator('button, a, [role="button"]').all()) {
+    await expect(control).not.toHaveAccessibleName(/check-in/i);
+  }
+}
 
 async function inspect(page, route, expected) {
   const errors = [];
@@ -30,7 +44,7 @@ async function inspect(page, route, expected) {
   const text = (await root.textContent()).replace(/\s+/g, " ");
   for (const value of expected) expect(text).toContain(value);
   if (route !== "overview") {
-    if (/^(a\d+|lock)-/.test(route)) expect(text).not.toMatch(/check-in|còn\s+\d+\s+buổi/i);
+    if (/^(a\d+|lock)-/.test(route)) await checkCustomer(root, route);
     await expect(root).toHaveAttribute("data-theme", route.includes("--dark") ? "dark" : "light");
     expect(await root.evaluate(node => {
       const elements = [document.documentElement, node, ...node.querySelectorAll(".scr, .scr-cta, .ht-sheet")];
@@ -51,8 +65,9 @@ test.describe("iOS", () => {
       const route = state.route + suffix;
       test(route, async ({ page }) => {
         await inspect(page, route, variants.get(route) ?? state.texts);
-        const extra = ["a03-fitness", "a03-pending"].includes(state.route);
+        const extra = ["a03-fitness", "a03-pending", "a09-ended"].includes(state.route);
         if ((state.primary || extra) && !suffix) await snapshot(page, "ios", state.route);
+        if (["a03-data--tx2", "a09-data--tx2", "a09-ended--tx2"].includes(route)) await snapshot(page, "ios", route);
       });
     }
   }
@@ -63,7 +78,7 @@ test.describe("Android", () => {
     const route = state.route + "--android";
     test(route, async ({ page }) => {
       await inspect(page, route, variants.get(route) ?? state.texts);
-      if (state.primary) await snapshot(page, "android", state.route);
+      if (state.primary || state.route === "a09-ended") await snapshot(page, "android", state.route);
     });
   }
 });
@@ -86,12 +101,13 @@ test.describe("Web routes", () => {
   }
 
   test("overview", async ({ page }) => {
-    expect(states).toHaveLength(97);
+    expect(states).toHaveLength(103);
+    expect(catalog.screens).toHaveLength(26);
     expect(webStates).toHaveLength(12);
     expect(variants.size).toBe(11);
     await inspect(page, "overview", catalog.flows.map(flow => flow.name));
-    await expect(page.locator(".flow")).toHaveCount(9);
-    await expect(page.locator(".tile")).toHaveCount(25);
+    await expect(page.locator(".flow")).toHaveCount(10);
+    await expect(page.locator(".tile")).toHaveCount(28);
     await expect(page.locator(".miniature .placeholder")).toHaveCount(0);
     const previews = page.locator(".miniature .desktop");
     await expect(previews).toHaveCount(2);
@@ -104,14 +120,25 @@ test.describe("Web routes", () => {
       })).toBe(true);
     }
     const links = await page.locator(".links a").evaluateAll(items => items.map(item => item.hash.slice(1)));
-    expect(links.sort()).toEqual(catalog.screens.flatMap(s => s.states.map(item => item.route)).sort());
+    const repeated = states.filter(state => /^a(03|11)-/.test(state.route) && state.account === "coaching");
+    expect(links.sort()).toEqual([...states, ...repeated].map(item => item.route).sort());
     for (const state of states.filter(s => s.primary)) {
-      await expect(page.locator(`.miniature [data-route="${state.route}"]`)).toBeVisible();
+      const frames = page.locator(`.miniature [data-route="${state.route}"]`);
+      await expect(frames).toHaveCount(["a03-data", "a11-default"].includes(state.route) ? 2 : 1);
+      for (const frame of await frames.all()) await expect(frame).toBeVisible();
     }
+    const sessions = page.locator(".flow").filter({ hasText: "F-C3" });
+    await expect(sessions.locator(".tile")).toHaveCount(3);
+    await expect(sessions.locator('.miniature [data-route="a09-data"] [role=listitem]')).toHaveCount(17);
+    await expect(sessions.locator('.links a[href^="#a09-"]')).toHaveCount(6);
     await page.getByRole("switch", { name: "Tối" }).click();
-    await expect(page.locator(".miniature [data-theme=dark]")).toHaveCount(25);
+    await expect(page.locator(".miniature [data-theme=dark]")).toHaveCount(28);
     await page.locator(".flow").first().getByRole("button").click();
     await expect(page.locator(".stage .phone")).toHaveAttribute("data-route", "a03-data--dark");
+    await page.goBack();
+    await sessions.getByRole("button", { name: "Bắt đầu luồng" }).click();
+    await expect(page.locator(".stage .phone")).toHaveAttribute("data-route", "a03-data--dark");
+    await expect(page.locator(".stage .phone")).toHaveAttribute("data-account", "coaching");
   });
 });
 
