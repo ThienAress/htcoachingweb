@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const catalog = JSON.parse(readFileSync(new URL("../data/routes.json", import.meta.url), "utf8"));
-const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2"].includes(state.task));
+const states = catalog.screens.flatMap(screen => screen.states).filter(state => ["T1", "T2", "T3"].includes(state.task));
 const variants = new Map(catalog.variants.map(item => [item.route, item.texts]));
 
 async function inspect(page, route, expected) {
@@ -69,7 +69,7 @@ test.describe("Web", () => {
     await inspect(page, "overview", catalog.flows.map(flow => flow.name));
     await expect(page.locator(".flow")).toHaveCount(9);
     await expect(page.locator(".tile")).toHaveCount(25);
-    await expect(page.locator(".miniature .placeholder")).toHaveCount(15);
+    await expect(page.locator(".miniature .placeholder")).toHaveCount(8);
     const links = await page.locator(".links a").evaluateAll(items => items.map(item => item.hash.slice(1)));
     expect(links.sort()).toEqual(catalog.screens.flatMap(s => s.states.map(item => item.route)).sort());
     for (const state of states.filter(s => s.primary)) {
@@ -183,9 +183,10 @@ test.describe("Web controls", () => {
     await expect(phone(page)).toHaveCSS("width", "360px");
     await expect(phone(page)).toHaveCSS("height", "800px");
     await button(page, "Sao chép").click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("#a03-data--dark--android--tx2");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 5000 })
+      .toBe("#a03-data--dark--android--tx2");
     await button(page, "Bảng điều khiển").click();
-    await expect(page.locator("dialog fieldset")).toHaveCount(8);
+    await expect(page.locator("dialog fieldset")).toHaveCount(12);
     await page.getByRole("radio", { name: "iPhone" }).check();
     await page.keyboard.press("Escape");
     await expect(phone(page)).toHaveCSS("width", "390px");

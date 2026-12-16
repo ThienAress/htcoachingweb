@@ -22,7 +22,8 @@
 .profile .ht-avatar { width: 48px; height: 48px; font-size: 17px; }
 .profile b { display: block; font: 600 18px/26px var(--font-sans); }
 .profile-list button.ht-row { width: 100%; border: 0; background: none; text-align: left; }
-.profile-list .ver { text-align: center; padding-bottom: 16px; }
+.phone:has(.ht-tabbar) .profile-list { padding-bottom: 42px; }
+.profile-list .ver { text-align: center; margin-top: 32px; }
 .ht-row .ht-switch { padding: 0; cursor: pointer; }
 .ht-row .ht-switch::before { content: ""; position: absolute; inset: -10px -2px; }
 .ht-tag--here { background: var(--success-subtle); color: var(--success); }
