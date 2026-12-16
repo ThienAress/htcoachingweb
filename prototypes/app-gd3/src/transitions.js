@@ -52,4 +52,8 @@ export const targets = {
   unreviewed: "a08-waiting",
   notifications: "a10-data",
   lock: "lock-review",
+  feed: "w01-data",
+  filtered: "w01-filter",
+  noResults: "w01-no-results",
+  compose: "w02-compose",
 };

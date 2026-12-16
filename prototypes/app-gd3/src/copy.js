@@ -204,3 +204,28 @@ export const android = {
   ask: "chụp ảnh và quay video?", allow: "Trong khi dùng ứng dụng", once: "Chỉ lần này",
   snack: "giữa bữa", placeholder: "Ví dụ: ăn ở quán, nhiều cơm hơn",
 };
+
+export const webCopy = {
+  workspace: "Khu làm việc HLV", area: "Khu HLV", title: "Bữa ăn của khách",
+  groups: ["Quản lý khách hàng", "Nghiệp vụ huấn luyện", "Tài nguyên chuyên môn", "Tăng trưởng khách hàng"],
+  customers: "Khách hàng của tôi", health: "Theo dõi sức khỏe", checkin: "Check-in khách hàng",
+  remote: "Coach Online", schedule: "Lịch tập khách hàng", program: "Giáo án tập luyện",
+  exercises: "Hệ thống bài tập", prospects: "Khách hàng F1",
+  bell: "Thông báo, có thông báo mới", pending: "bữa chờ nhận xét", inbox: "Bữa ăn chờ nhận xét",
+  incoming: (client, meal) => `${client} gửi ${mealName(meal).toLowerCase()}`, viewAll: "Xem tất cả bữa ăn",
+  help: "Ảnh khách gửi từ app. Bữa chờ nhận xét có chấm cam ở góc ảnh.",
+  client: "Khách", everyone: "Tất cả khách", period: "Thời gian", week: "7 ngày gần nhất",
+  all: "Tất cả", waiting: "Chờ nhận xét", fresh: "Mới.",
+  clients: ["Lan Phạm", "Đức Huy", "Thảo Vy", "Quốc Bảo"],
+  noodles: "Bún bò gần công ty, không ăn thêm quẩy", morning: "Ăn trước buổi tập sáng",
+  office: "Cơm văn phòng, đã bỏ bớt da gà", oats: "Yến mạch với chuối",
+  summary: n => n ? `${n} chờ nhận xét` : "đã nhận xét hết",
+  loading: "Đang tải bữa ăn của khách",
+  empty: "Khi khách gửi ảnh từ app, bữa ăn hiện ở đây và bạn nhận thông báo.",
+  clear: "Xóa bộ lọc", noneWaiting: "Không có bữa nào chờ nhận xét",
+  noneReviewed: "Chưa có bữa nào được nhận xét",
+  noNew: client => `${client} chưa gửi bữa mới trong 7 ngày gần nhất.`,
+  noMatch: "Không có bữa ăn phù hợp với bộ lọc trong 7 ngày gần nhất.",
+  error: "Chưa tải được bữa ăn của khách", retryHelp: "Kiểm tra mạng rồi bấm Thử lại. Nếu vẫn lỗi, tải lại trang.",
+  photoError: "Chưa tải được ảnh",
+};

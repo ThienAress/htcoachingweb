@@ -12,6 +12,7 @@ import { copy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
+import { bindWeb } from "./web.js";
 
 const catalog = await (await fetch("./data/routes.json")).json();
 const root = document.getElementById("app");
@@ -86,7 +87,8 @@ function schedule(advance) {
 }
 
 function draw(current, direct) {
-  if (!direct && store.signedOut && current.screen && !["a01", "a15"].includes(current.screen.screen) && current.base !== targets.deleted) {
+  if (!direct && store.signedOut && current.screen && !current.base.startsWith("w") &&
+      !["a01", "a15"].includes(current.screen.screen) && current.base !== targets.deleted) {
     return go(targets.welcome, current.flags, "auto");
   }
   const previous = page?.base;
@@ -117,6 +119,7 @@ function draw(current, direct) {
     anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
   }
   bindTools(root, announce);
+  if (page.base.startsWith("w")) bindWeb(root, store, (...args) => go(...args));
   if (page.base === targets.reviewed && page.flags.includes("tx2")) {
     root.querySelector(".meal-detail").scrollTop = 200;
   }
@@ -143,6 +146,7 @@ function dismiss() {
 function changeControl(key, value) {
   if (!(key in store)) return go(page.base, toggle(page.flags, key));
   store[key] = value;
+  if (page.base.startsWith("w")) return;
   if (key === "version") return changeVersion(page, store, go);
   if (store.version === "required") return;
   if (key !== "online") return;
@@ -258,7 +262,7 @@ root.addEventListener("click", event => {
   if (start || open) {
     go(start || open, page.flags, start ? "reset" : "direct");
     window.scrollTo(0, 0);
-    if (open && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
+    if (open && open !== targets.filtered && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
   }
   if (flag) {
     go(page.base, toggle(page.flags, flag));

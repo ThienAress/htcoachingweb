@@ -1,4 +1,5 @@
-import { lunch, snack, dinner } from "./fixtures.js";
+import { createFeed, lunch, snack, dinner } from "./fixtures.js";
+import { webCopy } from "./copy.js";
 import { targets } from "./transitions.js";
 
 const detailSamples = {
@@ -11,6 +12,9 @@ export function createStore(route) {
     account: "coaching", user: "Lan Anh", online: true, signedIn: true,
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
+    web: {
+      meals: createFeed(), current: "lan", client: "", status: "", showFilter: route === targets.filtered,
+    },
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
     unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
     offlineInbox: false, lunchReviewed: false,
@@ -21,6 +25,11 @@ export function createStore(route) {
     lastDevice: "android", signedOut: route === targets.deleted,
     version: "current", updateShown: route === targets.recommended, updateReturn: targets.home,
   };
+  if (route === targets.filtered) state.web.client = webCopy.clients[0];
+  if (route === targets.noResults) {
+    state.web.client = webCopy.clients[2];
+    state.web.status = webCopy.waiting;
+  }
   if (route === targets.required) state.version = "required";
   if (route === targets.recommended) state.version = "recommended";
   if (route.startsWith("a01-") || state.signedOut) state.signedIn = false;
