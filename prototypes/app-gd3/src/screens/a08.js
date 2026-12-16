@@ -8,9 +8,9 @@ import { icon } from "../ui/icons.js";
 // Submissions are prepended, so count from the end for a stable reference.
 export function restoreDetail(store) {
   const { detail, detailReturn } = window.history.state;
+  if (detailReturn) store.detailReturn = detailReturn;
   if (detail) {
     store.detail = detail;
-    store.detailReturn = detailReturn;
   } else {
     window.history.replaceState({
       ...window.history.state, detail: store.detail, detailReturn: store.detailReturn,

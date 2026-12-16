@@ -29,6 +29,8 @@
 .hc-search button { margin-right: -10px; }
 .hc-search [hidden], #hc-why[hidden] { display: none; }
 .hc-results { display: contents; }
+.hc-sheet-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hc-sheet-title .ht-iconbtn { flex: none; }
 .hc-sheet h2 { font: 700 22px/30px var(--font-sans); }
 .hc-label { font: 600 14px/20px var(--font-sans); }
 .hc-label span { font-weight: 400; color: var(--text-secondary); }

@@ -133,17 +133,18 @@ test.describe("Mobile F-T2 reconnect and browser history", () => {
     await expectSingleDelivery(page);
   });
 
-  test("Back after editing stays on the saved detail", async ({ page }) => {
+  test("D2 Back after editing returns to history with the saved detail", async ({ page }) => {
     await open(page, "h04-data");
     await row(page, "Minh Quân").tap();
     await transition(page, "hc-edit", "h02-confirm");
     await button(page, "Ngực").tap();
     await button(page, "Lưu thay đổi").tap();
     await at(page, "h05-hlv");
-    await page.goBack();
-    await at(page, "h05-hlv");
     await expect(phone(page)).toContainText("Chân, Bụng, Ngực");
     await expect(phone(page)).toContainText("2 buổi");
+    await page.goBack();
+    await at(page, "h04-data");
+    await expect(row(page, "Minh Quân")).toContainText("Chân, Bụng, Ngực · còn 2 buổi");
   });
 
   test("Back after queueing leaves one immutable request to retry", async ({ page }) => {

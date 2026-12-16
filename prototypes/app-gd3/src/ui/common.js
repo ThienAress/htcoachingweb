@@ -33,7 +33,7 @@ export function tabs(labels, active = 0, unread = false) {
 export function appbar(title, android, back = false, action = "home") {
   const symbol = back ? (android ? icon.androidBack : icon.back) : icon.close;
   return `<div class="ht-appbar">
-    <button class="ht-iconbtn" data-action="${action}" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
+    <button class="ht-iconbtn" ${back ? "data-back" : ""} data-action="${action}" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
     ${title ? `<h1 class="ht-appbar__title">${title}</h1>` : ""}
     ${android ? "" : '<span class="ht-appbar__spacer"></span>'}
   </div>`;

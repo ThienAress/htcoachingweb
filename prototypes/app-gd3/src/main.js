@@ -1,5 +1,5 @@
 import { router, toggle } from "./router.js";
-import { bindCoach, coachAction, closeCoach, coachNetwork, keepCheckin, restoreCheckin } from "./coach.js";
+import { bindCoach, restoreSheet, coachAction, closeCoach, coachNetwork, keepCheckin, restoreCheckin } from "./coach.js";
 import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
 import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
@@ -124,8 +124,10 @@ function draw(current, direct, account) {
   }
   if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08") restoreDetail(store);
-  if (page.screen.screen === "a09" && ![targets.loadingSessions, targets.sessionError].includes(page.base)) {
-    store.sessions.loaded = true;
+  if (page.screen.screen === "h02" && !restoreSheet(page, store.coach, go)) return;
+  if (page.screen.screen === "a09") {
+    store.sessions.from = history.state.sessionsFrom ?? store.sessions.from;
+    if (![targets.loadingSessions, targets.sessionError].includes(page.base)) store.sessions.loaded = true;
   }
   if (["h03", "h05"].includes(page.screen.screen) && !restoreCheckin(page.base, store.coach)) {
     return go(targets.history, page.flags, "replace");
@@ -220,6 +222,7 @@ function saveMeal() {
 }
 
 function act(action, button) {
+  const go = button.hasAttribute("data-back") ? base => navigate(base, page.flags, "back") : navigate;
   if (action.startsWith("hc-")) return coachAction(action, button, page, store, go, notify);
   if (limitedPackage(store) && ["notifications", "meals"].includes(action)) {
     if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);

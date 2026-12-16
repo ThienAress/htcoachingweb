@@ -34,6 +34,19 @@ function changeGroup(button, form) {
   else submit.removeAttribute("aria-describedby");
 }
 
+// Forward may revisit the entry left behind when an edit returned to H05.
+export function restoreSheet(page, coach, go) {
+  if (page.base === targets.rejected) return true;
+  const form = coach.form;
+  const { request, from } = history.state;
+  if (request && (request !== form.request || coach.processed.has(request) || coach.pending.includes(form))) {
+    go(from, page.flags, "replace");
+    return false;
+  }
+  history.replaceState({ ...history.state, request: form.request, from: form.from }, "");
+  return true;
+}
+
 function submitForm(page, store, go) {
   const { coach } = store;
   const { form, processed, pending } = coach;
@@ -44,7 +57,8 @@ function submitForm(page, store, go) {
     return go(targets.offlineCheckins, page.flags, "replace");
   }
   const destination = applyCheckin(coach, form, store.rejectCheckin);
-  go(destination, page.flags, "replace");
+  const returnToDetail = form.editing && destination === form.from && form.from !== targets.checkedIn;
+  go(destination, page.flags, returnToDetail ? "back" : "replace");
 }
 
 export function coachNetwork(page, store, go, notify) {
@@ -81,9 +95,8 @@ export function coachNetwork(page, store, go, notify) {
 
 export function closeCoach(store, go) {
   const { form } = store.coach;
-  go(form.editing ? form.from : listRoute(store));
-  const selector = form.editing ? '[data-action="hc-edit"]' : `[data-client="${form.client.id}"]`;
-  document.querySelector(".stage " + selector)?.focus();
+  store.coach.restoreFocus = form.editing ? '[data-action="hc-edit"]' : `[data-client="${form.client.id}"]`;
+  go(form.editing ? form.from : listRoute(store), undefined, "back");
 }
 
 export function keepCheckin(coach, go) {
@@ -143,12 +156,21 @@ export function coachAction(action, button, page, store, go, notify) {
     }
     case "hc-group": return changeGroup(button, coach.form);
     case "hc-submit": return submitForm(page, store, go);
+    case "hc-dismiss":
     case "hc-close": return closeCoach(store, go);
   }
 }
 
 export function bindCoach(root, page, store, go) {
   const { coach } = store;
+  if (coach.restoreFocus) {
+    root.querySelector(".stage " + coach.restoreFocus)?.focus();
+    coach.restoreFocus = undefined;
+  }
+  const scrim = root.querySelector(".stage .ht-scrim--sheet");
+  if (scrim) scrim.onclick = event => {
+    if (event.target === scrim) closeCoach(store, go);
+  };
   const note = root.querySelector("#hc-note");
   if (note) note.oninput = () => { coach.form.note = note.value; };
   const search = root.querySelector("#hc-query");

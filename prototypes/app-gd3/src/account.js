@@ -57,7 +57,7 @@ export function returnFocus(previous, route) {
 export function accountAction(action, { page, store, go, capture, button }) {
   switch (action) {
     case "sessions": return openSessions(page, store, go);
-    case "sessions-back": return go(store.sessions.from ?? homeRoute(store), page.flags, "replace");
+    case "sessions-back": return go(store.sessions.from ?? homeRoute(store));
     case "sessions-retry": return go(targets.loadingSessions, page.flags, "replace");
     case "profile": return go(store.account === "fitness" ? targets.journalProfile : targets.profile);
     case "devices": return go(targets.devices);
