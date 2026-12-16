@@ -1,4 +1,4 @@
-import { copy, detailCopy, historyCopy, mealName, meals, noticeCopy, reviewCopy as text, webCopy } from "../copy.js";
+import { copy, detailCopy, historyCopy, mealName, meals, noticeCopy, reviewCopy as text, shell, webCopy } from "../copy.js";
 import { photoUrl } from "../fixtures.js";
 import { targets } from "../transitions.js";
 import { escapeText, spinner } from "../ui/common.js";
@@ -19,7 +19,7 @@ function header(item, previous, next) {
   return `<a class="ht-link back" href="#${targets.feed}" data-feed>${icon.back}${webCopy.title}</a>
     <div class="web-head">
       <div><h1 class="web-h1">${item.client} · ${mealName(item.meal)}</h1>
-        <p class="web-sub">${date} · ${item.time} · ${text.plan(8)}</p></div>
+        <p class="web-sub">${date} · ${item.time} · ${text.plan(item.id.startsWith("app-") ? 7 : 8)}</p></div>
       <div class="nav-btns">
         <button class="${button}" data-review="${previous.id}">${icon.back}${text.previous}</button>
         <button class="${button}" ${next ? `data-review="${next.id}"` : "disabled"}>${text.next}${icon.chevron}</button>
@@ -37,6 +37,8 @@ function photo(item, expired) {
 }
 
 function sent(item, next) {
+  const customer = item.id.startsWith("app-")
+    ? `<a class="ht-link" href="#${targets.lock}" data-customer>${shell.customer}${icon.external}</a>` : "";
   const link = next ? `<a class="ht-link next" href="#${targets.compose}" data-review="${next.id}">
     ${text.next}: ${next.client}, ${meals[next.meal].toLowerCase()} ${next.time}${icon.chevron}</a>` : "";
   return `<div class="ht-banner ht-banner--online" role="status">${icon.complete}
@@ -47,7 +49,7 @@ function sent(item, next) {
         <div><p class="cmt-name">${text.you}</p><p class="cmt-time">${submittedAt}</p></div>
       </div>
       <p class="cmt-text">${escapeText(item.comment)}</p>
-    </div>${link}`;
+    </div>${link}${customer}`;
 }
 
 function shortcuts(disabled) {
@@ -163,6 +165,10 @@ export function scheduleReview(page, store, go, announce) {
     item.reviewed = true;
     item.comment = item.draft;
     item.reviewedAt = submittedAt;
+    if (item.id.startsWith("app-")) {
+      store.reviews = [item, ...store.reviews.filter(review => review.id !== item.id)];
+      store.unread.add(item.id);
+    }
     announce(text.sent(item.client));
     go(targets.reviewSent, page.flags, "auto");
   }, 1500);

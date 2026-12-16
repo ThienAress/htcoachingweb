@@ -11,9 +11,10 @@ function tile(screen, flags, render) {
   const state = screen.states.find(item => item.primary);
   const title = screen.screen.toUpperCase() + " · " + screen.title;
   const html = render(state, flags, createStore(state.route));
+  const miniature = screen.screen.startsWith("w") ? "miniature miniature--web" : "miniature";
   return `<article class="tile" data-screen="${screen.screen}">
     <h3>${title}</h3>
-    <div class="miniature">
+    <div class="${miniature}">
       <div inert aria-hidden="true">${frame(screen, state, flags, html)}</div>
       <a href="${address(state.route, flags)}" aria-label="${title}"></a>
     </div>

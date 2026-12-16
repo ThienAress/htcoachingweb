@@ -1,4 +1,18 @@
 .stage:has(> .desktop) { display: block; padding: 0; }
+.coach-link { font-weight: 600; text-underline-offset: 3px; }
+.tile:has(.miniature--web) { max-width: 650px; min-width: 0; }
+.miniature--web {
+  container-type: inline-size;
+  width: calc(100% - 10px);
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #202326, 0 8px 22px #17191d22;
+  overflow: clip;
+}
+.miniature--web > div { transform: none; zoom: calc(100cqw / 1440px); }
+.miniature--web .desktop { display: block; width: 1440px; height: auto; min-height: 1040px; }
+.miniature--web > a { inset: 0; border-radius: 10px; }
+.miniature--web:has(> a:is(:hover, :focus-visible)) { outline: 3px solid #c94300; outline-offset: 4px; }
 .web { min-height: inherit; }
 .who { display: flex; align-items: center; gap: 10px; font: 600 15px/22px var(--font-sans); }
 .who .ht-avatar { width: 36px; height: 36px; font-size: 14px; }

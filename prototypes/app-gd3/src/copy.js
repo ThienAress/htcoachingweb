@@ -5,6 +5,7 @@ export const shell = {
   reset: "Đặt lại dữ liệu", close: "Đóng", later: "Màn này có ở bản thử sau.",
   settings: "Trong bản thử, bạn có thể đổi quyền camera ở bảng điều khiển.",
   dark: "Tối", android: "Android", tx2: "Chữ 200%", address: "Địa chỉ màn",
+  coach: "Xem phía HLV", customer: "Xem phía khách",
 };
 
 export const controls = {
@@ -170,6 +171,7 @@ export const copy = {
 export const compactHint = "Đã chọn sẵn theo giờ chụp 12:30.";
 export const noticeCopy = {
   push: "HLV đã nhận xét bữa ăn", time: "14:05", unread: "Chưa đọc.", readAll: "Đánh dấu đã đọc",
+  reviewed: meal => `HLV đã nhận xét ${mealName(meal).toLowerCase()}`,
   lunch: "HLV đã nhận xét bữa trưa", plan: "Gói huấn luyện đã được xác nhận",
   planHelp: "HLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.", friday: "Thứ Sáu, 12/12",
   empty: "Chưa có thông báo", help: "Khi HLV nhận xét bữa ăn hoặc gói huấn luyện có thay đổi, bạn sẽ thấy ở đây.",

@@ -1,5 +1,5 @@
 import { router, toggle } from "./router.js";
-import { createStore } from "./store.js";
+import { createStore, deliver } from "./store.js";
 import { overview } from "./shell/overview.js";
 import { viewer, bindTools } from "./shell/viewer.js";
 import { render } from "./screens.js";
@@ -12,7 +12,7 @@ import { copy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
-import { bindWeb, restoreWeb } from "./web.js";
+import { bindWeb, openWeb, restoreWeb } from "./web.js";
 import { scheduleReview } from "./screens/w02.js";
 
 const catalog = await (await fetch("./data/routes.json")).json();
@@ -49,13 +49,13 @@ function dismissToast() {
 }
 
 function submit(mode = "auto") {
-  store.submitted.unshift({ ...store.draft });
+  deliver(store, [store.draft]);
   go(targets.sent, page.flags, mode);
 }
 
 function finishQueue() {
   const count = store.queue.length;
-  store.submitted.unshift(...store.queue.reverse());
+  deliver(store, store.queue.reverse());
   store.queue = [];
   if (restoredUntil) restoredUntil = Date.now() + 3000;
   go(targets.empty, page.flags, "auto");
@@ -114,7 +114,7 @@ function draw(current, direct) {
     return;
   }
   store.account = page.state.account;
-  if (page.base.startsWith("w")) restoreWeb(store.web);
+  if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
   root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store));
   if (page.flags.includes("panel")) {
@@ -160,7 +160,7 @@ function changeControl(key, value) {
     return openInbox(store, go);
   }
   if (page.base === targets.disconnected || page.base === targets.reconnected) {
-    if (value) store.submitted = createStore(targets.reconnected).submitted;
+    if (value && !store.submitted.length) store.submitted = createStore(targets.reconnected).submitted;
     return go(value ? targets.reconnected : targets.disconnected);
   }
   if (page.base === targets.uploading && !value) return go(targets.waiting);
@@ -196,6 +196,7 @@ function saveMeal() {
 
 function act(action, button) {
   switch (action) {
+    case "coach": return openWeb(store.web, go);
     case "update": return notify(updateCopy.simulated);
     case "dismiss-update": return dismiss();
     case "home": return go(targets.home);

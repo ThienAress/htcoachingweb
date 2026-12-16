@@ -7,17 +7,27 @@ const detailSamples = {
   [targets.reviewed]: "reviewedLunch", [targets.unreviewed]: "lunch",
 };
 
+// Use the same meal objects on both sides. Only delivered photos get a stable ID.
+export function deliver(store, meals) {
+  const received = meals.map((meal, index) => ({
+    ...meal, client: store.user, id: `app-${store.submitted.length + meals.length - index}`,
+  }));
+  store.submitted.unshift(...received);
+}
+
 export function createStore(route) {
+  const examples = createFeed();
   const state = {
     account: "coaching", user: "Lan Anh", online: true, signedIn: true,
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     web: {
-      meals: createFeed(), current: "lan", client: "", status: "", showFilter: route === targets.filtered,
+      get meals() { return [...state.submitted, ...examples]; },
+      current: "lan", client: "", status: "", showFilter: route === targets.filtered,
       // W02 includes this earlier meal outside the eight cards on W01.
       earlier: { ...breakfast, id: "lan-breakfast", client: webCopy.clients[0], reviewed: true, comment: copy.comment },
     },
-    reviewError: false,
+    reviewError: false, reviews: [],
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
     unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
     offlineInbox: false, lunchReviewed: false,
@@ -51,7 +61,7 @@ export function createStore(route) {
   if (route === targets.saved || route === targets.offlineMeals) state.queue = [lunch];
   if (["a06-waiting", "a06-uploading", "a06-auth-required"].includes(route)) state.queue = [lunch, snack];
   if (route === "a06-failed") state.errors = [dinner, snack];
-  if (route === "a17-online") state.submitted = [snack, lunch];
-  if (route === "a05-sent") state.submitted = [lunch];
+  if (route === "a17-online") deliver(state, [snack, lunch]);
+  if (route === "a05-sent") deliver(state, [lunch]);
   return state;
 }

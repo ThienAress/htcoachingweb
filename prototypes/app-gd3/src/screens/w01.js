@@ -36,6 +36,9 @@ function picker(key, label, value, options, open = false) {
 
 function filters(web) {
   const clients = [text.everyone, ...text.clients];
+  for (const item of web.meals) {
+    if (!clients.includes(item.client)) clients.push(item.client);
+  }
   return `<div class="web-tools">
     ${picker("client", text.client, web.client || text.everyone, clients, web.showFilter)}
     <div class="web-select"><span id="w01-period">${text.period}</span>

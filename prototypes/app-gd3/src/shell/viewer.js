@@ -1,5 +1,6 @@
 import { shell } from "../copy.js";
 import { address, variants } from "../router.js";
+import { targets } from "../transitions.js";
 
 export function switches(flags) {
   return `<div class="switches">${variants.slice(0, 3).map(key =>
@@ -20,12 +21,15 @@ export function frame(screen, state, flags, content) {
 }
 
 export function viewer({ screen, state, flags, base }, content) {
+  const coach = screen.screen.startsWith("a") || screen.screen === "lock"
+    ? `<a class="coach-link" href="${address(targets.feed, flags)}" data-action="coach">${shell.coach}</a>` : "";
   const options = screen.states.map(item =>
     `<li role="option" aria-selected="${item === state}" tabindex="-1"
       data-open="${item.route}">${item.label}</li>`).join("");
   return `<header class="tools">
     <a class="return" href="${address("overview", flags)}">← ${shell.overview}</a>
     <h1>${screen.screen.toUpperCase()} · ${screen.title}</h1>
+    ${coach}
     <div class="picker">
       <button aria-label="${shell.state} · ${state.label}" aria-haspopup="listbox"
         aria-controls="states" aria-expanded="false">${state.label}<span aria-hidden="true">⌄</span></button>

@@ -81,6 +81,13 @@ function bindBell(screen) {
   };
 }
 
+export function openWeb(web, go) {
+  web.client = "";
+  web.status = "";
+  go(targets.feed);
+  window.scrollTo(0, 0);
+}
+
 // Only store the selection in history. Drafts and comments stay in memory.
 export function restoreWeb(web) {
   if (history.state.web) {
@@ -104,13 +111,11 @@ export function bindWeb(root, { web }, navigate) {
   bindFilters(root, web, go);
   bindReview(screen, web, go);
   screen.onclick = event => {
-    const link = event.target.closest("[data-review], [data-feed], [data-all]");
+    const link = event.target.closest("[data-review], [data-feed], [data-all], [data-customer]");
     if (!link) return;
     event.preventDefault();
-    if (link.hasAttribute("data-all")) {
-      web.client = "";
-      web.status = "";
-    }
+    if (link.hasAttribute("data-all")) return openWeb(web, navigate);
+    if (link.hasAttribute("data-customer")) return go(targets.lock);
     if (link.dataset.review) web.current = link.dataset.review;
     go(link.dataset.review ? targets.compose : feedRoute(web));
     window.scrollTo(0, 0);
