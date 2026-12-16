@@ -1,4 +1,5 @@
 import { coachCopy as text } from "./coach-copy.js";
+import { lanSessions, today } from "./sessions.js";
 import { targets } from "./transitions.js";
 
 function clients() {
@@ -12,7 +13,7 @@ function clients() {
 }
 
 export function checkinToday(coach, client) {
-  return coach.records.find(record => record.client === client && record.today);
+  return coach.records.find(record => record.client === client && record.date === today);
 }
 
 export function newForm(coach, client, editing, from = targets.checkins) {
@@ -39,7 +40,7 @@ export function applyCheckin(coach, form, reject) {
     return form.from === targets.checkedIn ? targets.checkins : form.from;
   }
   client.left--;
-  const record = { id: form.request, client, time, today: true, groups, note, left: client.left, author: form.author };
+  const record = { id: form.request, client, time, date: today, groups, note, left: client.left, author: form.author };
   coach.records.unshift(record);
   coach.last = record;
   coach.search = "";
@@ -49,14 +50,16 @@ export function applyCheckin(coach, form, reject) {
 export function createCoach(route) {
   const customers = clients();
   const [quan, ha, lan, bao, mai] = customers;
+  const [latest, ...earlier] = lanSessions(lan);
   const coach = {
     customers, pending: [], processed: new Set(), sequence: 0, deleting: route === targets.adminDetail,
     search: route === targets.search ? text.example : "",
     records: [
-      { id: -1, client: lan, time: "07:05", today: true, groups: [0, 4], note: "", left: lan.left },
-      { id: -2, client: ha, time: "17:40", today: false, groups: [1], note: "", left: ha.left },
-      { id: -3, client: bao, time: "08:15", today: false, groups: [6], note: "", left: bao.left },
-    ],
+      latest,
+      { client: ha, date: "13/12/2026", time: "17:40", groups: [1], note: "", left: ha.left },
+      { client: bao, date: "13/12/2026", time: "08:15", groups: [6], note: "", left: bao.left },
+      ...earlier,
+    ].map((record, index) => ({ ...record, id: -1 - index })),
   };
   if (route.startsWith("h02-")) {
     const client = route === targets.alreadyToday ? lan : route === targets.checkin ? quan : mai;

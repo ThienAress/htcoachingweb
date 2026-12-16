@@ -1,5 +1,6 @@
 import { coachCopy as text } from "../coach-copy.js";
-import { copy, historyCopy } from "../copy.js";
+import { copy } from "../copy.js";
+import { sessionDate, today } from "../sessions.js";
 import { button, escapeText } from "../ui/common.js";
 import { dialog } from "../ui/account.js";
 import { icon } from "../ui/icons.js";
@@ -23,7 +24,7 @@ function primary(key, form) {
 
 function sheet(key, form) {
   const { client, groups, note, time, editing } = form;
-  const day = editing && !editing.today ? historyCopy.saturdayDate : copy.today;
+  const day = editing && editing.date !== today ? sessionDate(editing.date) : copy.today;
   const chips = text.groups.map((label, index) => {
     const active = groups.has(index);
     return `<button class="ht-chip ht-chip--select${active ? " is-on" : ""}" data-action="hc-group"

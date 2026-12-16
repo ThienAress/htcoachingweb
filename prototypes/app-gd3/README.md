@@ -113,7 +113,7 @@ node scripts/check-secrets.mjs
 
 Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 50 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png`, gồm các trạng thái chính và hai ảnh iOS bổ sung của A03 tự theo dõi và chờ xác nhận. Lệnh này cũng in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
 
-SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
+SHA-256 của `data/routes.json` là `2083183e072c66a17840178742c57751c71f0cfcd3d261290df9ebe3e5f286b7`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
 
 ## Chữ bổ sung ngoài bảng thiết kế
 
