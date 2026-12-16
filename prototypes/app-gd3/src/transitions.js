@@ -1,4 +1,11 @@
 export const targets = {
+  journal: "a03-fitness",
+  journalConsent: "a02-fitness",
+  journalDraft: "a05-fitness",
+  journalMeals: "a07-fitness",
+  journalDetail: "a08-fitness",
+  journalProfile: "a11-fitness",
+  checkins: "h01-data",
   welcome: "a01-default",
   signingIn: "a01-signing-in",
   cancelled: "a01-cancelled",

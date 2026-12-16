@@ -1,4 +1,4 @@
-import { copy, historyCopy, mealName, shell } from "../copy.js";
+import { copy, historyCopy, journalCopy, mealName, shell } from "../copy.js";
 import { lunch, mealDetails, photoUrl } from "../fixtures.js";
 import { icon } from "./icons.js";
 
@@ -54,6 +54,14 @@ export function progress(label) {
 
 export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
 
+export function journalCards(store, day) {
+  const items = store.journal[day];
+  return items.map((item, index) => {
+    const id = `${day}-${items.length - 1 - index}`;
+    return mealCard(item, "journal", item.note || copy.noNotes, id);
+  }).join("");
+}
+
 export function recentMeals(store) {
   const { submitted, queue } = store;
   const pending = queue.map(item => mealCard(item, "queued", copy.automatic));
@@ -72,6 +80,7 @@ export function recentMeals(store) {
 
 export function mealCard(item, status, meta, mealId, missing = false) {
   const chips = {
+    journal: [icon.check, journalCopy.saved],
     sending: [spinner, copy.sending], sent: [icon.check, copy.sent], reviewed: [icon.review, copy.reviewed],
     queued: [icon.offline, copy.waiting], neutral: [icon.clock, copy.nextPhoto],
     login: [icon.login, copy.needLogin], failed: [icon.error, copy.notSent],
@@ -79,7 +88,7 @@ export function mealCard(item, status, meta, mealId, missing = false) {
   const [symbol, text] = chips[status];
   const name = mealName(item.meal);
   const sending = status === "sending";
-  const color = status === "login" ? "queued" : status;
+  const color = { login: "queued", journal: "sent" }[status] ?? status;
   const thumb = missing
     ? `<span class="ht-meal__thumb thumb-off" role="img" aria-label="${historyCopy.missing}">${icon.noPhoto}</span>`
     : `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">`;

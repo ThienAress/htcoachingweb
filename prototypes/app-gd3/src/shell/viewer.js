@@ -20,7 +20,7 @@ export function frame(screen, state, flags, content) {
   </div>`;
 }
 
-export function viewer({ screen, state, flags, base }, content) {
+export function viewer({ screen, state, flags, base }, content, account) {
   const coach = screen.screen.startsWith("a") || screen.screen === "lock"
     ? `<a class="coach-link" href="${address(targets.feed, flags)}" data-action="coach">${shell.coach}</a>` : "";
   const options = screen.states.map(item =>
@@ -41,7 +41,7 @@ export function viewer({ screen, state, flags, base }, content) {
     </div>
     <button data-panel>${shell.panel}</button>
   </header>
-  <div class="stage">${frame(screen, state, flags, content)}</div>`;
+  <div class="stage">${frame(screen, { ...state, account }, flags, content)}</div>`;
 }
 
 export function bindPicker(picker) {

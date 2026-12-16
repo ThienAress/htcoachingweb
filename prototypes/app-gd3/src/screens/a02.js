@@ -1,4 +1,4 @@
-import { consentCopy as text, copy } from "../copy.js";
+import { consentCopy as text, copy, journalCopy } from "../copy.js";
 import { breakfast } from "../fixtures.js";
 import { button, mealCard, tabs } from "../ui/common.js";
 import { dialog } from "../ui/account.js";
@@ -27,12 +27,14 @@ export function consent({ key, labels, store }) {
     return `<div class="ht-largetitle"><div><h1>${copy.today}</h1><p>${copy.date}</p></div></div>
       <div class="scr scr-pad">${mealCard(breakfast, "reviewed")}</div>${tabs(labels)}${prompt}`;
   }
-  const agreed = key === "agreed";
+  const fitness = key === "fitness";
+  const purpose = fitness ? journalCopy : text;
+  const agreed = fitness ? store.journalAgreed : key === "agreed";
   return `<div class="scr scr-pad scr-gap consent">
     <img src="./assets/brand/ht-mark-color.svg" alt="" width="56" height="56">
     <h1>${text.title}</h1>
     <p class="scr-text">${text.help}</p>
-    ${choice("sharing", text.share, text.shareHelp, agreed)}
+    ${choice("sharing", purpose.share, purpose.shareHelp, agreed)}
     ${choice("reminders", text.reminders, text.remindersHelp, store.reminders)}
     <a class="ht-link ext" data-action="later" href="#">${text.policy}</a>
   </div>

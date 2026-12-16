@@ -1,4 +1,4 @@
-import { profileCopy as text, welcomeCopy } from "../copy.js";
+import { journalCopy, profileCopy as text, welcomeCopy } from "../copy.js";
 import { tabs } from "../ui/common.js";
 import { toggleButton } from "../ui/account.js";
 import { icon } from "../ui/icons.js";
@@ -13,20 +13,22 @@ function row(action, art, label, description = "") {
 }
 
 export function profile({ store, labels }) {
+  const fitness = store.account === "fitness";
+  const owner = fitness ? journalCopy : text;
   return `<div class="ht-largetitle"><div><h1>${text.title}</h1></div></div>
     <div class="scr scr-pad profile-list">
       <div class="ht-card profile">
-        <span class="ht-avatar" aria-hidden="true">${text.avatar}</span>
-        <div><b>${store.user}</b><p class="scr-small">${text.owner(text[store.provider])}</p></div>
+        <span class="ht-avatar" aria-hidden="true">${owner.avatar}</span>
+        <div><b>${store.user}</b><p class="scr-small">${owner.owner(text[store.provider])}</p></div>
       </div>
       <div class="ht-list">
-        ${row("later", icon.calendar, text.sessions, text.history)}
+        ${fitness ? "" : row("later", icon.calendar, text.sessions, text.history)}
         ${row("devices", icon.phone, text.devices, text.count(store.devices.length + 1))}
         ${row("privacy", icon.shield, text.privacy, text.permissions)}
         <div class="ht-row">
           <span class="ht-row__icon" aria-hidden="true">${icon.bell}</span>
-          <span class="ht-row__text" id="a11-notif">${text.notices}</span>
-          ${toggleButton("reviewAlerts", "a11-notif", store.reviewAlerts)}
+          <span class="ht-row__text" id="a11-notif">${fitness ? journalCopy.reminder : text.notices}</span>
+          ${toggleButton("reviewAlerts", "a11-notif", fitness ? store.reminders : store.reviewAlerts)}
         </div>
       </div>
       <div class="ht-list">

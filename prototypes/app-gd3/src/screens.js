@@ -29,8 +29,8 @@ const screens = {
 export function render(state, flags, data, catalog, restoredUntil) {
   const screen = state.route.split("-")[0];
   if (state.task === "T4") return webScreen(state, flags, data);
-  if (!["T1", "T2", "T3"].includes(state.task) || !screens[screen]) return "";
-  const labels = catalog.accounts.find(account => account.id === state.account).tabs;
+  if (!screens[screen]) return "";
+  const labels = catalog.accounts.find(account => account.id === data.account).tabs;
   const html = screens[screen]({
     key: state.key, store: data, labels, large: flags.includes("tx2"),
     dark: flags.includes("dark"), isAndroid: flags.includes("android"),

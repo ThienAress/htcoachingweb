@@ -1,5 +1,6 @@
 import { createFeed, breakfast, lunch, snack, dinner } from "./fixtures.js";
-import { copy, detailCopy, webCopy } from "./copy.js";
+import { copy, detailCopy, journalCopy, webCopy } from "./copy.js";
+import { createJournal } from "./accounts.js";
 import { targets } from "./transitions.js";
 
 const detailSamples = {
@@ -15,10 +16,11 @@ export function deliver(store, meals) {
   store.submitted.unshift(...received);
 }
 
-export function createStore(route) {
+export function createStore(route, account = "coaching") {
   const examples = createFeed();
   const state = {
-    account: "coaching", user: "Lan Anh", online: true, signedIn: true,
+    account, user: account === "fitness" ? journalCopy.user : "Lan Anh", online: true, signedIn: true,
+    journal: createJournal(), journalAgreed: false,
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     web: {
@@ -32,13 +34,19 @@ export function createStore(route) {
     unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
     offlineInbox: false, lunchReviewed: false,
     provider: "google", loginResult: "success", reminders: false,
-    sharing: ![targets.consent, targets.withdrawn].includes(route),
+    sharing: ![targets.consent, targets.withdrawn, targets.journalConsent].includes(route),
     consentToday: false, reviewAlerts: true, deleteError: false, revokeError: false,
     devices: route === targets.revoked ? ["desktop"] : ["android", "desktop"],
     lastDevice: "android", signedOut: route === targets.deleted,
     version: "current", updateShown: route === targets.recommended, updateReturn: targets.home,
   };
   if (route === targets.filtered) state.web.client = webCopy.clients[0];
+  if (account === "fitness") {
+    state.unread.clear();
+    state.reminders = route !== targets.journalConsent;
+    state.detail = "today-1";
+    state.detailReturn = targets.journal;
+  }
   if (route === targets.reviewSent) {
     Object.assign(state.web.meals[0], { reviewed: true, comment: detailCopy.lunch });
   }

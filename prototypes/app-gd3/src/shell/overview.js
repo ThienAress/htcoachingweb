@@ -10,7 +10,7 @@ function links(states, flags) {
 function tile(screen, flags, render) {
   const state = screen.states.find(item => item.primary);
   const title = screen.screen.toUpperCase() + " · " + screen.title;
-  const html = render(state, flags, createStore(state.route));
+  const html = render(state, flags, createStore(state.route, state.account));
   const miniature = screen.screen.startsWith("w") ? "miniature miniature--web" : "miniature";
   return `<article class="tile" data-screen="${screen.screen}">
     <h3>${title}</h3>

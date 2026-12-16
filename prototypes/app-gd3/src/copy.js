@@ -22,6 +22,22 @@ export const controls = {
   deleteError: ["Xóa tài khoản", "Thành công", "Lỗi"],
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
   reviewError: ["Gửi nhận xét", "Thành công", "Lỗi"],
+  account: ["Loại tài khoản"],
+};
+
+export const journalCopy = {
+  user: "Minh Thư", avatar: "MT", date: "Thứ Hai, 15/12 · Tự theo dõi",
+  owner: provider => `Hội viên HT Fitness+ Smart · Đăng nhập bằng ${provider}`,
+  share: "Lưu ảnh bữa ăn và ghi chú vào nhật ký",
+  shareHelp: "Ảnh nằm trong tài khoản của bạn, không gửi cho HLV. Cần mục này để chụp và lưu bữa ăn.",
+  purpose: "Để chụp và lưu bữa ăn vào nhật ký của bạn.",
+  fallback: "Bạn vẫn lưu được bữa ăn bằng ảnh có sẵn trong máy.",
+  review: "Xem lại và lưu", notes: "Ghi chú", save: "Lưu vào nhật ký",
+  saved: "Đã lưu", done: "Đã lưu vào nhật ký.", reminder: "Nhắc chụp bữa ăn",
+  week: n => `Tuần này: ${n} bữa đã lưu`,
+  private: "Bữa ăn này chỉ lưu trong nhật ký của bạn.",
+  oats: "Yến mạch, chuối và sữa chua", noodles: "Bún bò, ăn ít bánh",
+  salad: "Salad trứng", chicken: "Cơm gà, thêm rau",
 };
 
 export const updateCopy = {
