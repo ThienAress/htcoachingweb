@@ -41,7 +41,8 @@
 .hc-sheet textarea { min-height: 72px; }
 .hc-actions { display: flex; flex-direction: column; gap: 8px; }
 .hc-actions .ht-btn-note { margin-top: 0; }
-.phone:has(.hc-sheet) .scr-overlay { z-index: 7; pointer-events: none; }
+.phone:has(.hc-sheet, #hc-reject, #hc-delete) .scr-overlay { z-index: 7; pointer-events: none; }
+.hc-done ~ .scr-overlay { bottom: auto; top: 12%; pointer-events: none; }
 .phone:has(.hc-done) .hc-body { padding-bottom: 106px; }
 .hc-done .ht-toast__action { min-width: 44px; text-align: center; }
 .phone--android .hc-done .ht-toast__action { min-width: 48px; padding-block: 14px; }

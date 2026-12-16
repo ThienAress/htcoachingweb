@@ -41,7 +41,6 @@ export function applyCheckin(coach, form, reject) {
   client.left--;
   const record = { id: form.request, client, time, today: true, groups, note, left: client.left, author: form.author };
   coach.records.unshift(record);
-  coach.selected = record;
   coach.last = record;
   coach.search = "";
   return targets.checkedIn;
@@ -70,7 +69,10 @@ export function createCoach(route) {
     coach.form.groups = new Set([2, 5]);
     coach.form.note = text.sample;
     if (route === targets.offlineCheckins) coach.pending.push(coach.form);
-    else applyCheckin(coach, coach.form, false);
+    else {
+      applyCheckin(coach, coach.form, false);
+      coach.selected = coach.last;
+    }
   }
   return coach;
 }

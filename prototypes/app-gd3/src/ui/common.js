@@ -48,10 +48,10 @@ export function network(online) {
     ${online ? icon.online + copy.online : icon.offline + copy.offline}</div>`;
 }
 
-export function toast(message, link = false) {
+export function toast(message, link = false, error = false) {
   const action = link ? `<a class="ht-toast__action" href="#" data-action="detail" data-meal="sent-0">${copy.view}</a>` : "";
   return `<div class="scr-overlay" role="status" aria-live="polite">
-    <div class="ht-toast">${icon.check}${message}${action}</div></div>`;
+    <div class="ht-toast">${error ? icon.error : icon.check}${message}${action}</div></div>`;
 }
 
 export function progress(label) {

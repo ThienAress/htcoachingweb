@@ -12,7 +12,7 @@ function field(label, value) {
 function removeDialog(client) {
   return dialog({
     id: "hc-delete", title: text.question, body: text.refund(client.name), danger: true, art: icon.trash,
-    actions: button("hc-delete", icon.trash + text.verify, "danger") + button("hc-keep", text.keep, "ghost"),
+    actions: button("hc-delete", icon.shield + text.verify, "danger") + button("hc-keep", text.keep, "ghost"),
   });
 }
 

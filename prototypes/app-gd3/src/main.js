@@ -41,10 +41,10 @@ function renderScreen(state, flags, data) {
   return render(state, flags, data, catalog, restoredUntil);
 }
 
-function notify(message) {
+function notify(message, error = false) {
   const phone = root.querySelector(".stage .phone");
-  phone.querySelector(".scr-overlay")?.remove();
-  phone.insertAdjacentHTML("beforeend", toast(message));
+  phone.querySelector(".scr-overlay:not(.hc-done)")?.remove();
+  phone.insertAdjacentHTML("beforeend", toast(message, false, error));
   announce(message);
   dismissToast();
 }
@@ -183,7 +183,7 @@ function changeControl(key, value) {
   if (store.version === "required") return;
   if (key !== "online") return;
   restoredUntil = value ? Date.now() + 3000 : 0;
-  if (page.base.startsWith("h")) return coachNetwork(page, store, go);
+  if (page.base.startsWith("h")) return coachNetwork(page, store, go, notify);
   return customerNetwork(page, store, go, () => draw(page, false));
 }
 

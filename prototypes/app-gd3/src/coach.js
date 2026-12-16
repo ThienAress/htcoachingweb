@@ -34,32 +34,49 @@ function changeGroup(button, form) {
   else submit.removeAttribute("aria-describedby");
 }
 
-function submitForm(store, go) {
+function submitForm(page, store, go) {
   const { coach } = store;
   const { form, processed, pending } = coach;
   if (!form.groups.size || processed.has(form.request) || pending.includes(form)) return;
   form.author = store.account === "admin" ? text.admin : text.coach;
   if (!store.online) {
     pending.push(form);
-    return go(targets.offlineCheckins);
+    return go(targets.offlineCheckins, page.flags, "replace");
   }
   const destination = applyCheckin(coach, form, store.rejectCheckin);
-  go(destination);
+  go(destination, page.flags, "replace");
 }
 
-export function coachNetwork(page, store, go) {
+export function coachNetwork(page, store, go, notify) {
   const { coach, online } = store;
+  const onList = page.base.startsWith("h01-");
   if (online && coach.pending.length) {
-    const waiting = coach.pending.splice(0);
-    let destination;
-    for (const form of waiting) {
-      coach.form = form;
-      destination = applyCheckin(coach, form, store.rejectCheckin);
+    const messages = [];
+    let rejected;
+    for (const request of coach.pending.splice(0)) {
+      const destination = applyCheckin(coach, request, store.rejectCheckin);
+      if (!destination) continue;
+      const { name, left } = request.client;
+      if (destination === targets.rejected) {
+        rejected = request;
+        messages.push(text.rejected(name));
+      } else {
+        if (onList && request.editing) coach.last = request.editing;
+        messages.push(text.success(name, left));
+      }
     }
-    return go(destination ?? listRoute(store));
+    if (onList && rejected) {
+      coach.form = rejected;
+      return go(targets.rejected);
+    }
+    if (onList && messages.length) return go(targets.checkedIn);
+    go(page.base);
+    if (rejected) messages.push(text.reason);
+    if (messages.length) notify(messages.join(". "), Boolean(rejected));
+    return;
   }
   if (!online) coach.search = "";
-  go(page.base.startsWith("h01-") ? listRoute(store) : page.base);
+  go(onList ? listRoute(store) : page.base);
 }
 
 export function closeCoach(store, go) {
@@ -125,7 +142,7 @@ export function coachAction(action, button, page, store, go, notify) {
       return go(newForm(coach, record.client, record, page.base));
     }
     case "hc-group": return changeGroup(button, coach.form);
-    case "hc-submit": return submitForm(store, go);
+    case "hc-submit": return submitForm(page, store, go);
     case "hc-close": return closeCoach(store, go);
   }
 }
