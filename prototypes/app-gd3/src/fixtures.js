@@ -10,7 +10,8 @@ export const dinner = { meal: 2, time: "19:05", photo: 1, note: "" };
 export function createFeed() {
   const [lan, huy, vy, bao] = webCopy.clients;
   return [
-    { ...lunch, id: "lan", client: lan },
+    // The board counts the space before the next quick phrase (68/500).
+    { ...lunch, id: "lan", client: lan, draft: detailCopy.lunch + " " },
     { ...lunch, id: "huy", client: huy, time: "12:10", photo: 1, note: webCopy.noodles },
     { ...breakfast, id: "bao", client: bao, time: "07:40" },
     { ...breakfast, id: "vy", client: vy, photo: 3, note: webCopy.morning, reviewed: true },

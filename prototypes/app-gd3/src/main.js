@@ -12,7 +12,8 @@ import { copy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
-import { bindWeb } from "./web.js";
+import { bindWeb, restoreWeb } from "./web.js";
+import { scheduleReview } from "./screens/w02.js";
 
 const catalog = await (await fetch("./data/routes.json")).json();
 const root = document.getElementById("app");
@@ -63,6 +64,7 @@ function finishQueue() {
 
 function schedule(advance) {
   if (advance) automatic = scheduleAccount(page, store, go, announce);
+  if (advance && page.base === targets.reviewSending) automatic = scheduleReview(page, store, go, announce);
   if (advance && page.base === targets.photoLoading) {
     automatic = setTimeout(() => {
       store.photoLoaded = true;
@@ -112,6 +114,7 @@ function draw(current, direct) {
     return;
   }
   store.account = page.state.account;
+  if (page.base.startsWith("w")) restoreWeb(store.web);
   if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
   root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store));
   if (page.flags.includes("panel")) {

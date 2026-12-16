@@ -20,6 +20,7 @@ export const controls = {
   version: ["Phiên bản app", "Mới", "Khuyến nghị cập nhật", "Bắt buộc cập nhật"],
   deleteError: ["Xóa tài khoản", "Thành công", "Lỗi"],
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
+  reviewError: ["Gửi nhận xét", "Thành công", "Lỗi"],
 };
 
 export const updateCopy = {
@@ -228,4 +229,17 @@ export const webCopy = {
   noMatch: "Không có bữa ăn phù hợp với bộ lọc trong 7 ngày gần nhất.",
   error: "Chưa tải được bữa ăn của khách", retryHelp: "Kiểm tra mạng rồi bấm Thử lại. Nếu vẫn lỗi, tải lại trang.",
   photoError: "Chưa tải được ảnh",
+};
+
+export const reviewCopy = {
+  previous: "Bữa trước", next: "Bữa chờ tiếp theo", plan: n => `Gói 12 buổi, còn ${n} buổi`,
+  photo: item => `Ảnh ${mealName(item.meal).toLowerCase()} ${item.client} gửi`,
+  note: "Ghi chú của khách", title: "Nhận xét của bạn", quick: "Chèn câu nhanh",
+  phrases: ["Đủ đạm", "Thêm rau", "Bớt tinh bột"], label: "Nội dung nhận xét",
+  help: "Câu nhanh được chèn vào cuối nội dung.", send: "Gửi nhận xét",
+  privacy: "Khách nhận thông báo “HLV đã nhận xét bữa ăn”. Nội dung chỉ hiện khi khách mở app.",
+  others: client => `Bữa khác hôm nay của ${client}`, you: "Bạn",
+  sent: client => `Đã gửi cho ${client}`, delivered: "Khách vừa nhận thông báo trên app.",
+  error: "Chưa gửi được nhận xét", retry: "Gửi lại",
+  retryHelp: "Nội dung bạn viết vẫn còn. Kiểm tra mạng rồi bấm Gửi lại.",
 };

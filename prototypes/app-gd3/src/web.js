@@ -3,6 +3,7 @@ import { photoUrl } from "./fixtures.js";
 import { targets } from "./transitions.js";
 import { icon } from "./ui/icons.js";
 import { bindFilters, feed, feedRoute } from "./screens/w01.js";
+import { bindReview, review } from "./screens/w02.js";
 
 function symbol(paths) {
   return `<svg class="ht-ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
@@ -50,7 +51,6 @@ function bell(pending, feedPage) {
 
 export function webScreen(state, flags, { web }) {
   const isFeed = state.route.startsWith("w01-");
-  if (!isFeed) return "";
   const pending = state.key === "empty" ? [] : web.meals.filter(item => !item.reviewed);
   const logo = flags.includes("dark") ? "light" : "dark";
   return `<div class="web">
@@ -61,7 +61,7 @@ export function webScreen(state, flags, { web }) {
       <span class="who"><span class="ht-avatar" aria-hidden="true">${copy.avatar}</span>${detailCopy.coach}</span>
     </header>
     <div class="web-shell">${sidebar(pending.length)}
-      <div class="web-main">${feed(state.key, web)}</div>
+      <div class="web-main">${isFeed ? feed(state.key, web) : review(state.key, web)}</div>
     </div>
   </div>`;
 }
@@ -81,11 +81,28 @@ function bindBell(screen) {
   };
 }
 
-export function bindWeb(root, { web }, go) {
+// Only store the selection in history. Drafts and comments stay in memory.
+export function restoreWeb(web) {
+  if (history.state.web) {
+    Object.assign(web, history.state.web);
+  } else {
+    const { current, client, status } = web;
+    history.replaceState({ ...history.state, web: { current, client, status } }, "");
+  }
+}
+
+export function bindWeb(root, { web }, navigate) {
   const screen = root.querySelector(".web");
-  if (!screen) return;
+  function go(route) {
+    // A different meal or filter can use the same hash.
+    if (location.hash.split("--")[0] === "#" + route) {
+      history.pushState({ prototype: history.state.prototype }, "");
+    }
+    navigate(route);
+  }
   bindBell(screen);
   bindFilters(root, web, go);
+  bindReview(screen, web, go);
   screen.onclick = event => {
     const link = event.target.closest("[data-review], [data-feed], [data-all]");
     if (!link) return;

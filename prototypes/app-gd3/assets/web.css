@@ -63,6 +63,35 @@
 .web-tools .ht-skel { width: 190px; height: 44px; border-radius: 12px; }
 .skel-card { display: flex; flex-direction: column; gap: 8px; }
 .skel-card > :first-child { aspect-ratio: 4 / 3; border-radius: 16px; }
+
+.web-main .ht-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; align-self: flex-start; font-size: 16px; }
+.web-main .ht-link .ht-ic { width: 20px; height: 20px; }
+.nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick .ht-chip { min-height: 44px; }
+.quick .ht-ic { width: 16px; height: 16px; }
+.quick button:disabled { color: var(--text-secondary); }
+.w2-photo .ht-photo { aspect-ratio: 4 / 3; }
+.w2 .ht-meal { box-shadow: none; padding: 0; }
+.w2 .ht-textarea:enabled { border: 2px solid var(--focus); }
+.w2 .ht-textarea:focus { outline-offset: 2px; }
+.send-row { display: flex; justify-content: flex-end; }
+.send-row [aria-busy] { background: var(--primary); color: var(--on-primary); }
+.web .cmt-head .ht-avatar { width: 36px; height: 36px; font-size: 14px; }
+.cmt-text, .kv, .ht-notif__text { overflow-wrap: anywhere; white-space: pre-wrap; }
+.ph-photo {
+  height: 260px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font: 500 15px/22px var(--font-sans);
+}
+.ph-photo .ht-spin { width: 28px; height: 28px; border-width: 3px; }
+
 @media (max-width: 899px) {
   .stage .web-side { display: none; }
   .stage .web-shell, .stage .web-top { padding: 12px; }

@@ -1,5 +1,5 @@
-import { createFeed, lunch, snack, dinner } from "./fixtures.js";
-import { webCopy } from "./copy.js";
+import { createFeed, breakfast, lunch, snack, dinner } from "./fixtures.js";
+import { copy, detailCopy, webCopy } from "./copy.js";
 import { targets } from "./transitions.js";
 
 const detailSamples = {
@@ -14,7 +14,10 @@ export function createStore(route) {
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     web: {
       meals: createFeed(), current: "lan", client: "", status: "", showFilter: route === targets.filtered,
+      // W02 includes this earlier meal outside the eight cards on W01.
+      earlier: { ...breakfast, id: "lan-breakfast", client: webCopy.clients[0], reviewed: true, comment: copy.comment },
     },
+    reviewError: false,
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
     unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
     offlineInbox: false, lunchReviewed: false,
@@ -26,6 +29,9 @@ export function createStore(route) {
     version: "current", updateShown: route === targets.recommended, updateReturn: targets.home,
   };
   if (route === targets.filtered) state.web.client = webCopy.clients[0];
+  if (route === targets.reviewSent) {
+    Object.assign(state.web.meals[0], { reviewed: true, comment: detailCopy.lunch });
+  }
   if (route === targets.noResults) {
     state.web.client = webCopy.clients[2];
     state.web.status = webCopy.waiting;
