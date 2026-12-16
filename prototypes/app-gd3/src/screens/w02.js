@@ -21,7 +21,7 @@ function header(item, previous, next) {
       <div><h1 class="web-h1">${item.client} · ${mealName(item.meal)}</h1>
         <p class="web-sub">${date} · ${item.time} · ${text.plan(item.id.startsWith("app-") ? 7 : 8)}</p></div>
       <div class="nav-btns">
-        <button class="${button}" data-review="${previous.id}">${icon.back}${text.previous}</button>
+        <button class="${button}" ${previous ? `data-review="${previous.id}"` : "disabled"}>${icon.back}${text.previous}</button>
         <button class="${button}" ${next ? `data-review="${next.id}"` : "disabled"}>${text.next}${icon.chevron}</button>
       </div>
     </div>`;
@@ -36,6 +36,15 @@ function photo(item, expired) {
   </div>`;
 }
 
+function comment(item) {
+  return `<div class="cmt">
+    <div class="cmt-head"><span class="ht-avatar" aria-hidden="true">${copy.avatar}</span>
+      <div><p class="cmt-name">${text.you}</p><p class="cmt-time">${item.reviewedAt}</p></div>
+    </div>
+    <p class="cmt-text">${escapeText(item.comment)}</p>
+  </div>`;
+}
+
 function sent(item, next) {
   const customer = item.id.startsWith("app-")
     ? `<a class="ht-link" href="#${targets.lock}" data-customer>${shell.customer}${icon.external}</a>` : "";
@@ -44,12 +53,7 @@ function sent(item, next) {
   return `<div class="ht-banner ht-banner--online" role="status">${icon.complete}
       <div class="ht-banner__body"><b>${text.sent(item.client)}</b><span>${text.delivered}</span></div>
     </div>
-    <div class="cmt">
-      <div class="cmt-head"><span class="ht-avatar" aria-hidden="true">${copy.avatar}</span>
-        <div><p class="cmt-name">${text.you}</p><p class="cmt-time">${submittedAt}</p></div>
-      </div>
-      <p class="cmt-text">${escapeText(item.comment)}</p>
-    </div>${link}${customer}`;
+    ${comment(item)}${link}${customer}`;
 }
 
 function shortcuts(disabled) {
@@ -59,7 +63,8 @@ function shortcuts(disabled) {
 }
 
 function editor(item, key) {
-  const draft = item.draft ?? item.comment ?? "";
+  if (item.reviewed) return comment(item);
+  const draft = item.draft ?? "";
   const busy = key === "sending";
   const error = key === "error";
   const disabled = busy ? "disabled" : "";
@@ -105,7 +110,7 @@ export function review(key, web) {
   const item = selected(web);
   const list = web.meals;
   const index = list.indexOf(item);
-  const previous = index < 0 ? list[0] : list.at(index - 1);
+  const previous = index < 0 ? list[0] : list[index - 1];
   const following = list.slice(index + 1).concat(list.slice(0, index));
   const next = following.find(meal => !meal.reviewed);
   return `${header(item, previous, next)}
@@ -163,7 +168,7 @@ export function scheduleReview(page, store, go, announce) {
       return go(targets.reviewError, page.flags, "auto");
     }
     item.reviewed = true;
-    item.comment = item.draft;
+    item.comment = item.draft.trim();
     item.reviewedAt = submittedAt;
     if (item.id.startsWith("app-")) {
       store.reviews = [item, ...store.reviews.filter(review => review.id !== item.id)];

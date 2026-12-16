@@ -1,4 +1,4 @@
-import { copy, detailCopy, historyCopy, mealName, meals, shell, webCopy as text } from "../copy.js";
+import { copy, detailCopy, historyCopy, mealName, meals, reviewCopy, shell, webCopy as text } from "../copy.js";
 import { photoUrl } from "../fixtures.js";
 import { targets } from "../transitions.js";
 import { escapeText, spinner } from "../ui/common.js";
@@ -71,11 +71,13 @@ function card(item, compact, placeholder = "", canOpen = true) {
     ? `<span class="ht-chip ht-chip--neutral">${text.waiting}</span>`
     : `<span class="ht-chip ht-chip--reviewed">${copy.reviewed}</span>`;
   const shortName = meals[item.meal] + (item.yesterday ? " " + copy.yesterday.toLowerCase() : "");
+  const review = !compact && item.comment
+    ? `<p class="feed-card__note">${reviewCopy.you}: ${escapeText(item.comment)}</p>` : "";
   const body = `${placeholder || `<img src="${photoUrl(item.photo)}" alt="">`}
     <div class="feed-card__body">
       <div class="feed-card__who"><span>${mark}${item.client}</span>${compact ? "" : chip}</div>
       <p class="feed-card__meta">${compact ? shortName : mealName(item.meal)} · ${item.time}</p>
-      ${compact ? "" : `<p class="feed-card__note">${escapeText(item.note || copy.noNotes)}</p>`}
+      ${compact ? "" : `<p class="feed-card__note">${escapeText(item.note || copy.noNotes)}</p>`}${review}
     </div>`;
   if (!canOpen) return `<div class="feed-card">${body}</div>`;
   return `<a class="feed-card${fresh ? " is-new" : ""}" href="#${targets.compose}" data-review="${item.id}">${body}</a>`;

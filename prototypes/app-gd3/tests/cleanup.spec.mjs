@@ -65,3 +65,71 @@ test.describe("Mobile T7", () => {
     await expect(phone(page).locator(".cmt-text")).toHaveJSProperty("textContent", comment);
   });
 });
+
+test.describe("Web T7", () => {
+  async function readOnly(page, time, message) {
+    await expect(page).toHaveURL(/#w02-compose/);
+    await expect(page.locator(".cmt-name")).toHaveText("Bạn");
+    await expect(page.locator(".cmt-time")).toHaveText(time);
+    await expect(page.locator(".cmt-text")).toHaveText(message);
+    await expect(page.locator(".w2 textarea, .w2 .quick, .w2 .send-row, .w2 .ht-banner")).toHaveCount(0);
+    await expect(button(page, "Bữa chờ tiếp theo")).toBeEnabled();
+  }
+
+  test("D6 reviewed meals from feed, previous and other meals are read-only", async ({ page }) => {
+    await page.goto("/#w01-data");
+    await page.locator('.feed-card[data-review="lan-snack"]').click();
+    await readOnly(page, "Hôm qua, 16:10", "Bữa phụ ổn, giữ như vậy trước các buổi tập.");
+    await button(page, "Bữa trước").click();
+    await readOnly(page, "Hôm qua, 20:30", "Nước dùng khá mặn, lần sau bớt nước nhé. Phần thịt vừa đủ.");
+    await button(page, "Bữa chờ tiếp theo").click();
+    await expect(page.locator("#w02-t")).toBeEditable();
+    await page.locator('.w2 [data-review="lan-breakfast"]').click();
+    await readOnly(page, "Hôm nay, 09:20", "Đủ chất xơ, thêm 1 quả trứng nhé.");
+  });
+
+  test("D7 previous stops at the first meal", async ({ page }) => {
+    await page.goto("/#w02-compose");
+    const previous = button(page, "Bữa trước");
+    await expect(previous).toBeDisabled();
+    await button(page, "Bữa chờ tiếp theo").click();
+    await previous.click();
+    await expect(previous).toBeDisabled();
+  });
+
+  test("D8 only the submitted comment is trimmed across the web and app", async ({ page }) => {
+    await page.goto("/#a05-sent");
+    const message = "Đủ đạm, thêm rau nhé.";
+    await page.locator('[data-action="coach"]').click();
+    await page.locator('.feed-card[data-review="app-1"]').click();
+    const draft = page.locator("#w02-t");
+    await draft.fill("   ");
+    await expect(button(page, "Gửi nhận xét")).toBeDisabled();
+    await draft.fill("  " + message + "  ");
+    await expect(page.locator("[data-counter]")).toHaveText((message.length + 4) + "/500");
+    await button(page, "Gửi nhận xét").click();
+    await expect(page).toHaveURL(/#w02-sent$/);
+    await expect(page.locator(".cmt-text")).toHaveJSProperty("textContent", message);
+    await page.locator("[data-customer]").click();
+    await action(page, "notice").click();
+    await expect(phone(page).locator(".cmt-text")).toHaveJSProperty("textContent", message);
+    await button(page, "Quay lại").click();
+    await expect(phone(page).locator(".highlight span span")).toHaveJSProperty("textContent", `“${message}”`);
+    await page.locator('[data-action="coach"]').click();
+    const card = page.locator('.feed-card[data-review="app-1"]');
+    await expect(card.locator(".feed-card__note").last()).toHaveJSProperty("textContent", "Bạn: " + message);
+    await card.click();
+    await readOnly(page, "Hôm nay, 14:05", message);
+  });
+
+  test("D9 only the theme switch applies to web screens", async ({ page }) => {
+    for (const route of ["w01-data", "w02-compose", "a03-data", "overview"]) {
+      const hash = "#" + route + "--android--tx2";
+      await page.goto("/" + hash);
+      await expect(page.locator(".switches [role=switch]")).toHaveText(
+        route.startsWith("w") ? ["Tối"] : ["Tối", "Android", "Chữ 200%"]
+      );
+      expect(new URL(page.url()).hash).toBe(hash);
+    }
+  });
+});

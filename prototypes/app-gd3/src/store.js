@@ -1,5 +1,5 @@
-import { createFeed, breakfast, lunch, snack, dinner } from "./fixtures.js";
-import { copy, detailCopy, journalCopy, webCopy } from "./copy.js";
+import { createFeed, mealDetails, lunch, snack, dinner } from "./fixtures.js";
+import { journalCopy, webCopy } from "./copy.js";
 import { createJournal, packageRoutes, setPackage } from "./accounts.js";
 import { targets } from "./transitions.js";
 import { endedPackage } from "./sessions.js";
@@ -35,7 +35,7 @@ export function createStore(route, account = "coaching", packageRoute) {
       get meals() { return [...state.submitted, ...examples]; },
       current: "lan", client: "", status: "", showFilter: route === targets.filtered,
       // W02 includes this earlier meal outside the eight cards on W01.
-      earlier: { ...breakfast, id: "lan-breakfast", client: webCopy.clients[0], reviewed: true, comment: copy.comment },
+      earlier: { ...mealDetails.breakfast, id: "lan-breakfast", client: webCopy.clients[0], reviewed: true },
     },
     reviewError: false, reviews: [],
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
@@ -60,7 +60,7 @@ export function createStore(route, account = "coaching", packageRoute) {
     state.detailReturn = targets.journal;
   }
   if (route === targets.reviewSent) {
-    Object.assign(state.web.meals[0], { reviewed: true, comment: detailCopy.lunch });
+    Object.assign(state.web.meals[0], { ...mealDetails.reviewedLunch, reviewed: true });
   }
   if (route === targets.noResults) {
     state.web.client = webCopy.clients[2];
