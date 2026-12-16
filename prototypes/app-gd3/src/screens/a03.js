@@ -1,6 +1,6 @@
 import { copy, mealName } from "../copy.js";
 import { breakfast, lunch } from "../fixtures.js";
-import { mealCard, tabs, toast } from "../ui/common.js";
+import { mealCard, recentMeals, tabs, toast } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 
 function loading() {
@@ -31,7 +31,7 @@ function error() {
 }
 
 function highlight() {
-  return `<a class="ht-card highlight" href="#" data-action="later">
+  return `<a class="ht-card highlight" href="#" data-action="detail" data-meal="breakfast">
     <span class="ht-avatar">${copy.avatar}</span>
     <span><b>${copy.commentTitle}</b><span>${copy.quoted}</span></span>${icon.open}</a>`;
 }
@@ -48,7 +48,7 @@ export function today({ key, store, labels, large }) {
   const review = key === "data" && !large;
   const header = `<div class="ht-largetitle"><div><h1>${copy.today}</h1>
     <p>${online ? copy.date : copy.updated}</p></div></div>`;
-  const navigation = tabs(labels, 0, key === "data");
+  const navigation = tabs(labels, 0, online && store.unread.size > 0);
   if (key === "loading") return header + loading() + navigation;
   if (key === "error") return header + error() + navigation;
 
@@ -65,8 +65,7 @@ export function today({ key, store, labels, large }) {
     <div class="sec-head"><h2 class="sec-title">${copy.todayMeals}</h2>
       ${(large && key === "data") || queue.length ? "" : `<span class="scr-small">${count}</span>`}
     </div>
-    ${queue.map(item => mealCard(item, "queued", copy.automatic)).join("")}
-    ${sent.map(item => mealCard(item, "sent", item.note || copy.noNotes, true)).join("")}
-    ${mealCard(breakfast, "reviewed", copy.breakfastNote, true)}
+    ${recentMeals(store)}
+    ${mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast")}
   </div>${message}${navigation}`;
 }

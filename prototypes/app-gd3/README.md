@@ -16,7 +16,7 @@ node prototypes/app-gd3/serve.mjs --lan --port 4179
 
 ## Chọn màn
 
-`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng. Bấm vào khung để xem trạng thái chính, hoặc chọn tên trạng thái dưới khung. T1 dựng 25 trạng thái của A03, A04, A05, A06, A16 và A17. Những màn còn lại hiện “Chưa dựng”.
+`#` hoặc `#overview` mở 25 màn theo 9 nhóm luồng. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. T1 và T2 đã dựng 38 trạng thái trên 10 màn. 15 màn tiếp theo hiện “Chưa dựng”.
 
 Địa chỉ có dạng `#<màn>-<trạng thái>[--<biến thể>]…`. Tài khoản lấy theo trạng thái. Ví dụ:
 
@@ -26,6 +26,15 @@ node prototypes/app-gd3/serve.mjs --lan --port 4179
 - `#a05-meal--tx2` phóng chữ lên 200%. Có thể kết hợp `dark`, `android`, `tx2` và `panel`.
 
 Từ 900 px, thanh công cụ cho chọn trạng thái bằng chuột hoặc phím mũi tên, Enter và Esc. **Sao chép** lấy phần địa chỉ bắt đầu bằng `#`. Dưới 900 px, màn app dùng toàn bộ chiều cao trình duyệt. Nút Quay lại của trình duyệt bỏ qua bước tự chuyển.
+
+## Xem nhận xét của HLV (F-C2)
+
+Trong Tổng quan, chọn **Bắt đầu luồng** ở F-C2 hoặc mở `#lock-review`. Chạm thông báo để xem nhận xét bữa trưa. Bấm **Quay lại** để về Hôm nay.
+
+- **Thông báo** (`#a10-data`) có hai mục chưa đọc theo bảng M-A10. Mở thông báo bữa ăn để xem chi tiết hoặc mở xác nhận gói để về Hôm nay. Đọc từng mục hoặc chọn **Đánh dấu đã đọc** để xóa chấm trên tab.
+- **Bữa ăn** (`#a07-data`) nhóm các bữa theo ngày. Lần đầu mở chi tiết từ lịch sử, nội dung hiện trước ảnh khoảng 0,8 giây. Bấm **Quay lại** để về danh sách. Mở thẳng `#a08-photo-loading` hoặc `#a08-photo-reload` để xem trạng thái tải.
+- Thẻ nhận xét, thẻ bữa ăn ở Hôm nay và **Xem** sau khi gửi mở đúng bữa đã chọn. Thử `#a08-reviewed--tx2` để xem nhận xét chữ lớn.
+- Khi mất mạng, tab **Thông báo** hiện các mục đã lưu tại `#a17-offline` và tab **Bữa ăn** mở `#a07-offline`. Tab **Tôi** dành cho T3.
 
 ## Điều phối buổi thử
 
@@ -45,7 +54,7 @@ node node_modules/@playwright/test/cli.js test -c prototypes/app-gd3/playwright.
 node scripts/check-secrets.mjs
 ```
 
-Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664 và 1280×1040. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 12 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android}-<route>.png`.
+Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664 và 1280×1040. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 20 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android}-<route>.png`.
 
 SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c305e3a7280616628fd9572`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
 
@@ -56,3 +65,4 @@ SHA-256 của `data/routes.json` là `0625b94a58bfaaf67324e8a2e3dc4db67ddebca06c
 - Thông báo mô phỏng dùng “Màn này có ở bản thử sau.” và “Trong bản thử, bạn có thể đổi quyền camera ở bảng điều khiển.”
 - Số liệu thay theo thao tác với các mẫu “{n} bữa”, “{n} bữa ăn chờ gửi”, “{n} ảnh đang gửi lần lượt.”, “Đã gửi {n} ảnh trong hàng đợi”, “{n}/200”.
 - Tên bữa thay theo lựa chọn trong “Bữa {tên} · {giờ}”, “Đang gửi bữa {tên}”, “Đã lưu bữa {tên} vào hàng đợi”, “Đã gửi bữa {tên} cho HLV”, “Bữa {tên} bạn đang soạn vẫn được giữ trên máy. Đăng nhập lại để gửi.” và “Bữa {tên} đang chờ gửi”.
+- T2 dùng giờ “14:05” và ngày “Thứ Hai, 15/12” trên màn khóa. Chi tiết từng bữa dùng các nhãn động “Ảnh bữa {sáng, trưa, tối, phụ} đã gửi”, “Hôm nay, 09:20”, “Thứ Bảy, 13/12”, “Thứ Bảy, 13/12 · 12:10”, “Chủ Nhật, 14/12 · {giờ}”, “HLV: {nhận xét}”.

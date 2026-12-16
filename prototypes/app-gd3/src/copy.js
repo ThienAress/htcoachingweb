@@ -73,6 +73,38 @@ export const copy = {
 };
 
 export const compactHint = "Đã chọn sẵn theo giờ chụp 12:30.";
+export const noticeCopy = {
+  push: "HLV đã nhận xét bữa ăn", time: "14:05", unread: "Chưa đọc.", readAll: "Đánh dấu đã đọc",
+  lunch: "HLV đã nhận xét bữa trưa", plan: "Gói huấn luyện đã được xác nhận",
+  planHelp: "HLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.", friday: "Thứ Sáu, 12/12",
+  empty: "Chưa có thông báo", help: "Khi HLV nhận xét bữa ăn hoặc gói huấn luyện có thay đổi, bạn sẽ thấy ở đây.",
+  error: "Chưa tải được thông báo", retryHelp: "Kiểm tra mạng rồi bấm Thử lại.",
+};
+
+export const historyCopy = {
+  title: "Bữa ăn", loading: "Đang tải…", busy: "Đang tải lịch sử bữa ăn",
+  week: "Tuần này: 12 bữa đã gửi", today: "Hôm nay · 15/12", yesterday: "Hôm qua · 14/12",
+  saturday: "Thứ Bảy · 13/12", sundayDate: "Chủ Nhật, 14/12", saturdayDate: "Thứ Bảy, 13/12",
+  empty: "Chưa có bữa nào", first: "Chưa có bữa ăn nào",
+  firstHelp: "Bữa ăn bạn gửi sẽ hiện ở đây, kèm nhận xét của HLV.", capture: "Chụp bữa đầu tiên",
+  stale: "Chưa cập nhật được", error: "Chưa tải được lịch sử bữa ăn",
+  errorHelp: "Bữa ăn đã gửi không bị mất. Kiểm tra mạng rồi bấm Thử lại.",
+  missing: "Ảnh chưa tải về máy", later: "Ảnh sẽ tải khi có mạng",
+  summary: text => `HLV: ${text}`, snackSummary: "Bữa phụ ổn, giữ như vậy.",
+};
+
+export const detailCopy = {
+  loading: "Đang tải ảnh…", reload: "Đang tải lại ảnh…", zoom: "Phóng to",
+  photo: name => `Ảnh ${name.toLowerCase()} đã gửi`,
+  note: "Ghi chú của bạn", coach: "HLV Khoa", review: "Nhận xét của HLV",
+  waiting: "HLV chưa nhận xét", help: "Bạn sẽ nhận thông báo khi HLV nhận xét bữa này.",
+  lunch: "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
+  dinner: "Nước dùng khá mặn, lần sau bớt nước nhé. Phần thịt vừa đủ.",
+  snack: "Bữa phụ ổn, giữ như vậy trước các buổi tập.", snackNote: "Ăn trước buổi tập",
+  saturday: "Tốt, giữ lượng cơm như hôm nay.",
+  reviewedAt: (day, time) => `${day}, ${time}`,
+};
+
 export const android = {
   purpose: "Để chụp bữa ăn gửi HLV. Ảnh chỉ HLV phụ trách bạn xem được.",
   ask: "chụp ảnh và quay video?", allow: "Trong khi dùng ứng dụng", once: "Chỉ lần này",

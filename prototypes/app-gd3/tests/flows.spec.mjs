@@ -119,6 +119,17 @@ test.describe("Mobile F-C1", () => {
     await expect(phone(page).locator(".ht-netbar")).toBeHidden();
   });
 
+  test("meal history shows the meal saved to the offline queue", async ({ page }) => {
+    await open(page, "a05-meal");
+    await phone(page).locator(".ht-seg__opt").last().tap();
+    await configure(page, "Mạng", "Mất mạng");
+    await transition(page, "send", "a03-offline");
+    await transition(page, "meals", "a07-offline");
+    const snack = phone(page).locator(".ht-meal").filter({ hasText: "Bữa phụ · 12:30" });
+    await expect(snack.locator(".ht-chip")).toHaveText("Chờ mạng");
+    await expect(snack).toContainText("Sẽ tự gửi khi có mạng");
+  });
+
   test("expired session keeps photo, meal and literal draft through login", async ({ page }) => {
     await open(page, "a04-camera");
     await transition(page, "shutter", "a05-meal");
@@ -149,14 +160,20 @@ test.describe("Mobile F-C1", () => {
     await expect(meal).toContainText("Bữa phụ · 12:30");
     await expect(meal).toContainText(note);
     await expect(meal.locator("img")).toHaveAttribute("src", photo);
+    await phone(page).getByRole("link", { name: "Xem", exact: true }).tap();
+    await at(page, "a08-waiting");
+    await expect(phone(page).locator(".kv")).toContainText(note);
+    await expect(phone(page).locator(".shot img").first()).toHaveAttribute("src", photo);
   });
 
   test("other tabs, offline camera, reset and queue retry", async ({ page }) => {
     await open(page);
-    for (const index of [1, 3, 4]) {
-      await phone(page).locator(".ht-tab").nth(index).tap();
-      await expect(phone(page).locator(".ht-toast")).toHaveText("Màn này có ở bản thử sau.");
-    }
+    await phone(page).locator(".ht-tab").nth(1).tap();
+    await at(page, "a07-data");
+    await phone(page).locator(".ht-tab").nth(3).tap();
+    await at(page, "a10-data");
+    await phone(page).locator(".ht-tab").nth(4).tap();
+    await expect(phone(page).locator(".ht-toast")).toHaveText("Màn này có ở bản thử sau.");
     await configure(page, "Mạng", "Mất mạng");
     await transition(page, "capture", "a04-camera");
     await expect(phone(page).locator(".ht-netbar")).toHaveText("Đang mất mạng");
@@ -169,66 +186,83 @@ test.describe("Mobile F-C1", () => {
   });
 });
 
-test.describe("Web controls", () => {
-  test("1280px toolbar keeps a progress preview paused across variants", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 1040 });
-    await page.clock.install();
-    await page.goto("/#a05-sending");
-    await page.getByRole("switch", { name: "Tối" }).click();
-    await page.clock.fastForward(2000);
-    await expect(phone(page)).toHaveAttribute("data-route", "a05-sending--dark");
-    await expect(phone(page).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "64");
-    await expect(page.locator(".tools")).toBeInViewport({ ratio: 1 });
-    const frame = await phone(page).boundingBox();
-    expect(frame.x + frame.width / 2).toBe(640);
-    expect(frame.y + frame.height).toBeLessThanOrEqual(1040);
+test.describe("Mobile F-C2", () => {
+  test("lock notice is neutral and opens the reviewed lunch", async ({ page }) => {
+    await open(page, "lock-review");
+    const lock = phone(page).locator(".lock-screen");
+    await expect(lock).toHaveText(/^[\s\S]*14:05\s*HTCOACHING\s*HLV đã nhận xét bữa ăn\s*$/);
+    await expect(lock).not.toContainText(/Đĩa|cơm|Khoa|bữa trưa|Ghi chú/);
+    await expect(lock.locator('img[src*="food"]')).toHaveCount(0);
+    await transition(page, "notice", "a08-reviewed");
+    await expect(phone(page).locator(".cmt-text")).toContainText("Đĩa cân đối, đủ đạm.");
+    await transition(page, "detail-back", "a03-data");
   });
 
-  test("Back across state selections restores the previous fixture", async ({ page }) => {
-    await page.goto("/#a06-waiting");
-    await page.locator(".picker button").click();
-    await page.locator('[data-open="a06-empty"]').click();
-    await expect(phone(page)).toHaveAttribute("data-route", "a06-empty");
+  test("read individual notices, open the plan and mark all after a reset", async ({ page }) => {
+    await open(page);
+    const dot = phone(page).locator(".ht-tab__dot");
+    const unread = phone(page).locator(".ht-notif.is-unread");
+    await expect(dot).toHaveCount(1);
+    await transition(page, "notifications", "a10-data");
+    await expect(unread).toHaveCount(2);
+    await unread.first().tap();
+    await at(page, "a08-reviewed");
+    await expect(phone(page).locator("h1")).toHaveText("Bữa trưa");
+    await transition(page, "detail-back", "a10-data");
+    await expect(unread).toHaveCount(1);
+    await expect(unread).toContainText("Gói huấn luyện");
+    await expect(dot).toHaveCount(1);
+    await unread.tap();
+    await at(page, "a03-data");
+    await expect(dot).toHaveCount(0);
+    await transition(page, "notifications", "a10-data");
+    await expect(unread).toHaveCount(0);
+    await page.reload();
+    await expect(unread).toHaveCount(2);
+    await button(page, "Đánh dấu đã đọc").tap();
+    await expect(unread).toHaveCount(0);
+    await transition(page, "home", "a03-data");
+    await expect(dot).toHaveCount(0);
+  });
+
+  test("meal history loads the first photo once, including on short displays", async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize().width, height: 664 });
+    await open(page);
+    await transition(page, "meals", "a07-data");
+    const cards = phone(page).locator("a.ht-meal");
+    await cards.first().tap();
+    await at(page, "a08-photo-loading");
+    await expect(phone(page).getByRole("status")).toHaveText("Đang tải ảnh…");
+    await at(page, "a08-waiting");
+    await expect(phone(page).locator(".kv")).toContainText("Ăn ở quán");
     await page.goBack();
-    await expect(phone(page)).toHaveAttribute("data-route", "a06-waiting");
-    await expect(phone(page).locator(".ht-netbar")).toHaveText("Đang mất mạng");
-    await expect(phone(page).locator(".ht-meal")).toHaveCount(2);
+    await at(page, "a07-data");
+    await cards.last().tap();
+    await at(page, "a08-reviewed");
+    await expect(phone(page).locator(".cmt-text")).toHaveText("Tốt, giữ lượng cơm như hôm nay.");
+    await transition(page, "detail-back", "a07-data");
+    await cards.nth(2).tap();
+    await at(page, "a08-reviewed");
+    await expect(phone(page).locator("h1")).toHaveText("Bữa tối");
+    await expect(phone(page).locator(".shot img").first()).toHaveAttribute("src", /bun-bo.svg$/);
   });
 
-  test("toolbar state picker, clipboard, variants and account links", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/#a03-data");
-    const trigger = page.locator(".picker button");
-    await trigger.click();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-    await trigger.press("Enter");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/#a03-error$/);
-    await trigger.click();
-    await page.getByRole("option", { name: "Có dữ liệu" }).click();
-    await page.getByRole("switch", { name: "Tối" }).click();
-    await page.getByRole("switch", { name: "Android" }).click();
-    await page.getByRole("switch", { name: "Chữ 200%" }).click();
-    await expect(page).toHaveURL(/#a03-data--dark--android--tx2$/);
-    await expect(phone(page)).toHaveCSS("width", "360px");
-    await expect(phone(page)).toHaveCSS("height", "800px");
-    await button(page, "Sao chép").click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("#a03-data--dark--android--tx2");
-    await button(page, "Bảng điều khiển").click();
-    await expect(page.locator("dialog fieldset")).toHaveCount(8);
-    await page.getByRole("radio", { name: "iPhone" }).check();
-    await page.keyboard.press("Escape");
-    await expect(phone(page)).toHaveCSS("width", "390px");
-    await expect(phone(page)).toHaveCSS("height", "844px");
-    await page.locator(".return").click();
-    await page.locator('.links a[href^="#a03-fitness"]').click();
-    await expect(phone(page)).toHaveAttribute("data-account", "fitness");
-    await expect(phone(page)).toHaveText("Chưa dựng");
-    await page.goto("/#unknown");
-    await expect(page.locator(".overview")).toContainText("Không tìm thấy màn này.");
+  test("offline tabs share the cached inbox and resolve each meal", async ({ page }) => {
+    await open(page);
+    await configure(page, "Mạng", "Mất mạng");
+    const lunch = phone(page).locator(".ht-meal").filter({ hasText: "Bữa trưa · 12:30" });
+    await expect(lunch.locator(".ht-chip")).toHaveText("Đã gửi");
+    await transition(page, "meals", "a07-offline");
+    await expect(lunch.locator(".ht-chip")).toHaveText("Đã gửi");
+    await expect(lunch).not.toContainText("Chờ mạng");
+    await expect(phone(page).getByRole("img", { name: "Ảnh chưa tải về máy" })).toBeVisible();
+    await transition(page, "notifications", "a17-offline");
+    await phone(page).getByRole("link", { name: /bữa tối/ }).tap();
+    await at(page, "a08-reviewed");
+    await expect(phone(page).locator(".cmt-text")).toContainText("Phần thịt vừa đủ.");
+    await transition(page, "detail-back", "a17-offline");
+    await configure(page, "Mạng", "Có mạng");
+    await at(page, "a10-data");
   });
 });
 

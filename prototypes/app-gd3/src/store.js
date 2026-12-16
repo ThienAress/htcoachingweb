@@ -1,10 +1,19 @@
 import { lunch, snack, dinner } from "./fixtures.js";
+import { targets } from "./transitions.js";
+
+const detailSamples = {
+  [targets.photoLoading]: "dinner", [targets.photoReload]: "snack",
+  [targets.reviewed]: "reviewedLunch", [targets.unreviewed]: "lunch",
+};
 
 export function createStore(route) {
   const state = {
     account: "coaching", user: "Lan Anh", online: true, signedIn: true,
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
+    detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
+    unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
+    offlineInbox: false, lunchReviewed: false,
   };
   if (["a05-note", "a05-sending", "a16-draft-kept", "a16-sign-in"].includes(route)) {
     state.draft = { ...lunch };
@@ -15,7 +24,7 @@ export function createStore(route) {
   if (route === "a04-no-camera") state.camera = false;
   if (route.startsWith("a16-") || route === "a06-auth-required") state.signedIn = false;
   if (route.endsWith("-offline") || route === "a06-waiting") state.online = false;
-  if (route === "a03-offline") state.queue = [lunch];
+  if (route === targets.saved || route === targets.offlineMeals) state.queue = [lunch];
   if (["a06-waiting", "a06-uploading", "a06-auth-required"].includes(route)) state.queue = [lunch, snack];
   if (route === "a06-failed") state.errors = [dinner, snack];
   if (route === "a17-online") state.submitted = [snack, lunch];

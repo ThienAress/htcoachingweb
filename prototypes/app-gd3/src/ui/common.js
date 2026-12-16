@@ -1,5 +1,5 @@
-import { copy, mealName, shell } from "../copy.js";
-import { photoUrl } from "../fixtures.js";
+import { copy, historyCopy, mealName, shell } from "../copy.js";
+import { lunch, mealDetails, photoUrl } from "../fixtures.js";
 import { icon } from "./icons.js";
 
 export function escapeText(text) {
@@ -7,7 +7,7 @@ export function escapeText(text) {
 }
 
 export function tabs(labels, active = 0, unread = false) {
-  const actions = ["home", "later", "capture", "later", "later"];
+  const actions = ["home", "meals", "capture", "notifications", "later"];
   const symbols = [icon.home, icon.meals, icon.camera, icon.bell, icon.person];
   const items = labels.map((label, index) => {
     const selected = index === active;
@@ -23,10 +23,10 @@ export function tabs(labels, active = 0, unread = false) {
   return `<nav class="ht-tabbar" aria-label="${copy.navigation}">${items.join("")}</nav>`;
 }
 
-export function appbar(title, android, back = false) {
+export function appbar(title, android, back = false, action = "home") {
   const symbol = back ? (android ? icon.androidBack : icon.back) : icon.close;
   return `<div class="ht-appbar">
-    <button class="ht-iconbtn" data-action="home" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
+    <button class="ht-iconbtn" data-action="${action}" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
     ${title ? `<h1 class="ht-appbar__title">${title}</h1>` : ""}
     ${android ? "" : '<span class="ht-appbar__spacer"></span>'}
   </div>`;
@@ -42,7 +42,7 @@ export function network(online) {
 }
 
 export function toast(message, link = false) {
-  const action = link ? `<a class="ht-toast__action" href="#" data-action="later">${copy.view}</a>` : "";
+  const action = link ? `<a class="ht-toast__action" href="#" data-action="detail" data-meal="sent-0">${copy.view}</a>` : "";
   return `<div class="scr-overlay" role="status" aria-live="polite">
     <div class="ht-toast">${icon.check}${message}${action}</div></div>`;
 }
@@ -54,7 +54,20 @@ export function progress(label) {
 
 export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
 
-export function mealCard(item, status, meta, link = false) {
+export function recentMeals(store) {
+  const { submitted, queue } = store;
+  const pending = queue.map(item => mealCard(item, "queued", copy.automatic));
+  const sent = submitted.map((item, index) =>
+    mealCard(item, "sent", item.note || copy.noNotes, `sent-${index}`));
+  if (pending.length || sent.length) return [...pending, ...sent].join("");
+  if (store.lunchReviewed) {
+    const reviewed = mealDetails.reviewedLunch;
+    return mealCard(reviewed, "reviewed", historyCopy.summary(reviewed.comment), "reviewedLunch");
+  }
+  return mealCard(lunch, "sent", lunch.note, "lunch");
+}
+
+export function mealCard(item, status, meta, mealId, missing = false) {
   const chips = {
     sending: [spinner, copy.sending], sent: [icon.check, copy.sent], reviewed: [icon.review, copy.reviewed],
     queued: [icon.offline, copy.waiting], neutral: [icon.clock, copy.nextPhoto],
@@ -64,7 +77,10 @@ export function mealCard(item, status, meta, link = false) {
   const name = mealName(item.meal);
   const sending = status === "sending";
   const color = status === "login" ? "queued" : status;
-  const body = `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">
+  const thumb = missing
+    ? `<span class="ht-meal__thumb thumb-off" role="img" aria-label="${historyCopy.missing}">${icon.noPhoto}</span>`
+    : `<img class="ht-meal__thumb" src="${photoUrl(item.photo)}" alt="">`;
+  const body = `${thumb}
     <div class="ht-meal__body">
       <p class="ht-meal__title">${name} · ${item.time}</p>
       ${meta ? `<p class="ht-meal__meta">${escapeText(meta)}</p>` : ""}
@@ -74,6 +90,6 @@ export function mealCard(item, status, meta, link = false) {
       </div>
       ${sending ? progress(copy.sendingMeal(name)) : ""}
     </div>`;
-  return link ? `<a class="ht-meal" href="#" data-action="later">${body}${icon.chevron}</a>`
-    : `<div class="ht-meal">${body}</div>`;
+  if (!mealId) return `<div class="ht-meal">${body}</div>`;
+  return `<a class="ht-meal" href="#" data-action="detail" data-meal="${mealId}">${body}${icon.chevron}</a>`;
 }
