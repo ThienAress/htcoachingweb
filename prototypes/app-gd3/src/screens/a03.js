@@ -1,7 +1,9 @@
-import { copy, mealName } from "../copy.js";
+import { copy, journalCopy, mealName } from "../copy.js";
 import { breakfast, lunch } from "../fixtures.js";
-import { mealCard, recentMeals, tabs, toast } from "../ui/common.js";
+import { journalCards, mealCard, recentMeals, tabs, toast } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
+import { packageRoutes } from "../accounts.js";
+import { packageToday } from "./packages.js";
 
 function loading() {
   return `<div class="scr scr-pad" aria-busy="true">
@@ -44,6 +46,15 @@ function banner(count) {
 }
 
 export function today({ key, store, labels, large }) {
+  if (packageRoutes.includes(`a03-${key}`)) return packageToday(key, store, labels);
+  if (key === "fitness") {
+    return `<div class="ht-largetitle"><div><h1>${copy.today}</h1><p>${journalCopy.date}</p></div></div>
+      <div class="scr scr-pad">
+        <div class="sec-head"><h2 class="sec-title">${copy.todayMeals}</h2>
+          <span class="scr-small">${copy.count(store.journal.today.length)}</span></div>
+        ${journalCards(store, "today")}
+      </div>${tabs(labels)}`;
+  }
   const { queue, submitted, online } = store;
   const review = key === "data" && !large;
   const header = `<div class="ht-largetitle"><div><h1>${copy.today}</h1>

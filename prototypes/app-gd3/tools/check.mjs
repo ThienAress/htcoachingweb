@@ -27,7 +27,7 @@ for (const filename of files) {
   if (!/\.(?:html|js|mjs|css)$/.test(file) || file === "assets/ht-canvas.css") continue;
   const source = await readFile(join(root, file), "utf8");
   assert(source.trimEnd().split("\n").length < 300, `File too long: ${file}`);
-  if (file === "src/copy.js") assert.doesNotMatch(source, rawCopy);
+  if (file === "src/copy.js" || file === "src/coach-copy.js") assert.doesNotMatch(source, rawCopy);
   if (!file.startsWith("src/") && !file.startsWith("assets/") && file !== "index.html") continue;
   assert.doesNotMatch(source, forbidden, file);
   assert.doesNotMatch(source.replace(/\bfetch\(\s*(['"])\.\/data\/routes\.json\1\s*\)/g, ""), /\bfetch\s*\(/, file);

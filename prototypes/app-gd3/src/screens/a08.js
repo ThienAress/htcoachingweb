@@ -1,4 +1,4 @@
-import { copy, detailCopy as detail, historyCopy, mealName, shell } from "../copy.js";
+import { copy, detailCopy as detail, historyCopy, journalCopy, mealName, shell } from "../copy.js";
 import { mealDetails, photoUrl } from "../fixtures.js";
 import { targets } from "../transitions.js";
 import { appbar, escapeText, spinner } from "../ui/common.js";
@@ -19,6 +19,10 @@ export function restoreDetail(store) {
 }
 
 function selectedMeal(store) {
+  if (store.account === "fitness") {
+    const [day, index] = store.detail.split("-");
+    return store.journal[day].at(-1 - Number(index));
+  }
   if (store.detail.startsWith("app-")) return store.submitted.find(item => item.id === store.detail);
   if (store.detail.startsWith("sent-")) return store.submitted.at(-1 - Number(store.detail.slice(5)));
   return mealDetails[store.detail];
@@ -31,6 +35,7 @@ export function detailRoute(store) {
 export function openDetail(store, id, from, go) {
   store.detail = id.startsWith("sent-") ? `sent-${store.submitted.length - 1 - Number(id.slice(5))}` : id;
   store.detailReturn = from === targets.sent ? targets.home : from;
+  if (store.account === "fitness") return go(targets.journalDetail);
   const fromHistory = from === targets.meals || from === targets.offlineMeals;
   if (!fromHistory) store.photoLoaded = true;
   go(store.photoLoaded ? detailRoute(store) : targets.photoLoading);
@@ -38,6 +43,7 @@ export function openDetail(store, id, from, go) {
 
 export function returnFromMeal(store, go) {
   const from = store.detailReturn;
+  if (from === targets.meals && store.account === "nopkg") return go(targets.meals);
   if ([targets.meals, targets.offlineMeals].includes(from)) {
     return go(store.online ? targets.meals : targets.offlineMeals);
   }
@@ -98,14 +104,15 @@ function feedback(item) {
 
 export function mealDetail(ctx) {
   const item = selectedMeal(ctx.store);
+  const fitness = ctx.key === "fitness";
   const chip = item.comment
     ? `<span class="ht-chip ht-chip--reviewed">${icon.review}${copy.reviewed}</span>`
-    : `<span class="ht-chip ht-chip--sent">${icon.check}${copy.sent}</span>`;
+    : `<span class="ht-chip ht-chip--sent">${icon.check}${fitness ? journalCopy.saved : copy.sent}</span>`;
   return `${appbar(mealName(item.meal), ctx.isAndroid, true, "detail-back")}
     <div class="scr scr-pad scr-gap meal-detail" tabindex="0">
       ${photo(ctx, item)}
-      <div class="meta-row"><p class="scr-small">${item.date || copy.date} · ${item.time}</p>${chip}</div>
+      <div class="meta-row"><p class="scr-small">${item.dateOnly || `${item.date || copy.date} · ${item.time}`}</p>${chip}</div>
       ${item.note ? `<div class="kv"><b>${detail.note}</b>${escapeText(item.note)}</div>` : ""}
-      ${feedback(item)}
+      ${fitness ? `<p class="scr-small">${journalCopy.private}</p>` : feedback(item)}
     </div>`;
 }

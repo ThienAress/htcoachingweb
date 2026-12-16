@@ -1,4 +1,5 @@
 import { targets } from "./transitions.js";
+import { homeRoute } from "./accounts.js";
 import { finishLogin } from "./screens/a01.js";
 import { deletionCopy, welcomeCopy } from "./copy.js";
 import { revokeDevice } from "./screens/a12.js";
@@ -20,7 +21,10 @@ export function scheduleAccount(page, store, go, announce) {
 
 export function changeConsent(input, store, go) {
   if (input.name === "sharing") {
-    go(input.checked ? targets.agreed : targets.consent);
+    if (store.account === "fitness") {
+      store.journalAgreed = input.checked;
+      go(targets.journalConsent);
+    } else go(input.checked ? targets.agreed : targets.consent);
     document.querySelector('.stage input[name="sharing"]').focus();
   } else if (input.name === "reminders") {
     store.reminders = input.checked;
@@ -50,14 +54,15 @@ export function returnFocus(previous, route) {
 
 export function accountAction(action, { page, store, go, capture, button }) {
   switch (action) {
-    case "profile": return go(targets.profile);
+    case "profile": return go(store.account === "fitness" ? targets.journalProfile : targets.profile);
     case "devices": return go(targets.devices);
     case "revoke": return revokeDevice(button.dataset.device, store, go);
     case "privacy": return go(targets.privacy);
     case "reviewAlerts":
-      store.reviewAlerts = !store.reviewAlerts;
-      button.classList.toggle("is-on", store.reviewAlerts);
-      button.ariaChecked = String(store.reviewAlerts);
+      const field = store.account === "fitness" ? "reminders" : "reviewAlerts";
+      store[field] = !store[field];
+      button.classList.toggle("is-on", store[field]);
+      button.ariaChecked = String(store[field]);
       return;
     case "sharing":
       if (store.sharing) return go(targets.withdraw);
@@ -93,7 +98,7 @@ export function accountAction(action, { page, store, go, capture, button }) {
       store.sharing = action === "accept";
       store.consentToday = store.sharing;
       if (!store.sharing) store.reminders = false;
-      return go(targets.home);
+      return go(homeRoute(store));
     case "restore":
       store.sharing = true;
       store.consentToday = true;

@@ -1,5 +1,5 @@
 import { shell } from "../copy.js";
-import { address, variants } from "../router.js";
+import { address, toggle, variants } from "../router.js";
 import { targets } from "../transitions.js";
 
 export function switches(flags) {
@@ -20,7 +20,7 @@ export function frame(screen, state, flags, content) {
   </div>`;
 }
 
-export function viewer({ screen, state, flags, base }, content) {
+export function viewer({ screen, state, flags, base }, content, account) {
   const coach = screen.screen.startsWith("a") || screen.screen === "lock"
     ? `<a class="coach-link" href="${address(targets.feed, flags)}" data-action="coach">${shell.coach}</a>` : "";
   const options = screen.states.map(item =>
@@ -41,7 +41,7 @@ export function viewer({ screen, state, flags, base }, content) {
     </div>
     <button data-panel>${shell.panel}</button>
   </header>
-  <div class="stage">${frame(screen, state, flags, content)}</div>`;
+  <div class="stage">${frame(screen, { ...state, account }, flags, content)}</div>`;
 }
 
 export function bindPicker(picker) {
@@ -96,4 +96,27 @@ export function bindTools(root, announce) {
       announce(shell.manual);
     }
   };
+}
+
+export function bindNavigation(root, current, go, openPanel, act) {
+  root.addEventListener("click", event => {
+    const page = current();
+    const button = event.target.closest("button, [data-open], [data-action]");
+    if (!button) return;
+    if (button.hasAttribute("data-panel")) return openPanel(button);
+    if (button.dataset.action) {
+      event.preventDefault();
+      return act(button.dataset.action, button);
+    }
+    const { start, open, toggle: flag } = button.dataset;
+    if (start || open) {
+      go(start || open, page.flags, start ? "reset" : "direct");
+      window.scrollTo(0, 0);
+      if (open && open !== targets.filtered && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
+    }
+    if (flag) {
+      go(page.base, toggle(page.flags, flag));
+      root.querySelector(`[data-toggle="${flag}"]`)?.focus({ preventScroll: true });
+    }
+  });
 }

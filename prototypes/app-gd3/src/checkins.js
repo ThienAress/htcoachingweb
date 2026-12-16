@@ -1,0 +1,78 @@
+import { coachCopy as text } from "./coach-copy.js";
+import { targets } from "./transitions.js";
+
+function clients() {
+  const details = [
+    ["MQ", 12, 3, "09:30"], ["TH", 12, 10, "17:30"], ["LA", 24, 7, "07:00"],
+    ["GB", 24, 6], ["NM", 12, 1], ["TM", 12, 0],
+  ];
+  return details.map(([id, total, left, time], index) => ({
+    id, total, left, time, name: text.customers[index], confirmed: id !== "TM",
+  }));
+}
+
+export function checkinToday(coach, client) {
+  return coach.records.find(record => record.client === client && record.today);
+}
+
+export function newForm(coach, client, editing, from = targets.checkins) {
+  const previous = checkinToday(coach, client);
+  const form = {
+    request: ++coach.sequence, client, editing, from, previous,
+    groups: new Set(editing?.groups), note: editing?.note ?? "", time: editing?.time ?? "09:32",
+  };
+  coach.form = form;
+  if (editing) return targets.checkin;
+  if (client.left === 1) return targets.lastSession;
+  return previous ? targets.alreadyToday : targets.checkin;
+}
+
+// An attempt belongs to one form, even when its delivery is deferred.
+export function applyCheckin(coach, form, reject) {
+  if (coach.processed.has(form.request)) return;
+  coach.processed.add(form.request);
+  const { client, editing, time, note } = form;
+  if (reject || !client.confirmed || (!editing && !client.left)) return targets.rejected;
+  const groups = [...form.groups];
+  if (editing) {
+    Object.assign(editing, { groups, note });
+    return form.from === targets.checkedIn ? targets.checkins : form.from;
+  }
+  client.left--;
+  const record = { id: form.request, client, time, today: true, groups, note, left: client.left, author: form.author };
+  coach.records.unshift(record);
+  coach.last = record;
+  coach.search = "";
+  return targets.checkedIn;
+}
+
+export function createCoach(route) {
+  const customers = clients();
+  const [quan, ha, lan, bao, mai] = customers;
+  const coach = {
+    customers, pending: [], processed: new Set(), sequence: 0, deleting: route === targets.adminDetail,
+    search: route === targets.search ? text.example : "",
+    records: [
+      { id: -1, client: lan, time: "07:05", today: true, groups: [0, 4], note: "", left: lan.left },
+      { id: -2, client: ha, time: "17:40", today: false, groups: [1], note: "", left: ha.left },
+      { id: -3, client: bao, time: "08:15", today: false, groups: [6], note: "", left: bao.left },
+    ],
+  };
+  if (route.startsWith("h02-")) {
+    const client = route === targets.alreadyToday ? lan : route === targets.checkin ? quan : mai;
+    newForm(coach, client);
+    if (route === targets.lastSession) coach.form.groups = new Set([2, 5]);
+    if (route === targets.alreadyToday) coach.form.groups.add(0);
+  }
+  if ([targets.checkedIn, targets.offlineCheckins, targets.history, targets.sessionDetail, targets.adminDetail].includes(route)) {
+    newForm(coach, quan);
+    coach.form.groups = new Set([2, 5]);
+    coach.form.note = text.sample;
+    if (route === targets.offlineCheckins) coach.pending.push(coach.form);
+    else {
+      applyCheckin(coach, coach.form, false);
+      coach.selected = coach.last;
+    }
+  }
+  return coach;
+}

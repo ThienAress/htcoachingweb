@@ -25,7 +25,7 @@ export function router(catalog, onRoute, redirect) {
   let replacement;
   let flow = performance.timeOrigin;
   const current = () => readRoute(catalog);
-  function visit(direct, reset = false) {
+  function visit(direct, reset = false, account) {
     let page = current();
     const target = !reset && redirect(page, direct);
     if (target) {
@@ -36,7 +36,7 @@ export function router(catalog, onRoute, redirect) {
     if (direct) flow++;
     const previous = direct ? null : history.state;
     history.replaceState({ ...previous, prototype: flow }, "");
-    onRoute(page, direct);
+    onRoute(page, direct, account);
   }
   window.addEventListener("popstate", event => {
     const automatic = location.hash === replacement;
@@ -44,7 +44,7 @@ export function router(catalog, onRoute, redirect) {
     visit(!automatic && event.state?.prototype !== flow);
   });
   visit(true);
-  return (base, flags = current().flags, mode = "push") => {
+  return (base, flags = current().flags, mode = "push", account) => {
     const hash = address(base, flags);
     if (mode === "auto" && location.hash !== hash) {
       replacement = hash;
@@ -53,6 +53,6 @@ export function router(catalog, onRoute, redirect) {
     }
     if (mode === "replace") history.replaceState(history.state, "", hash);
     else if (hash !== location.hash) history.pushState(null, "", hash);
-    visit(mode === "direct" || mode === "reset", mode === "reset");
+    visit(mode === "direct" || mode === "reset", mode === "reset", account);
   };
 }

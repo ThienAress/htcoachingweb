@@ -1,14 +1,18 @@
 import { router, toggle } from "./router.js";
+import { bindCoach, coachAction, closeCoach, coachNetwork, keepCheckin, restoreCheckin } from "./coach.js";
+import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
+import { customerNetwork } from "./screens/a17.js";
+import { bindMealFields } from "./screens/a05.js";
 import { createStore, deliver } from "./store.js";
 import { overview } from "./shell/overview.js";
-import { viewer, bindTools } from "./shell/viewer.js";
+import { viewer, bindTools, bindNavigation } from "./shell/viewer.js";
 import { render } from "./screens.js";
 import { openDetail, restoreDetail, returnFromMeal, detailRoute, zoom } from "./screens/a08.js";
 import { openInbox, readNotice } from "./screens/a10.js";
 import { accountAction, scheduleAccount, changeConsent, dismissRoutes, returnFocus } from "./account.js";
 import { toast } from "./ui/common.js";
 import { targets } from "./transitions.js";
-import { copy, shell, updateCopy } from "./copy.js";
+import { copy, packageCopy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
@@ -28,23 +32,26 @@ let restoredUntil = 0;
 let draftRoute = targets.meal;
 let queueLogin = false;
 let resumeFocus;
-const panel = createPanel(catalog, changeControl, route => go(route, page.flags, "reset"));
+const panel = createPanel(catalog, changeControl, route => {
+  if (route === targets.welcome) return go(route, page.flags, "reset", store.account);
+  go(route, page.flags, "reset");
+});
 
 function renderScreen(state, flags, data) {
   return render(state, flags, data, catalog, restoredUntil);
 }
 
-function notify(message) {
+function notify(message, error = false) {
   const phone = root.querySelector(".stage .phone");
-  phone.querySelector(".scr-overlay")?.remove();
-  phone.insertAdjacentHTML("beforeend", toast(message));
+  phone.querySelector(".scr-overlay:not(.hc-done)")?.remove();
+  phone.insertAdjacentHTML("beforeend", toast(message, false, error));
   announce(message);
   dismissToast();
 }
 
 function dismissToast() {
   clearTimeout(hideToast);
-  const message = root.querySelector(".stage .scr-overlay");
+  const message = root.querySelector(".stage .scr-overlay:not(.hc-done)");
   if (message) hideToast = setTimeout(() => message.remove(), 3000);
 }
 
@@ -88,7 +95,7 @@ function schedule(advance) {
   }, Math.max(0, restoredUntil - Date.now()));
 }
 
-function draw(current, direct) {
+function draw(current, direct, account) {
   if (!direct && store.signedOut && current.screen && !current.base.startsWith("w") &&
       !["a01", "a15"].includes(current.screen.screen) && current.base !== targets.deleted) {
     return go(targets.welcome, current.flags, "auto");
@@ -103,7 +110,9 @@ function draw(current, direct) {
   // Back can reopen a waiting screen after the last item was delivered.
   if (page.base === targets.waiting && !store?.queue.length) direct = true;
   if (direct) {
-    store = createStore(page.base);
+    const packageRoute = account === "nopkg" && page.base === targets.welcome ? store.packageRoute : undefined;
+    store = createStore(page.base, account ?? page.state?.account, packageRoute);
+    if (panel.dialog.open) panel.refresh(store, page.flags);
     draftRoute = targets.meal;
     queueLogin = false;
     restoredUntil = page.base === targets.reconnected ? Date.now() + 3000 : 0;
@@ -113,15 +122,19 @@ function draw(current, direct) {
     root.innerHTML = overview(catalog, page, renderScreen);
     return;
   }
-  store.account = page.state.account;
   if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
-  if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
-  root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store));
+  if (page.screen.screen === "a08") restoreDetail(store);
+  if (["h03", "h05"].includes(page.screen.screen) && !restoreCheckin(page.base, store.coach)) {
+    return go(targets.history, page.flags, "replace");
+  }
+  root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store), store.account);
   if (page.flags.includes("panel")) {
     const anchor = root.querySelector(".ht-scrim") ? root : root.querySelector(".scr-cta") ?? root;
     anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
   }
   bindTools(root, announce);
+  if (page.base.startsWith("h")) bindCoach(root, page, store, go);
+  bindMealFields(root, page, store, go, changeConsent);
   if (page.base.startsWith("w")) bindWeb(root, store, (...args) => go(...args));
   if (page.base === targets.reviewed && page.flags.includes("tx2")) {
     root.querySelector(".meal-detail").scrollTop = 200;
@@ -138,15 +151,31 @@ function draw(current, direct) {
   schedule(advance);
 }
 
-const go = router(catalog, draw, (next, direct) => updateRedirect(next, store, direct));
+const navigate = router(catalog, draw, (next, direct) => updateRedirect(next, store, direct));
+
+function go(...args) {
+  return navigate(...args);
+}
 
 function dismiss() {
+  if (page.base === targets.adminDetail) return keepCheckin(store.coach, go);
+  if (page.base.startsWith("h02-")) return closeCoach(store, go);
   if (page.base === targets.recommended) return go(targets.home, page.flags, "replace");
   if (dismissRoutes[page.base]) return go(dismissRoutes[page.base]);
   go(page.base === targets.dialog ? targets.ask : draftRoute);
 }
 
 function changeControl(key, value) {
+  if (key === "account") {
+    const account = catalog.accounts.find(item => item.id === value);
+    return go(account.start, page.flags, "reset", account.id);
+  }
+  if (key === "packageRoute") {
+    if (store.account !== "nopkg") return go(value, page.flags, "reset");
+    setPackage(store, value);
+    if (!page.base.startsWith("a01-")) go(value);
+    return;
+  }
   if (!(key in store)) return go(page.base, toggle(page.flags, key));
   store[key] = value;
   if (page.base.startsWith("w")) return;
@@ -154,22 +183,15 @@ function changeControl(key, value) {
   if (store.version === "required") return;
   if (key !== "online") return;
   restoredUntil = value ? Date.now() + 3000 : 0;
-  if (value && store.queue.length) return go(targets.uploading);
-  if (page.screen.screen === "a07") return go(value ? targets.meals : targets.offlineMeals);
-  if (page.screen.screen === "a10" || (page.base === targets.disconnected && store.offlineInbox)) {
-    return openInbox(store, go);
-  }
-  if (page.base === targets.disconnected || page.base === targets.reconnected) {
-    if (value && !store.submitted.length) store.submitted = createStore(targets.reconnected).submitted;
-    return go(value ? targets.reconnected : targets.disconnected);
-  }
-  if (page.base === targets.uploading && !value) return go(targets.waiting);
-  if (page.base === targets.offline && value) return go(targets.meal);
-  if (!value && [targets.meal, targets.sending].includes(page.base)) return go(targets.offline);
-  draw(page, false);
+  if (page.base.startsWith("h")) return coachNetwork(page, store, go, notify);
+  return customerNetwork(page, store, go, () => draw(page, false));
 }
 
 function capture() {
+  if (!store.sharing && store.account === "fitness") {
+    store.journalAgreed = false;
+    return go(targets.journalConsent);
+  }
   if (!store.sharing) return go(targets.withdrawn);
   store.draft = { ...lunch, note: "" };
   openCamera();
@@ -195,15 +217,25 @@ function saveMeal() {
 }
 
 function act(action, button) {
+  if (action.startsWith("hc-")) return coachAction(action, button, page, store, go, notify);
+  if (limitedPackage(store) && ["notifications", "profile", "meals"].includes(action)) {
+    if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);
+    return notify(shell.later);
+  }
   switch (action) {
+    case "packages": return notify(packageCopy.website);
     case "coach": return openWeb(store.web, go);
     case "update": return notify(updateCopy.simulated);
     case "dismiss-update": return dismiss();
-    case "home": return go(targets.home);
-    case "meals": return go(store.online ? targets.meals : targets.offlineMeals);
+    case "home": return go(homeRoute(store));
+    case "meals":
+      if (store.account === "fitness") return go(targets.journalMeals);
+      return go(store.online ? targets.meals : targets.offlineMeals);
     case "detail": return openDetail(store, button.dataset.meal, page.base, go);
     case "detail-back": return returnFromMeal(store, go);
-    case "notifications": return openInbox(store, go);
+    case "notifications":
+      if (store.account === "fitness") return notify(shell.later);
+      return openInbox(store, go);
     case "notice": return readNotice(store, button.dataset.meal, page.base, go);
     case "read-all":
       store.unread.clear();
@@ -232,7 +264,9 @@ function act(action, button) {
       store.draft.photo = store.nextPhoto;
       store.nextPhoto = (store.nextPhoto + 1) % photos.length;
       if (action === "shutter" && store.quality !== "normal") return go(targets[store.quality]);
+      if (store.account === "fitness") return go(targets.journalDraft);
       return go(store.online ? targets.meal : targets.offline);
+    case "save-journal": return saveToJournal(store, go, notify);
     case "send": return saveMeal();
     case "queue": return go(store.online ? targets.uploading : targets.waiting);
     case "defer": return dismiss();
@@ -254,45 +288,4 @@ function act(action, button) {
   }
 }
 
-root.addEventListener("click", event => {
-  const button = event.target.closest("button, [data-open], [data-action]");
-  if (!button) return;
-  if (button.hasAttribute("data-panel")) return panel.open(button, store, page.flags);
-  if (button.dataset.action) {
-    event.preventDefault();
-    return act(button.dataset.action, button);
-  }
-  const { start, open, toggle: flag } = button.dataset;
-  if (start || open) {
-    go(start || open, page.flags, start ? "reset" : "direct");
-    window.scrollTo(0, 0);
-    if (open && open !== targets.filtered && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
-  }
-  if (flag) {
-    go(page.base, toggle(page.flags, flag));
-    root.querySelector(`[data-toggle="${flag}"]`)?.focus({ preventScroll: true });
-  }
-});
-
-root.addEventListener("focusin", event => {
-  if (event.target.id !== "meal-note" || page.base === targets.note) return;
-  const position = event.target.selectionStart;
-  go(targets.note);
-  const input = root.querySelector("#meal-note");
-  input.focus();
-  input.setSelectionRange(position, position);
-});
-
-root.addEventListener("input", event => {
-  if (event.target.id !== "meal-note") return;
-  store.draft.note = event.target.value;
-  root.querySelector("[data-counter]").textContent = store.draft.note.length + "/200";
-});
-
-root.addEventListener("change", event => {
-  if (event.target.name !== "meal") return changeConsent(event.target, store, go);
-  store.draft.meal = Number(event.target.value);
-  root.querySelectorAll(".ht-seg__opt").forEach(label => {
-    label.classList.toggle("is-on", label.contains(event.target));
-  });
-});
+bindNavigation(root, () => page, go, button => panel.open(button, store, page.flags), act);

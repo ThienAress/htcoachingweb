@@ -1,6 +1,9 @@
 import { controls, shell } from "../copy.js";
+import { packageRoutes } from "../accounts.js";
 
 const choices = {
+  packageRoute: packageRoutes,
+  rejectCheckin: [false, true],
   version: ["current", "recommended", "required"],
   deleteError: [false, true], revokeError: [false, true], reviewError: [false, true],
   loginResult: ["success", "cancel", "network", "unlinked", "staff"],
@@ -9,15 +12,17 @@ const choices = {
   dark: [false, true], android: [false, true], tx2: [false, true],
 };
 
-function group(key, current) {
+function group(key, current, optionsList, accounts) {
   const [title, ...labels] = controls[key];
-  const options = choices[key].map((option, index) => `<label>
+  if (key === "account") labels.push(...accounts.map(account => account.name));
+  const options = optionsList.map((option, index) => `<label>
     <input type="radio" value="${index}" name="${key}" ${current === option ? "checked" : ""}>
     <span>${labels[index]}</span></label>`);
   return `<fieldset><legend>${title}</legend><div>${options.join("")}</div></fieldset>`;
 }
 
 export function createPanel(catalog, change, start) {
+  const values = { ...choices, account: catalog.accounts.map(account => account.id) };
   const dialog = document.createElement("dialog");
   dialog.className = "panel";
   dialog.setAttribute("aria-labelledby", "panel-title");
@@ -31,7 +36,7 @@ export function createPanel(catalog, change, start) {
   };
   dialog.onchange = event => {
     const { name, value } = event.target;
-    change(name, choices[name][Number(value)]);
+    change(name, values[name][Number(value)]);
   };
   dialog.onclick = event => {
     const element = event.target.closest("button");
@@ -40,9 +45,17 @@ export function createPanel(catalog, change, start) {
     if (element.dataset.start) start(element.dataset.start);
   };
 
+  function refresh(store, flags) {
+    for (const input of dialog.querySelectorAll("input")) {
+      const current = store[input.name] ?? flags.includes(input.name);
+      input.checked = current === values[input.name][Number(input.value)];
+    }
+  }
+
   function open(opener, store, flags) {
     trigger = opener;
-    const fields = Object.keys(controls).map(key => group(key, store[key] ?? flags.includes(key)));
+    const fields = Object.keys(controls).map(key =>
+      group(key, store[key] ?? flags.includes(key), values[key], catalog.accounts));
     const shortcuts = catalog.flows.map(flow =>
       `<button data-start="${flow.start}">${shell.start} ${flow.id} · ${flow.name}</button>`);
     dialog.innerHTML = `<header><h2 id="panel-title">${shell.panel}</h2>
@@ -55,7 +68,7 @@ export function createPanel(catalog, change, start) {
     dialog.showModal();
     dialog.scrollTop = 0;
   }
-  return { open, dialog };
+  return { open, dialog, refresh };
 }
 
 export function bindSheet(root, dismiss) {
@@ -64,8 +77,8 @@ export function bindSheet(root, dismiss) {
   for (const child of scrim.parentElement.children) {
     if (child !== scrim) child.inert = true;
   }
-  const buttons = [...scrim.querySelectorAll("button, a[href]")];
-  buttons[0].focus({ preventScroll: true });
+  const focusable = () => [...scrim.querySelectorAll("button:enabled, a[href], input:enabled, textarea:enabled")];
+  focusable()[0].focus({ preventScroll: true });
   scrim.onkeydown = event => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -73,6 +86,7 @@ export function bindSheet(root, dismiss) {
     }
     if (event.key === "Tab") {
       event.preventDefault();
+      const buttons = focusable();
       const index = buttons.indexOf(document.activeElement);
       const next = index + (event.shiftKey ? -1 : 1);
       buttons[(next + buttons.length) % buttons.length].focus();

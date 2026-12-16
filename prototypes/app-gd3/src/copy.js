@@ -22,6 +22,40 @@ export const controls = {
   deleteError: ["Xóa tài khoản", "Thành công", "Lỗi"],
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
   reviewError: ["Gửi nhận xét", "Thành công", "Lỗi"],
+  account: ["Loại tài khoản"],
+  rejectCheckin: ["Gửi check-in", "Thành công", "Máy chủ từ chối"],
+  packageRoute: ["Gói của khách chưa có gói", "Chưa có gói", "Chờ xác nhận",
+    "Đang phân công HLV", "Không hoạt động", "Vừa được xác nhận"],
+};
+
+export const packageCopy = {
+  start: "Bắt đầu với huấn luyện viên",
+  help: "Bạn chưa có gói huấn luyện. Khi có gói và được phân công HLV, bạn chụp và gửi bữa ăn cho HLV ngay tại đây.",
+  view: "Xem gói huấn luyện", website: "Bạn có thể xem gói huấn luyện trên website. Bản thử chỉ mô phỏng bước này.",
+  pending: "Gói huấn luyện đang chờ xác nhận", assigning: "Đang phân công huấn luyện viên",
+  steps: ["Đăng ký gói huấn luyện", "HTCOACHING xác nhận gói", "Phân công HLV và mở bảng theo dõi"],
+  done: "Đã xong. ", next: "Chưa tới. ", waiting: "Đang chờ",
+  notify: "Bạn sẽ nhận thông báo khi gói được xác nhận.",
+  camera: "Khi có HLV phụ trách, nút Chụp sẽ hiện để bạn gửi bữa ăn cho HLV.",
+  inactive: "Gói huấn luyện hiện không hoạt động. Bạn vẫn xem được bữa ăn và nhận xét cũ.",
+  latest: "Bữa ăn gần nhất", readOnly: "Chỉ xem", coach: "HLV Khoa phụ trách bạn",
+  first: "Chụp bữa ăn đầu tiên để HLV nhận xét.", empty: "Chưa có",
+  hint: "Bấm nút Chụp ở giữa thanh tab để gửi bữa ăn.", confirmed: "Gói huấn luyện đã được xác nhận",
+};
+
+export const journalCopy = {
+  user: "Minh Thư", avatar: "MT", date: "Thứ Hai, 15/12 · Tự theo dõi",
+  owner: provider => `Hội viên HT Fitness+ Smart · Đăng nhập bằng ${provider}`,
+  share: "Lưu ảnh bữa ăn và ghi chú vào nhật ký",
+  shareHelp: "Ảnh nằm trong tài khoản của bạn, không gửi cho HLV. Cần mục này để chụp và lưu bữa ăn.",
+  purpose: "Để chụp và lưu bữa ăn vào nhật ký của bạn.",
+  fallback: "Bạn vẫn lưu được bữa ăn bằng ảnh có sẵn trong máy.",
+  review: "Xem lại và lưu", notes: "Ghi chú", save: "Lưu vào nhật ký",
+  saved: "Đã lưu", done: "Đã lưu vào nhật ký.", reminder: "Nhắc chụp bữa ăn",
+  week: n => `Tuần này: ${n} bữa đã lưu`,
+  private: "Bữa ăn này chỉ lưu trong nhật ký của bạn.",
+  oats: "Yến mạch, chuối và sữa chua", noodles: "Bún bò, ăn ít bánh",
+  salad: "Salad trứng", chicken: "Cơm gà, thêm rau",
 };
 
 export const updateCopy = {

@@ -1,7 +1,9 @@
-import { copy, historyCopy as history } from "../copy.js";
+import { copy, historyCopy as history, journalCopy } from "../copy.js";
 import { mealDetails } from "../fixtures.js";
-import { mealCard, recentMeals, tabs } from "../ui/common.js";
+import { journalCards, mealCard, recentMeals, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
+import { limitedPackage } from "../accounts.js";
+import { pastMeals } from "./packages.js";
 
 function loadingCard(title, text, chip) {
   return `<div class="ht-meal" aria-hidden="true">
@@ -42,6 +44,10 @@ function day(title) {
 }
 
 function cards(store) {
+  if (store.account === "fitness") {
+    const groups = Object.keys(store.journal).map(key => day(history[key]) + journalCards(store, key));
+    return `<div class="scr scr-pad">${groups.join("")}</div>`;
+  }
   const { breakfast, dinner, snack, saturday } = mealDetails;
   const offline = !store.online;
   return `<div class="scr scr-pad">
@@ -56,7 +62,12 @@ function cards(store) {
 }
 
 export function mealHistory({ key, store, labels }) {
+  if (limitedPackage(store)) {
+    return `<div class="ht-largetitle"><div><h1>${history.title}</h1></div></div>
+      <div class="scr scr-pad">${pastMeals()}</div>${tabs(labels, 1)}`;
+  }
   const subtitle = {
+    fitness: journalCopy.week(12 + store.journal.today.length - 2),
     loading: history.loading, empty: history.empty, data: history.week, error: history.stale, offline: copy.updated,
   };
   let body;

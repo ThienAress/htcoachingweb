@@ -24,6 +24,12 @@ export function createFeed() {
 
 // A07 shows lunch before the coach responds. The push notification opens the later review.
 export const mealDetails = {
+  novemberLunch: {
+    ...lunch, dateOnly: "28/11", comment: detailCopy.saturday, reviewedAt: "28/11",
+  },
+  novemberDinner: {
+    ...dinner, dateOnly: "27/11", comment: copy.dinnerNote, reviewedAt: "27/11",
+  },
   lunch,
   reviewedLunch: {
     ...lunch, comment: detailCopy.lunch, reviewedAt: detailCopy.reviewedAt(copy.today, "14:05"),

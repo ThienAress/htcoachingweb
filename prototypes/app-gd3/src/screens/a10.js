@@ -3,6 +3,7 @@ import { escapeText, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 import { targets } from "../transitions.js";
 import { openDetail } from "./a08.js";
+import { homeRoute } from "../accounts.js";
 
 export function openInbox(store, go) {
   store.offlineInbox = !store.online;
@@ -12,7 +13,7 @@ export function openInbox(store, go) {
 export function readNotice(store, id, from, go) {
   // Opening the simulated push leaves the new inbox item unread until opened in A10.
   if (from !== targets.lock || !id.startsWith("app-")) store.unread.delete(id);
-  if (id === "plan") return go(targets.home);
+  if (id === "plan") return go(homeRoute(store));
   if (id === "reviewedLunch") store.lunchReviewed = true;
   openDetail(store, id, from === targets.lock ? targets.home : from, go);
 }

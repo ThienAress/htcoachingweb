@@ -1,6 +1,7 @@
 import { copy, welcomeCopy as text } from "../copy.js";
 import { lunch, photoUrl } from "../fixtures.js";
 import { targets } from "../transitions.js";
+import { loginRoute } from "../accounts.js";
 import { appbar, button, spinner } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 
@@ -65,5 +66,5 @@ export function finishLogin(store) {
   store.signedOut = false;
   store.sharing = false;
   store.reminders = false;
-  return targets.consent;
+  return loginRoute(store);
 }
