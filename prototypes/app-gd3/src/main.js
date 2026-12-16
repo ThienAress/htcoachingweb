@@ -1,5 +1,5 @@
 import { router, toggle } from "./router.js";
-import { createStore } from "./store.js";
+import { createStore, deliver } from "./store.js";
 import { overview } from "./shell/overview.js";
 import { viewer, bindTools } from "./shell/viewer.js";
 import { render } from "./screens.js";
@@ -12,6 +12,8 @@ import { copy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
+import { bindWeb, openWeb, restoreWeb } from "./web.js";
+import { scheduleReview } from "./screens/w02.js";
 
 const catalog = await (await fetch("./data/routes.json")).json();
 const root = document.getElementById("app");
@@ -47,13 +49,13 @@ function dismissToast() {
 }
 
 function submit(mode = "auto") {
-  store.submitted.unshift({ ...store.draft });
+  deliver(store, [store.draft]);
   go(targets.sent, page.flags, mode);
 }
 
 function finishQueue() {
   const count = store.queue.length;
-  store.submitted.unshift(...store.queue.reverse());
+  deliver(store, store.queue.reverse());
   store.queue = [];
   if (restoredUntil) restoredUntil = Date.now() + 3000;
   go(targets.empty, page.flags, "auto");
@@ -62,6 +64,7 @@ function finishQueue() {
 
 function schedule(advance) {
   if (advance) automatic = scheduleAccount(page, store, go, announce);
+  if (advance && page.base === targets.reviewSending) automatic = scheduleReview(page, store, go, announce);
   if (advance && page.base === targets.photoLoading) {
     automatic = setTimeout(() => {
       store.photoLoaded = true;
@@ -86,7 +89,8 @@ function schedule(advance) {
 }
 
 function draw(current, direct) {
-  if (!direct && store.signedOut && current.screen && !["a01", "a15"].includes(current.screen.screen) && current.base !== targets.deleted) {
+  if (!direct && store.signedOut && current.screen && !current.base.startsWith("w") &&
+      !["a01", "a15"].includes(current.screen.screen) && current.base !== targets.deleted) {
     return go(targets.welcome, current.flags, "auto");
   }
   const previous = page?.base;
@@ -110,6 +114,7 @@ function draw(current, direct) {
     return;
   }
   store.account = page.state.account;
+  if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08" && page.state.task === "T2") restoreDetail(store);
   root.innerHTML = viewer(page, renderScreen(page.state, page.flags, store));
   if (page.flags.includes("panel")) {
@@ -117,6 +122,7 @@ function draw(current, direct) {
     anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
   }
   bindTools(root, announce);
+  if (page.base.startsWith("w")) bindWeb(root, store, (...args) => go(...args));
   if (page.base === targets.reviewed && page.flags.includes("tx2")) {
     root.querySelector(".meal-detail").scrollTop = 200;
   }
@@ -143,6 +149,7 @@ function dismiss() {
 function changeControl(key, value) {
   if (!(key in store)) return go(page.base, toggle(page.flags, key));
   store[key] = value;
+  if (page.base.startsWith("w")) return;
   if (key === "version") return changeVersion(page, store, go);
   if (store.version === "required") return;
   if (key !== "online") return;
@@ -153,7 +160,7 @@ function changeControl(key, value) {
     return openInbox(store, go);
   }
   if (page.base === targets.disconnected || page.base === targets.reconnected) {
-    if (value) store.submitted = createStore(targets.reconnected).submitted;
+    if (value && !store.submitted.length) store.submitted = createStore(targets.reconnected).submitted;
     return go(value ? targets.reconnected : targets.disconnected);
   }
   if (page.base === targets.uploading && !value) return go(targets.waiting);
@@ -189,6 +196,7 @@ function saveMeal() {
 
 function act(action, button) {
   switch (action) {
+    case "coach": return openWeb(store.web, go);
     case "update": return notify(updateCopy.simulated);
     case "dismiss-update": return dismiss();
     case "home": return go(targets.home);
@@ -258,7 +266,7 @@ root.addEventListener("click", event => {
   if (start || open) {
     go(start || open, page.flags, start ? "reset" : "direct");
     window.scrollTo(0, 0);
-    if (open && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
+    if (open && open !== targets.filtered && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
   }
   if (flag) {
     go(page.base, toggle(page.flags, flag));

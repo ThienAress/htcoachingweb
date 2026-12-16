@@ -5,6 +5,7 @@ export const shell = {
   reset: "Đặt lại dữ liệu", close: "Đóng", later: "Màn này có ở bản thử sau.",
   settings: "Trong bản thử, bạn có thể đổi quyền camera ở bảng điều khiển.",
   dark: "Tối", android: "Android", tx2: "Chữ 200%", address: "Địa chỉ màn",
+  coach: "Xem phía HLV", customer: "Xem phía khách",
 };
 
 export const controls = {
@@ -20,6 +21,7 @@ export const controls = {
   version: ["Phiên bản app", "Mới", "Khuyến nghị cập nhật", "Bắt buộc cập nhật"],
   deleteError: ["Xóa tài khoản", "Thành công", "Lỗi"],
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
+  reviewError: ["Gửi nhận xét", "Thành công", "Lỗi"],
 };
 
 export const updateCopy = {
@@ -169,6 +171,7 @@ export const copy = {
 export const compactHint = "Đã chọn sẵn theo giờ chụp 12:30.";
 export const noticeCopy = {
   push: "HLV đã nhận xét bữa ăn", time: "14:05", unread: "Chưa đọc.", readAll: "Đánh dấu đã đọc",
+  reviewed: meal => `HLV đã nhận xét ${mealName(meal).toLowerCase()}`,
   lunch: "HLV đã nhận xét bữa trưa", plan: "Gói huấn luyện đã được xác nhận",
   planHelp: "HLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.", friday: "Thứ Sáu, 12/12",
   empty: "Chưa có thông báo", help: "Khi HLV nhận xét bữa ăn hoặc gói huấn luyện có thay đổi, bạn sẽ thấy ở đây.",
@@ -203,4 +206,42 @@ export const android = {
   purpose: "Để chụp bữa ăn gửi HLV. Ảnh chỉ HLV phụ trách bạn xem được.",
   ask: "chụp ảnh và quay video?", allow: "Trong khi dùng ứng dụng", once: "Chỉ lần này",
   snack: "giữa bữa", placeholder: "Ví dụ: ăn ở quán, nhiều cơm hơn",
+};
+
+export const webCopy = {
+  workspace: "Khu làm việc HLV", area: "Khu HLV", title: "Bữa ăn của khách",
+  groups: ["Quản lý khách hàng", "Nghiệp vụ huấn luyện", "Tài nguyên chuyên môn", "Tăng trưởng khách hàng"],
+  customers: "Khách hàng của tôi", health: "Theo dõi sức khỏe", checkin: "Check-in khách hàng",
+  remote: "Coach Online", schedule: "Lịch tập khách hàng", program: "Giáo án tập luyện",
+  exercises: "Hệ thống bài tập", prospects: "Khách hàng F1",
+  bell: "Thông báo, có thông báo mới", pending: "bữa chờ nhận xét", inbox: "Bữa ăn chờ nhận xét",
+  incoming: (client, meal) => `${client} gửi ${mealName(meal).toLowerCase()}`, viewAll: "Xem tất cả bữa ăn",
+  help: "Ảnh khách gửi từ app. Bữa chờ nhận xét có chấm cam ở góc ảnh.",
+  client: "Khách", everyone: "Tất cả khách", period: "Thời gian", week: "7 ngày gần nhất",
+  all: "Tất cả", waiting: "Chờ nhận xét", fresh: "Mới.",
+  clients: ["Lan Phạm", "Đức Huy", "Thảo Vy", "Quốc Bảo"],
+  noodles: "Bún bò gần công ty, không ăn thêm quẩy", morning: "Ăn trước buổi tập sáng",
+  office: "Cơm văn phòng, đã bỏ bớt da gà", oats: "Yến mạch với chuối",
+  summary: n => n ? `${n} chờ nhận xét` : "đã nhận xét hết",
+  loading: "Đang tải bữa ăn của khách",
+  empty: "Khi khách gửi ảnh từ app, bữa ăn hiện ở đây và bạn nhận thông báo.",
+  clear: "Xóa bộ lọc", noneWaiting: "Không có bữa nào chờ nhận xét",
+  noneReviewed: "Chưa có bữa nào được nhận xét",
+  noNew: client => `${client} chưa gửi bữa mới trong 7 ngày gần nhất.`,
+  noMatch: "Không có bữa ăn phù hợp với bộ lọc trong 7 ngày gần nhất.",
+  error: "Chưa tải được bữa ăn của khách", retryHelp: "Kiểm tra mạng rồi bấm Thử lại. Nếu vẫn lỗi, tải lại trang.",
+  photoError: "Chưa tải được ảnh",
+};
+
+export const reviewCopy = {
+  previous: "Bữa trước", next: "Bữa chờ tiếp theo", plan: n => `Gói 12 buổi, còn ${n} buổi`,
+  photo: item => `Ảnh ${mealName(item.meal).toLowerCase()} ${item.client} gửi`,
+  note: "Ghi chú của khách", title: "Nhận xét của bạn", quick: "Chèn câu nhanh",
+  phrases: ["Đủ đạm", "Thêm rau", "Bớt tinh bột"], label: "Nội dung nhận xét",
+  help: "Câu nhanh được chèn vào cuối nội dung.", send: "Gửi nhận xét",
+  privacy: "Khách nhận thông báo “HLV đã nhận xét bữa ăn”. Nội dung chỉ hiện khi khách mở app.",
+  others: client => `Bữa khác hôm nay của ${client}`, you: "Bạn",
+  sent: client => `Đã gửi cho ${client}`, delivered: "Khách vừa nhận thông báo trên app.",
+  error: "Chưa gửi được nhận xét", retry: "Gửi lại",
+  retryHelp: "Nội dung bạn viết vẫn còn. Kiểm tra mạng rồi bấm Gửi lại.",
 };

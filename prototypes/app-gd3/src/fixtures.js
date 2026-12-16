@@ -1,4 +1,4 @@
-import { copy, detailCopy, historyCopy, sampleNote } from "./copy.js";
+import { copy, detailCopy, historyCopy, sampleNote, webCopy } from "./copy.js";
 
 export const photos = ["com-ga-rau", "bun-bo", "yen-mach", "salad-trung"];
 export const photoUrl = index => `./assets/food/${photos[index]}.svg`;
@@ -6,6 +6,21 @@ export const lunch = { meal: 1, time: "12:30", photo: 0, note: sampleNote };
 export const breakfast = { meal: 0, time: "07:15", photo: 2, note: "" };
 export const snack = { meal: 3, time: "15:40", photo: 3, note: "" };
 export const dinner = { meal: 2, time: "19:05", photo: 1, note: "" };
+
+export function createFeed() {
+  const [lan, huy, vy, bao] = webCopy.clients;
+  return [
+    // The board counts the space before the next quick phrase (68/500).
+    { ...lunch, id: "lan", client: lan, draft: detailCopy.lunch + " " },
+    { ...lunch, id: "huy", client: huy, time: "12:10", photo: 1, note: webCopy.noodles },
+    { ...breakfast, id: "bao", client: bao, time: "07:40" },
+    { ...breakfast, id: "vy", client: vy, photo: 3, note: webCopy.morning, reviewed: true },
+    { ...dinner, id: "lan-dinner", client: lan, yesterday: true, reviewed: true },
+    { ...snack, id: "lan-snack", client: lan, note: detailCopy.snackNote, yesterday: true, reviewed: true },
+    { ...lunch, id: "vy-lunch", client: vy, time: "12:20", note: webCopy.office, yesterday: true, reviewed: true },
+    { ...breakfast, id: "huy-breakfast", client: huy, time: "06:50", note: webCopy.oats, yesterday: true, reviewed: true },
+  ];
+}
 
 // A07 shows lunch before the coach responds. The push notification opens the later review.
 export const mealDetails = {

@@ -28,7 +28,7 @@ function feedback(key) {
 function alternative(staff, android) {
   const header = staff ? '<div class="ht-appbar"></div>' : appbar("", android, true, "welcome");
   const actions = staff
-    ? `<a class="ht-btn ht-btn--primary ht-btn--block" data-action="later" href="#">${text.open}${icon.external}</a>
+    ? `<a class="ht-btn ht-btn--primary ht-btn--block" data-action="coach" href="#${targets.feed}">${text.open}${icon.external}</a>
        ${button("logout", text.logout, "ghost")}`
     : `${button("google", copy.google)}${button("apple", text.another, "ghost")}<p class="legal">${text.create}</p>`;
   return `${header}<div class="scr scr-center"><div class="ht-empty">

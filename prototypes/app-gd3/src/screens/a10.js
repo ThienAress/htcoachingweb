@@ -1,5 +1,5 @@
 import { copy, detailCopy, noticeCopy as notice } from "../copy.js";
-import { tabs } from "../ui/common.js";
+import { escapeText, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 import { targets } from "../transitions.js";
 import { openDetail } from "./a08.js";
@@ -10,7 +10,8 @@ export function openInbox(store, go) {
 }
 
 export function readNotice(store, id, from, go) {
-  store.unread.delete(id);
+  // Opening the simulated push leaves the new inbox item unread until opened in A10.
+  if (from !== targets.lock || !id.startsWith("app-")) store.unread.delete(id);
   if (id === "plan") return go(targets.home);
   if (id === "reviewedLunch") store.lunchReviewed = true;
   openDetail(store, id, from === targets.lock ? targets.home : from, go);
@@ -23,14 +24,13 @@ const items = {
   dinner: [copy.dinner, copy.dinnerNote, copy.yesterday],
 };
 
-function row(id, unread) {
-  const [title, body, time] = items[id];
+function row(id, unread, [title, body, time] = items[id]) {
   return `<a class="ht-notif${unread ? " is-unread" : ""}" href="#" data-action="notice" data-meal="${id}">
     <span class="ht-notif__icon" aria-hidden="true">${id === "plan" ? icon.plan : icon.review}</span>
     <span class="ht-notif__body">
       ${unread ? `<span class="ht-sr">${notice.unread}</span>` : ""}
       <span class="ht-notif__title">${title}</span>
-      <span class="ht-notif__text">${body}</span>
+      <span class="ht-notif__text">${escapeText(body)}</span>
       <span class="ht-notif__time">${time}</span>
     </span>
     ${unread ? '<span class="ht-notif__dot" aria-hidden="true"></span>' : ""}
@@ -39,11 +39,14 @@ function row(id, unread) {
 
 export function noticeList(store) {
   const { unread, online } = store;
+  const reviews = store.reviews.map(item =>
+    row(item.id, unread.has(item.id), [notice.reviewed(item.meal), item.comment, notice.time]));
   const readAll = online ? `<button class="text-btn" data-action="read-all" ${unread.size ? "" : "disabled"}>
     ${notice.readAll}</button>` : "";
   return `<div class="scr scr-pad">
     <div class="sec-head"><h2 class="sec-title">${copy.today}</h2>${readAll}</div>
     <div class="ht-list">
+      ${reviews.join("")}
       ${online ? row("reviewedLunch", unread.has("reviewedLunch")) : ""}
       ${row("breakfast", false)}
     </div>

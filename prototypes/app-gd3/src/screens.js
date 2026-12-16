@@ -17,6 +17,7 @@ import { session } from "./screens/a16.js";
 import { connectivity } from "./screens/a17.js";
 import { network } from "./ui/common.js";
 import { targets } from "./transitions.js";
+import { webScreen } from "./web.js";
 
 const screens = {
   a01: welcome, a02: consent,
@@ -27,6 +28,7 @@ const screens = {
 
 export function render(state, flags, data, catalog, restoredUntil) {
   const screen = state.route.split("-")[0];
+  if (state.task === "T4") return webScreen(state, flags, data);
   if (!["T1", "T2", "T3"].includes(state.task) || !screens[screen]) return "";
   const labels = catalog.accounts.find(account => account.id === state.account).tabs;
   const html = screens[screen]({

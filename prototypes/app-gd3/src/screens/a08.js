@@ -19,6 +19,7 @@ export function restoreDetail(store) {
 }
 
 function selectedMeal(store) {
+  if (store.detail.startsWith("app-")) return store.submitted.find(item => item.id === store.detail);
   if (store.detail.startsWith("sent-")) return store.submitted.at(-1 - Number(store.detail.slice(5)));
   return mealDetails[store.detail];
 }
@@ -91,7 +92,7 @@ function feedback(item) {
       <span class="ht-avatar" aria-hidden="true">${copy.avatar}</span>
       <div><p class="cmt-name">${detail.coach}</p><p class="cmt-time">${item.reviewedAt}</p></div>
     </div>
-    <p class="cmt-text">${item.comment}</p>
+    <p class="cmt-text">${escapeText(item.comment)}</p>
   </section>`;
 }
 
