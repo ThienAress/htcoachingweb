@@ -1,10 +1,11 @@
 import { router, toggle } from "./router.js";
+import { bindCoach, coachAction, closeCoach, coachNetwork } from "./coach.js";
 import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
 import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
 import { createStore, deliver } from "./store.js";
 import { overview } from "./shell/overview.js";
-import { viewer, bindTools } from "./shell/viewer.js";
+import { viewer, bindTools, bindNavigation } from "./shell/viewer.js";
 import { render } from "./screens.js";
 import { openDetail, restoreDetail, returnFromMeal, detailRoute, zoom } from "./screens/a08.js";
 import { openInbox, readNotice } from "./screens/a10.js";
@@ -50,7 +51,7 @@ function notify(message) {
 
 function dismissToast() {
   clearTimeout(hideToast);
-  const message = root.querySelector(".stage .scr-overlay");
+  const message = root.querySelector(".stage .scr-overlay:not(.hc-done)");
   if (message) hideToast = setTimeout(() => message.remove(), 3000);
 }
 
@@ -129,6 +130,7 @@ function draw(current, direct, account) {
     anchor.insertAdjacentHTML("beforeend", `<button class="floating" data-panel aria-label="${shell.panel}">⚙</button>`);
   }
   bindTools(root, announce);
+  if (page.base.startsWith("h")) bindCoach(root, page, store, go);
   bindMealFields(root, page, store, go, changeConsent);
   if (page.base.startsWith("w")) bindWeb(root, store, (...args) => go(...args));
   if (page.base === targets.reviewed && page.flags.includes("tx2")) {
@@ -149,6 +151,7 @@ function draw(current, direct, account) {
 const go = router(catalog, draw, (next, direct) => updateRedirect(next, store, direct));
 
 function dismiss() {
+  if (page.base.startsWith("h02-")) return closeCoach(store, go);
   if (page.base === targets.recommended) return go(targets.home, page.flags, "replace");
   if (dismissRoutes[page.base]) return go(dismissRoutes[page.base]);
   go(page.base === targets.dialog ? targets.ask : draftRoute);
@@ -172,6 +175,7 @@ function changeControl(key, value) {
   if (store.version === "required") return;
   if (key !== "online") return;
   restoredUntil = value ? Date.now() + 3000 : 0;
+  if (page.base.startsWith("h")) return coachNetwork(page, store, go);
   return customerNetwork(page, store, go, () => draw(page, false));
 }
 
@@ -205,6 +209,7 @@ function saveMeal() {
 }
 
 function act(action, button) {
+  if (action.startsWith("hc-")) return coachAction(action, button, page, store, go);
   if (limitedPackage(store) && ["notifications", "profile", "meals"].includes(action)) {
     if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);
     return notify(shell.later);
@@ -275,22 +280,4 @@ function act(action, button) {
   }
 }
 
-root.addEventListener("click", event => {
-  const button = event.target.closest("button, [data-open], [data-action]");
-  if (!button) return;
-  if (button.hasAttribute("data-panel")) return panel.open(button, store, page.flags);
-  if (button.dataset.action) {
-    event.preventDefault();
-    return act(button.dataset.action, button);
-  }
-  const { start, open, toggle: flag } = button.dataset;
-  if (start || open) {
-    go(start || open, page.flags, start ? "reset" : "direct");
-    window.scrollTo(0, 0);
-    if (open && open !== targets.filtered && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
-  }
-  if (flag) {
-    go(page.base, toggle(page.flags, flag));
-    root.querySelector(`[data-toggle="${flag}"]`)?.focus({ preventScroll: true });
-  }
-});
+bindNavigation(root, () => page, go, button => panel.open(button, store, page.flags), act);

@@ -2,6 +2,7 @@ import { createFeed, breakfast, lunch, snack, dinner } from "./fixtures.js";
 import { copy, detailCopy, journalCopy, webCopy } from "./copy.js";
 import { createJournal, packageRoutes, setPackage } from "./accounts.js";
 import { targets } from "./transitions.js";
+import { createCoach } from "./checkins.js";
 
 const detailSamples = {
   [targets.photoLoading]: "dinner", [targets.photoReload]: "snack",
@@ -22,6 +23,7 @@ export function createStore(route, account = "coaching", packageRoute) {
     account, user: account === "fitness" ? journalCopy.user : "Lan Anh", online: true, signedIn: true,
     journal: createJournal(), journalAgreed: false,
     packageRoute: targets.noPackage,
+    coach: createCoach(route), rejectCheckin: false,
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     web: {

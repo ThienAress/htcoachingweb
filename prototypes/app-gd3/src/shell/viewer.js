@@ -97,3 +97,26 @@ export function bindTools(root, announce) {
     }
   };
 }
+
+export function bindNavigation(root, current, go, openPanel, act) {
+  root.addEventListener("click", event => {
+    const page = current();
+    const button = event.target.closest("button, [data-open], [data-action]");
+    if (!button) return;
+    if (button.hasAttribute("data-panel")) return openPanel(button);
+    if (button.dataset.action) {
+      event.preventDefault();
+      return act(button.dataset.action, button);
+    }
+    const { start, open, toggle: flag } = button.dataset;
+    if (start || open) {
+      go(start || open, page.flags, start ? "reset" : "direct");
+      window.scrollTo(0, 0);
+      if (open && open !== targets.filtered && !root.querySelector(".ht-scrim")) root.querySelector(".picker button").focus();
+    }
+    if (flag) {
+      go(page.base, toggle(page.flags, flag));
+      root.querySelector(`[data-toggle="${flag}"]`)?.focus({ preventScroll: true });
+    }
+  });
+}

@@ -18,8 +18,12 @@ import { connectivity } from "./screens/a17.js";
 import { network } from "./ui/common.js";
 import { targets } from "./transitions.js";
 import { webScreen } from "./web.js";
+import { checkinList } from "./screens/h01.js";
+import { checkinSheet } from "./screens/h02.js";
+import { checkinDone } from "./screens/h03.js";
 
 const screens = {
+  h01: checkinList, h02: checkinSheet, h03: checkinDone,
   a01: welcome, a02: consent,
   a03: today, a04: capture, a05: review, a06: queue, a07: mealHistory, a08: mealDetail,
   a10: notifications, a16: session, a17: connectivity, lock: lockScreen,

@@ -23,6 +23,7 @@ export const controls = {
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
   reviewError: ["Gửi nhận xét", "Thành công", "Lỗi"],
   account: ["Loại tài khoản"],
+  rejectCheckin: ["Gửi check-in", "Thành công", "Máy chủ từ chối"],
   packageRoute: ["Gói của khách chưa có gói", "Chưa có gói", "Chờ xác nhận",
     "Đang phân công HLV", "Không hoạt động", "Vừa được xác nhận"],
 };

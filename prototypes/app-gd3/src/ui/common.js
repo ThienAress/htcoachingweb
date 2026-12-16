@@ -1,15 +1,20 @@
 import { copy, historyCopy, journalCopy, mealName, shell } from "../copy.js";
 import { lunch, mealDetails, photoUrl } from "../fixtures.js";
 import { icon } from "./icons.js";
+import { coachCopy } from "../coach-copy.js";
 
 export function escapeText(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 export function tabs(labels, active = 0, unread = false) {
-  const actions = ["home", "meals", "notifications", "profile"];
+  const staff = labels.length === 3;
+  const actions = staff ? ["hc-list", "hc-history", "hc-profile"] : ["home", "meals", "notifications", "profile"];
   if (labels.length === 5) actions.splice(2, 0, "capture");
-  const symbols = { home: icon.home, meals: icon.meals, notifications: icon.bell, profile: icon.person };
+  const symbols = {
+    home: icon.home, meals: icon.meals, notifications: icon.bell, profile: icon.person,
+    "hc-list": icon.complete, "hc-history": icon.clock, "hc-profile": icon.person,
+  };
   const items = labels.map((label, index) => {
     const selected = index === active;
     const capture = actions[index] === "capture";
@@ -21,7 +26,7 @@ export function tabs(labels, active = 0, unread = false) {
       class="ht-tab${selected ? " is-active" : ""}${capture ? " ht-tab--capture" : ""}"
       ${selected ? 'aria-current="page"' : ""}>${graphic}${label}${mark}</a>`;
   });
-  return `<nav class="ht-tabbar" aria-label="${copy.navigation}"
+  return `<nav class="ht-tabbar" aria-label="${staff ? coachCopy.navigation : copy.navigation}"
     style="grid-template-columns:repeat(${labels.length}, minmax(0, 1fr))">${items.join("")}</nav>`;
 }
 

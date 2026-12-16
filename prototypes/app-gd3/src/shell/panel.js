@@ -3,6 +3,7 @@ import { packageRoutes } from "../accounts.js";
 
 const choices = {
   packageRoute: packageRoutes,
+  rejectCheckin: [false, true],
   version: ["current", "recommended", "required"],
   deleteError: [false, true], revokeError: [false, true], reviewError: [false, true],
   loginResult: ["success", "cancel", "network", "unlinked", "staff"],
@@ -76,8 +77,8 @@ export function bindSheet(root, dismiss) {
   for (const child of scrim.parentElement.children) {
     if (child !== scrim) child.inert = true;
   }
-  const buttons = [...scrim.querySelectorAll("button, a[href]")];
-  buttons[0].focus({ preventScroll: true });
+  const focusable = () => [...scrim.querySelectorAll("button:enabled, a[href], input:enabled, textarea:enabled")];
+  focusable()[0].focus({ preventScroll: true });
   scrim.onkeydown = event => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -85,6 +86,7 @@ export function bindSheet(root, dismiss) {
     }
     if (event.key === "Tab") {
       event.preventDefault();
+      const buttons = focusable();
       const index = buttons.indexOf(document.activeElement);
       const next = index + (event.shiftKey ? -1 : 1);
       buttons[(next + buttons.length) % buttons.length].focus();
