@@ -173,6 +173,9 @@ test.describe("Web F-T1", () => {
     await button(page, "Gửi cho HLV").click();
     await at(page, "a05-sending");
     await at(page, "a05-sent");
+    const lunch = frame(page).locator("a.ht-meal").filter({ hasText: "Bữa trưa · 12:30" });
+    await expect(lunch.locator(".ht-chip")).toHaveText("Đã gửi");
+    await expect(lunch.locator(".ht-meal__meta")).toHaveJSProperty("textContent", note);
     await link(page, "Xem phía HLV").click();
     await at(page, "w01-data");
     await counts(page, 4);
@@ -198,6 +201,21 @@ test.describe("Web F-T1", () => {
     await expect(page.locator(".kv")).toContainText(note);
     await button(page, "Quay lại").click();
     await at(page, "a03-data");
+
+    async function checkReviewedLunch(returnRoute) {
+      await expect(lunch.locator(".ht-chip")).toHaveText("Đã nhận xét");
+      await expect(lunch.locator(".ht-meal__meta")).toHaveJSProperty("textContent", "HLV: " + comment);
+      await lunch.click();
+      await at(page, "a08-reviewed");
+      await expect(page.locator(".cmt-text")).toHaveJSProperty("textContent", comment);
+      await button(page, "Quay lại").click();
+      await at(page, returnRoute);
+    }
+    await checkReviewedLunch("a03-data");
+    await link(page, "Bữa ăn").click();
+    await at(page, "a07-data");
+    await checkReviewedLunch("a07-data");
+
     await frame(page).getByRole("link", { name: /Thông báo/ }).click();
     await at(page, "a10-data");
     const notice = page.locator(".ht-notif").first();

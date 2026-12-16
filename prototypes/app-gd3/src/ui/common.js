@@ -57,8 +57,11 @@ export const spinner = '<span class="ht-spin" aria-hidden="true"></span>';
 export function recentMeals(store) {
   const { submitted, queue } = store;
   const pending = queue.map(item => mealCard(item, "queued", copy.automatic));
-  const sent = submitted.map((item, index) =>
-    mealCard(item, "sent", item.note || copy.noNotes, `sent-${index}`));
+  const sent = submitted.map((item, index) => {
+    const id = `sent-${index}`;
+    if (item.comment) return mealCard(item, "reviewed", historyCopy.summary(item.comment), id);
+    return mealCard(item, "sent", item.note || copy.noNotes, id);
+  });
   if (pending.length || sent.length) return [...pending, ...sent].join("");
   if (store.lunchReviewed) {
     const reviewed = mealDetails.reviewedLunch;
