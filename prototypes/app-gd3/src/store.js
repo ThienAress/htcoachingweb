@@ -14,7 +14,16 @@ export function createStore(route) {
     detail: detailSamples[route], detailReturn: targets.home, photoLoaded: false,
     unread: new Set(route === "a10-empty" ? [] : ["reviewedLunch", "plan"]),
     offlineInbox: false, lunchReviewed: false,
+    provider: "google", loginResult: "success", reminders: false,
+    sharing: ![targets.consent, targets.withdrawn].includes(route),
+    consentToday: false, reviewAlerts: true, deleteError: false, revokeError: false,
+    devices: route === targets.revoked ? ["desktop"] : ["android", "desktop"],
+    lastDevice: "android", signedOut: route === targets.deleted,
+    version: "current", updateShown: route === targets.recommended, updateReturn: targets.home,
   };
+  if (route === targets.required) state.version = "required";
+  if (route === targets.recommended) state.version = "recommended";
+  if (route.startsWith("a01-") || state.signedOut) state.signedIn = false;
   if (["a05-note", "a05-sending", "a16-draft-kept", "a16-sign-in"].includes(route)) {
     state.draft = { ...lunch };
   }

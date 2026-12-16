@@ -7,7 +7,7 @@ export function escapeText(text) {
 }
 
 export function tabs(labels, active = 0, unread = false) {
-  const actions = ["home", "meals", "capture", "notifications", "later"];
+  const actions = ["home", "meals", "capture", "notifications", "profile"];
   const symbols = [icon.home, icon.meals, icon.camera, icon.bell, icon.person];
   const items = labels.map((label, index) => {
     const selected = index === active;

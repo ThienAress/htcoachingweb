@@ -1,6 +1,9 @@
 import { controls, shell } from "../copy.js";
 
 const choices = {
+  version: ["current", "recommended", "required"],
+  deleteError: [false, true], revokeError: [false, true],
+  loginResult: ["success", "cancel", "network", "unlinked", "staff"],
   online: [false, true], signedIn: [false, true], permission: ["ask", "granted", "denied"],
   camera: [false, true], quality: ["normal", "large", "format"],
   dark: [false, true], android: [false, true], tx2: [false, true],
@@ -21,6 +24,8 @@ export function createPanel(catalog, change, start) {
   document.body.append(dialog);
   let trigger;
   dialog.onclose = () => {
+    const update = document.querySelector('.stage [data-action="update"]');
+    if (update) return update.focus({ preventScroll: true });
     if (trigger?.isConnected) trigger.focus();
     else if (trigger) document.querySelector(trigger.classList.contains("floating") ? ".floating" : ".tools [data-panel]")?.focus({ preventScroll: true });
   };
@@ -59,7 +64,7 @@ export function bindSheet(root, dismiss) {
   for (const child of scrim.parentElement.children) {
     if (child !== scrim) child.inert = true;
   }
-  const buttons = [...scrim.querySelectorAll("button")];
+  const buttons = [...scrim.querySelectorAll("button, a[href]")];
   buttons[0].focus({ preventScroll: true });
   scrim.onkeydown = event => {
     if (event.key === "Escape") {
