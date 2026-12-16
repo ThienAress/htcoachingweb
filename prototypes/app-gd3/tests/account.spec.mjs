@@ -206,6 +206,20 @@ test.describe("Mobile A15", () => {
     await transition(page, "capture", "a04-camera");
   });
 
+  test("required update waits for the lock notification and resumes the reviewed meal", async ({ page }) => {
+    await open(page, "lock-review");
+    await configure(page, "Phiên bản app", "Bắt buộc cập nhật");
+    await at(page, "lock-review");
+    await expect(action(page, "notice")).toContainText("HLV đã nhận xét bữa ăn");
+    await transition(page, "notice", "a15-required");
+    await configure(page, "Phiên bản app", "Mới");
+    await at(page, "a08-reviewed");
+    await expect(phone(page).locator(".cmt-text")).toHaveText(
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+    );
+    await transition(page, "detail-back", "a03-data");
+  });
+
   test("required update blocks navigation, keeps queue and allows the panel", async ({ page }) => {
     await open(page, "a03-offline");
     await transition(page, "queue", "a06-waiting");

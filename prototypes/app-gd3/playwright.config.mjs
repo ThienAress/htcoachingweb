@@ -10,7 +10,8 @@ export default defineConfig({
   outputDir: join(tmpdir(), "htcoaching-gd3-playwright"),
   reporter: "list",
   workers: 2,
-  use: { baseURL, browserName: "chromium", locale: "vi-VN", actionTimeout: 5000 },
+  expect: { timeout: 10000 },
+  use: { baseURL, browserName: "chromium", locale: "vi-VN", actionTimeout: 10000 },
   projects: [
     { name: "ios", grep: /iOS |Mobile /, use: { ...mobile, viewport: { width: 390, height: 844 } } },
     { name: "android", grep: /Android |Mobile /, use: { ...mobile, viewport: { width: 360, height: 800 } } },

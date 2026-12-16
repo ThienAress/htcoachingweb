@@ -25,10 +25,18 @@ export function update(ctx) {
   });
 }
 
+const isLockScreen = route => route.startsWith("lock-");
+
 // Keep the blocked route's store, even on Back or a toolbar selection.
 export function updateRedirect(page, store, direct) {
-  if (!store || !page.screen || page.base.startsWith("w")) return;
-  if (store.version === "required") return targets.required;
+  if (!store || !page.screen || page.base.startsWith("w") || isLockScreen(page.base)) return;
+  if (store.version === "required") {
+    // A lock notification chooses the app destination only when it is opened.
+    if (isLockScreen(store.updateReturn) && page.base !== targets.required) {
+      store.updateReturn = page.base;
+    }
+    return targets.required;
+  }
   if (direct) return;
   if (page.base === targets.required) return store.updateReturn;
   if (page.base === targets.home && store.version === "recommended" && !store.updateShown) {

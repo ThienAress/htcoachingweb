@@ -6,8 +6,8 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 
 async function at(page, route) {
   const hash = route + (page.viewportSize().width === 360 ? "--android" : "") + "--panel";
-  await expect(phone(page)).toHaveAttribute("data-route", hash);
-  await expect(page).toHaveURL(new RegExp("#" + hash + "$"));
+  await expect(page, `Navigation should reach #${hash}`).toHaveURL(new RegExp("#" + hash + "$"));
+  await expect(phone(page), `The phone should render #${hash} after navigation`).toHaveAttribute("data-route", hash);
 }
 
 async function open(page, route = "a03-data") {
@@ -18,7 +18,7 @@ async function open(page, route = "a03-data") {
 
 async function configure(page, field, value) {
   await button(page, "Bảng điều khiển").tap();
-  const panel = page.locator("dialog");
+  const panel = page.locator("dialog.panel");
   const group = panel.getByRole("group", { name: field, exact: true });
   await group.getByRole("radio", { name: value, exact: true }).check();
   await panel.getByRole("button", { name: "Đóng" }).tap();
