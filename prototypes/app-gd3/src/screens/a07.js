@@ -2,6 +2,8 @@ import { copy, historyCopy as history, journalCopy } from "../copy.js";
 import { mealDetails } from "../fixtures.js";
 import { journalCards, mealCard, recentMeals, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
+import { limitedPackage } from "../accounts.js";
+import { pastMeals } from "./packages.js";
 
 function loadingCard(title, text, chip) {
   return `<div class="ht-meal" aria-hidden="true">
@@ -60,6 +62,10 @@ function cards(store) {
 }
 
 export function mealHistory({ key, store, labels }) {
+  if (limitedPackage(store)) {
+    return `<div class="ht-largetitle"><div><h1>${history.title}</h1></div></div>
+      <div class="scr scr-pad">${pastMeals()}</div>${tabs(labels, 1)}`;
+  }
   const subtitle = {
     fitness: journalCopy.week(12 + store.journal.today.length - 2),
     loading: history.loading, empty: history.empty, data: history.week, error: history.stale, offline: copy.updated,

@@ -43,6 +43,7 @@ export function openDetail(store, id, from, go) {
 
 export function returnFromMeal(store, go) {
   const from = store.detailReturn;
+  if (from === targets.meals && store.account === "nopkg") return go(targets.meals);
   if ([targets.meals, targets.offlineMeals].includes(from)) {
     return go(store.online ? targets.meals : targets.offlineMeals);
   }
@@ -110,7 +111,7 @@ export function mealDetail(ctx) {
   return `${appbar(mealName(item.meal), ctx.isAndroid, true, "detail-back")}
     <div class="scr scr-pad scr-gap meal-detail" tabindex="0">
       ${photo(ctx, item)}
-      <div class="meta-row"><p class="scr-small">${item.date || copy.date} · ${item.time}</p>${chip}</div>
+      <div class="meta-row"><p class="scr-small">${item.time.includes("/") ? item.time : `${item.date || copy.date} · ${item.time}`}</p>${chip}</div>
       ${item.note ? `<div class="kv"><b>${detail.note}</b>${escapeText(item.note)}</div>` : ""}
       ${fitness ? `<p class="scr-small">${journalCopy.private}</p>` : feedback(item)}
     </div>`;

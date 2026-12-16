@@ -1,6 +1,6 @@
 import { createFeed, breakfast, lunch, snack, dinner } from "./fixtures.js";
 import { copy, detailCopy, journalCopy, webCopy } from "./copy.js";
-import { createJournal } from "./accounts.js";
+import { createJournal, packageRoutes, setPackage } from "./accounts.js";
 import { targets } from "./transitions.js";
 
 const detailSamples = {
@@ -16,11 +16,12 @@ export function deliver(store, meals) {
   store.submitted.unshift(...received);
 }
 
-export function createStore(route, account = "coaching") {
+export function createStore(route, account = "coaching", packageRoute) {
   const examples = createFeed();
   const state = {
     account, user: account === "fitness" ? journalCopy.user : "Lan Anh", online: true, signedIn: true,
     journal: createJournal(), journalAgreed: false,
+    packageRoute: targets.noPackage,
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     web: {
@@ -41,6 +42,7 @@ export function createStore(route, account = "coaching") {
     version: "current", updateShown: route === targets.recommended, updateReturn: targets.home,
   };
   if (route === targets.filtered) state.web.client = webCopy.clients[0];
+  if (account === "nopkg") setPackage(state, packageRoute ?? (packageRoutes.includes(route) ? route : targets.noPackage));
   if (account === "fitness") {
     state.unread.clear();
     state.reminders = route !== targets.journalConsent;

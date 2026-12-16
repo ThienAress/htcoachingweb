@@ -1,6 +1,8 @@
 import { controls, shell } from "../copy.js";
+import { packageRoutes } from "../accounts.js";
 
 const choices = {
+  packageRoute: packageRoutes,
   version: ["current", "recommended", "required"],
   deleteError: [false, true], revokeError: [false, true], reviewError: [false, true],
   loginResult: ["success", "cancel", "network", "unlinked", "staff"],

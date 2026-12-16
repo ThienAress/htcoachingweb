@@ -2,6 +2,8 @@ import { copy, journalCopy, mealName } from "../copy.js";
 import { breakfast, lunch } from "../fixtures.js";
 import { journalCards, mealCard, recentMeals, tabs, toast } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
+import { packageRoutes } from "../accounts.js";
+import { packageToday } from "./packages.js";
 
 function loading() {
   return `<div class="scr scr-pad" aria-busy="true">
@@ -44,6 +46,7 @@ function banner(count) {
 }
 
 export function today({ key, store, labels, large }) {
+  if (packageRoutes.includes(`a03-${key}`)) return packageToday(key, store, labels);
   if (key === "fitness") {
     return `<div class="ht-largetitle"><div><h1>${copy.today}</h1><p>${journalCopy.date}</p></div></div>
       <div class="scr scr-pad">

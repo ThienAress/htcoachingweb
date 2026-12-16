@@ -7,20 +7,22 @@ export function escapeText(text) {
 }
 
 export function tabs(labels, active = 0, unread = false) {
-  const actions = ["home", "meals", "capture", "notifications", "profile"];
-  const symbols = [icon.home, icon.meals, icon.camera, icon.bell, icon.person];
+  const actions = ["home", "meals", "notifications", "profile"];
+  if (labels.length === 5) actions.splice(2, 0, "capture");
+  const symbols = { home: icon.home, meals: icon.meals, notifications: icon.bell, profile: icon.person };
   const items = labels.map((label, index) => {
     const selected = index === active;
-    const capture = index === 2;
-    const dot = unread && index === 3;
+    const capture = actions[index] === "capture";
+    const dot = unread && actions[index] === "notifications";
     const mark = dot ? '<span class="ht-tab__dot" aria-hidden="true"></span>' : "";
-    const graphic = capture ? `<span class="ht-capture">${icon.camera}</span>` : symbols[index];
+    const graphic = capture ? `<span class="ht-capture">${icon.camera}</span>` : symbols[actions[index]];
     const name = capture ? copy.capture : dot ? copy.unread : label;
     return `<a href="#" data-action="${actions[index]}" aria-label="${name}"
       class="ht-tab${selected ? " is-active" : ""}${capture ? " ht-tab--capture" : ""}"
       ${selected ? 'aria-current="page"' : ""}>${graphic}${label}${mark}</a>`;
   });
-  return `<nav class="ht-tabbar" aria-label="${copy.navigation}">${items.join("")}</nav>`;
+  return `<nav class="ht-tabbar" aria-label="${copy.navigation}"
+    style="grid-template-columns:repeat(${labels.length}, minmax(0, 1fr))">${items.join("")}</nav>`;
 }
 
 export function appbar(title, android, back = false, action = "home") {

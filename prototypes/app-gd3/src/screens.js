@@ -30,7 +30,8 @@ export function render(state, flags, data, catalog, restoredUntil) {
   const screen = state.route.split("-")[0];
   if (state.task === "T4") return webScreen(state, flags, data);
   if (!screens[screen]) return "";
-  const labels = catalog.accounts.find(account => account.id === data.account).tabs;
+  const tabAccount = data.packageRoute === targets.confirmed ? "coaching" : data.account;
+  const labels = catalog.accounts.find(account => account.id === tabAccount).tabs;
   const html = screens[screen]({
     key: state.key, store: data, labels, large: flags.includes("tx2"),
     dark: flags.includes("dark"), isAndroid: flags.includes("android"),

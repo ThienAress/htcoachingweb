@@ -23,6 +23,23 @@ export const controls = {
   revokeError: ["Đăng xuất thiết bị", "Thành công", "Lỗi"],
   reviewError: ["Gửi nhận xét", "Thành công", "Lỗi"],
   account: ["Loại tài khoản"],
+  packageRoute: ["Gói của khách chưa có gói", "Chưa có gói", "Chờ xác nhận",
+    "Đang phân công HLV", "Không hoạt động", "Vừa được xác nhận"],
+};
+
+export const packageCopy = {
+  start: "Bắt đầu với huấn luyện viên",
+  help: "Bạn chưa có gói huấn luyện. Khi có gói và được phân công HLV, bạn chụp và gửi bữa ăn cho HLV ngay tại đây.",
+  view: "Xem gói huấn luyện", website: "Bạn có thể xem gói huấn luyện trên website. Bản thử chỉ mô phỏng bước này.",
+  pending: "Gói huấn luyện đang chờ xác nhận", assigning: "Đang phân công huấn luyện viên",
+  steps: ["Đăng ký gói huấn luyện", "HTCOACHING xác nhận gói", "Phân công HLV và mở bảng theo dõi"],
+  done: "Đã xong. ", next: "Chưa tới. ", waiting: "Đang chờ",
+  notify: "Bạn sẽ nhận thông báo khi gói được xác nhận.",
+  camera: "Khi có HLV phụ trách, nút Chụp sẽ hiện để bạn gửi bữa ăn cho HLV.",
+  inactive: "Gói huấn luyện hiện không hoạt động. Bạn vẫn xem được bữa ăn và nhận xét cũ.",
+  latest: "Bữa ăn gần nhất", readOnly: "Chỉ xem", coach: "HLV Khoa phụ trách bạn",
+  first: "Chụp bữa ăn đầu tiên để HLV nhận xét.", empty: "Chưa có",
+  hint: "Bấm nút Chụp ở giữa thanh tab để gửi bữa ăn.", confirmed: "Gói huấn luyện đã được xác nhận",
 };
 
 export const journalCopy = {

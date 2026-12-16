@@ -1,5 +1,6 @@
 import { router, toggle } from "./router.js";
-import { homeRoute, saveToJournal } from "./accounts.js";
+import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
+import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
 import { createStore, deliver } from "./store.js";
 import { overview } from "./shell/overview.js";
@@ -10,7 +11,7 @@ import { openInbox, readNotice } from "./screens/a10.js";
 import { accountAction, scheduleAccount, changeConsent, dismissRoutes, returnFocus } from "./account.js";
 import { toast } from "./ui/common.js";
 import { targets } from "./transitions.js";
-import { copy, shell, updateCopy } from "./copy.js";
+import { copy, packageCopy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
 import { lunch, photos } from "./fixtures.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
@@ -108,7 +109,8 @@ function draw(current, direct, account) {
   // Back can reopen a waiting screen after the last item was delivered.
   if (page.base === targets.waiting && !store?.queue.length) direct = true;
   if (direct) {
-    store = createStore(page.base, account ?? page.state?.account);
+    const packageRoute = account === "nopkg" && page.base === targets.welcome ? store.packageRoute : undefined;
+    store = createStore(page.base, account ?? page.state?.account, packageRoute);
     if (panel.dialog.open) panel.refresh(store, page.flags);
     draftRoute = targets.meal;
     queueLogin = false;
@@ -157,6 +159,12 @@ function changeControl(key, value) {
     const account = catalog.accounts.find(item => item.id === value);
     return go(account.start, page.flags, "reset", account.id);
   }
+  if (key === "packageRoute") {
+    if (store.account !== "nopkg") return go(value, page.flags, "reset");
+    setPackage(store, value);
+    if (!page.base.startsWith("a01-")) go(value);
+    return;
+  }
   if (!(key in store)) return go(page.base, toggle(page.flags, key));
   store[key] = value;
   if (page.base.startsWith("w")) return;
@@ -164,20 +172,7 @@ function changeControl(key, value) {
   if (store.version === "required") return;
   if (key !== "online") return;
   restoredUntil = value ? Date.now() + 3000 : 0;
-  if (store.account === "fitness") return draw(page, false);
-  if (value && store.queue.length) return go(targets.uploading);
-  if (page.screen.screen === "a07") return go(value ? targets.meals : targets.offlineMeals);
-  if (page.screen.screen === "a10" || (page.base === targets.disconnected && store.offlineInbox)) {
-    return openInbox(store, go);
-  }
-  if (page.base === targets.disconnected || page.base === targets.reconnected) {
-    if (value && !store.submitted.length) store.submitted = createStore(targets.reconnected).submitted;
-    return go(value ? targets.reconnected : targets.disconnected);
-  }
-  if (page.base === targets.uploading && !value) return go(targets.waiting);
-  if (page.base === targets.offline && value) return go(targets.meal);
-  if (!value && [targets.meal, targets.sending].includes(page.base)) return go(targets.offline);
-  draw(page, false);
+  return customerNetwork(page, store, go, () => draw(page, false));
 }
 
 function capture() {
@@ -210,7 +205,12 @@ function saveMeal() {
 }
 
 function act(action, button) {
+  if (limitedPackage(store) && ["notifications", "profile", "meals"].includes(action)) {
+    if (action === "meals" && store.packageRoute === targets.inactive) return go(targets.meals);
+    return notify(shell.later);
+  }
   switch (action) {
+    case "packages": return notify(packageCopy.website);
     case "coach": return openWeb(store.web, go);
     case "update": return notify(updateCopy.simulated);
     case "dismiss-update": return dismiss();
