@@ -78,7 +78,7 @@ export function today({ key, store, labels, large }) {
   }
   const { queue, submitted, online } = store;
   const samples = !newlyConfirmed(store);
-  const review = key === "data" && ((samples && !large) || store.reviews.length > 0);
+  const review = key === "data" && !large && (samples || store.reviews.length > 0);
   const header = `<div class="ht-largetitle"><div><h1>${copy.today}</h1>
     <p>${online ? copy.date : copy.updated}</p></div></div>`;
   const navigation = tabs(labels, 0, online && store.unread.size > 0);

@@ -61,6 +61,11 @@ test.describe("Mobile T7", () => {
     const card = phone(page).locator(".highlight");
     await expect(card.locator("b")).toHaveText("HLV Khoa đã nhận xét bữa trưa");
     await expect(card.locator("span span")).toHaveJSProperty("textContent", `“${comment}”`);
+    const largeText = page.getByRole("switch", { name: "Chữ 200%" });
+    await largeText.tap();
+    await expect(card).toHaveCount(0);
+    await largeText.tap();
+    await expect(card.locator("span span")).toHaveJSProperty("textContent", `“${comment}”`);
     await card.tap();
     await at(page, "a08-reviewed");
     await expect(phone(page).locator(".cmt-text")).toHaveJSProperty("textContent", comment);
@@ -79,7 +84,10 @@ test.describe("Web T7", () => {
 
   test("D6 reviewed meals from feed, previous and other meals are read-only", async ({ page }) => {
     await page.goto("/#w01-data");
-    await page.locator('.feed-card[data-review="lan-snack"]').click();
+    const snack = page.locator('.feed-card[data-review="lan-snack"]');
+    await expect(snack).toBeVisible();
+    await expect(page.locator(".feed-card").filter({ hasText: "Bạn:" })).toHaveCount(0);
+    await snack.click();
     await readOnly(page, "Hôm qua, 16:10", "Bữa phụ ổn, giữ như vậy trước các buổi tập.");
     await button(page, "Bữa trước").click();
     await readOnly(page, "Hôm qua, 20:30", "Nước dùng khá mặn, lần sau bớt nước nhé. Phần thịt vừa đủ.");
@@ -118,7 +126,8 @@ test.describe("Web T7", () => {
     await expect(phone(page).locator(".highlight span span")).toHaveJSProperty("textContent", `“${message}”`);
     await page.locator('[data-action="coach"]').click();
     const card = page.locator('.feed-card[data-review="app-1"]');
-    await expect(card.locator(".feed-card__note").last()).toHaveJSProperty("textContent", "Bạn: " + message);
+    await expect(card.locator(".feed-card__note")).toHaveCount(1);
+    await expect(card).not.toContainText("Bạn:");
     await card.click();
     await readOnly(page, "Hôm nay, 14:05", message);
   });
@@ -163,7 +172,7 @@ test.describe("Mobile T7 queued edits", () => {
       await transition(page, "hc-history", "h04-data");
       await expect(row(page).locator(".ht-chip--queued")).toHaveText("Chờ mạng");
       await expect(row(page)).toContainText("Chân, Bụng, Ngực · còn 2 buổi");
-      await expect(row(page)).toContainText(note);
+      await expect(row(page)).not.toContainText(note);
       if (detail) await row(page).tap();
       await network(page, true);
       await expect(phone(page).locator(".ht-toast")).toHaveText(message);

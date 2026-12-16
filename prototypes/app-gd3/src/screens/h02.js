@@ -1,5 +1,5 @@
 import { coachCopy as text } from "../coach-copy.js";
-import { copy, shell } from "../copy.js";
+import { copy } from "../copy.js";
 import { sessionDate, today } from "../sessions.js";
 import { button, escapeText } from "../ui/common.js";
 import { dialog } from "../ui/account.js";
@@ -33,10 +33,7 @@ function sheet(key, form) {
   return `<div class="ht-scrim ht-scrim--sheet">
     <div class="ht-sheet hc-sheet" role="dialog" aria-modal="true" aria-labelledby="hc-title">
       <div class="ht-sheet__grab"></div>
-      <div><div class="hc-sheet-title">
-        <h2 id="hc-title">${text.title(client.name)}</h2>
-        <button class="ht-iconbtn" data-action="hc-dismiss" aria-label="${shell.close}">${icon.close}</button>
-      </div>
+      <div><h2 id="hc-title">${text.title(client.name)}</h2>
         <p class="scr-small">${text.balance(client.total, client.left)}</p></div>
       ${warning(key, form)}
       <div class="ht-field"><span class="hc-label">${text.time}</span>

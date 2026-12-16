@@ -145,10 +145,11 @@ test.describe("Mobile D1–D2 back navigation", () => {
     await arrow(page, "h04-data", "h01-data");
   });
 
-  for (const close of ["Đóng", "Hủy", "Escape", "backdrop"]) {
+  for (const close of ["Hủy", "Escape", "backdrop"]) {
     test("D2 closing the edit sheet with " + close, async ({ page }) => {
       await historyDetail(page);
       await transition(page, "hc-edit", "h02-confirm");
+      await expect(phone(page).locator(".hc-time a")).toBeFocused();
       if (close === "Escape") await page.keyboard.press("Escape");
       else if (close === "backdrop") await phone(page).locator(".ht-scrim").tap({ position: { x: 10, y: 10 } });
       else await button(page, close).tap();

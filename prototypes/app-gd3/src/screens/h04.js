@@ -2,7 +2,7 @@ import { coachCopy as text } from "../coach-copy.js";
 import { muscles, sessionDate } from "../sessions.js";
 import { visibleCheckin } from "../checkins.js";
 import { queuedChip } from "./h01.js";
-import { escapeText, tabs } from "../ui/common.js";
+import { tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 
 function row(record) {
@@ -12,7 +12,6 @@ function row(record) {
     <span class="hc-row__body">
       <span class="hc-row__name">${client.name}</span>
       <span class="hc-row__sub">${time} · ${muscles(record)} · ${text.remaining(left)}</span>
-      ${record.queued && record.note ? `<span class="hc-row__sub">${escapeText(record.note)}</span>` : ""}
     </span>${record.queued ? queuedChip : ""}${icon.chevron}
   </button>`;
 }

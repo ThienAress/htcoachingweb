@@ -160,7 +160,6 @@ export function coachAction(action, button, page, store, go, notify) {
     }
     case "hc-group": return changeGroup(button, coach.form);
     case "hc-submit": return submitForm(page, store, go);
-    case "hc-dismiss":
     case "hc-close": return closeCoach(store, go);
   }
 }
