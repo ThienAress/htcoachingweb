@@ -63,12 +63,13 @@ export function accountAction(action, { page, store, go, capture, button }) {
     case "devices": return go(targets.devices);
     case "revoke": return revokeDevice(button.dataset.device, store, go);
     case "privacy": return go(targets.privacy);
-    case "reviewAlerts":
+    case "reviewAlerts": {
       const field = store.account === "fitness" ? "reminders" : "reviewAlerts";
       store[field] = !store[field];
       button.classList.toggle("is-on", store[field]);
       button.ariaChecked = String(store[field]);
       return;
+    }
     case "sharing":
       if (store.sharing) return go(targets.withdraw);
       store.sharing = true;

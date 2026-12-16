@@ -73,6 +73,8 @@ test.describe("Mobile D1–D2 back navigation", () => {
     const dialog = page.locator("dialog.panel");
     await dialog.getByRole("radio", { name: "Tối", exact: true }).check();
     await dialog.getByRole("button", { name: "Đóng" }).tap();
+    await page.reload();
+    await expect(phone(page)).toHaveAttribute("data-route", /^a09-data--(android--)?panel--dark$/);
     await button(page, "Quay lại").tap();
     await expect(phone(page)).toHaveAttribute("data-route", /^a11-default--(android--)?panel--dark$/);
     await page.goBack();

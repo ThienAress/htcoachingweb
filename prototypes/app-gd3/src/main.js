@@ -1,6 +1,7 @@
-import { router, toggle } from "./router.js";
+import { rememberAccount, router, toggle } from "./router.js";
 import { bindCoach, restoreSheet, coachAction, closeCoach, coachNetwork, keepCheckin, restoreCheckin } from "./coach.js";
 import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
+import { restoreSessions } from "./sessions.js";
 import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
 import { createStore, deliver } from "./store.js";
@@ -110,13 +111,14 @@ function draw(current, direct, account) {
   // Back can reopen a waiting screen after the last item was delivered.
   if (page.base === targets.waiting && !store?.queue.length) direct = true;
   if (direct) {
-    const packageRoute = account === "nopkg" && page.base === targets.welcome ? store.packageRoute : undefined;
-    store = createStore(page.base, account ?? page.state?.account, packageRoute);
+    const packageRoute = account === "nopkg" && page.base === targets.welcome ? store.packageRoute : history.state.packageRoute;
+    store = createStore(page.base, account ?? history.state.account ?? page.state?.account, packageRoute);
     if (panel.dialog.open) panel.refresh(store, page.flags);
     draftRoute = targets.meal;
     queueLogin = false;
     restoredUntil = page.base === targets.reconnected ? Date.now() + 3000 : 0;
   }
+  rememberAccount(store);
   if (!page.screen) {
     if (panel.dialog.open) panel.dialog.close();
     root.innerHTML = overview(catalog, page, renderScreen);
@@ -125,10 +127,7 @@ function draw(current, direct, account) {
   if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08") restoreDetail(store);
   if (page.screen.screen === "h02" && !restoreSheet(page, store.coach, go)) return;
-  if (page.screen.screen === "a09") {
-    store.sessions.from = history.state.sessionsFrom ?? store.sessions.from;
-    if (![targets.loadingSessions, targets.sessionError].includes(page.base)) store.sessions.loaded = true;
-  }
+  if (page.screen.screen === "a09") restoreSessions(page.base, store.sessions);
   if (["h03", "h05"].includes(page.screen.screen) && !restoreCheckin(page.base, store.coach)) {
     return go(targets.history, page.flags, "replace");
   }
@@ -178,7 +177,8 @@ function changeControl(key, value) {
   if (key === "packageRoute") {
     if (store.account !== "nopkg") return go(value, page.flags, "reset");
     setPackage(store, value);
-    if (!page.base.startsWith("a01-")) go(value);
+    if (page.base.startsWith("a01-")) rememberAccount(store);
+    else go(value);
     return;
   }
   if (!(key in store)) return go(page.base, toggle(page.flags, key));

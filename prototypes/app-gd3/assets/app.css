@@ -29,7 +29,7 @@ a { color: #a63700; }
 .catalog-head img { width: 146px; }
 .catalog-head h1 { border-left: 1px solid #d4d7dc; padding-left: 20px; margin-left: 8px; }
 .tools h1, .catalog-head h1 { font-size: 17px; margin-right: auto; }
-.tools button, .overview button, .panel-actions button {
+.tools button, .catalog-head button, .flow-head button, .panel-actions button {
   min-height: 44px;
   background: white;
   color: #252a30;

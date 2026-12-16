@@ -23,7 +23,12 @@ export function openSessions(page, store, go) {
   store.sessions.from = page.base;
   const route = store.sessions.loaded ? destination : targets.loadingSessions;
   go(store.online ? route : targets.offlineSessions);
-  history.replaceState({ ...history.state, sessionsFrom: page.base }, "");
+}
+
+export function restoreSessions(route, sessions) {
+  sessions.from = history.state.sessionsFrom ?? sessions.from;
+  if (sessions.from) history.replaceState({ ...history.state, sessionsFrom: sessions.from }, "");
+  if (![targets.loadingSessions, targets.sessionError].includes(route)) sessions.loaded = true;
 }
 
 export function loadSessions(page, store, go, announce) {

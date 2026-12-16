@@ -3,7 +3,7 @@ import { escapeText, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 import { targets } from "../transitions.js";
 import { openDetail } from "./a08.js";
-import { homeRoute } from "../accounts.js";
+import { homeRoute, newlyConfirmed } from "../accounts.js";
 
 export function openInbox(store, go) {
   store.offlineInbox = !store.online;
@@ -45,6 +45,12 @@ export function noticeList(store) {
     row(item.id, unread.has(item.id), [notice.reviewed(item.meal), item.comment, notice.time]));
   const readAll = online ? `<button class="text-btn" data-action="read-all" ${unread.size ? "" : "disabled"}>
     ${notice.readAll}</button>` : "";
+  if (newlyConfirmed(store)) {
+    return `<div class="scr scr-pad">
+      <div class="sec-head"><h2 class="sec-title">${copy.today}</h2>${readAll}</div>
+      <div class="ht-list">${reviews.join("")}${row("plan", unread.has("plan"))}</div>
+    </div>`;
+  }
   return `<div class="scr scr-pad">
     <div class="sec-head"><h2 class="sec-title">${copy.today}</h2>${readAll}</div>
     <div class="ht-list">

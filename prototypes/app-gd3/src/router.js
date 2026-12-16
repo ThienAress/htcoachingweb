@@ -38,6 +38,18 @@ function distance(trail, current, target) {
   return 0;
 }
 
+// After reload the fixtures are fresh. Restore navigation and panel choices
+// without carrying over IDs of meals, forms or receipts from another store.
+function navigationContext(state) {
+  if (!state?.prototype) return null;
+  const { trail, detailReturn, sessionsFrom, account, packageRoute } = state;
+  return { trail, detailReturn, sessionsFrom, account, packageRoute };
+}
+
+export function rememberAccount({ account, packageRoute }) {
+  history.replaceState({ ...history.state, account, packageRoute: account === "nopkg" ? packageRoute : undefined }, "");
+}
+
 export function router(catalog, onRoute, redirect) {
   let replacement;
   let returning;
@@ -66,14 +78,11 @@ export function router(catalog, onRoute, redirect) {
       returning = undefined;
     }
     const direct = !automatic && state?.prototype !== flow;
-    visit(direct, false, undefined, direct ? null : state);
+    visit(direct, false, undefined, direct ? navigationContext(state) : state);
   });
 
-  // A reload starts fresh fixtures. Keep the navigation context, not transient meal IDs.
-  const saved = history.state;
-  visit(true, false, undefined, {
-    trail: saved?.trail, detailReturn: saved?.detailReturn, sessionsFrom: saved?.sessionsFrom,
-  });
+  const reload = performance.getEntriesByType("navigation")[0]?.type === "reload";
+  visit(true, false, undefined, reload ? navigationContext(history.state) : null);
 
   return (base, flags = current().flags, mode = "push", account) => {
     const hash = address(base, flags);

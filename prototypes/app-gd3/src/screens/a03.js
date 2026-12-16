@@ -4,7 +4,7 @@ import { coachingSessions, muscles, today as sessionDay } from "../sessions.js";
 import { breakfast, lunch } from "../fixtures.js";
 import { escapeText, journalCards, mealCard, recentMeals, tabs, toast } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
-import { packageRoutes } from "../accounts.js";
+import { newlyConfirmed, packageRoutes } from "../accounts.js";
 import { packageToday } from "./packages.js";
 
 function loading() {
@@ -77,15 +77,16 @@ export function today({ key, store, labels, large }) {
       </div>${tabs(labels)}`;
   }
   const { queue, submitted, online } = store;
-  const review = key === "data" && (!large || store.reviews.length > 0);
+  const samples = !newlyConfirmed(store);
+  const review = key === "data" && ((samples && !large) || store.reviews.length > 0);
   const header = `<div class="ht-largetitle"><div><h1>${copy.today}</h1>
     <p>${online ? copy.date : copy.updated}</p></div></div>`;
   const navigation = tabs(labels, 0, online && store.unread.size > 0);
   if (key === "loading") return header + loading() + navigation;
   if (key === "error") return header + error() + navigation;
 
-  const sent = submitted.length || queue.length ? submitted : [lunch];
-  const count = copy.count(sent.length + 1);
+  const sent = samples && !submitted.length && !queue.length ? [lunch] : submitted;
+  const count = copy.count(sent.length + (samples ? 1 : 0));
   let message = "";
   if (key === "sent" && sent.length) message = toast(copy.delivered(mealName(sent[0].meal)), true);
   if (key === "offline" && queue.length) message = toast(copy.saved(mealName(queue.at(-1).meal)));
@@ -98,7 +99,7 @@ export function today({ key, store, labels, large }) {
       ${(large && key === "data") || queue.length ? "" : `<span class="scr-small">${count}</span>`}
     </div>
     ${recentMeals(store)}
-    ${mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast")}
+    ${samples ? mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast") : ""}
     ${attendance(store)}
   </div>${message}${navigation}`;
 }

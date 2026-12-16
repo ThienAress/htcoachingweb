@@ -214,7 +214,7 @@ export const noticeCopy = {
 
 export const historyCopy = {
   title: "Bữa ăn", loading: "Đang tải…", busy: "Đang tải lịch sử bữa ăn",
-  week: "Tuần này: 12 bữa đã gửi", today: "Hôm nay · 15/12", yesterday: "Hôm qua · 14/12",
+  week: n => `Tuần này: ${n} bữa đã gửi`, today: "Hôm nay · 15/12", yesterday: "Hôm qua · 14/12",
   saturday: "Thứ Bảy · 13/12", sundayDate: "Chủ Nhật, 14/12", saturdayDate: "Thứ Bảy, 13/12",
   empty: "Chưa có bữa nào", first: "Chưa có bữa ăn nào",
   firstHelp: "Bữa ăn bạn gửi sẽ hiện ở đây, kèm nhận xét của HLV.", capture: "Chụp bữa đầu tiên",
