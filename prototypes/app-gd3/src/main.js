@@ -124,6 +124,9 @@ function draw(current, direct, account) {
   }
   if (page.base.startsWith("w") || page.base === targets.lock) restoreWeb(store.web);
   if (page.screen.screen === "a08") restoreDetail(store);
+  if (page.screen.screen === "a09" && ![targets.loadingSessions, targets.sessionError].includes(page.base)) {
+    store.sessions.loaded = true;
+  }
   if (["h03", "h05"].includes(page.screen.screen) && !restoreCheckin(page.base, store.coach)) {
     return go(targets.history, page.flags, "replace");
   }

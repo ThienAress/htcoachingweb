@@ -1,8 +1,40 @@
+import { targets } from "./transitions.js";
 import { coachCopy } from "./coach-copy.js";
 import { copy } from "./copy.js";
 import { sessionCopy as text } from "./sessions-copy.js";
 
 export const today = "15/12/2026";
+
+export function coachingSessions({ coach }) {
+  const client = coach.customers.find(customer => customer.id === "LA");
+  return { client, records: coach.records.filter(record => record.client === client) };
+}
+
+export function sessionRoute(store) {
+  if (store.account === "coaching") return targets.sessions;
+  if (store.account !== "nopkg") return;
+  if (store.packageRoute === targets.inactive) return targets.endedSessions;
+  if ([targets.assigning, targets.confirmed].includes(store.packageRoute)) return targets.emptySessions;
+}
+
+export function openSessions(page, store, go) {
+  const destination = sessionRoute(store);
+  if (!destination) return;
+  store.sessions.from = page.base;
+  if (!store.online) return go(targets.offlineSessions);
+  go(store.sessions.loaded ? destination : targets.loadingSessions);
+}
+
+export function loadSessions(page, store, go, announce) {
+  announce(text.loading);
+  return setTimeout(() => go(sessionRoute(store), page.flags, "auto"), 800);
+}
+
+export function sessionNetwork(page, store, go, redraw) {
+  if ([targets.endedSessions, targets.emptySessions].includes(page.base)) return redraw();
+  const route = store.online ? sessionRoute(store) : targets.offlineSessions;
+  go(route, page.flags, "replace");
+}
 
 export function sessionDate(date, heading = false) {
   const day = date.slice(0, 5);

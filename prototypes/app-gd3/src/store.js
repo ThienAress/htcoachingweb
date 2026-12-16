@@ -25,7 +25,10 @@ export function createStore(route, account = "coaching", packageRoute) {
     journal: createJournal(), journalAgreed: false,
     packageRoute: targets.noPackage,
     coach: createCoach(route), rejectCheckin: false,
-    sessions: { ended: endedPackage(), empty: { client: { total: 24, left: 24 }, records: [] } },
+    sessions: {
+      loaded: false,
+      ended: endedPackage(), empty: { client: { total: 24, left: 24 }, records: [] },
+    },
     permission: "granted", camera: true, quality: "normal", nextPhoto: 0,
     draft: { ...lunch, note: "" }, submitted: [], queue: [], errors: [],
     web: {
@@ -46,7 +49,10 @@ export function createStore(route, account = "coaching", packageRoute) {
     version: "current", updateShown: route === targets.recommended, updateReturn: targets.home,
   };
   if (route === targets.filtered) state.web.client = webCopy.clients[0];
-  if (account === "nopkg") setPackage(state, packageRoute ?? (packageRoutes.includes(route) ? route : targets.noPackage));
+  if (account === "nopkg") {
+    const start = route === targets.endedSessions ? targets.inactive : targets.noPackage;
+    setPackage(state, packageRoute ?? (packageRoutes.includes(route) ? route : start));
+  }
   if (account === "fitness") {
     state.unread.clear();
     state.reminders = route !== targets.journalConsent;
