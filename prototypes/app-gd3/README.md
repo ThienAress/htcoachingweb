@@ -18,22 +18,24 @@ node prototypes/app-gd3/serve.mjs --lan --port 4179
 
 `#` hoặc `#overview` mở 26 màn theo 10 nhóm luồng với đủ 103 trạng thái của T1–T6. Tổng cộng có 28 khung vì Hôm nay và Tôi cũng xuất hiện trong F-C3. Bấm vào khung để xem trạng thái chính hoặc chọn tên trạng thái dưới khung. **Bắt đầu luồng** ở Tổng quan mở màn đầu với loại tài khoản của màn đó.
 
-Địa chỉ có dạng `#<màn>-<trạng thái>[--<biến thể>]…`. Tài khoản lấy theo trạng thái. Ví dụ:
+Địa chỉ có dạng `#<màn>-<trạng thái>[--<biến thể>]…`. Mở địa chỉ mới dùng loại tài khoản mặc định của trạng thái đó.
 
 - `#a03-data--panel` bắt đầu với Lan Anh, khách coaching. Lúc giả lập là 12:30, Thứ Hai, 15/12. Chạm **Chụp**, chạm nút chụp ảnh rồi **Gửi cho HLV**. Mặc định là bữa trưa. Sau khoảng 1,5 giây, Hôm nay hiện bữa vừa gửi.
 - `#a04-system-dialog--android` mở hộp thoại quyền Android.
 - `#a05-offline--dark--android` mở bản tối của màn lưu bữa ăn khi mất mạng.
 - `#a05-meal--tx2` phóng chữ lên 200%. Có thể kết hợp `dark`, `android`, `tx2` và `panel`.
 
-Từ 900 px, thanh công cụ cho chọn trạng thái bằng chuột hoặc phím mũi tên, Enter và Esc. **Sao chép** lấy phần địa chỉ bắt đầu bằng `#`. Dưới 900 px, màn app dùng toàn bộ chiều cao trình duyệt. Nút Quay lại của trình duyệt bỏ qua bước tự chuyển.
+Từ 900 px, thanh công cụ cho chọn trạng thái bằng chuột hoặc phím mũi tên, Enter và Esc. **Sao chép** lấy phần địa chỉ bắt đầu bằng `#`. Dưới 900 px, màn app dùng toàn bộ chiều cao trình duyệt. Nút Quay lại của trình duyệt bỏ qua bước tự chuyển. Trên W01 và W02, thanh công cụ chỉ hiện công tắc **Tối**.
+
+Mũi tên **Quay lại** trên app lùi về mục đã mở màn hiện tại, bỏ qua các biến thể cùng màn và giữ các công tắc đang bật. Khi mở thẳng, màn đích thay thế mục hiện tại. Chuyển tab vẫn thêm mục lịch sử.
 
 ## Xem nhận xét của HLV (F-C2)
 
-Trong Tổng quan, chọn **Bắt đầu luồng** ở F-C2 hoặc mở `#lock-review`. Chạm thông báo để xem nhận xét bữa trưa. Bấm **Quay lại** để về Hôm nay.
+Trong Tổng quan, chọn **Bắt đầu luồng** ở F-C2 hoặc mở `#lock-review`. Chạm thông báo để xem nhận xét bữa trưa. Mục này vẫn chưa đọc trong **Thông báo**. Nếu app yêu cầu cập nhật, chọn **Mới** để tiếp tục xem bữa đó. Bấm **Quay lại** để về Hôm nay.
 
 - **Thông báo** (`#a10-data`) có hai mục chưa đọc theo bảng M-A10. Mở thông báo bữa ăn để xem chi tiết hoặc mở xác nhận gói để về Hôm nay. Đọc từng mục hoặc chọn **Đánh dấu đã đọc** để xóa chấm trên tab.
 - **Bữa ăn** (`#a07-data`) nhóm các bữa theo ngày. Lần đầu mở chi tiết từ lịch sử, nội dung hiện trước ảnh khoảng 0,8 giây. Bấm **Quay lại** để về danh sách. Mở thẳng `#a08-photo-loading` hoặc `#a08-photo-reload` để xem trạng thái tải.
-- Thẻ nhận xét, thẻ bữa ăn ở Hôm nay và **Xem** sau khi gửi mở đúng bữa đã chọn. Thử `#a08-reviewed--tx2` để xem nhận xét chữ lớn.
+- Thẻ đầu Hôm nay mở bữa có nhận xét mới nhất của HLV. Thẻ bữa ăn và **Xem** sau khi gửi mở đúng bữa đã chọn. Thử `#a08-reviewed--tx2` để xem nhận xét chữ lớn.
 - Khi mất mạng, tab **Thông báo** hiện các mục đã lưu tại `#a17-offline` và tab **Bữa ăn** mở `#a07-offline`.
 
 ## Xem buổi tập (F-C3, A09)
@@ -41,7 +43,7 @@ Trong Tổng quan, chọn **Bắt đầu luồng** ở F-C2 hoặc mở `#lock-r
 Chọn **Bắt đầu luồng** ở F-C3 hoặc mở `#a03-data--panel`. Chạm **Xem lịch sử điểm danh** dưới các bữa ăn, hoặc mở **Tôi** rồi chạm **Buổi tập**. Lần đầu A09 tải khoảng 0,8 giây. Những lần sau, lịch sử mở ngay. Nút **Quay lại** và Back của trình duyệt đưa bạn về màn vừa mở lịch sử.
 
 - `#a09-data` hiển thị gói PT 1 kèm 1 của Lan Anh. Còn 7 trong 24 buổi. Cuộn để xem đủ 17 lượt từ ngày 15/12 về 08/11/2026. Lượt Ngực, Tay lúc 07:05 dùng chung bản ghi với thẻ Điểm danh và lịch sử của HLV. Khách chỉ xem, HLV ghi buổi tập.
-- Chọn **Mất mạng** để xem bản lưu lúc 07:42 (`#a09-offline`), rồi chọn **Có mạng**. Mở `#a09-error` và bấm **Thử lại** để thử tải lại. Mở thẳng `#a09-loading` để xem khung chờ.
+- Chọn **Mất mạng** để xem bản lưu lúc 07:42 (`#a09-offline`), rồi chọn **Có mạng**. Nếu còn bữa chờ gửi, app mở hàng đợi, gửi ảnh và báo kết quả. Mở `#a09-error` và bấm **Thử lại** để thử tải lại. Mở thẳng `#a09-loading` để xem khung chờ.
 - Tab **Tôi** mở được ở cả năm trạng thái của khách chưa có gói. **Đang phân công HLV** và **Vừa được xác nhận** mở `#a09-empty` với đủ 24 buổi. **Không hoạt động** mở `#a09-ended` với 12 lượt đã tập. Mở thẳng trạng thái này rồi chạm **Quay lại** để về `#a03-inactive`. Các địa chỉ A09 khác về `#a03-data`.
 - Dòng **Buổi tập** ẩn với người tự theo dõi và hai trạng thái **Chưa có gói**, **Chờ xác nhận**.
 
@@ -70,7 +72,7 @@ Trong Tổng quan, bấm **Bắt đầu luồng** ở F-T1 hoặc mở `#w01-dat
 
 - W01 mở với **Trạng thái** ở **Tất cả** theo bảng thiết kế. Ba bữa chờ có chấm cam. Bấm chuông để chọn một bữa hoặc mở trực tiếp thẻ trong danh sách. Esc hoặc bấm ra ngoài để đóng danh sách thông báo.
 - Chọn **Khách** và **Trạng thái** bằng chuột hoặc phím mũi tên, Enter và Esc. Khoảng thời gian cố định là 7 ngày. Thử Thảo Vy và Chờ nhận xét, sau đó **Xóa bộ lọc**. Từ W02, bấm **Bữa ăn của khách** để quay lại với bộ lọc đã chọn.
-- W02 giữ bản nháp riêng cho từng bữa. Bấm câu nhanh để chèn vào cuối nội dung, tối đa 500 ký tự. Bản nháp mẫu của Lan Phạm có một khoảng trắng cuối câu để sẵn sàng chèn tiếp và khớp bộ đếm 68/500. Dùng **Bữa trước** và **Bữa chờ tiếp theo** để chuyển bữa.
+- W02 giữ bản nháp riêng cho từng bữa. Bấm câu nhanh để chèn vào cuối nội dung, tối đa 500 ký tự. Bản nháp mẫu của Lan Phạm có một khoảng trắng cuối câu để sẵn sàng chèn tiếp và khớp bộ đếm 68/500. Khi gửi, W02 bỏ khoảng trắng ở hai đầu. Mở lại bữa đã nhận xét để xem lời nhắn và giờ gửi ở chế độ chỉ đọc. **Bữa trước** dừng ở đầu danh sách. **Bữa chờ tiếp theo** đưa đến bữa cần nhận xét.
 - Chọn **Lỗi** trong nhóm **Gửi nhận xét** rồi gửi. Khi thấy lỗi, đổi sang **Thành công** và bấm **Gửi lại**. Sau khoảng 1,5 giây, nhận xét hiện với giờ 14:05 và số bữa chờ giảm. Mở thẳng `#w02-sending` để xem trạng thái đang gửi.
 
 ### Thử cả hai vai trong một thẻ trình duyệt
@@ -89,7 +91,7 @@ Mở `#a03-fitness--panel` hoặc chọn **Tự theo dõi** trong **Loại tài 
 
 ## Chưa có gói (F-N1)
 
-Mở `#a03-no-package--panel`. Trong **Gói của khách chưa có gói**, lần lượt chọn **Chưa có gói**, **Chờ xác nhận**, **Đang phân công HLV**, **Không hoạt động**, **Vừa được xác nhận**. Hai trạng thái chờ cho biết tiến độ theo ba bước. Gói không hoạt động cho xem lại bữa ăn và nhận xét cũ. Khi gói được xác nhận, Hôm nay hiện HLV phụ trách, tab Chụp và chấm trên tab Thông báo. Có thể thử gửi ảnh như F-C1.
+Mở `#a03-no-package--panel`. Trong **Gói của khách chưa có gói**, lần lượt chọn **Chưa có gói**, **Chờ xác nhận**, **Đang phân công HLV**, **Không hoạt động**, **Vừa được xác nhận**. Hai trạng thái chờ cho biết tiến độ theo ba bước. Gói không hoạt động cho xem lại bữa ăn và nhận xét cũ. Khi gói được xác nhận, Hôm nay hiện HLV phụ trách, tab Chụp và chấm trên tab Thông báo. Thử gửi ảnh như F-C1. Hôm nay, Bữa ăn và Thông báo chỉ hiện dữ liệu của khách vừa được xác nhận.
 
 ## HLV check-in trong app (F-T2, Phase 4A)
 
@@ -97,6 +99,7 @@ Mở `#h01-data--panel`. Chạm **Check-in** cạnh Minh Quân, chọn **Chân**
 
 - Tìm “ngoc” để thử buổi cuối của Ngọc Mai. Sau khi ghi, tìm lại để xem lý do gói hết buổi. Tìm “Mai” để thấy cả Thanh Mai đang chờ xác nhận. Chạm dòng Lan Anh để thử ghi buổi thứ hai.
 - Chọn **Mất mạng** khi đang ở H01, ghi một buổi rồi bật **Có mạng**. App tự gửi yêu cầu đang chờ. Số buổi chỉ giảm khi ghi thành công. Để thử lỗi, chọn **Máy chủ từ chối** trong **Gửi check-in**.
+- Từ chi tiết lượt tập, lưu hoặc đóng **Sửa check-in** để trở lại đúng lượt. Khi mất mạng, chi tiết và lịch sử hiện bản sửa với nhãn **Chờ mạng**. App tự lưu khi có mạng lại và báo “Đã lưu thay đổi check-in của {tên}”.
 - Chọn **Admin** trong **Loại tài khoản**, ghi một buổi rồi mở dòng tương ứng ở Lịch sử. Chọn **Xóa check-in**, thử **Giữ lại** hoặc **Đăng nhập lại để xóa**. Bản thử mô phỏng xác nhận và hoàn một buổi. Mở thẳng `#h05-admin-delete` để xem hộp thoại.
 - HLV Khoa và Admin Quốc Huy dùng chung danh sách khách mẫu. Mỗi lần đổi loại tài khoản, dữ liệu trở về mẫu ban đầu. Tôi của Admin có thêm **Trang quản trị**. Giờ ghi mặc định là 09:32 ngày 15/12, lịch sử dùng tháng 12/2026. H04 nhóm các lượt theo ngày, mới nhất ở trên. Chạm lượt 06:58 của Lan Anh ngày 11/12 để xem thời gian và nhóm cơ trong H05.
 
@@ -106,7 +109,7 @@ Mở **Bảng điều khiển** trên thanh công cụ, hoặc thêm `--panel` �
 
 **Loại tài khoản** đổi màn đầu và thanh tab theo loại đã chọn. Loại này được giữ khi đi qua màn dùng chung. Để thử đăng nhập với loại và trạng thái gói đang chọn, dùng lối tắt **Bắt đầu luồng F-C4** trong bảng điều khiển. Đăng nhập mở màn đồng ý cho khách coaching, khách vừa được xác nhận và người tự theo dõi. Khách đang chờ gói vào Hôm nay. HLV và Admin vào Check-in. Riêng **Kết quả đăng nhập** đặt thành **Tài khoản HLV** vẫn mô phỏng bản đầu hướng HLV sang web.
 
-Bản thử giữ dữ liệu trong bộ nhớ trang. Tải lại hoặc mở thẳng địa chỉ sẽ dùng dữ liệu mẫu của trạng thái đó. Mở thẳng `#a05-sending` hoặc `#a06-uploading` giữ hình tiến độ để xem. Khi đi theo luồng, các bước này tự chuyển. A05 hiển thị tiến độ 64% trên ảnh theo bảng M-A05. Đăng nhập mô phỏng ở A16 tự gửi tiếp nháp như luồng F-C1.
+Bản thử giữ dữ liệu trong bộ nhớ trang. Tải lại trang khởi tạo lại dữ liệu mẫu và giữ loại tài khoản cùng trạng thái gói đã chọn trong mục lịch sử hiện tại. Mở thẳng `#a05-sending` hoặc `#a06-uploading` giữ hình tiến độ để xem. Khi đi theo luồng, các bước này tự chuyển. A05 hiển thị tiến độ 64% trên ảnh theo bảng M-A05. Đăng nhập mô phỏng ở A16 tự gửi tiếp nháp như luồng F-C1.
 
 Camera và thư viện ảnh luân phiên bốn hình minh họa. Các nút đăng nhập, gửi ảnh, gửi nhận xét và mở Cài đặt đều là mô phỏng. Trang chỉ dùng tài nguyên tại đây và Google Fonts.
 
