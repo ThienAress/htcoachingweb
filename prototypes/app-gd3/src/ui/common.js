@@ -1,5 +1,6 @@
 import { copy, historyCopy, journalCopy, mealName, shell } from "../copy.js";
 import { lunch, mealDetails, photoUrl } from "../fixtures.js";
+import { newlyConfirmed } from "../accounts.js";
 import { icon } from "./icons.js";
 import { coachCopy } from "../coach-copy.js";
 
@@ -33,7 +34,7 @@ export function tabs(labels, active = 0, unread = false) {
 export function appbar(title, android, back = false, action = "home") {
   const symbol = back ? (android ? icon.androidBack : icon.back) : icon.close;
   return `<div class="ht-appbar">
-    <button class="ht-iconbtn" data-action="${action}" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
+    <button class="ht-iconbtn" ${back ? "data-back" : ""} data-action="${action}" aria-label="${back ? copy.back : shell.close}">${symbol}</button>
     ${title ? `<h1 class="ht-appbar__title">${title}</h1>` : ""}
     ${android ? "" : '<span class="ht-appbar__spacer"></span>'}
   </div>`;
@@ -77,7 +78,7 @@ export function recentMeals(store) {
     if (item.comment) return mealCard(item, "reviewed", historyCopy.summary(item.comment), id);
     return mealCard(item, "sent", item.note || copy.noNotes, id);
   });
-  if (pending.length || sent.length) return [...pending, ...sent].join("");
+  if (pending.length || sent.length || newlyConfirmed(store)) return [...pending, ...sent].join("");
   if (store.lunchReviewed) {
     const reviewed = mealDetails.reviewedLunch;
     return mealCard(reviewed, "reviewed", historyCopy.summary(reviewed.comment), "reviewedLunch");

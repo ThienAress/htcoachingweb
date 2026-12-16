@@ -169,8 +169,14 @@ test.describe("Web controls", () => {
     await screen.getByRole("link", { name: /Bữa trưa · 12:30/ }).click();
     await expect(screen.locator(".cmt-time")).toHaveText("Hôm nay, 14:05");
     await page.goBack();
+    await expect(screen).toHaveAttribute("data-route", "a03-data");
     await page.goBack();
-    await expect(screen.locator("h1")).toHaveText("Bữa sáng");
+    await expect(screen).toHaveAttribute("data-route", "lock-review");
+    await page.goForward();
+    await expect(screen).toHaveAttribute("data-route", "a03-data");
+    await page.goForward();
+    await expect(screen).toHaveAttribute("data-route", "a08-reviewed");
+    await expect(screen.locator(".cmt-time")).toHaveText("Hôm nay, 14:05");
   });
 
   test("the offline history fixture uploads its queued lunch on reconnect", async ({ page }) => {

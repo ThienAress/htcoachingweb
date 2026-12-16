@@ -16,11 +16,19 @@ export function checkinToday(coach, client) {
   return coach.records.find(record => record.client === client && record.date === today);
 }
 
+// Keep the saved receipt intact until the queued edit succeeds.
+export function visibleCheckin(coach, record) {
+  const edit = coach.pending.findLast(item => item.editing === record);
+  if (!edit) return record;
+  return { ...record, groups: [...edit.groups], note: edit.note, queued: true };
+}
+
 export function newForm(coach, client, editing, from = targets.checkins) {
   const previous = checkinToday(coach, client);
+  const initial = editing && visibleCheckin(coach, editing);
   const form = {
     request: ++coach.sequence, client, editing, from, previous,
-    groups: new Set(editing?.groups), note: editing?.note ?? "", time: editing?.time ?? "09:32",
+    groups: new Set(initial?.groups), note: initial?.note ?? "", time: editing?.time ?? "09:32",
   };
   coach.form = form;
   if (editing) return targets.checkin;

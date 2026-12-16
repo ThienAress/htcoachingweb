@@ -2,9 +2,9 @@ import { copy, journalCopy, mealName } from "../copy.js";
 import { sessionCopy } from "../sessions-copy.js";
 import { coachingSessions, muscles, today as sessionDay } from "../sessions.js";
 import { breakfast, lunch } from "../fixtures.js";
-import { journalCards, mealCard, recentMeals, tabs, toast } from "../ui/common.js";
+import { escapeText, journalCards, mealCard, recentMeals, tabs, toast } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
-import { packageRoutes } from "../accounts.js";
+import { newlyConfirmed, packageRoutes } from "../accounts.js";
 import { packageToday } from "./packages.js";
 
 function loading() {
@@ -34,10 +34,11 @@ function error() {
     </div></div>`;
 }
 
-function highlight() {
-  return `<a class="ht-card highlight" href="#" data-action="detail" data-meal="breakfast">
+function highlight(review) {
+  const { id, meal, comment } = review ?? { id: "breakfast", meal: breakfast.meal, comment: copy.comment };
+  return `<a class="ht-card highlight" href="#" data-action="detail" data-meal="${id}">
     <span class="ht-avatar">${copy.avatar}</span>
-    <span><b>${copy.commentTitle}</b><span>${copy.quoted}</span></span>${icon.open}</a>`;
+    <span><b>${copy.commentTitle(meal)}</b><span>${escapeText(copy.quoted(comment))}</span></span>${icon.open}</a>`;
 }
 
 function banner(count) {
@@ -76,15 +77,16 @@ export function today({ key, store, labels, large }) {
       </div>${tabs(labels)}`;
   }
   const { queue, submitted, online } = store;
-  const review = key === "data" && !large;
+  const samples = !newlyConfirmed(store);
+  const review = key === "data" && !large && (samples || store.reviews.length > 0);
   const header = `<div class="ht-largetitle"><div><h1>${copy.today}</h1>
     <p>${online ? copy.date : copy.updated}</p></div></div>`;
   const navigation = tabs(labels, 0, online && store.unread.size > 0);
   if (key === "loading") return header + loading() + navigation;
   if (key === "error") return header + error() + navigation;
 
-  const sent = submitted.length || queue.length ? submitted : [lunch];
-  const count = copy.count(sent.length + 1);
+  const sent = samples && !submitted.length && !queue.length ? [lunch] : submitted;
+  const count = copy.count(sent.length + (samples ? 1 : 0));
   let message = "";
   if (key === "sent" && sent.length) message = toast(copy.delivered(mealName(sent[0].meal)), true);
   if (key === "offline" && queue.length) message = toast(copy.saved(mealName(queue.at(-1).meal)));
@@ -92,12 +94,12 @@ export function today({ key, store, labels, large }) {
 
   return `${header}<div class="scr scr-pad">
     ${queue.length ? banner(queue.length) : ""}
-    ${review ? highlight() : ""}
+    ${review ? highlight(store.reviews[0]) : ""}
     <div class="sec-head"><h2 class="sec-title">${copy.todayMeals}</h2>
       ${(large && key === "data") || queue.length ? "" : `<span class="scr-small">${count}</span>`}
     </div>
     ${recentMeals(store)}
-    ${mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast")}
+    ${samples ? mealCard(breakfast, "reviewed", copy.breakfastNote, "breakfast") : ""}
     ${attendance(store)}
   </div>${message}${navigation}`;
 }

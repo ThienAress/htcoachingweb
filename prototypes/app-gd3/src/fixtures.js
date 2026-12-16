@@ -14,11 +14,14 @@ export function createFeed() {
     { ...lunch, id: "lan", client: lan, draft: detailCopy.lunch + " " },
     { ...lunch, id: "huy", client: huy, time: "12:10", photo: 1, note: webCopy.noodles },
     { ...breakfast, id: "bao", client: bao, time: "07:40" },
-    { ...breakfast, id: "vy", client: vy, photo: 3, note: webCopy.morning, reviewed: true },
-    { ...dinner, id: "lan-dinner", client: lan, yesterday: true, reviewed: true },
-    { ...snack, id: "lan-snack", client: lan, note: detailCopy.snackNote, yesterday: true, reviewed: true },
-    { ...lunch, id: "vy-lunch", client: vy, time: "12:20", note: webCopy.office, yesterday: true, reviewed: true },
-    { ...breakfast, id: "huy-breakfast", client: huy, time: "06:50", note: webCopy.oats, yesterday: true, reviewed: true },
+    { ...breakfast, id: "vy", client: vy, photo: 3, note: webCopy.morning, reviewed: true,
+      comment: copy.comment, reviewedAt: detailCopy.reviewedAt(copy.today, "09:10") },
+    { ...mealDetails.dinner, id: "lan-dinner", client: lan, yesterday: true, reviewed: true },
+    { ...mealDetails.snack, id: "lan-snack", client: lan, yesterday: true, reviewed: true },
+    { ...lunch, id: "vy-lunch", client: vy, time: "12:20", note: webCopy.office, yesterday: true,
+      reviewed: true, comment: detailCopy.lunch, reviewedAt: detailCopy.reviewedAt(copy.yesterday, "13:05") },
+    { ...breakfast, id: "huy-breakfast", client: huy, time: "06:50", note: webCopy.oats, yesterday: true,
+      reviewed: true, comment: detailCopy.saturday, reviewedAt: detailCopy.reviewedAt(copy.yesterday, "08:30") },
   ];
 }
 

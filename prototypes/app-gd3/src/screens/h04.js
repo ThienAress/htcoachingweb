@@ -1,5 +1,7 @@
 import { coachCopy as text } from "../coach-copy.js";
 import { muscles, sessionDate } from "../sessions.js";
+import { visibleCheckin } from "../checkins.js";
+import { queuedChip } from "./h01.js";
 import { tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
 
@@ -10,7 +12,7 @@ function row(record) {
     <span class="hc-row__body">
       <span class="hc-row__name">${client.name}</span>
       <span class="hc-row__sub">${time} · ${muscles(record)} · ${text.remaining(left)}</span>
-    </span>${icon.chevron}
+    </span>${record.queued ? queuedChip : ""}${icon.chevron}
   </button>`;
 }
 
@@ -27,7 +29,7 @@ export function checkinHistory({ store, labels }) {
   for (const record of store.coach.records) {
     if (!record.date.endsWith("/12/2026")) continue;
     if (!days.has(record.date)) days.set(record.date, []);
-    days.get(record.date).push(record);
+    days.get(record.date).push(visibleCheckin(store.coach, record));
   }
   const groups = Array.from(days, ([date, items]) => day(date, items));
   return `<div class="ht-largetitle hc-history"><h1>${text.history}</h1>

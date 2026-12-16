@@ -6,6 +6,10 @@ export const packageRoutes = [
   targets.noPackage, targets.pending, targets.assigning, targets.inactive, targets.confirmed,
 ];
 
+export function newlyConfirmed(store) {
+  return store.account === "nopkg" && store.packageRoute === targets.confirmed;
+}
+
 export function limitedPackage(store) {
   return store.account === "nopkg" && store.packageRoute !== targets.confirmed;
 }

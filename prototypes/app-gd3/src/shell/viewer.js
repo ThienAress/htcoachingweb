@@ -2,8 +2,8 @@ import { shell } from "../copy.js";
 import { address, toggle, variants } from "../router.js";
 import { targets } from "../transitions.js";
 
-export function switches(flags) {
-  return `<div class="switches">${variants.slice(0, 3).map(key =>
+export function switches(flags, web = false) {
+  return `<div class="switches">${variants.slice(0, web ? 1 : 3).map(key =>
     `<button type="button" data-toggle="${key}" role="switch" aria-checked="${flags.includes(key)}">
       <span></span>${shell[key]}</button>`).join("")}</div>`;
 }
@@ -35,7 +35,7 @@ export function viewer({ screen, state, flags, base }, content, account) {
         aria-controls="states" aria-expanded="false">${state.label}<span aria-hidden="true">⌄</span></button>
       <ul id="states" role="listbox" aria-label="${shell.state}" hidden>${options}</ul>
     </div>
-    ${switches(flags)}
+    ${switches(flags, screen.screen.startsWith("w"))}
     <div class="address" role="group" aria-label="${shell.address}">
       <code>${address(base, flags)}</code><button data-copy>${shell.copy}</button>
     </div>

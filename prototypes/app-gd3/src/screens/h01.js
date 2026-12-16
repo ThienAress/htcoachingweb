@@ -15,6 +15,8 @@ function searchField(query) {
   </div>`;
 }
 
+export const queuedChip = `<span class="ht-chip ht-chip--queued">${icon.offline}${copy.waiting}</span>`;
+
 function row(coach, client) {
   const { id, name, time, total, left, confirmed } = client;
   const pending = coach.pending.some(item => item.client === client && !item.editing);
@@ -28,7 +30,7 @@ function row(coach, client) {
   if (!available) return `<div class="hc-row hc-row--off">${info}</div>`;
   const action = `data-action="hc-start" data-client="${id}"`;
   if (pending) {
-    return `<div class="hc-row">${info}<span class="ht-chip ht-chip--queued">${icon.offline}${copy.waiting}</span></div>`;
+    return `<div class="hc-row">${info}${queuedChip}</div>`;
   }
   if (checkinToday(coach, client)) {
     return `<button class="hc-row" ${action}>${info}

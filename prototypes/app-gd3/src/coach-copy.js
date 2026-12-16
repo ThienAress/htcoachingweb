@@ -22,6 +22,8 @@ export const coachCopy = {
   reason: "Gói này đã hết buổi hoặc chưa được xác nhận. Liên hệ admin để kiểm tra gói.",
   dismiss: "Đã hiểu", edit: "Sửa",
   success: (name, left) => `Đã check-in cho ${name} · còn ${left} buổi`,
+  savedEdit: name => `Đã lưu thay đổi check-in của ${name}`,
+  pendingEdit: "Thay đổi sẽ tự lưu khi có mạng.",
   month: "Tháng 12/2026", changeMonth: "Đổi tháng, đang xem tháng 12/2026",
   count: n => `${n} buổi`, client: "Khách", balanceAfter: "Còn lại sau buổi này", author: "Ghi bởi",
   editCheckin: "Sửa check-in", wrong: "Chọn nhầm khách? Báo admin xóa check-in để hoàn lại buổi cho khách.",

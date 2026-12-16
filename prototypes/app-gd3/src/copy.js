@@ -155,8 +155,8 @@ export const copy = {
   date: "Thứ Hai, 15/12", updated: "Cập nhật lúc 07:42", today: "Hôm nay",
   navigation: "Điều hướng chính", capture: "Chụp bữa ăn", unread: "Thông báo, có thông báo chưa đọc",
   loading: "Đang tải dữ liệu hôm nay", todayMeals: "Bữa ăn hôm nay", count: n => `${n} bữa`,
-  commentTitle: "HLV Khoa đã nhận xét bữa sáng", comment: "Đủ chất xơ, thêm 1 quả trứng nhé.",
-  quoted: "“Đủ chất xơ, thêm 1 quả trứng nhé.”", reviewed: "Đã nhận xét",
+  commentTitle: meal => `HLV Khoa đã nhận xét ${mealName(meal).toLowerCase()}`, comment: "Đủ chất xơ, thêm 1 quả trứng nhé.",
+  quoted: comment => `“${comment}”`, reviewed: "Đã nhận xét",
   breakfastNote: "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.", avatar: "K",
   error: "Chưa tải được dữ liệu hôm nay",
   errorHelp: "Có thể mạng đang chập chờn. Bấm Thử lại sau vài giây. Ảnh bạn chụp vẫn gửi bình thường.",
@@ -214,7 +214,7 @@ export const noticeCopy = {
 
 export const historyCopy = {
   title: "Bữa ăn", loading: "Đang tải…", busy: "Đang tải lịch sử bữa ăn",
-  week: "Tuần này: 12 bữa đã gửi", today: "Hôm nay · 15/12", yesterday: "Hôm qua · 14/12",
+  week: n => `Tuần này: ${n} bữa đã gửi`, today: "Hôm nay · 15/12", yesterday: "Hôm qua · 14/12",
   saturday: "Thứ Bảy · 13/12", sundayDate: "Chủ Nhật, 14/12", saturdayDate: "Thứ Bảy, 13/12",
   empty: "Chưa có bữa nào", first: "Chưa có bữa ăn nào",
   firstHelp: "Bữa ăn bạn gửi sẽ hiện ở đây, kèm nhận xét của HLV.", capture: "Chụp bữa đầu tiên",

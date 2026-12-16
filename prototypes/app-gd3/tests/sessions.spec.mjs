@@ -171,9 +171,11 @@ test.describe("Mobile F-C3", () => {
     await at(page, "a09-offline");
     await expectHistory(page);
     await network(page, true);
-    await at(page, "a09-data");
-    await page.goBack();
-    await at(page, "a03-offline");
+    await at(page, "a06-uploading");
+    await at(page, "a06-empty");
+    await expect(phone(page).locator(".ht-toast")).toHaveText("Đã gửi 1 ảnh trong hàng đợi");
+    await transition(page, "home", "a03-data");
+    await expect(action(page, "queue")).toHaveCount(0);
   });
 
   test("attendance scrolls above the camera at 200% text", async ({ page }) => {

@@ -2,7 +2,7 @@ import { copy, historyCopy as history, journalCopy } from "../copy.js";
 import { mealDetails } from "../fixtures.js";
 import { journalCards, mealCard, recentMeals, tabs } from "../ui/common.js";
 import { icon } from "../ui/icons.js";
-import { limitedPackage } from "../accounts.js";
+import { limitedPackage, newlyConfirmed } from "../accounts.js";
 import { pastMeals } from "./packages.js";
 
 function loadingCard(title, text, chip) {
@@ -48,6 +48,9 @@ function cards(store) {
     const groups = Object.keys(store.journal).map(key => day(history[key]) + journalCards(store, key));
     return `<div class="scr scr-pad">${groups.join("")}</div>`;
   }
+  if (newlyConfirmed(store)) {
+    return `<div class="scr scr-pad">${day(history.today)}${recentMeals(store)}</div>`;
+  }
   const { breakfast, dinner, snack, saturday } = mealDetails;
   const offline = !store.online;
   return `<div class="scr scr-pad">
@@ -68,7 +71,8 @@ export function mealHistory({ key, store, labels }) {
   }
   const subtitle = {
     fitness: journalCopy.week(12 + store.journal.today.length - 2),
-    loading: history.loading, empty: history.empty, data: history.week, error: history.stale, offline: copy.updated,
+    loading: history.loading, empty: history.empty, error: history.stale, offline: copy.updated,
+    data: history.week(newlyConfirmed(store) ? store.submitted.length : 12),
   };
   let body;
   if (key === "loading") body = loading();
