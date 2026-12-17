@@ -6,6 +6,7 @@ import { getMorningHealthReminderMode } from "./backgroundJobs.js";
 import { isTodayPlatformEnabled } from "./todayPlatform.js";
 import { evaluateCloudinaryBackupPolicy } from "./cloudinaryBackupPolicy.js";
 import { validateDeepseekProfile } from "./deepseekProfile.js";
+import { readProviderConfig } from "./providerAuth.js";
 
 const PLACEHOLDER_PATTERN =
   /(change[-_ ]?me|replace[-_ ]?me|placeholder|example|your[-_ ]|test[-_ ]secret|local[-_ ]secret)/i;
@@ -398,6 +399,10 @@ export const validateProductionEnvironment = (
   validateHttpsUrl(env, findings, "GOOGLE_CALLBACK_URL");
   validateSecret(env, findings, "GOOGLE_CLIENT_ID", { minimum: 12 });
   validateSecret(env, findings, "GOOGLE_CLIENT_SECRET", { minimum: 24 });
+  for (const name of readProviderConfig(env).invalid) {
+    const code = name + (env[name] ? "_INVALID" : "_MISSING");
+    addFinding(findings, "errors", code, name + " must be configured correctly for native sign-in.");
+  }
 
   if (String(env.F1_MEDIA_STORAGE_PROVIDER || "").toLowerCase() !== "cloudinary") {
     addFinding(

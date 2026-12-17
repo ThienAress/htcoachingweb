@@ -32,6 +32,7 @@ const COUNTER_NAMES = new Set([
   "auth.app_session_created",
   "auth.app_refresh_succeeded",
   "auth.app_refresh_rejected",
+  "auth.apple_token_exchange_failed",
   "auth.sessions_revoked",
   "auth.identity_linked",
   "auth.identity_link_deferred",
