@@ -230,8 +230,22 @@ describe("CSRF policy fixtures", () => {
 
 describe("ADR 0005 Phase 0A", () => {
   it("keeps all mounted writes covered by the policy or the three documented exceptions", async () => {
-    const totals = await repositoryTotals(exceptions);
+    const { totals, declarations } = await repositoryTotals(exceptions);
     console.info("CSRF policy totals", totals);
+    expect(declarations).toHaveLength(totals.writes);
+    const upload = multer().single("image").name;
+    for (const { method, fullPath, file, chain } of declarations) {
+      const label = method + " " + fullPath + " (" + file + ")";
+      const exception = exceptions.find(entry => entry.method === method && entry.path === fullPath);
+      if (exception) {
+        expect(chain, label).toContain(exception.limiter);
+        expect(chain, label).not.toContain(protect);
+        expect(chain, label).not.toContain(optionalAuth);
+        continue;
+      }
+      const first = chain.find(fn => fn === csrfProtection || fn.name === upload);
+      expect(first, label).toBe(csrfProtection);
+    }
     expect(totals.writes).toBeGreaterThan(200);
     expect(totals.exceptions).toBe(exceptions.length);
     expect(totals.protected).toBe(totals.writes - exceptions.length);

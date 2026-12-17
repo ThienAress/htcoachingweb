@@ -3,7 +3,11 @@ import express from "express";
 import multer from "multer";
 import { vi } from "vitest";
 
+import { TODAY_PLATFORM_API_PREFIXES } from "../../config/todayPlatform.js";
+import { requireAuthCutoverOpen } from "../../middlewares/authCutover.middleware.js";
 import { csrfProtection } from "../../middlewares/csrf.js";
+import { apiLimiter, authLimiter, contactLimiter, globalLimiter } from "../../middlewares/rateLimit.js";
+import { requireTodayPlatform } from "../../middlewares/todayPlatform.middleware.js";
 import { scanServerEntry } from "./apiNamingScan.js";
 
 const writeMethods = ["post", "put", "patch", "delete"];
@@ -35,14 +39,15 @@ function join(prefix, path) {
   return (prefix + path).replace(/\/+/g, "/").replace(/\/$/, "") || "/";
 }
 
-function tally(exceptions, prefixes, fixture = false) {
+function tally(exceptions, prefixes, files, fixture = false) {
   const totals = { writes: 0, protected: 0, exceptions: 0 };
+  const declarations = [];
   const samples = [];
   const exempt = new Set(exceptions.map(({ method, path }) => method + " " + path));
   if (exempt.size !== exceptions.length) throw new Error("Duplicate CSRF exception");
   const visited = new Set();
 
-  function visit(router, prefix, inherited = []) {
+  function visit(router, prefix, inherited = [], file = "server.js") {
     visited.add(router);
     const preceding = [...inherited];
     for (const layer of router.stack) {
@@ -55,7 +60,7 @@ function tally(exceptions, prefixes, fixture = false) {
       for (const path of [paths].flat()) {
         const fullPath = join(prefix, path);
         if (!route) {
-          visit(handle, fullPath, preceding);
+          visit(handle, fullPath, preceding, files.get(handle) ?? file);
           continue;
         }
         // Express so khớp use() với cả phần đường dẫn còn lại, kể cả router con.
@@ -69,6 +74,7 @@ function tally(exceptions, prefixes, fixture = false) {
           if (!route.methods[method] && !route.methods._all) continue;
           const steps = route.stack.filter(step => !step.method || step.method === method);
           const handlers = [...chain, ...steps.map(step => step.handle)];
+          declarations.push({ method: method.toUpperCase(), fullPath, file, chain: handlers });
           const label = method.toUpperCase() + " " + fullPath;
           totals.writes++;
           if (exempt.delete(label)) {
@@ -80,7 +86,7 @@ function tally(exceptions, prefixes, fixture = false) {
             totals.protected++;
           } else if (fixture) {
             const reason = first ? "multipart before CSRF" : "expected CSRF";
-            samples.push(label + " (fixture.routes.js): " + reason);
+            samples.push(label + " (" + file + "): " + reason);
           }
         }
       }
@@ -89,7 +95,7 @@ function tally(exceptions, prefixes, fixture = false) {
 
   function finish() {
     if (exempt.size) throw new Error("Unused CSRF exception");
-    return fixture ? { ...totals, samples } : totals;
+    return { totals, declarations, samples };
   }
 
   return { visit, visited, finish };
@@ -99,11 +105,12 @@ export function fixtureTotals(build, { mount = [], exceptions = [] } = {}) {
   return withPrefixes(prefixes => {
     const fixture = express.Router();
     build(fixture);
-    const count = tally(exceptions, prefixes, true);
+    const count = tally(exceptions, prefixes, new Map([[fixture, "fixture.routes.js"]]), true);
     const root = express.Router();
     root.use("/fixture", ...mount, fixture);
     count.visit(root, "");
-    return count.finish();
+    const { totals, samples } = count.finish();
+    return { ...totals, samples };
   });
 }
 
@@ -119,13 +126,22 @@ function mountApi(routers) {
   const root = express.Router();
   let mounted = 0;
   let direct = 0;
-  const calls = /^\s*app\.(use|post|put|patch|delete)\(\s*"(\/api[^"]*)"\s*,([^;]*?)\)\s*;/gm;
-  for (const [, method, path, args] of source.matchAll(calls)) {
+  const middleware = {
+    globalLimiter, authLimiter, apiLimiter, contactLimiter,
+    requireAuthCutoverOpen, requireTodayPlatform, csrfProtection,
+  };
+  const calls = /^\s*app\.(use|post|put|patch|delete)\(\s*(?:"(\/api[^"]*)"|TODAY_PLATFORM_API_PREFIXES)\s*,([^;]*?)\)\s*;/gm;
+  for (const [, method, literal, args] of source.matchAll(calls)) {
+    const path = literal ?? TODAY_PLATFORM_API_PREFIXES;
     const steps = [];
     for (const arg of args.split(",").map(value => value.trim())) {
-      if (arg === "csrfProtection") steps.push(csrfProtection);
+      if (Object.hasOwn(middleware, arg)) steps.push(middleware[arg]);
       if (names.has(arg)) {
-        const file = names.get(arg);
+        const mount = mounts[mounted];
+        if (mount?.file !== names.get(arg) || mount.prefix !== path.replace(/\/$/, "")) {
+          throw new Error("Inconsistent server.js mount for " + arg);
+        }
+        const { file } = mount;
         if (!routers.has(file)) throw new Error("Unknown router in server.js: " + file);
         steps.push(routers.get(file));
         mounted++;
@@ -147,7 +163,6 @@ function mountApi(routers) {
 
 export function repositoryTotals(exceptions) {
   return withPrefixes(async prefixes => {
-    const count = tally(exceptions, prefixes);
     const files = readdirSync(new URL("../", import.meta.url)).filter(file => file.endsWith(".routes.js"));
     const routers = new Map();
     for (const file of files) {
@@ -159,6 +174,8 @@ export function repositoryTotals(exceptions) {
         throw new Error("Cannot load router " + file, { cause });
       }
     }
+    const filesByRouter = new Map([...routers].map(([file, router]) => [router, file]));
+    const count = tally(exceptions, prefixes, filesByRouter);
     count.visit(mountApi(routers), "");
     for (const [file, router] of routers) {
       if (count.visited.has(router)) continue;
