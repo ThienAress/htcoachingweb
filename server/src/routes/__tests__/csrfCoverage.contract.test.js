@@ -17,6 +17,7 @@ import opsRoutes from "../ops.routes.js";
 import sepayWebhookRoutes from "../sepayWebhook.routes.js";
 import siteSettingRoutes from "../siteSetting.routes.js";
 import { scanServerEntry } from "./apiNamingScan.js";
+import { fixtureTotals, repositoryTotals } from "./csrfCoverageScan.js";
 
 const exceptions = [
   {
@@ -138,5 +139,101 @@ describe("CSRF middleware order on the documented routers", () => {
         expect(stack[index].route.stack[0].handle.name, label).toBe(upload);
       }
     }
+  });
+});
+
+describe("CSRF policy fixtures", () => {
+  const finish = (_req, res) => res.sendStatus(204);
+  const upload = multer().single("image");
+
+  it.each([
+    ["POST /items", router => router.post("/items", finish), "POST /fixture/items"],
+    ["PATCH /items/:id", router => router.route("/items/:id").get(csrfProtection, finish).patch(finish),
+      "PATCH /fixture/items/:id"],
+    ["POST /images with late CSRF", router => router.post("/images", upload, csrfProtection, finish),
+      "POST /fixture/images", "multipart before CSRF"],
+    ["POST /items before router.use", router => {
+      router.post("/items", finish);
+      router.use(csrfProtection);
+    }, "POST /fixture/items"],
+    ["POST /items outside the protected prefix", router => {
+      router.use("/other", csrfProtection);
+      router.post("/items", finish);
+    }, "POST /fixture/items"],
+  ])("rejects %s", async (_label, build, route, reason = "expected CSRF") => {
+    expect(await fixtureTotals(build)).toEqual({
+      writes: 1, protected: 0, exceptions: 0,
+      samples: [route + " (fixture.routes.js): " + reason],
+    });
+  });
+
+  it("accepts per-method and preceding router middleware in declaration order", async () => {
+    const counts = await fixtureTotals(router => {
+      router.get("/items", finish);
+      router.route("/items").post(csrfProtection, upload, finish).patch(csrfProtection, finish);
+      router.use(csrfProtection);
+      router.put("/items/:id", upload, finish);
+      router.delete("/items/:id", finish);
+    });
+    expect(counts).toEqual({ writes: 4, protected: 4, exceptions: 0, samples: [] });
+  });
+
+  it("applies a mount guard to a child router", async () => {
+    const counts = await fixtureTotals(router => {
+      const child = express.Router();
+      child.post("/images", upload, finish);
+      router.use("/items", child);
+    }, { mount: [csrfProtection] });
+    expect(counts).toEqual({ writes: 1, protected: 1, exceptions: 0, samples: [] });
+  });
+
+  it("matches a parent prefix against the entire nested path, including the child's route", async () => {
+    const counts = await fixtureTotals(router => {
+      const child = express.Router();
+      child.post("/images", upload, finish);
+      child.post("/items", finish);
+      router.use("/catalog/images", csrfProtection);
+      router.use("/catalog", child);
+    });
+    expect(counts).toEqual({
+      writes: 2, protected: 1, exceptions: 0,
+      samples: ["POST /fixture/catalog/items (fixture.routes.js): expected CSRF"],
+    });
+  });
+
+  it("keeps each child guard scoped and resolves nested paths", async () => {
+    const counts = await fixtureTotals(router => {
+      const parent = express.Router();
+      const child = express.Router();
+      child.use(csrfProtection);
+      child.post("/", upload, finish);
+      parent.use("/images", child);
+      parent.post("/event", finish);
+      router.use("/items", parent);
+      router.post("/images", finish);
+    }, { exceptions: [{ method: "POST", path: "/fixture/items/event" }] });
+    expect(counts).toEqual({
+      writes: 3, protected: 1, exceptions: 1,
+      samples: ["POST /fixture/images (fixture.routes.js): expected CSRF"],
+    });
+  });
+
+  it("rejects duplicate or unused exceptions", async () => {
+    const entry = { method: "POST", path: "/fixture/event" };
+    const build = router => router.post("/event", finish);
+    await expect(fixtureTotals(build, { exceptions: [entry, entry] })).rejects.toThrow("Duplicate");
+    await expect(fixtureTotals(build, {
+      exceptions: [{ ...entry, method: "PUT" }],
+    })).rejects.toThrow("Unused");
+  });
+});
+
+describe("ADR 0005 Phase 0A", () => {
+  it("keeps all mounted writes covered by the policy or the three documented exceptions", async () => {
+    const totals = await repositoryTotals(exceptions);
+    console.info("CSRF policy totals", totals);
+    expect(totals.writes).toBeGreaterThan(200);
+    expect(totals.exceptions).toBe(exceptions.length);
+    expect(totals.protected).toBe(totals.writes - exceptions.length);
   });
 });
