@@ -55,7 +55,9 @@ Ràng buộc đã xác minh:
    - Feed duyệt bữa ăn của HLV ở lại web tới Phase 4B.
 2. **Kiểm chứng nghiệp vụ bằng prototype rồi pilot thẳng bằng bản Expo thử nghiệm kín**; không làm lát cắt mobile web vì khách gần như không vào web
    (chủ dự án chốt 16/12/2026).
-   - Trước khi viết app: 3–5 khách thử luồng chụp và gửi bữa ăn trên prototype GĐ3 (`prototypes/app-gd3/`, dữ liệu giả); sửa thiết kế theo kết quả.
+   - Trước khi viết app: thử luồng chụp và gửi bữa ăn trên prototype GĐ3 (`prototypes/app-gd3/`, dữ liệu giả); sửa thiết kế theo kết quả.
+     Chủ dự án chốt 17/12/2026: khách đang bận nên không chờ 3–5 khách thử; chủ dự án tự thử prototype khi cần và triển khai luôn.
+     Ngưỡng GO của pilot kín bên dưới giữ nguyên, nên việc mời khách vẫn phải chuẩn bị trước khi có bản thử nghiệm kín.
    - Pilot với khách thật đã đồng ý bằng bản thử nghiệm kín: closed test trên Google Play (ít nhất 12 tester liên tục 14 ngày, vốn bắt buộc với tài khoản
      cá nhân) và TestFlight; lỗi JavaScript sửa bằng EAS Update (mục 3). Pilot dùng để chốt nghiệp vụ, dữ liệu và quyền riêng tư trước khi phát hành rộng.
    - Ngưỡng GO (chủ dự án đã duyệt): ≥ 10 khách; ≥ 80% tự gửi ảnh không cần trợ giúp; thời gian gửi trung vị ≤ 15 giây trên mạng tốt; ≥ 95% gửi thành
