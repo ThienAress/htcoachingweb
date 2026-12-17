@@ -1,6 +1,6 @@
 # ADR 0006: Giữ một repo, thêm `mobile/` và gói hợp đồng dùng chung `packages/contracts`
 
-- **Status**: PROPOSED
+- **Status**: ACCEPTED (2026-12-17, chủ dự án duyệt)
 - **Date**: 2026-12-15
 - **Owners**: platform (chủ dự án duyệt cuối)
 - **Supersedes**: none
@@ -25,7 +25,7 @@
    `mobile/` và `client/` tham chiếu gói hợp đồng bằng đường dẫn cục bộ; server dùng bản build JS (ESM + `.d.ts`) của gói. Cách nối cụ thể
    (dependency `file:`, alias Vite/Metro, bước build trong Docker) chốt trong spec và phải qua `impact-check` vì chạm build production.
 3. Endpoint thuộc `/api/v1` (ADR 0007) validate bằng schema Zod của gói hợp đồng qua một middleware adapter; endpoint cũ giữ express-validator.
-   Đây là ngoại lệ có chủ đích với `.claude/rules/backend.md`, cần cập nhật luật khi ADR được chấp nhận.
+   Đây là ngoại lệ có chủ đích với `.claude/rules/backend.md`; luật đã ghi ngoại lệ này khi ADR được chấp nhận (2026-12-17).
    - Schema trong gói là **DTO** (dữ liệu trả cho client), không phải document Mongoose: không export model, không lộ trường nội bộ
      (digest token, `refreshSession`, storage key của Cloudinary, cờ quản trị...).
    - **Ranh giới import**: `packages/contracts` chỉ phụ thuộc Zod; không import từ `server/`, `client/`, `mobile/`; không dùng Mongoose, DOM hay API React Native.

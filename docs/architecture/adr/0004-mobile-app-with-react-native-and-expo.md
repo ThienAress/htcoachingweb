@@ -1,6 +1,6 @@
 # ADR 0004: App di động React Native + Expo (TypeScript), khách trước rồi chế độ HLV/admin; kiểm chứng nghiệp vụ bằng prototype và bản thử nghiệm kín
 
-- **Status**: PROPOSED
+- **Status**: ACCEPTED (2026-12-17, chủ dự án duyệt)
 - **Date**: 2026-12-15, cập nhật 2026-12-16 theo quyết định của chủ dự án
 - **Owners**: mobile / platform (chủ dự án duyệt cuối)
 - **Supersedes**: none
@@ -55,7 +55,9 @@ Ràng buộc đã xác minh:
    - Feed duyệt bữa ăn của HLV ở lại web tới Phase 4B.
 2. **Kiểm chứng nghiệp vụ bằng prototype rồi pilot thẳng bằng bản Expo thử nghiệm kín**; không làm lát cắt mobile web vì khách gần như không vào web
    (chủ dự án chốt 16/12/2026).
-   - Trước khi viết app: 3–5 khách thử luồng chụp và gửi bữa ăn trên prototype GĐ3 (`prototypes/app-gd3/`, dữ liệu giả); sửa thiết kế theo kết quả.
+   - Trước khi viết app: thử luồng chụp và gửi bữa ăn trên prototype GĐ3 (`prototypes/app-gd3/`, dữ liệu giả); sửa thiết kế theo kết quả.
+     Chủ dự án chốt 17/12/2026: khách đang bận nên không chờ 3–5 khách thử; chủ dự án tự thử prototype khi cần và triển khai luôn.
+     Ngưỡng GO của pilot kín bên dưới giữ nguyên, nên việc mời khách vẫn phải chuẩn bị trước khi có bản thử nghiệm kín.
    - Pilot với khách thật đã đồng ý bằng bản thử nghiệm kín: closed test trên Google Play (ít nhất 12 tester liên tục 14 ngày, vốn bắt buộc với tài khoản
      cá nhân) và TestFlight; lỗi JavaScript sửa bằng EAS Update (mục 3). Pilot dùng để chốt nghiệp vụ, dữ liệu và quyền riêng tư trước khi phát hành rộng.
    - Ngưỡng GO (chủ dự án đã duyệt): ≥ 10 khách; ≥ 80% tự gửi ảnh không cần trợ giúp; thời gian gửi trung vị ≤ 15 giây trên mạng tốt; ≥ 95% gửi thành
@@ -106,7 +108,7 @@ Ràng buộc đã xác minh:
     chọn một app chung;
   - Từ Phase 4A, reviewer cần thêm tài khoản demo HLV cô lập với khách giả để xem được chế độ HLV.
 - Chi phí dài hạn: Apple Developer Program 99 USD/năm; Google Play 25 USD một lần; EAS gói miễn phí có giới hạn build mỗi tháng (kiểm lại trang giá
-  trước khi chốt ngân sách); nâng SDK Expo 1–2 lần/năm; cần ít nhất một iPhone và một Android thật để thử.
+  trước khi chốt ngân sách); nâng SDK Expo 1–2 lần/năm; cần ít nhất một iPhone và một Android thật để thử. Chủ dự án chấp nhận các chi phí này ngày 2026-12-17.
 - Điều kiện xem lại ADR: cần tính năng native vượt khả năng module Expo (đồng bộ HealthKit/Health Connect sâu, video thời gian thực);
   hiệu năng camera/danh sách không đạt trên máy Android tầm trung; Expo đổi chính sách giá hoặc dịch vụ; có kỹ sư native chuyên trách; pilot cho thấy nghiệp vụ khác giả định;
   chủ dự án chọn app riêng cho HLV/admin; cổng gỡ check-in trên web không đạt sau hai chu kỳ đo.
