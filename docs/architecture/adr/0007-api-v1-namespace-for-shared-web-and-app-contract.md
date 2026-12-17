@@ -1,9 +1,9 @@
 # ADR 0007: Mở namespace `/api/v1` cho hợp đồng dùng chung web và app; `/api` cũ giữ nguyên, chỉ nhận cookie
 
-- **Status**: PROPOSED
+- **Status**: ACCEPTED (2026-12-17, chủ dự án duyệt)
 - **Date**: 2026-12-15, cập nhật 2026-12-16 theo quyết định của chủ dự án
 - **Owners**: backend / mobile (chủ dự án duyệt cuối)
-- **Supersedes**: none. Nếu được chấp nhận, ADR này thay phần versioning của ADR 0002 cho phạm vi `/api/v1`; khi đó thêm link hai chiều với ADR 0002.
+- **Supersedes**: phần versioning của [ADR 0002](./0002-api-naming-and-versioning.md), chỉ trong phạm vi `/api/v1`; phần `/api` vẫn theo ADR 0002.
 
 ## Context
 

@@ -5,6 +5,7 @@
 - **Owners**: backend / platform
 - **Supersedes**: none
 - **Amended**: 2026-10-19 — trước khi có người dùng thật thì đổi tên thẳng, không giữ bí danh
+- **Partially superseded by**: [ADR 0007](./0007-api-v1-namespace-for-shared-web-and-app-contract.md) (2026-12-17) — hợp đồng dùng chung web và app nằm ở `/api/v1`; route chỉ web dùng vẫn ở `/api` theo ADR này
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0005: Phiên đăng nhập theo thiết bị, định danh theo `sub` của nhà cung cấp và token Bearer cho app
 
-- **Status**: PROPOSED
+- **Status**: ACCEPTED (2026-12-17, chủ dự án duyệt)
 - **Date**: 2026-12-15
 - **Owners**: backend / security / mobile (chủ dự án duyệt cuối)
 - **Supersedes**: none
@@ -29,7 +29,7 @@ App di động (ADR 0004) cần đăng nhập bền trên điện thoại, chạ
 
 1. **Kho phiên theo thiết bị.** Thêm collection phiên riêng (tên chốt trong spec, ví dụ `AuthSession`): `userId`, `familyId`, `currentJti`, digest HMAC,
    `clientType` (`web | ios | android`), nhãn thiết bị không định danh (ví dụ "iPhone · iOS"), `createdAt`, `lastUsedAt`, `idleExpiresAt`, `absoluteExpiresAt`,
-   `revokedAt`, `revokeReason`. Giữ nguyên CAS, HMAC tách miền và thu hồi family khi phát hiện dùng lại. Giới hạn số phiên hoạt động mỗi user (ví dụ 10, bỏ phiên cũ nhất).
+   `revokedAt`, `revokeReason`. Giữ nguyên CAS, HMAC tách miền và thu hồi family khi phát hiện dùng lại. Giới hạn số phiên hoạt động mỗi user (10, bỏ phiên cũ nhất; chủ dự án duyệt 2026-12-17).
    Đăng xuất chỉ thu hồi phiên hiện tại; có thao tác "đăng xuất các thiết bị khác".
 2. **Web giữ nguyên cách truyền token**: cookie httpOnly + CSRF, access 15 phút, refresh 7 ngày, nhưng mỗi trình duyệt là một phiên riêng.
    CSRF chuyển sang **signed double-submit gắn với id phiên** (HMAC của id phiên + giá trị ngẫu nhiên), làm cùng đợt với kho phiên và trước khi `/api/v1` nhận người dùng thật.
@@ -43,7 +43,7 @@ App di động (ADR 0004) cần đăng nhập bền trên điện thoại, chạ
    **Chế độ HLV/admin trong app** (Phase 4A, ADR 0004: check-in buổi tập chuyển từ web sang app) dùng cùng kho phiên và Bearer, thời hạn ngắn hơn;
    đề xuất HLV idle 14 ngày, tuyệt đối 30 ngày; admin idle 7 ngày, tuyệt đối 14 ngày. Thao tác nhạy cảm, trước hết là admin xóa check-in (hoàn buổi
    cho khách), đòi xác thực lại khi lần xác thực gần nhất đã quá 5 phút: access token mang thời điểm xác thực, route kiểm ở server. Vai trò lấy từ user
-   trong DB mỗi request như `protect` hiện tại, không tin vai trò trong token hay do app gửi lên. Con số chốt trong spec sau khi chủ dự án duyệt.
+   trong DB mỗi request như `protect` hiện tại, không tin vai trò trong token hay do app gửi lên. Chủ dự án duyệt các con số trong mục này ngày 2026-12-17; spec dùng đúng các số này.
    Access token mang id phiên; `protect` (vốn đã truy vấn DB mỗi request) kiểm phiên chưa bị thu hồi, để thu hồi phiên, khóa hoặc xóa tài khoản và đổi quyền
    có hiệu lực ngay, không đợi access token hết hạn.
 6. **Định danh theo nhà cung cấp.** Thêm collection định danh (ví dụ `AuthIdentity`): `userId`, `provider` (`google | apple`), `subject`, `emailAtLink`,
@@ -63,7 +63,7 @@ App di động (ADR 0004) cần đăng nhập bền trên điện thoại, chạ
      | Admin, HLV, tài khoản có ví hoặc giao dịch | Xác minh và liên kết thủ công, có audit |
      | `sub` đã gắn với user khác | Từ chối, xử lý thủ công |
 
-     Unique index theo (`provider`, `subject`), liên kết nguyên tử, không bao giờ ghi đè identity đã có. Với vài chục người dùng, xác minh thủ công nhóm rủi ro cao rẻ hơn xử lý liên kết nhầm.
+     Unique index theo (`provider`, `subject`), liên kết nguyên tử, không bao giờ ghi đè identity đã có. Với vài chục người dùng, xác minh thủ công nhóm rủi ro cao rẻ hơn xử lý liên kết nhầm. Chủ dự án duyệt bảng chính sách này ngày 2026-12-17.
    - Apple không tự gộp theo email. App có luồng liên kết Apple vào user hiện hữu khi đang đăng nhập bằng Google; không tạo user mới làm mất liên kết với HLV.
 7. **Quyền admin** không còn cấp theo email lúc đăng nhập; admin là thuộc tính gắn với user ID, thay đổi qua quy trình có audit. Danh sách email trong biến môi trường
    chỉ dùng một lần để khởi tạo rồi gỡ.
