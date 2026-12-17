@@ -42,8 +42,8 @@
 .feed-card__who { flex-wrap: wrap; }
 .feed-card[href]:hover { box-shadow: 0 0 0 2px var(--primary); }
 .web-select { position: relative; }
-.web-select .ht-chev { transform: rotate(90deg); }
-.web-select [aria-expanded=true] .ht-chev { transform: rotate(-90deg); }
+.web-select [aria-expanded=false] .ht-chev-up,
+.web-select [aria-expanded=true] .ht-chev-down { display: none; }
 .lb {
   position: absolute;
   top: calc(100% + 6px);

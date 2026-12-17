@@ -29,7 +29,7 @@ function consequences() {
     <h2 class="del-h">${text.title}</h2>
     <ul class="conseq">${items.map(([art, label]) =>
       `<li><span class="ht-row__icon" aria-hidden="true">${art}</span>${label}</li>`).join("")}</ul>
-    <div class="ht-banner ht-banner--warning">${icon.info}
+    <div class="ht-banner ht-banner--warning">${icon.clock}
       <div class="ht-banner__body"><span>${text.warning} ${days} ${text.final}</span></div></div>
   </div>`;
 }

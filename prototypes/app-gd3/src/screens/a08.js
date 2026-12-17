@@ -53,7 +53,7 @@ export function returnFromMeal(store, go) {
   go(from);
 }
 
-function photo({ key, store, large, isAndroid }, item) {
+function photo({ key, store }, item) {
   if (key === "photo-loading") {
     return `<div class="shot" role="status"><div class="ht-skel photo-wait">${spinner}${detail.loading}</div></div>`;
   }
@@ -68,14 +68,13 @@ function photo({ key, store, large, isAndroid }, item) {
     </div>`;
   }
   const alt = detail.photo(mealName(item.meal));
-  const showZoom = key !== "reviewed" || (!isAndroid && !large);
   return `<div class="shot shot--43">
     <img class="ht-photo" src="${url}" alt="${alt}">
-    ${showZoom ? `<button class="shot-tool" data-action="zoom">${icon.zoom}${detail.zoom}</button>
-      <dialog class="photo-view" aria-label="${alt}">
-        <button class="ht-iconbtn" aria-label="${shell.close}" autofocus>${icon.close}</button>
-        <img src="${url}" alt="${alt}">
-      </dialog>` : ""}
+    <button class="shot-tool" data-action="zoom">${icon.zoom}${detail.zoom}</button>
+    <dialog class="photo-view" aria-label="${alt}">
+      <button class="ht-iconbtn" aria-label="${shell.close}" autofocus>${icon.close}</button>
+      <img src="${url}" alt="${alt}">
+    </dialog>
   </div>`;
 }
 

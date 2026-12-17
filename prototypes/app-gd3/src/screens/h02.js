@@ -17,8 +17,8 @@ function warning(key, form) {
 
 function primary(key, form) {
   if (form.editing) return text.save;
-  if (key === "last-session") return text.lastAction;
-  if (key === "already-today") return text.repeatAction;
+  if (key === "last-session") return icon.check + text.lastAction;
+  if (key === "already-today") return icon.check + text.repeatAction;
   return text.checkin;
 }
 
@@ -63,7 +63,7 @@ export function checkinSheet(ctx) {
   const form = ctx.store.coach.form;
   const overlay = ctx.key === "rejected" ? dialog({
     id: "hc-reject", danger: true, title: text.rejected(form.client.name), body: text.reason,
-    art: icon.error, actions: button("hc-close", text.dismiss),
+    art: icon.warning, actions: button("hc-close", text.dismiss),
   }) : sheet(ctx.key, form);
   return checkinList(ctx, overlay, true);
 }

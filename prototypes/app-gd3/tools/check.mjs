@@ -8,7 +8,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const bytes = await readFile(join(root, "data/routes.json"));
 const catalog = JSON.parse(bytes);
 const sha = createHash("sha256").update(bytes).digest("hex");
-assert.equal(sha, "2083183e072c66a17840178742c57751c71f0cfcd3d261290df9ebe3e5f286b7");
+assert.equal(sha, "24239a15c79d6c48314c84f23b61190d992c14cbd88b00d886a7e3820050af9b");
 const readme = await readFile(join(root, "README.md"), "utf8");
 assert(readme.includes(sha), "README.md must include the routes.json SHA-256");
 const routes = new Set(catalog.screens.flatMap(screen => screen.states.map(state => state.route)));
