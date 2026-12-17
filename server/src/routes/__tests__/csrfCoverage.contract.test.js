@@ -7,7 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as sepayConfig from "../../config/sepay.js";
 import { receiveSePayWebhook } from "../../controllers/sepayWebhook.controller.js";
 import { protect } from "../../middlewares/auth.middleware.js";
+import { coachingFeedbackUploadLimiter, uploadCoachingVideo } from "../../middlewares/coachingUpload.js";
 import { csrfProtection } from "../../middlewares/csrf.js";
+import { uploadExerciseInstructionsJson } from "../../middlewares/exerciseInstructionsJsonUpload.js";
 import { optionalAuth } from "../../middlewares/optionalAuth.js";
 import { cspReportLimiter, rumLimiter, sepayWebhookLimiter } from "../../middlewares/rateLimit.js";
 import { resetMetricsForTests } from "../../observability/metrics.js";
@@ -17,7 +19,10 @@ import opsRoutes from "../ops.routes.js";
 import sepayWebhookRoutes from "../sepayWebhook.routes.js";
 import siteSettingRoutes from "../siteSetting.routes.js";
 import { scanServerEntry } from "./apiNamingScan.js";
-import { fixtureTotals, repositoryTotals } from "./csrfCoverageScan.js";
+import { fixtureTotals, isMultipartStep, repositoryTotals, uploadExportCount } from "./csrfCoverageScan.js";
+
+// recipeUpload gọi config() lúc import. Bộ test chỉ dùng cấu hình từ globalSetup.
+vi.mock("dotenv", () => ({ default: { config: () => ({}) } }));
 
 const exceptions = [
   {
@@ -152,6 +157,9 @@ describe("CSRF policy fixtures", () => {
       "PATCH /fixture/items/:id"],
     ["POST /images with late CSRF", router => router.post("/images", upload, csrfProtection, finish),
       "POST /fixture/images", "multipart before CSRF"],
+    ["POST /import with wrapped upload before CSRF",
+      router => router.post("/import", uploadExerciseInstructionsJson, csrfProtection, finish),
+      "POST /fixture/import", "multipart before CSRF"],
     ["POST /items before router.use", router => {
       router.post("/items", finish);
       router.use(csrfProtection);
@@ -165,6 +173,20 @@ describe("CSRF policy fixtures", () => {
       writes: 1, protected: 0, exceptions: 0,
       samples: [route + " (fixture.routes.js): " + reason],
     });
+  });
+
+  it("distinguishes exported upload functions from limiters, Multer instances and namesakes", () => {
+    expect(isMultipartStep(uploadExerciseInstructionsJson)).toBe(true);
+    expect(isMultipartStep(coachingFeedbackUploadLimiter)).toBe(false);
+    expect(isMultipartStep(uploadCoachingVideo)).toBe(false);
+    expect(isMultipartStep(function uploadExerciseInstructionsJson() {})).toBe(false);
+  });
+
+  it("accepts a wrapped upload after CSRF", async () => {
+    const counts = await fixtureTotals(router => {
+      router.post("/import", csrfProtection, uploadExerciseInstructionsJson, finish);
+    });
+    expect(counts).toEqual({ writes: 1, protected: 1, exceptions: 0, samples: [] });
   });
 
   it("accepts per-method and preceding router middleware in declaration order", async () => {
@@ -233,7 +255,7 @@ describe("ADR 0005 Phase 0A", () => {
     const { totals, declarations } = await repositoryTotals(exceptions);
     console.info("CSRF policy totals", totals);
     expect(declarations).toHaveLength(totals.writes);
-    const upload = multer().single("image").name;
+    console.info("Multipart upload exports", uploadExportCount);
     for (const { method, fullPath, file, chain } of declarations) {
       const label = method + " " + fullPath + " (" + file + ")";
       const exception = exceptions.find(entry => entry.method === method && entry.path === fullPath);
@@ -243,8 +265,8 @@ describe("ADR 0005 Phase 0A", () => {
         expect(chain, label).not.toContain(optionalAuth);
         continue;
       }
-      const first = chain.find(fn => fn === csrfProtection || fn.name === upload);
-      expect(first, label).toBe(csrfProtection);
+      const first = chain.find(fn => fn === csrfProtection || isMultipartStep(fn));
+      expect(first, isMultipartStep(first) ? label + ": multipart before CSRF" : label).toBe(csrfProtection);
     }
     expect(totals.writes).toBeGreaterThan(200);
     expect(totals.exceptions).toBe(exceptions.length);

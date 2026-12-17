@@ -12,7 +12,25 @@ import { scanServerEntry } from "./apiNamingScan.js";
 
 const writeMethods = ["post", "put", "patch", "delete"];
 // Multer tạo hàm mới ở mỗi lần single/array/fields. Lấy tên từ bản đang cài.
-const multipart = multer().single("image").name;
+const multerMiddlewareName = multer().single("image").name;
+
+// Các hàm bọc Multer có tên riêng. So theo tham chiếu của export để loại
+// đối tượng cấu hình, bộ lọc tệp và limiter cùng module.
+const uploadSteps = new Set();
+const middlewareDir = new URL("../../middlewares/", import.meta.url);
+for (const file of readdirSync(middlewareDir, { withFileTypes: true })) {
+  if (!file.isFile() || !file.name.includes("Upload") || !file.name.endsWith(".js")) continue;
+  const middleware = await import("../../middlewares/" + file.name);
+  for (const [name, value] of Object.entries(middleware)) {
+    if (name.startsWith("upload") && typeof value === "function") uploadSteps.add(value);
+  }
+}
+
+export const uploadExportCount = uploadSteps.size;
+
+export function isMultipartStep(fn) {
+  return typeof fn === "function" && (fn.name === multerMiddlewareName || uploadSteps.has(fn));
+}
 
 // Express 5 chỉ giữ matcher của use(path), nên ghi nhớ tiền tố lúc tạo router.
 // Giới hạn spy trong lúc import hoặc dựng fixture và luôn khôi phục ngay sau đó.
@@ -81,7 +99,7 @@ function tally(exceptions, prefixes, files, fixture = false) {
             totals.exceptions++;
             continue;
           }
-          const first = handlers.find(fn => fn === csrfProtection || fn.name === multipart);
+          const first = handlers.find(fn => fn === csrfProtection || isMultipartStep(fn));
           if (first === csrfProtection) {
             totals.protected++;
           } else if (fixture) {
