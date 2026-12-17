@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
+import { WEB_AUDIENCE } from "../config/authAudiences.js";
 import AuthSession, { SESSION_UUID_PATTERN } from "../models/AuthSession.js";
 import User from "../models/User.js";
 import { deviceLabel } from "../utils/deviceLabel.js";
@@ -55,7 +56,7 @@ const signAccessToken = (user, sessionId) =>
   jwt.sign(
     { id: user._id, role: user.role, sid: String(sessionId) },
     process.env.JWT_SECRET,
-    { algorithm: "HS256", expiresIn: "15m" },
+    { algorithm: "HS256", expiresIn: "15m", audience: WEB_AUDIENCE },
   );
 
 const remainingSeconds = (expiresAt) =>
@@ -154,7 +155,7 @@ const newWebSession = (user, familyId, expiresAt, userAgent) => {
 
 const revokeSession = async (userId, familyId, reason) => {
   const result = await AuthSession.updateOne(
-    { userId, familyId, revokedAt: null },
+    { userId, familyId, clientType: "web", revokedAt: null },
     revocation(reason),
   );
   return result.modifiedCount === 1;
@@ -230,6 +231,7 @@ export const rotateAuthSession = async (refreshToken, { userAgent } = {}) => {
   const { familyId, jti } = claims;
   const session = await AuthSession.findOne({ familyId }).select("+tokenDigest").lean();
   if (!session) return rotateLegacy(id, claims, refreshToken, userAgent);
+  if (session.clientType !== "web") throw invalidRefresh();
 
   const now = new Date();
   if (!session.userId.equals(id) || session.revokedAt) throw invalidRefresh();
@@ -248,6 +250,7 @@ export const rotateAuthSession = async (refreshToken, { userAgent } = {}) => {
     {
       _id: session._id,
       userId: id,
+      clientType: "web",
       familyId,
       currentJti: jti,
       tokenDigest: session.tokenDigest,
@@ -275,9 +278,9 @@ export const revokeAuthSession = async (refreshToken) => {
   if (!claims) return revokeLegacyVerifier(decoded.id);
   const { familyId } = claims;
   const { id } = decoded;
-  const session = await AuthSession.findOne({ familyId }).select("userId revokedAt").lean();
+  const session = await AuthSession.findOne({ familyId }).select("userId clientType revokedAt").lean();
   if (session) {
-    if (session.revokedAt || !session.userId.equals(id)) return false;
+    if (session.clientType !== "web" || session.revokedAt || !session.userId.equals(id)) return false;
     return revokeSession(id, familyId, "logout");
   }
   const result = await revokeLegacyFamily(id, familyId, "logout");

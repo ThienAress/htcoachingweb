@@ -27,6 +27,8 @@ const COUNTER_NAMES = new Set([
   "ai.public_figure_classifier_accepted",
   "ai.public_figure_classifier_rejected",
   "auth.access_without_session",
+  "auth.access_web_without_aud",
+  "auth.bearer_rejected",
   "auth.sessions_revoked",
   "auth.identity_linked",
   "auth.identity_link_deferred",
@@ -306,6 +308,7 @@ export const recordHttpRequest = ({
   status,
   durationMs,
   recordedAt,
+  v1,
 }) => {
   const timestamp = eventTimestamp(recordedAt);
   incrementMetric("http.requests", 1, { recordedAt: timestamp });
@@ -318,9 +321,10 @@ export const recordHttpRequest = ({
   });
 
   const normalizedRoute = String(route || "unmatched").slice(0, 160);
-  const key = `${method} ${normalizedRoute} ${Math.floor(status / 100)}xx`;
+  const labels = v1 ? " " + [v1.operation, v1.authKind, v1.platform].join(" ") : "";
+  const key = `${method} ${normalizedRoute} ${Math.floor(status / 100)}xx${labels}`;
   if (!httpRoutes.has(key) && httpRoutes.size >= MAX_HTTP_ROUTES) return;
-  const current = httpRoutes.get(key) || { count: 0, totalMs: 0, maxMs: 0 };
+  const current = httpRoutes.get(key) || { count: 0, totalMs: 0, maxMs: 0, v1 };
   current.count += 1;
   current.totalMs += durationMs;
   current.maxMs = Math.max(current.maxMs, durationMs);
@@ -429,6 +433,7 @@ export const getMetricsSnapshot = ({
           count: value.count,
           averageMs: Number((value.totalMs / value.count).toFixed(2)),
           maxMs: value.maxMs,
+          ...value.v1,
         },
       ]),
     ),

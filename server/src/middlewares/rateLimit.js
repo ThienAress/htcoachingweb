@@ -1,12 +1,15 @@
 import rateLimit from "express-rate-limit";
 
+const limitMessage = (message) => (req) => ({
+  success: false,
+  ...(/^\/api\/v1(?:\/|$)/i.test(req.originalUrl) ? { code: "RATE_LIMITED" } : {}),
+  message,
+});
+
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu, vui lòng thử lại sau 15 phút",
-  },
+  message: limitMessage("Quá nhiều yêu cầu, vui lòng thử lại sau 15 phút"),
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -14,6 +17,7 @@ export const globalLimiter = rateLimit({
 // An anonymous visitor has no refresh cookie, so a refresh attempt without one
 // cannot be guessed against and must not use up the login attempt budget.
 export const isAnonymousRefreshAttempt = (req) =>
+  (!req.baseUrl || req.baseUrl.toLowerCase() === "/api/auth") &&
   req.path === "/refresh" && !req.cookies?.refreshToken;
 
 export const authLimiter = rateLimit({
@@ -21,10 +25,7 @@ export const authLimiter = rateLimit({
   max: 5,
   skipSuccessfulRequests: true,
   skip: isAnonymousRefreshAttempt,
-  message: {
-    success: false,
-    message: "Quá nhiều lần thử, vui lòng thử lại sau 15 phút",
-  },
+  message: limitMessage("Quá nhiều lần thử, vui lòng thử lại sau 15 phút"),
 });
 
 export const apiLimiter = rateLimit({
