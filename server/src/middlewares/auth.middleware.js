@@ -1,11 +1,40 @@
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import AuthSession from "../models/AuthSession.js";
+import { incrementMetric } from "../observability/metrics.js";
 import User from "../models/User.js";
 import TrainerSubscription from "../models/TrainerSubscription.js";
 import { safeLog } from "../utils/safeLogger.js";
 
 const AUTH_REQUIRED_MESSAGE = "Bạn cần đăng nhập để tiếp tục.";
 
-// ✅ Dùng 1 middleware duy nhất (bỏ verifyToken)
+export const resolveAccessUser = async (token) => {
+  const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+  if (!mongoose.isObjectIdOrHexString(decoded.id)) throw new Error("SESSION_INVALID");
+
+  const hasSession = Object.hasOwn(decoded, "sid");
+  if (hasSession) {
+    if (!mongoose.isObjectIdOrHexString(decoded.sid)) throw new Error("SESSION_INVALID");
+    const now = new Date();
+    const active = await AuthSession.findOne({
+      _id: decoded.sid,
+      userId: decoded.id,
+      revokedAt: null,
+      absoluteExpiresAt: { $gt: now },
+      idleExpiresAt: { $gt: now },
+    }).select("_id").lean();
+    if (!active) throw new Error("SESSION_INVALID");
+  }
+
+  const user = await User.findById(decoded.id);
+  if (!user) return null;
+  if (!hasSession) {
+    // Giai đoạn Contract sẽ bắt buộc sid sau khi các access token cũ hết hạn.
+    incrementMetric("auth.access_without_session");
+  }
+  return { id: user._id, role: user.role };
+};
+
 export const protect = async (req, res, next) => {
   const token = req.cookies.accessToken;
 
@@ -13,15 +42,13 @@ export const protect = async (req, res, next) => {
     return res.status(401).json({ success: false, code: "AUTH_REQUIRED", message: AUTH_REQUIRED_MESSAGE });
   }
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.id);
+    const user = await resolveAccessUser(token);
     if (!user) {
       return res
         .status(401)
         .json({ success: false, code: "ACCOUNT_NOT_FOUND", message: "Tài khoản không tồn tại hoặc đã bị xóa. Vui lòng đăng nhập lại." });
     }
-    req.user = { id: user._id, role: user.role };
+    req.user = user;
 
     next();
   } catch (err) {

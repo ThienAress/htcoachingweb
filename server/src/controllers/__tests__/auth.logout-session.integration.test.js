@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 
@@ -19,6 +20,7 @@ import {
   TEST_REFRESH_SECRET,
   teardownTestDB,
 } from "../../__tests__/setup.js";
+import AuthSession from "../../models/AuthSession.js";
 import User from "../../models/User.js";
 import authRoutes from "../../routes/auth.routes.js";
 import { safeLog } from "../../utils/safeLogger.js";
@@ -68,19 +70,20 @@ describe("refresh-backed logout", () => {
       { expiresIn: -1 },
     );
 
+    const before = await AuthSession.findOne({ userId: user._id }).select("+tokenDigest").lean();
     const response = await postLogout(app, [
       `accessToken=${expiredAccessToken}`,
       `refreshToken=${refreshToken}`,
     ]);
-    const stored = await User.findById(user._id)
-      .select("+refreshToken +refreshSession")
+    const stored = await AuthSession.findOne({ userId: user._id })
+      .select("+tokenDigest")
       .lean();
 
     expect({
       status: response.status,
-      verifier: stored?.refreshToken,
-      revoked: stored?.refreshSession?.revokedAt instanceof Date,
-      reason: stored?.refreshSession?.revokeReason,
+      oldVerifierRemoved: Boolean(before?.tokenDigest && stored?.tokenDigest !== before.tokenDigest),
+      revoked: stored?.revokedAt instanceof Date,
+      reason: stored?.revokeReason,
       refreshCookieCleared: readSetCookie(response, "refreshToken")?.startsWith(
         "refreshToken=;",
       ),
@@ -93,7 +96,7 @@ describe("refresh-backed logout", () => {
       logoutMetric: getMetricsSnapshot().counters["auth.logout_succeeded"],
     }).toEqual({
       status: 200,
-      verifier: null,
+      oldVerifierRemoved: true,
       revoked: true,
       reason: "logout",
       refreshCookieCleared: true,
@@ -101,6 +104,30 @@ describe("refresh-backed logout", () => {
       csrfCookieCleared: true,
       logoutMetric: 1,
     });
+  });
+
+  it("clears the legacy verifier on logout without revoking a separate web session", async () => {
+    const { user, refreshToken } = await createTestUser();
+    const legacyToken = jwt.sign({ id: user._id }, TEST_REFRESH_SECRET, { expiresIn: "7d" });
+    const verifier = await bcrypt.hash(legacyToken, 10);
+    await User.updateOne({ _id: user._id }, { $set: { refreshToken: verifier } });
+    const before = await User.findById(user._id).select("+refreshToken +refreshSession").lean();
+    expect(before.refreshSession).toBeUndefined();
+    expect(before.refreshToken === verifier).toBe(true);
+
+    const response = await postLogout(app, [`refreshToken=${legacyToken}`]);
+    expect(response.status).toBe(200);
+    for (const name of ["refreshToken", "accessToken", "csrfToken"]) {
+      expect(readSetCookie(response, name)?.startsWith(name + "=;")).toBe(true);
+    }
+    const after = await User.findById(user._id).select("+refreshToken").lean();
+    expect(after.refreshToken === null).toBe(true);
+
+    const other = await request(app)
+      .post("/api/auth/refresh")
+      .set("Cookie", [`refreshToken=${refreshToken}`, `csrfToken=${CSRF_TOKEN}`])
+      .set("X-CSRF-Token", CSRF_TOKEN);
+    expect(other.status).toBe(200);
   });
 
   it("keeps logout CSRF-protected before any family revocation", async () => {
@@ -111,14 +138,14 @@ describe("refresh-backed logout", () => {
     const response = await request(app)
       .post("/api/auth/logout")
       .set("Cookie", [`refreshToken=${refreshToken}`]);
-    const stored = await User.findById(user._id)
-      .select("+refreshToken +refreshSession")
+    const stored = await AuthSession.findOne({ userId: user._id })
+      .select("+tokenDigest")
       .lean();
 
     expect({
       status: response.status,
       stillActive: Boolean(
-        stored?.refreshToken && !stored?.refreshSession?.revokedAt,
+        stored?.tokenDigest && !stored?.revokedAt,
       ),
     }).toEqual({ status: 403, stillActive: true });
   });
@@ -161,14 +188,14 @@ describe("refresh-backed logout", () => {
     const response = await postLogout(app, [
       `refreshToken=${incompleteToken}`,
     ]);
-    const stored = await User.findById(user._id)
-      .select("+refreshToken +refreshSession")
+    const stored = await AuthSession.findOne({ userId: user._id })
+      .select("+tokenDigest")
       .lean();
 
     expect({
       status: response.status,
       currentFamilyStillActive: Boolean(
-        stored?.refreshToken && !stored?.refreshSession?.revokedAt,
+        stored?.tokenDigest && !stored?.revokedAt,
       ),
     }).toEqual({ status: 200, currentFamilyStillActive: true });
   });
@@ -178,7 +205,7 @@ describe("refresh-backed logout", () => {
       email: "refresh-logout-persistence@example.com",
     });
     const persistenceFailure = vi
-      .spyOn(User, "updateOne")
+      .spyOn(AuthSession, "updateOne")
       .mockRejectedValueOnce(new Error("test persistence failure"));
     const errorLog = vi.spyOn(safeLog, "error").mockImplementation(() => {});
     let response;

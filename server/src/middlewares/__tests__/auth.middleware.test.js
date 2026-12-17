@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import { optionalAuth } from "../optionalAuth.js";
+import { getMetricsSnapshot, resetMetricsForTests } from "../../observability/metrics.js";
 
 import {
   setupTestDB,
@@ -25,6 +28,9 @@ beforeAll(async () => {
   await setupTestDB();
 
   app = createTestApp();
+  app.get("/test/optional", optionalAuth, (req, res) => {
+    res.json({ user: req.user ?? null });
+  });
 
   // Mount test route protected by middleware
   app.get("/test/protected", protect, (req, res) => {
@@ -51,6 +57,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  resetMetricsForTests();
   await clearCollections();
 });
 
@@ -127,6 +134,69 @@ describe("protect middleware", () => {
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({ code: "ACCOUNT_NOT_FOUND" });
     expect(res.body.message).not.toMatch(/token|server|API/i);
+  });
+});
+
+describe("access session binding", () => {
+  const check = (path, token) => withAuth(request(app).get("/test/" + path), token);
+
+  async function expectInvalid(token) {
+    const required = await check("protected", token);
+    expect(required.status).toBe(401);
+    expect(required.body).toEqual({
+      success: false,
+      code: "SESSION_INVALID",
+      message: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+    });
+    const optional = await check("optional", token);
+    expect(optional.status).toBe(200);
+    expect(optional.body.user).toBeNull();
+  }
+
+  it("uses the database role in both middlewares for a valid session", async () => {
+    const { user, accessToken } = await createTestUser();
+    const { sid } = jwt.decode(accessToken);
+    expect(mongoose.isObjectIdOrHexString(sid)).toBe(true);
+    const token = jwt.sign({ id: user._id, sid, role: "admin" }, TEST_JWT_SECRET);
+    for (const path of ["protected", "optional"]) {
+      expect((await check(path, token)).body.user).toEqual({ id: String(user._id), role: "user" });
+    }
+    expect(getMetricsSnapshot().counters["auth.access_without_session"]).toBe(0);
+  });
+
+  it("accepts and counts each transitional access without sid", async () => {
+    const { user } = await createTestUser();
+    const token = jwt.sign({ id: user._id }, TEST_JWT_SECRET, { expiresIn: "15m" });
+    for (const path of ["protected", "optional"]) {
+      expect((await check(path, token)).body.user).toEqual({ id: String(user._id), role: "user" });
+    }
+    expect(getMetricsSnapshot().counters["auth.access_without_session"]).toBe(2);
+  });
+
+  it("rejects malformed, missing-in-storage and cross-user session ids", async () => {
+    const { user } = await createTestUser();
+    const other = await createTestUser({ email: "other-session@example.com" });
+    const otherSid = jwt.decode(other.accessToken).sid;
+    for (const sid of [null, "", "invalid", new mongoose.Types.ObjectId().toString(), otherSid]) {
+      await expectInvalid(jwt.sign({ id: user._id, sid }, TEST_JWT_SECRET));
+    }
+  });
+
+  it.each(["revokedAt", "idleExpiresAt", "absoluteExpiresAt"])(
+    "invalidates both paths when %s is in the past",
+    async (field) => {
+      const { user, accessToken } = await createTestUser();
+      await mongoose.connection.collection("authsessions").updateOne(
+        { userId: user._id },
+        { $set: { [field]: new Date(Date.now() - 1000) } },
+      );
+      await expectInvalid(accessToken);
+    },
+  );
+
+  it("requires HS256 even for transitional access", async () => {
+    const { user } = await createTestUser();
+    await expectInvalid(jwt.sign({ id: user._id }, TEST_JWT_SECRET, { algorithm: "HS384" }));
   });
 });
 
