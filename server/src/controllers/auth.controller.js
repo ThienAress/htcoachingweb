@@ -1,4 +1,4 @@
-import { generateCsrfToken } from "../middlewares/csrf.js";
+import { issueCsrfToken } from "../middlewares/csrf.js";
 import { incrementMetric } from "../observability/metrics.js";
 import {
   ACCESS_TOKEN_MAX_AGE_MS,
@@ -8,7 +8,7 @@ import {
   rotateAuthSession,
 } from "../services/authSession.service.js";
 import { safeLog } from "../utils/safeLogger.js";
-import { setCsrfCookie } from "../utils/csrfCookie.js";
+import { getCsrfCookieOptions, setCsrfCookie } from "../utils/csrfCookie.js";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -26,14 +26,6 @@ const getAuthCookieOptions = (maxAge = null) => {
 
   return options;
 };
-
-const getCsrfCookieOptions = () => ({
-  httpOnly: false,
-  secure: isProd,
-  sameSite: isProd ? "none" : "lax",
-  path: "/",
-  maxAge: 24 * 60 * 60 * 1000,
-});
 
 const setAuthCookies = (
   res,
@@ -55,8 +47,7 @@ const setAuthCookies = (
     getAuthCookieOptions(refreshTokenMaxAgeMs),
   );
 
-  const csrfToken = generateCsrfToken();
-  setCsrfCookie(res, csrfToken, getCsrfCookieOptions());
+  setCsrfCookie(res, issueCsrfToken(refreshToken));
 };
 
 const clearAuthCookies = (res) => {
@@ -100,7 +91,7 @@ export const refreshTokenController = async (req, res) => {
       accessToken,
       refreshToken: newRefreshToken,
       refreshTokenMaxAgeMs,
-    } = await rotateAuthSession(refreshToken);
+    } = await rotateAuthSession(refreshToken, { userAgent: req.get("user-agent") });
 
     setAuthCookies(
       res,

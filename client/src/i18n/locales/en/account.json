@@ -1,12 +1,35 @@
 {
   "sidebar": {
     "profile": "Personal Information",
+    "devices": "Signed-in devices",
     "orders": "My Orders",
     "history": "Payment History",
     "contracts": "My Contracts",
     "email_reminders": "Email notifications",
     "title": "Account Settings",
     "desc": "Manage your profile, notifications, orders, and transaction history."
+  },
+  "devices": {
+    "group": "Security",
+    "unknown": "Unknown device",
+    "web": "Web browser",
+    "ios": "iPhone app",
+    "android": "Android app",
+    "current": "This device",
+    "last_used": "Last used",
+    "created": "Signed in",
+    "logout": "Sign out",
+    "logout_label": "Sign out {{device}}, signed in {{date}}",
+    "logout_others": "Sign out other devices",
+    "confirm_title": "Sign out other devices?",
+    "confirm_message": "You’ll stay signed in here. All other devices will need to sign in again.",
+    "cancel": "Cancel",
+    "success": "Devices signed out: {{count}}.",
+    "loading": "Loading devices",
+    "empty": "No devices are signed in.",
+    "load_error": "Couldn’t load your devices. Please try again.",
+    "logout_error": "Couldn’t sign out the device. Please try again.",
+    "retry": "Retry"
   },
   "email_reminders": {
     "group": "Notifications",

@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import { resolveMongoConnectionOptions } from "../config/mongoConnectionOptions.js";
 import { assertStagingOperation } from "../config/stagingOperationSafety.js";
 import { DEPOSIT_POLICY } from "../constants/depositPolicy.js";
+import { issueCsrfToken } from "../middlewares/csrf.js";
 import AuditLog from "../models/AuditLog.js";
 import BlogPost from "../models/BlogPost.js";
 import Booking from "../models/Booking.js";
@@ -37,7 +38,6 @@ const FIXTURE_EMAILS = {
   secondClient: "staging.client.two@example.invalid",
 };
 
-const csrfToken = crypto.randomBytes(32).toString("hex");
 const { runId, marker } = createAcceptanceIdentity();
 const runSuffix = runId.replaceAll("-", "").slice(-10);
 const runStartedAt = new Date();
@@ -98,6 +98,8 @@ const request = async (
     Accept: "application/json",
     "User-Agent": "htcoaching-staging-acceptance/1.0",
   };
+  const refresh = extraCookies.find((cookie) => cookie.startsWith("refreshToken="));
+  const csrfToken = issueCsrfToken(refresh?.slice("refreshToken=".length));
   const cookies = [`csrfToken=${csrfToken}`, ...extraCookies];
   if (token) cookies.push(`accessToken=${token}`);
   headers.Cookie = cookies.join("; ");

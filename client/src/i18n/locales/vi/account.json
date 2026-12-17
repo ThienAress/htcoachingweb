@@ -1,12 +1,35 @@
 {
   "sidebar": {
     "profile": "Thông tin cá nhân",
+    "devices": "Thiết bị đăng nhập",
     "orders": "Đơn hàng của tôi",
     "history": "Lịch sử thanh toán",
     "contracts": "Hợp đồng của tôi",
     "email_reminders": "Email thông báo",
     "title": "Cài đặt tài khoản",
     "desc": "Quản lý hồ sơ, thông báo, đơn hàng và lịch sử giao dịch của bạn."
+  },
+  "devices": {
+    "group": "Bảo mật",
+    "unknown": "Thiết bị không xác định",
+    "web": "Trình duyệt web",
+    "ios": "Ứng dụng iPhone",
+    "android": "Ứng dụng Android",
+    "current": "Thiết bị này",
+    "last_used": "Dùng gần nhất",
+    "created": "Đăng nhập lúc",
+    "logout": "Đăng xuất",
+    "logout_label": "Đăng xuất {{device}}, đăng nhập lúc {{date}}",
+    "logout_others": "Đăng xuất các thiết bị khác",
+    "confirm_title": "Đăng xuất các thiết bị khác?",
+    "confirm_message": "Bạn vẫn dùng được tài khoản trên thiết bị này. Các thiết bị khác sẽ cần đăng nhập lại.",
+    "cancel": "Hủy",
+    "success": "Đã đăng xuất {{count}} thiết bị.",
+    "loading": "Đang tải danh sách thiết bị",
+    "empty": "Chưa có thiết bị nào đang đăng nhập.",
+    "load_error": "Không tải được danh sách thiết bị. Vui lòng thử lại.",
+    "logout_error": "Không đăng xuất được thiết bị. Vui lòng thử lại.",
+    "retry": "Thử lại"
   },
   "email_reminders": {
     "group": "Thông báo",

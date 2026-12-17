@@ -18,7 +18,9 @@ import {
   setupTestDB,
   TEST_REFRESH_SECRET,
   teardownTestDB,
+  withRefreshCsrf,
 } from "../../__tests__/setup.js";
+import AuthSession from "../../models/AuthSession.js";
 import User from "../../models/User.js";
 import authRoutes from "../../routes/auth.routes.js";
 import { createAuthSession } from "../../services/authSession.service.js";
@@ -28,13 +30,8 @@ import {
   resetMetricsForTests,
 } from "../../observability/metrics.js";
 
-const CSRF_TOKEN = ["refresh", "session", "csrf"].join("-");
-
 const postAuth = (app, path, cookies = []) =>
-  request(app)
-    .post(`/api/auth/${path}`)
-    .set("Cookie", [...cookies, `csrfToken=${CSRF_TOKEN}`])
-    .set("X-CSRF-Token", CSRF_TOKEN);
+  withRefreshCsrf(request(app).post(`/api/auth/${path}`), cookies);
 
 const readCookie = (response, name) => {
   const cookie = response.headers["set-cookie"]?.find((entry) =>
@@ -79,8 +76,8 @@ describe("refresh-session security", () => {
     const after = jwt.decode(nextRefreshToken);
     const accessCookieHeader = readSetCookie(response, "accessToken");
     const refreshCookieHeader = readSetCookie(response, "refreshToken");
-    const stored = await User.findById(user._id)
-      .select("+refreshToken +refreshSession")
+    const stored = await AuthSession.findOne({ userId: user._id, familyId: before.familyId })
+      .select("+tokenDigest")
       .lean();
 
     expect({
@@ -88,17 +85,17 @@ describe("refresh-session security", () => {
       beforeFamily: before?.familyId,
       afterFamily: after?.familyId,
       jtiChanged: before?.jti !== after?.jti,
-      storedFamily: stored?.refreshSession?.familyId,
-      storedJti: stored?.refreshSession?.currentJti,
+      storedFamily: stored?.familyId,
+      storedJti: stored?.currentJti,
       storedVerifierIsFullDigest: /^[0-9a-f]{64}$/u.test(
-        stored?.refreshToken || "",
+        stored?.tokenDigest || "",
       ),
       accessCookieHttpOnly: /; HttpOnly(?:;|$)/u.test(accessCookieHeader || ""),
       refreshCookieHttpOnly: /; HttpOnly(?:;|$)/u.test(
         refreshCookieHeader || "",
       ),
       responseLeaksCredential:
-        /accessToken|refreshToken|familyId|currentJti|refreshSession/u.test(
+        /accessToken|refreshToken|familyId|currentJti|refreshSession|tokenDigest|\bjti\b/u.test(
           JSON.stringify(response.body),
         ),
       refreshMetric:
@@ -290,9 +287,9 @@ describe("refresh-session security", () => {
     const absoluteExpiresAt = new Date(
       Math.floor((Date.now() + 60_000) / 1000) * 1000,
     );
-    await User.updateOne(
-      { _id: user._id },
-      { $set: { "refreshSession.expiresAt": absoluteExpiresAt } },
+    await AuthSession.updateOne(
+      { userId: user._id },
+      { $set: { absoluteExpiresAt } },
     );
 
     const response = await postAuth(app, "refresh", [
@@ -320,23 +317,23 @@ describe("refresh-session security", () => {
     const absoluteExpiresAt = new Date(
       Math.floor((Date.now() + 60_000) / 1000) * 1000,
     );
-    await User.updateOne(
-      { _id: user._id },
-      { $set: { "refreshSession.expiresAt": absoluteExpiresAt } },
+    await AuthSession.updateOne(
+      { userId: user._id },
+      { $set: { absoluteExpiresAt } },
     );
 
-    const originalFindOneAndUpdate = User.findOneAndUpdate.bind(User);
+    const originalFindOneAndUpdate = AuthSession.findOneAndUpdate.bind(AuthSession);
     let clock;
     let casCommitted = false;
     const rotationCas = vi
-      .spyOn(User, "findOneAndUpdate")
+      .spyOn(AuthSession, "findOneAndUpdate")
       .mockImplementation(async (...args) => {
-        const updatedUser = await originalFindOneAndUpdate(...args);
-        casCommitted = Boolean(updatedUser);
+        const updatedSession = await originalFindOneAndUpdate(...args);
+        casCommitted = Boolean(updatedSession);
         clock = vi
           .spyOn(Date, "now")
           .mockReturnValue(absoluteExpiresAt.getTime() + 1);
-        return updatedUser;
+        return updatedSession;
       });
     let response;
     try {
@@ -399,6 +396,11 @@ describe("refresh-session security", () => {
     });
     const { user } = previousFamily;
     const previousFamilyToken = previousFamily.refreshToken;
+    // Làm cũ token bằng cách xoay vòng, vì đăng nhập mới nay tạo phiên độc lập.
+    const rotated = await postAuth(app, "refresh", [
+      `refreshToken=${previousFamilyToken}`,
+    ]);
+    expect(rotated.status).toBe(200);
     const currentSession = await createAuthSession(user);
 
     const staleFamily = await postAuth(app, "refresh", [
@@ -420,18 +422,21 @@ describe("refresh-session security", () => {
     });
 
     const defaultUser = await User.findById(user._id).lean();
-    const explicitUser = await User.findById(user._id)
-      .select("+refreshToken +refreshSession")
+    const defaultSession = await AuthSession.findOne({ userId: user._id }).lean();
+    const explicitSession = await AuthSession.findOne({ userId: user._id })
+      .select("+tokenDigest")
       .lean();
 
     expect({
       defaultVerifier: defaultUser?.refreshToken,
       defaultSession: defaultUser?.refreshSession,
-      explicitVerifier: Boolean(explicitUser?.refreshToken),
-      explicitFamily: Boolean(explicitUser?.refreshSession?.familyId),
+      defaultDigest: defaultSession?.tokenDigest,
+      explicitVerifier: Boolean(explicitSession?.tokenDigest),
+      explicitFamily: Boolean(explicitSession?.familyId),
     }).toEqual({
       defaultVerifier: undefined,
       defaultSession: undefined,
+      defaultDigest: undefined,
       explicitVerifier: true,
       explicitFamily: true,
     });
