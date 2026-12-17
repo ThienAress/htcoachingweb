@@ -1,5 +1,6 @@
 import express from "express";
 import { getMe } from "../../controllers/v1/me.controller.js";
+import { isErrorCode } from "../../utils/errorMessages.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { registerAuthRoutes } from "./auth.v1.routes.js";
 import { assertV1RoutePolicies, defineRoute } from "./defineRoute.js";
@@ -27,11 +28,15 @@ export const v1NotFound = (_req, res) => res.status(404).json({
 export const v1ErrorHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
   // Không chuyển chi tiết từ trình phân tích JSON, dịch vụ ngoài hoặc MongoDB vào log.
-  if (error.type === "entity.parse.failed" || error.type === "entity.too.large") {
-    return sendApiError(res, { status: error.status }, "v1.invalid_request");
+  if (error.status === 415) {
+    return res.status(415).json({
+      success: false, code: "UNSUPPORTED_MEDIA_TYPE",
+      message: "Định dạng dữ liệu chưa được hỗ trợ. Vui lòng kiểm tra lại rồi thử lại.",
+    });
   }
-  if (error.expose === true && error.status >= 400 && error.status < 500) {
-    return sendApiError(res, error, "v1.rejected");
+  if (error.status >= 400 && error.status < 500) {
+    const known = error.expose === true && isErrorCode(error.code) && !error.type;
+    return sendApiError(res, known ? error : { status: error.status }, "v1.rejected");
   }
   return sendApiError(res, new Error("V1 request failed"), "v1.request_failed");
 };

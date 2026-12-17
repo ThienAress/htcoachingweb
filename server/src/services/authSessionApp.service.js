@@ -24,7 +24,7 @@ const limits = (user, session, now, reason) => {
   const days = duration[user.role];
   const roleCap = session.createdAt.getTime() + days.absolute * DAY;
   const absolute = Math.min(session.absoluteExpiresAt?.getTime() ?? roleCap, roleCap);
-  const absoluteExpiresAt = new Date(Math.floor(absolute / 1000) * 1000);
+  const absoluteExpiresAt = new Date(absolute);
   const idleExpiresAt = reason === "background"
     ? session.idleExpiresAt
     : new Date(Math.min(absoluteExpiresAt.getTime(), now.getTime() + days.idle * DAY));
@@ -51,7 +51,7 @@ const issued = (user, session, refreshToken) => {
       accessToken,
       accessTokenExpiresAt: new Date(exp * 1000).toISOString(),
       refreshToken,
-      refreshTokenExpiresAt: session.absoluteExpiresAt.toISOString(),
+      refreshTokenExpiresAt: new Date(Math.floor(session.absoluteExpiresAt.getTime() / 1000) * 1000).toISOString(),
       user: authUserDto(user),
     },
   };

@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { createProviders } from "../../../__tests__/providerAuthFixtures.js";
 import { clearCollections, setupTestDB, teardownTestDB, withRefreshCsrf } from "../../../__tests__/setup.js";
 import { requestTelemetry } from "../../../middlewares/requestTelemetry.js";
+import { rejectUnsafeMongoInput } from "../../../middlewares/requestSanitization.js";
 import AuthIdentity from "../../../models/AuthIdentity.js";
 import AuthSession from "../../../models/AuthSession.js";
 import User from "../../../models/User.js";
@@ -24,6 +25,7 @@ const createApp = (env) => {
   const server = express();
   server.use(requestTelemetry);
   server.use(express.json({ limit: "32kb" }));
+  server.use(rejectUnsafeMongoInput);
   server.use(cookieParser());
   server.use("/api/v1", createV1Router({ env, fetchImpl }), v1NotFound, v1ErrorHandler);
   server.use("/api/auth", authRoutes);
@@ -88,6 +90,21 @@ afterEach(async () => {
 afterAll(teardownTestDB);
 
 describe("đăng nhập và phiên v1 qua HTTP", () => {
+  it("giữ hợp đồng lỗi v1 cho yêu cầu bị từ chối trước controller", async () => {
+    const detail = randomUUID();
+    const path = "/api/v1/auth/google";
+    const malformed = await request(app).post(path).type("json").send('{"idToken":"' + detail);
+    checkError(malformed, 400, "BAD_REQUEST");
+    checkError(await post("google", { idToken: "a".repeat(33000) }), 413, "PAYLOAD_TOO_LARGE");
+    const invalid = await post("google", { idToken: { $invalid: detail } });
+    checkError(invalid, 400, "UNSAFE_REQUEST_KEY");
+    const charset = await request(app).post(path).set("Content-Type", "application/json; charset=ascii").send("{}");
+    checkError(charset, 415, "UNSUPPORTED_MEDIA_TYPE");
+    const output = JSON.stringify([malformed.body, invalid.body, safeLog.info.mock.calls, safeLog.error.mock.calls]);
+    expect(output.includes(detail)).toBe(false);
+    expect(fetchImpl.mock.calls.length).toBe(0);
+  });
+
   it("tạo phiên riêng từ Google, bỏ qua cookie, trả đúng DTO và nhãn an toàn", async () => {
     const body = googleBody({ role: "admin" });
     const response = await post("google", body).set("Cookie", ["accessToken=unused", "refreshToken=unused"]);

@@ -91,6 +91,25 @@ describe("phiên ứng dụng", () => {
     expect(jwt.decode(third.data.refreshToken).exp).toBe((now + 14 * day) / 1000);
   });
 
+  it("tính trần từ thời điểm tạo chính xác và giữ đơn vị giây của JWT", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now + 567);
+    const user = await account();
+    const initial = await appSession(user);
+    const session = await readSession(initial.data.accessToken);
+    expect(session.absoluteExpiresAt.getTime()).toBe(session.createdAt.getTime() + 90 * day);
+    expect(session.idleExpiresAt.getTime()).toBe(now + 567 + 30 * day);
+    await User.updateOne({ _id: user.id }, { role: "trainer" });
+    vi.setSystemTime(now + day + 321);
+    const next = await refreshAppSession(initial.data.refreshToken, "background");
+    const updated = await readSession(next.data.accessToken);
+    expect(updated.absoluteExpiresAt.getTime()).toBe(session.createdAt.getTime() + 30 * day);
+    expect(updated.idleExpiresAt).toEqual(session.idleExpiresAt);
+    const exp = jwt.decode(next.data.refreshToken).exp;
+    expect(exp).toBe(Math.floor(updated.absoluteExpiresAt.getTime() / 1000));
+    expect(Date.parse(next.data.refreshTokenExpiresAt)).toBe(exp * 1000);
+  });
+
   it("khóa phiên đã quá trần mới và không làm sống lại sau khi đổi vai trò", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(now);
