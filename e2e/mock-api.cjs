@@ -193,6 +193,29 @@ const selfAssessmentState = (mode) => ({
   },
 });
 
+const deviceFixtures = [
+  { id: "100000000000000000000011", clientType: "web", deviceLabel: "Chrome · Windows", current: true },
+  { id: "100000000000000000000012", clientType: "ios", deviceLabel: "Safari · iPhone", current: false },
+  { id: "100000000000000000000013", clientType: "android", deviceLabel: null, current: false },
+].map((device, index) => ({
+  ...device,
+  createdAt: "2026-12-01T06:03:00Z",
+  lastUsedAt: new Date(Date.UTC(2026, 11, 17 - index, 8, 15)).toISOString(),
+}));
+
+const handleDevices = (req, res, id) => {
+  // Mỗi ngữ cảnh trình duyệt giữ trạng thái giả riêng khi chạy song song.
+  const hidden = req.headers.cookie?.match(/(?:^|; )e2eHiddenDevices=([\d,]+)/)?.[1].split(",") || [];
+  const sessions = deviceFixtures.filter((device) => !hidden.includes(device.id));
+  if (req.method === "GET") return sendJson(res, { success: true, data: { sessions } });
+  const removed = sessions.filter((device) => !device.current && (!id || id === device.id));
+  if (id && !removed.length) return sendJson(res, { success: false, code: "SESSION_NOT_FOUND" }, 404);
+  const next = hidden.concat(removed.map((device) => device.id));
+  res.setHeader("Set-Cookie", "e2eHiddenDevices=" + next.join(",") + "; Path=/api/auth/sessions; HttpOnly");
+  const data = id ? { revoked: true } : { revokedCount: removed.length };
+  return sendJson(res, { success: true, data });
+};
+
 const handleApi = (req, res, path) => {
   const role = req.headers["x-e2e-role"];
   const aiScenario = req.headers["x-e2e-ai-scenario"];
@@ -217,6 +240,11 @@ const handleApi = (req, res, path) => {
     req.resume();
   }
 
+  const devices = path.match(/^\/api\/auth\/sessions(?:\/([a-f\d]{24}))?$/);
+  if (devices && ["GET", "DELETE"].includes(req.method)) {
+    if (!actor) return sendJson(res, { success: false, code: "AUTH_REQUIRED" }, 401);
+    return handleDevices(req, res, devices[1]);
+  }
   if (path === "/api/users/me") {
     return actor
       ? sendJson(res, actor)
