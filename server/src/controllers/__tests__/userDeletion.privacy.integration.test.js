@@ -25,6 +25,7 @@ import AiToolConfirmation from "../../models/AiToolConfirmation.js";
 import AccountDeletionMediaJob from "../../models/AccountDeletionMediaJob.js";
 import AccountDeletionRecord from "../../models/AccountDeletionRecord.js";
 import AuditLog from "../../models/AuditLog.js";
+import AuthSession from "../../models/AuthSession.js";
 import Booking from "../../models/Booking.js";
 import ChatConversation from "../../models/ChatConversation.js";
 import Checkin from "../../models/Checkin.js";
@@ -52,6 +53,7 @@ import Wallet from "../../models/Wallet.js";
 import WalletTransaction from "../../models/WalletTransaction.js";
 import WorkoutPlan from "../../models/WorkoutPlan.js";
 import { deleteUser } from "../user.controller.js";
+import { createAuthSession, revokeAuthSession } from "../../services/authSession.service.js";
 import {
   enqueueAccountDeletionMedia,
   processAccountDeletionMediaJobs,
@@ -284,6 +286,9 @@ describe("canonical account deletion privacy inventory", () => {
     const owner = await createTestUser({
       email: "account-delete-owner@example.com",
     });
+    const oldSession = await createAuthSession(owner.user);
+    await revokeAuthSession(oldSession.refreshToken);
+    expect(await AuthSession.countDocuments({ userId: owner.user._id })).toBe(2);
     const trainer = await createTestUser({
       role: "trainer",
       email: "account-delete-trainer@example.com",
@@ -314,6 +319,9 @@ describe("canonical account deletion privacy inventory", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(await AuthSession.countDocuments({ userId: owner.user._id })).toBe(0);
+    expect(await AuthSession.countDocuments({ userId: admin.user._id, revokedAt: null })).toBe(1);
+    expect(await AuthSession.countDocuments({ userId: trainer.user._id, revokedAt: null })).toBe(1);
     await expect(
       Promise.all([
         User.countDocuments({ _id: owner.user._id }),
