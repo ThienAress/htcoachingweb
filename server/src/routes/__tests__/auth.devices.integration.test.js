@@ -68,6 +68,9 @@ const readCookie = (response, name) => response.headers["set-cookie"]
   .filter((entry) => entry.startsWith(name + "="))
   .at(-1).split(";", 1)[0].slice(name.length + 1);
 
+const requestCookies = (response, names) =>
+  names.map((name) => name + "=" + readCookie(response, name));
+
 describe("ghi nhãn khi tạo phiên", () => {
   it.each(["google", "dev-login"])("%s và refresh cấp CSRF dùng được với chính phiên vừa đặt", async (method) => {
     const checkWrite = async (result) => {
@@ -75,7 +78,7 @@ describe("ghi nhãn khi tạo phiên", () => {
       expect(result.headers["set-cookie"].filter((value) => value.startsWith("csrfToken=v1.")).length).toBe(1);
       expect(/^v1\.[0-9a-f]{32}\.[0-9a-f]{64}$/.test(token)).toBe(true);
       expect(token === result.headers["x-csrf-token"]).toBe(true);
-      const cookies = ["accessToken", "refreshToken", "csrfToken"].map((name) => name + "=" + readCookie(result, name));
+      const cookies = requestCookies(result, ["accessToken", "refreshToken", "csrfToken"]);
       const write = await request(app).delete("/api/auth/sessions")
         .set("Cookie", cookies).set("X-CSRF-Token", token);
       expect(write.status).toBe(200);
@@ -83,7 +86,7 @@ describe("ghi nhãn khi tạo phiên", () => {
     const initial = await login(method).set("User-Agent", browser);
     await checkWrite(initial);
     const next = await request(app).post("/api/auth/refresh")
-      .set("Cookie", ["refreshToken=" + readCookie(initial, "refreshToken"), "csrfToken=" + readCookie(initial, "csrfToken")])
+      .set("Cookie", requestCookies(initial, ["refreshToken", "csrfToken"]))
       .set("X-CSRF-Token", initial.headers["x-csrf-token"]);
     expect(next.status).toBe(200);
     await checkWrite(next);
