@@ -36,7 +36,7 @@ export const verifyGoogleLogin = async (_accessToken, _refreshToken, profile, do
     return done(null, user);
   } catch (error) {
     if (error.expose) {
-      return done(null, false, { message: publicErrorMessage(error, "Vui lòng đăng nhập lại.") });
+      return done(null, false, { code: error.code, message: publicErrorMessage(error, "Vui lòng đăng nhập lại.") });
     }
     return done(new Error("Không thể đăng nhập bằng Google. Vui lòng thử lại."), null);
   }

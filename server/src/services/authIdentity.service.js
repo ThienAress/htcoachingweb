@@ -10,8 +10,10 @@ const failure = (status, code, message) => Object.assign(new Error(message), {
   status, code, expose: true,
 });
 const rejected = () => failure(401, "IDENTITY_INVALID", "Không thể xác minh tài khoản. Vui lòng đăng nhập lại.");
+export const GOOGLE_CONFLICT_MESSAGE =
+  "Tài khoản này đã liên kết với một tài khoản Google khác. Vui lòng liên hệ hỗ trợ.";
 const conflict = (provider) => failure(409, "IDENTITY_ALREADY_LINKED", provider === "google"
-  ? "Tài khoản này đã liên kết với một tài khoản Google khác. Vui lòng liên hệ hỗ trợ."
+  ? GOOGLE_CONFLICT_MESSAGE
   : "Tài khoản Apple đã được liên kết. Vui lòng kiểm tra lại hoặc liên hệ hỗ trợ.");
 const appleEmailConflict = () => failure(409, "ACCOUNT_EXISTS_LINK_REQUIRED",
   "Email này đã có tài khoản. Vui lòng đăng nhập bằng Google rồi liên kết Apple trong phần tài khoản.");
