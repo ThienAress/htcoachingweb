@@ -1,0 +1,142 @@
+import { randomBytes } from "node:crypto";
+import express from "express";
+import multer from "multer";
+import request from "supertest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import * as sepayConfig from "../../config/sepay.js";
+import { receiveSePayWebhook } from "../../controllers/sepayWebhook.controller.js";
+import { protect } from "../../middlewares/auth.middleware.js";
+import { csrfProtection } from "../../middlewares/csrf.js";
+import { optionalAuth } from "../../middlewares/optionalAuth.js";
+import { cspReportLimiter, rumLimiter, sepayWebhookLimiter } from "../../middlewares/rateLimit.js";
+import { resetMetricsForTests } from "../../observability/metrics.js";
+import * as sepayProvider from "../../services/sepayBankTransaction.provider.js";
+import f1AiRuleRoutes from "../f1AiRule.routes.js";
+import opsRoutes from "../ops.routes.js";
+import sepayWebhookRoutes from "../sepayWebhook.routes.js";
+import siteSettingRoutes from "../siteSetting.routes.js";
+import { scanServerEntry } from "./apiNamingScan.js";
+
+const exceptions = [
+  {
+    method: "POST",
+    path: "/api/ops/web-vitals",
+    reason: "Số liệu hiệu năng ẩn danh, không dùng phiên cookie.",
+    limiter: rumLimiter,
+  },
+  {
+    method: "POST",
+    path: "/api/ops/csp-report",
+    reason: "Báo cáo CSP ẩn danh, không dùng phiên cookie.",
+    limiter: cspReportLimiter,
+    parser: express.json().name,
+  },
+  {
+    method: "POST",
+    path: "/api/webhooks/sepay",
+    reason: "SePay xác thực chữ ký HMAC trên nội dung gốc của webhook.",
+    limiter: sepayWebhookLimiter,
+    parser: express.raw().name,
+  },
+];
+
+const { mounts, guards } = scanServerEntry();
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  resetMetricsForTests();
+});
+
+describe("Explicit CSRF exceptions", () => {
+  it("keeps exactly three distinct exceptions with a reason", () => {
+    const keys = exceptions.map(({ method, path }) => [method, path].join(" "));
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const { reason } of exceptions) expect(reason.trim()).not.toBe("");
+  });
+
+  it.each(exceptions)("$method $path keeps its session-independent chain", (entry) => {
+    const webhook = entry.path === "/api/webhooks/sepay";
+    const prefix = webhook ? "/api/webhooks/sepay" : "/api/ops";
+    const file = webhook ? "sepayWebhook.routes.js" : "ops.routes.js";
+    const router = webhook ? sepayWebhookRoutes : opsRoutes;
+    const label = [entry.method, entry.path, file].join(" ");
+    expect(mounts, label).toContainEqual({ prefix, file });
+    const path = entry.path.slice(prefix.length) || "/";
+    const matches = router.stack.filter(({ route }) =>
+      route?.path === path && route.methods[entry.method.toLowerCase()],
+    );
+    expect(matches, label).toHaveLength(1);
+
+    const chain = matches[0].route.stack.map(({ handle }) => handle);
+    const preceding = router.stack.slice(0, router.stack.indexOf(matches[0]));
+    expect(preceding.filter(layer => !layer.route), label).toHaveLength(0);
+    const prefixGuards = guards.filter(guard =>
+      entry.path === guard.prefix || entry.path.startsWith(guard.prefix + "/"),
+    );
+    for (const guard of prefixGuards) {
+      expect(guard.guard, label).not.toMatch(/^(protect|optionalAuth|requireSession)$/);
+    }
+    expect(chain, label).not.toContain(protect);
+    expect(chain, label).not.toContain(optionalAuth);
+    expect(chain, label).toHaveLength(entry.parser ? 3 : 2);
+    expect(chain[0], label).toBe(entry.limiter);
+    if (entry.parser) expect(chain[1].name, label).toBe(entry.parser);
+    if (webhook) expect(chain.at(-1), label).toBe(receiveSePayWebhook);
+  });
+
+  it("POST /api/webhooks/sepay verifies the signature on raw bytes before normalization", async () => {
+    vi.spyOn(sepayConfig, "requireSePayWebhookConfig").mockReturnValue({
+      webhookSecret: randomBytes(32).toString("hex"),
+    });
+    const verify = vi.spyOn(sepayProvider, "verifySePayWebhookSignature");
+    const normalize = vi.spyOn(sepayProvider, "normalizeSePayWebhook");
+    const app = express();
+    app.use("/api/webhooks/sepay", sepayWebhookRoutes);
+    const body = '{ "test": true }';
+
+    const response = await request(app)
+      .post("/api/webhooks/sepay")
+      .type("json")
+      .set("x-sepay-timestamp", String(Math.floor(Date.now() / 1000)))
+      .send(body);
+
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("INVALID_SIGNATURE");
+    expect(verify).toHaveBeenCalledOnce();
+    expect(verify.mock.calls[0][0].rawBody).toEqual(Buffer.from(body));
+    expect(normalize).not.toHaveBeenCalled();
+  });
+});
+
+describe("CSRF middleware order on the documented routers", () => {
+  it.each([
+    ["POST", "/"],
+    ["PUT", "/:id"],
+    ["DELETE", "/:id"],
+  ])("%s /api/f1-ai-rules%s starts the write chain with csrfProtection", (method, path) => {
+    expect(mounts).toContainEqual({ prefix: "/api/f1-ai-rules", file: "f1AiRule.routes.js" });
+    const layer = f1AiRuleRoutes.stack.find(({ route }) => route?.path === path);
+    const first = layer.route.stack.find(step => step.method === method.toLowerCase());
+    expect(first?.handle, "f1AiRule.routes.js").toBe(csrfProtection);
+  });
+
+  it("siteSetting.routes.js applies router CSRF before the multipart image uploads", () => {
+    expect(mounts).toContainEqual({ prefix: "/api/site-settings", file: "siteSetting.routes.js" });
+    const { stack } = siteSettingRoutes;
+    const csrf = stack.findIndex(layer => !layer.route && layer.handle === csrfProtection);
+    expect(csrf).toBeGreaterThanOrEqual(0);
+    const upload = multer().single("image").name;
+    const sections = ["hero", "hero-avatars", "about", "trainer", "classes", "tools"];
+    for (const section of sections) {
+      for (const suffix of ["", "/:itemKey"]) {
+        const path = "/upload/" + section + suffix;
+        const label = "POST /api/site-settings" + path + " (siteSetting.routes.js)";
+        const index = stack.findIndex(({ route }) => route?.path === path && route.methods.post);
+        expect(index, label).toBeGreaterThan(csrf);
+        expect(stack[index].route.stack[0].handle.name, label).toBe(upload);
+      }
+    }
+  });
+});
