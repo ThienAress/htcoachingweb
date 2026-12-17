@@ -64,7 +64,7 @@ export function results(coach) {
 
 function empty() {
   return `<div class="scr scr-center"><div class="ht-empty">
-    <div class="ht-empty__art ht-empty__art--neutral">${icon.person}</div>
+    <div class="ht-empty__art ht-empty__art--neutral">${icon.users}</div>
     <h2 class="ht-empty__title">${text.empty}</h2>
     <p class="ht-empty__text">${text.emptyHelp}</p>
   </div></div>`;

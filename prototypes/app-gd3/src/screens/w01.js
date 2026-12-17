@@ -28,7 +28,7 @@ function picker(key, label, value, options, open = false) {
   return `<div class="web-select" data-filter="${key}">
     <span id="${id}">${label}</span>
     <button aria-haspopup="listbox" aria-expanded="${open}" aria-controls="${id}-list"
-      aria-labelledby="${id} ${id}-value"><span id="${id}-value">${display}</span>${icon.chevron}</button>
+      aria-labelledby="${id} ${id}-value"><span id="${id}-value">${display}</span>${icon.chevronDown}${icon.chevronUp}</button>
     <ul class="lb" id="${id}-list" role="listbox" aria-labelledby="${id}" ${open ? "" : "hidden"}>
       ${items.join("")}</ul>
   </div>`;
@@ -42,7 +42,7 @@ function filters(web) {
   return `<div class="web-tools">
     ${picker("client", text.client, web.client || text.everyone, clients, web.showFilter)}
     <div class="web-select"><span id="w01-period">${text.period}</span>
-      <button disabled aria-labelledby="w01-period w01-week"><span id="w01-week">${text.week}</span>${icon.chevron}</button>
+      <button disabled aria-labelledby="w01-period w01-week"><span id="w01-week">${text.week}</span>${icon.chevronDown}</button>
     </div>
     ${picker("status", shell.state, web.status || text.all, [text.all, text.waiting, copy.reviewed])}
   </div>`;

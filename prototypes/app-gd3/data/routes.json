@@ -1,6 +1,9 @@
 {
  "about": "Danh mục màn × trạng thái của prototype GĐ3, trích từ bảng canvas GĐ2. Không sửa tay: sửa bảng rồi xuất lại.",
  "grammar": "#<screen>-<state>[--<variant>]…; variant: dark | android | tx2 | panel; '#' hoặc '#overview' là Design Overview",
+ "control_name": "button, a và phần tử role button/link/tab không nằm trong cây aria-hidden=\"true\"; trạng thái có phần tử aria-modal=\"true\" (sheet, hộp thoại) thì chỉ tính nút bên trong nó. Tên là aria-label nếu có, không thì textContent bỏ phần con aria-hidden=\"true\", gộp khoảng trắng; so tên thì bỏ hết khoảng trắng. Mỗi tên ghi một lần, theo thứ tự tài liệu.",
+ "icon_fingerprint": "8 ký tự hex đầu của SHA-1 (UTF-8) chuỗi nối mọi phần tử path, circle, rect, line, polyline, polygon, ellipse trong svg.ht-ic theo thứ tự tài liệu; mỗi phần tử viết tag(k=v,...) với các thuộc tính có mặt trong danh sách d, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, width, height, points theo đúng thứ tự đó, giá trị đã gộp khoảng trắng. Trạng thái có phần tử aria-modal=\"true\" thì chỉ tính icon bên trong nó. Mỗi dấu vân ghi một lần.",
+ "partial": "partial=true: bảng chỉ vẽ phần thay đổi của màn (bảng W01-trang-thai, W02-trang-thai), nên chỉ kiểm chiều nút và icon có trên bảng thì prototype phải có.",
  "accounts": [
   {
    "id": "coaching",
@@ -195,6 +198,20 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -229,6 +246,28 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "3fc89fc8",
+      "676d7e68",
+      "ab46e523",
+      "d045ec57",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -251,6 +290,23 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "41fd2767",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -282,6 +338,27 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Xem",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "76e2434d",
+      "ab46e523",
+      "3fc89fc8",
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -308,6 +385,24 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã lưu",
+      "Bữa sáng · 07:15Yến mạch, chuối và sữa chuaĐã lưu",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -329,6 +424,21 @@
       "Bữa ăn",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Xem gói huấn luyện",
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "a1af7a4a",
+      "6964025e",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -353,6 +463,19 @@
       "Bữa ăn",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -377,6 +500,19 @@
       "Bữa ăn",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -404,6 +540,24 @@
       "Bữa ăn",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Xem gói huấn luyện",
+      "Bữa trưa · 28/11HLV: Tốt, giữ lượng cơm như hôm nay.Đã nhận xét",
+      "Bữa tối · 27/11HLV: Nước dùng khá mặn, lần sau bớt nước nhé.Đã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "98c16e4a",
+      "ab46e523",
+      "3fc89fc8",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -429,6 +583,21 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     }
    ]
@@ -456,6 +625,15 @@
       "Bước tiếp theo, máy sẽ hỏi quyền camera.",
       "Tiếp tục",
       "Chọn ảnh có sẵn"
+     ],
+     "controls": [
+      "Đóng",
+      "Tiếp tục",
+      "Chọn ảnh có sẵn"
+     ],
+     "icons": [
+      "07a2acdc",
+      "5cb1dc70"
      ]
     },
     {
@@ -474,6 +652,10 @@
       "Để chụp bữa ăn gửi HLV.",
       "Không cho phép",
       "Cho phép"
+     ],
+     "controls": [],
+     "icons": [
+      "5cb1dc70"
      ]
     },
     {
@@ -491,6 +673,15 @@
       "Mở Cài đặt, chọn HTCOACHING và bật Camera, rồi quay lại app.",
       "Mở Cài đặt",
       "Chọn ảnh có sẵn"
+     ],
+     "controls": [
+      "Đóng",
+      "Mở Cài đặt",
+      "Chọn ảnh có sẵn"
+     ],
+     "icons": [
+      "07a2acdc",
+      "90ab4a46"
      ]
     },
     {
@@ -506,6 +697,19 @@
      "texts": [
       "Bữa trưa",
       "Chụp từ trên xuống, thấy cả đĩa"
+     ],
+     "controls": [
+      "Đóng camera",
+      "Bật đèn flash",
+      "Chọn ảnh có sẵn",
+      "Chụp ảnh",
+      "Đổi camera"
+     ],
+     "icons": [
+      "07a2acdc",
+      "84421986",
+      "ef7cf322",
+      "7d9c1567"
      ]
     },
     {
@@ -522,6 +726,14 @@
       "Máy này không có camera",
       "Bạn vẫn gửi được bữa ăn bằng ảnh có sẵn trong máy.",
       "Chọn ảnh"
+     ],
+     "controls": [
+      "Đóng",
+      "Chọn ảnh"
+     ],
+     "icons": [
+      "07a2acdc",
+      "ef7cf322"
      ]
     }
    ]
@@ -559,6 +771,16 @@
       "Ghi chú cho HLV",
       "(không bắt buộc)",
       "Gửi cho HLV"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "455dfe8f",
+      "fcf82551"
      ]
     },
     {
@@ -589,6 +811,16 @@
       "HLV đọc được ghi chú này.",
       "38/200",
       "Gửi cho HLV"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "455dfe8f",
+      "fcf82551"
      ]
     },
     {
@@ -618,6 +850,13 @@
       "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
       "Đang gửi…",
       "Nếu thoát app, ảnh sẽ gửi tiếp khi bạn mở lại."
+     ],
+     "controls": [
+      "Đóng",
+      "Đang gửi…"
+     ],
+     "icons": [
+      "07a2acdc"
      ]
     },
     {
@@ -647,6 +886,17 @@
       "(không bắt buộc)",
       "Bữa ăn sẽ tự gửi khi có mạng.",
       "Lưu vào hàng đợi"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Lưu vào hàng đợi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "07a2acdc",
+      "455dfe8f",
+      "76e2434d"
      ]
     },
     {
@@ -676,6 +926,26 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "ab46e523",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -706,6 +976,17 @@
       "Chọn ảnh khác",
       "Gửi cho HLV",
       "Đổi ảnh để gửi."
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Chọn ảnh khác",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "fd6a3136",
+      "019fe494"
      ]
     },
     {
@@ -736,6 +1017,17 @@
       "Chọn ảnh khác",
       "Gửi cho HLV",
       "Chọn ảnh khác để gửi."
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Chọn ảnh khác",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "99e9998a",
+      "019fe494"
      ]
     },
     {
@@ -764,6 +1056,16 @@
       "Ghi chú",
       "(không bắt buộc)",
       "Lưu vào nhật ký"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Lưu vào nhật ký"
+     ],
+     "icons": [
+      "07a2acdc",
+      "455dfe8f",
+      "676d7e68"
      ]
     }
    ]
@@ -789,6 +1091,13 @@
       "Hàng đợi gửi",
       "Không còn ảnh chờ gửi",
       "Mọi bữa ăn đã đến tay HLV."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "9a8e3453"
      ]
     },
     {
@@ -809,6 +1118,13 @@
       "64%",
       "Bữa phụ · 15:40",
       "Chờ tới lượt"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "76e2434d"
      ]
     },
     {
@@ -830,6 +1146,14 @@
       "Chờ mạng",
       "Bữa phụ · 15:40",
       "Không có ghi chú"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ef392dee",
+      "98c16e4a"
      ]
     },
     {
@@ -850,6 +1174,14 @@
       "Bữa trưa · 12:30",
       "Cần đăng nhập lại",
       "Bữa phụ · 15:40"
+     ],
+     "controls": [
+      "Quay lại",
+      "Đăng nhập lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "1c7043cd"
      ]
     },
     {
@@ -872,6 +1204,16 @@
       "Bữa phụ · 15:40",
       "Ảnh bị hỏng, không đọc được.",
       "Chụp lại"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại",
+      "Bỏ ảnh này",
+      "Chụp lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "019fe494"
      ]
     }
    ]
@@ -923,6 +1265,20 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -945,6 +1301,21 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Chụp bữa đầu tiên",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "aeca975e",
+      "5cb1dc70",
+      "7ef8cc59",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -979,6 +1350,28 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Bữa tối · 19:05HLV: Nước dùng khá mặn, lần sau bớt nước nhé.Đã nhận xét",
+      "Bữa phụ · 15:40HLV: Bữa phụ ổn, giữ như vậy.Đã nhận xét",
+      "Bữa trưa · 12:10HLV: Tốt, giữ lượng cơm như hôm nay.Đã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "ab46e523",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -1001,6 +1394,23 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "41fd2767",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -1033,6 +1443,27 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Bữa tối · 19:05HLV: Nước dùng khá mặn, lần sau bớt nước nhé.Đã nhận xét",
+      "Bữa phụ · 15:40Ảnh sẽ tải khi có mạngĐã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ab46e523",
+      "3fc89fc8",
+      "99e9998a",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -1066,6 +1497,27 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã lưu",
+      "Bữa sáng · 07:15Yến mạch, chuối và sữa chuaĐã lưu",
+      "Bữa tối · 19:05Bún bò, ăn ít bánhĐã lưu",
+      "Bữa phụ · 15:40Salad trứngĐã lưu",
+      "Bữa trưa · 12:10Cơm gà, thêm rauĐã lưu",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     }
    ]
@@ -1096,6 +1548,13 @@
       "HLV Khoa",
       "Hôm qua, 20:30",
       "Nước dùng khá mặn, lần sau bớt nước nhé. Phần thịt vừa đủ."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "ab46e523"
      ]
     },
     {
@@ -1119,6 +1578,13 @@
       "HLV Khoa",
       "Hôm qua, 16:10",
       "Bữa phụ ổn, giữ như vậy trước các buổi tập."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "ab46e523"
      ]
     },
     {
@@ -1140,6 +1606,16 @@
       "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
       "HLV chưa nhận xét",
       "Bạn sẽ nhận thông báo khi HLV nhận xét bữa này."
+     ],
+     "controls": [
+      "Quay lại",
+      "Phóng to"
+     ],
+     "icons": [
+      "ef392dee",
+      "c3ae86d9",
+      "676d7e68",
+      "76e2434d"
      ]
     },
     {
@@ -1163,6 +1639,15 @@
       "HLV Khoa",
       "Hôm nay, 14:05",
       "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+     ],
+     "controls": [
+      "Quay lại",
+      "Phóng to"
+     ],
+     "icons": [
+      "ef392dee",
+      "c3ae86d9",
+      "ab46e523"
      ]
     },
     {
@@ -1183,6 +1668,15 @@
       "Ghi chú của bạn",
       "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
       "Bữa ăn này chỉ lưu trong nhật ký của bạn."
+     ],
+     "controls": [
+      "Quay lại",
+      "Phóng to"
+     ],
+     "icons": [
+      "ef392dee",
+      "c3ae86d9",
+      "676d7e68"
      ]
     }
    ]
@@ -1206,6 +1700,12 @@
      "column": 1,
      "texts": [
       "Buổi tập"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee"
      ]
     },
     {
@@ -1243,6 +1743,12 @@
       "Cardio",
       "06/12/2026 · 07:15",
       "Còn 11 buổi"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee"
      ]
     },
     {
@@ -1266,6 +1772,13 @@
       "Lịch sử check-in",
       "Chưa có lịch sử tập luyện",
       "Mỗi buổi HLV check-in cho bạn sẽ hiện ở đây, kèm số buổi còn lại."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "d045ec57"
      ]
     },
     {
@@ -1298,6 +1811,13 @@
       "24/11/2026 · 18:12",
       "Ghi chú: Thêm 1 hiệp Push-Up",
       "Còn 2 buổi"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "98c16e4a"
      ]
     },
     {
@@ -1315,6 +1835,15 @@
       "Chưa tải được buổi tập",
       "Có thể mạng đang chập chờn. Bấm Thử lại sau vài giây.",
       "Thử lại"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "f6cfbfa3",
+      "41fd2767"
      ]
     },
     {
@@ -1348,6 +1877,13 @@
       "Chân",
       "11/12/2026 · 06:58",
       "Còn 9 buổi"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ef392dee"
      ]
     }
    ]
@@ -1377,6 +1913,20 @@
       "Bữa ăn",
       "Chụp",
       "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "6c2eeaef",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "e4af4306"
      ]
     },
     {
@@ -1409,6 +1959,27 @@
       "Bữa ăn",
       "Chụp",
       "Tôi"
+     ],
+     "controls": [
+      "Đánh dấu đã đọc",
+      "Chưa đọc.HLV đã nhận xét bữa trưaĐĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.14:05",
+      "HLV đã nhận xét bữa sángĐủ chất xơ, thêm 1 quả trứng nhé.09:20",
+      "Chưa đọc.Gói huấn luyện đã được xác nhậnHLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.Thứ Sáu, 12/12",
+      "HLV đã nhận xét bữa tốiNước dùng khá mặn, lần sau bớt nước nhé.Hôm qua",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "ab46e523",
+      "a1af7a4a",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -1430,6 +2001,23 @@
       "Bữa ăn",
       "Chụp",
       "Tôi"
+     ],
+     "controls": [
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "41fd2767",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     }
    ]
@@ -1460,7 +2048,14 @@
       "Điều khoản",
       "và",
       "Chính sách quyền riêng tư"
-     ]
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": []
     },
     {
      "key": "signing-in",
@@ -1481,7 +2076,14 @@
       "Điều khoản",
       "và",
       "Chính sách quyền riêng tư"
-     ]
+     ],
+     "controls": [
+      "Đang đăng nhập…",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": []
     },
     {
      "key": "network-error",
@@ -1503,6 +2105,15 @@
       "Điều khoản",
       "và",
       "Chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": [
+      "019fe494"
      ]
     },
     {
@@ -1524,6 +2135,15 @@
       "Điều khoản",
       "và",
       "Chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": [
+      "98c16e4a"
      ]
     },
     {
@@ -1542,6 +2162,15 @@
       "Tiếp tục với Google",
       "Dùng tài khoản Apple khác",
       "Chưa có tài khoản? Tiếp tục với Google để tạo, giống trên web."
+     ],
+     "controls": [
+      "Quay lại",
+      "Tiếp tục với Google",
+      "Dùng tài khoản Apple khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "7e0714b0"
      ]
     },
     {
@@ -1559,6 +2188,14 @@
       "App dành cho khách hàng. HLV và quản trị viên tiếp tục dùng bản web HTCOACHING trên máy tính.",
       "Mở bản web",
       "Đăng xuất"
+     ],
+     "controls": [
+      "Mở bản web",
+      "Đăng xuất"
+     ],
+     "icons": [
+      "74c45894",
+      "6964025e"
      ]
     }
    ]
@@ -1593,6 +2230,14 @@
       "Đồng ý và tiếp tục",
       "Đồng ý mục bắt buộc để tiếp tục.",
       "Để sau"
+     ],
+     "controls": [
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "icons": [
+      "676d7e68"
      ]
     },
     {
@@ -1617,6 +2262,14 @@
       "Đọc chính sách quyền riêng tư",
       "Đồng ý và tiếp tục",
       "Để sau"
+     ],
+     "controls": [
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "icons": [
+      "676d7e68"
      ]
     },
     {
@@ -1642,6 +2295,13 @@
       "Bạn đã rút đồng ý “Gửi ảnh bữa ăn và ghi chú cho HLV”. Bật lại để chụp và gửi bữa ăn mới.",
       "Bật lại và chụp",
       "Để sau"
+     ],
+     "controls": [
+      "Bật lại và chụp",
+      "Để sau"
+     ],
+     "icons": [
+      "5cb1dc70"
      ]
     },
     {
@@ -1667,6 +2327,14 @@
       "Đồng ý và tiếp tục",
       "Đồng ý mục bắt buộc để tiếp tục.",
       "Để sau"
+     ],
+     "controls": [
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "icons": [
+      "676d7e68"
      ]
     }
    ]
@@ -1708,6 +2376,36 @@
       "Bữa ăn",
       "Chụp",
       "Thông báo"
+     ],
+     "controls": [
+      "Buổi tậpSố buổi còn lại và lịch sử tập",
+      "Thiết bị đăng nhập3 thiết bị",
+      "Quyền riêng tư và đồng ýNhững gì bạn cho phép",
+      "Trợ giúp và liên hệ",
+      "Điều khoản và chính sách",
+      "Đăng xuất",
+      "Xóa tài khoản",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "d045ec57",
+      "3fc89fc8",
+      "09602bbe",
+      "f451d452",
+      "6c2eeaef",
+      "cf6331a7",
+      "6964025e",
+      "2f39a35f",
+      "31506137",
+      "489017a7",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "e4af4306"
      ]
     },
     {
@@ -1739,6 +2437,34 @@
       "Bữa ăn",
       "Chụp",
       "Thông báo"
+     ],
+     "controls": [
+      "Thiết bị đăng nhập3 thiết bị",
+      "Quyền riêng tư và đồng ýNhững gì bạn cho phép",
+      "Trợ giúp và liên hệ",
+      "Điều khoản và chính sách",
+      "Đăng xuất",
+      "Xóa tài khoản",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "09602bbe",
+      "3fc89fc8",
+      "f451d452",
+      "6c2eeaef",
+      "cf6331a7",
+      "6964025e",
+      "2f39a35f",
+      "31506137",
+      "489017a7",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "e4af4306"
      ]
     }
    ]
@@ -1773,6 +2499,17 @@
       "Dùng gần nhất: 10/12",
       "Đăng xuất mọi thiết bị khác",
       "Muốn đăng xuất máy này, vào Tôi › Đăng xuất."
+     ],
+     "controls": [
+      "Quay lại",
+      "Đăng xuất Điện thoại Android",
+      "Đăng xuất Trình duyệt trên máy tính",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "09602bbe",
+      "74c45894"
      ]
     },
     {
@@ -1797,6 +2534,17 @@
       "Đăng xuất mọi thiết bị khác",
       "Muốn đăng xuất máy này, vào Tôi › Đăng xuất.",
       "Đã đăng xuất Điện thoại Android"
+     ],
+     "controls": [
+      "Quay lại",
+      "Đăng xuất Trình duyệt trên máy tính",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "09602bbe",
+      "74c45894",
+      "676d7e68"
      ]
     },
     {
@@ -1823,6 +2571,18 @@
       "Dùng gần nhất: 10/12",
       "Đăng xuất",
       "Đăng xuất mọi thiết bị khác"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại đăng xuất Điện thoại Android",
+      "Đăng xuất Trình duyệt trên máy tính",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "019fe494",
+      "09602bbe",
+      "74c45894"
      ]
     }
    ]
@@ -1853,6 +2613,17 @@
       "Đang tắt",
       "Rút đồng ý không xóa bữa ăn đã gửi. Muốn xóa dữ liệu, dùng Tôi › Xóa tài khoản.",
       "Đọc chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Quay lại",
+      "Đọc chính sách quyền riêng tư"
+     ],
+     "icons": [
+      "ef392dee",
+      "5cb1dc70",
+      "6c2eeaef",
+      "98c16e4a",
+      "6964025e"
      ]
     },
     {
@@ -1876,6 +2647,13 @@
       "Bạn sẽ không gửi được bữa ăn mới cho HLV. Bữa ăn đã gửi trước đây vẫn được giữ.",
       "Rút đồng ý",
       "Giữ nguyên"
+     ],
+     "controls": [
+      "Rút đồng ý",
+      "Giữ nguyên"
+     ],
+     "icons": [
+      "90ab4a46"
      ]
     }
    ]
@@ -1909,6 +2687,20 @@
       "ngày và không hoàn tác được.",
       "Tiếp tục",
       "Giữ tài khoản"
+     ],
+     "controls": [
+      "Quay lại",
+      "Tiếp tục",
+      "Giữ tài khoản"
+     ],
+     "icons": [
+      "ef392dee",
+      "489017a7",
+      "99e9998a",
+      "31506137",
+      "ee131d1e",
+      "2f39a35f",
+      "76e2434d"
      ]
     },
     {
@@ -1931,6 +2723,13 @@
       "Đăng nhập lại bằng tài khoản Google đang dùng để tiếp tục.",
       "Tiếp tục với Google",
       "Hủy"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Hủy"
+     ],
+     "icons": [
+      "bf0c9fb1"
      ]
     },
     {
@@ -1952,6 +2751,13 @@
       "Xóa tài khoản vĩnh viễn?",
       "Sau khi gửi yêu cầu, bạn không dùng lại được tài khoản này.",
       "Hủy"
+     ],
+     "controls": [
+      "Xóa tài khoản",
+      "Hủy"
+     ],
+     "icons": [
+      "489017a7"
      ]
     },
     {
@@ -1968,7 +2774,9 @@
       "Xóa tài khoản",
       "Đang gửi yêu cầu xóa…",
       "Giữ app mở trong giây lát."
-     ]
+     ],
+     "controls": [],
+     "icons": []
     },
     {
      "key": "done",
@@ -1986,6 +2794,12 @@
       "[SỐ NGÀY]",
       "ngày.",
       "Đóng"
+     ],
+     "controls": [
+      "Đóng"
+     ],
+     "icons": [
+      "9a8e3453"
      ]
     },
     {
@@ -2004,6 +2818,15 @@
       "Tài khoản của bạn vẫn còn nguyên. Kiểm tra mạng rồi thử lại.",
       "Thử lại",
       "Để sau"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại",
+      "Để sau"
+     ],
+     "icons": [
+      "ef392dee",
+      "f6cfbfa3"
      ]
     }
    ]
@@ -2029,6 +2852,10 @@
       "Cần cập nhật app",
       "Bản đang dùng đã cũ nên chưa gửi được bữa ăn. Cập nhật xong, ảnh chờ gửi vẫn còn nguyên.",
       "Cập nhật trên App Store"
+     ],
+     "controls": [],
+     "icons": [
+      "a1d262cd"
      ]
     },
     {
@@ -2050,10 +2877,21 @@
       "Bữa sáng · 07:15",
       "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
       "Đã nhận xét",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi",
       "Đã có bản mới",
       "Bản mới gửi ảnh ổn định hơn khi mạng yếu.",
       "Cập nhật",
       "Để sau"
+     ],
+     "controls": [
+      "Cập nhật",
+      "Để sau"
+     ],
+     "icons": [
+      "a1d262cd"
      ]
     }
    ]
@@ -2090,6 +2928,13 @@
       "Bữa trưa bạn đang soạn vẫn được giữ trên máy. Đăng nhập lại để gửi.",
       "Đăng nhập lại",
       "Để sau"
+     ],
+     "controls": [
+      "Đăng nhập lại",
+      "Để sau"
+     ],
+     "icons": [
+      "bf0c9fb1"
      ]
     },
     {
@@ -2108,6 +2953,13 @@
       "Đăng nhập lại",
       "Tiếp tục với Google",
       "Tiếp tục với Apple"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple"
+     ],
+     "icons": [
+      "98c16e4a"
      ]
     }
    ]
@@ -2144,6 +2996,24 @@
       "Bữa ăn",
       "Chụp",
       "Tôi"
+     ],
+     "controls": [
+      "HLV đã nhận xét bữa sángĐủ chất xơ, thêm 1 quả trứng nhé.09:20",
+      "HLV đã nhận xét bữa tốiNước dùng khá mặn, lần sau bớt nước nhé.Hôm qua",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ab46e523",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     },
     {
@@ -2175,6 +3045,27 @@
       "Chụp",
       "Thông báo",
       "Tôi"
+     ],
+     "controls": [
+      "Bữa phụ · 15:40Không có ghi chúĐã gửi",
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "29fde8ca",
+      "676d7e68",
+      "3fc89fc8",
+      "ab46e523",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
      ]
     }
    ]
@@ -2244,6 +3135,42 @@
       "Cơm văn phòng, đã bỏ bớt da gà",
       "Bữa sáng · 06:50",
       "Yến mạch với chuối"
+     ],
+     "controls": [
+      "Thông báo, có thông báo mới",
+      "Khách hàng của tôi",
+      "Theo dõi sức khỏe",
+      "Check-in khách hàng",
+      "Bữa ăn của khách, 3 bữa chờ nhận xét",
+      "Coach Online",
+      "Lịch tập khách hàng",
+      "Giáo án tập luyện",
+      "Hệ thống bài tập",
+      "Khách hàng F1",
+      "Tất cả khách (4)",
+      "7 ngày gần nhất",
+      "Tất cả",
+      "Mới. Lan PhạmChờ nhận xétBữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Mới. Đức HuyChờ nhận xétBữa trưa · 12:10Bún bò gần công ty, không ăn thêm quẩy",
+      "Mới. Quốc BảoChờ nhận xétBữa sáng · 07:40Không có ghi chú",
+      "Thảo VyĐã nhận xétBữa sáng · 07:15Ăn trước buổi tập sáng",
+      "Lan PhạmĐã nhận xétBữa tối · 19:05Không có ghi chú",
+      "Lan PhạmĐã nhận xétBữa phụ · 15:40Ăn trước buổi tập",
+      "Thảo VyĐã nhận xétBữa trưa · 12:20Cơm văn phòng, đã bỏ bớt da gà",
+      "Đức HuyĐã nhận xétBữa sáng · 06:50Yến mạch với chuối"
+     ],
+     "icons": [
+      "6c2eeaef",
+      "ae706637",
+      "78ba483a",
+      "4aafd6ed",
+      "aeca975e",
+      "fcecb605",
+      "f02573ef",
+      "8d1b1c66",
+      "ee131d1e",
+      "1c9a9118",
+      "b6bca01d"
      ]
     },
     {
@@ -2256,7 +3183,10 @@
      "task": "T4",
      "board": "W01-trang-thai.dc.html",
      "column": 1,
-     "texts": []
+     "texts": [],
+     "controls": [],
+     "icons": [],
+     "partial": true
     },
     {
      "key": "empty",
@@ -2271,7 +3201,12 @@
      "texts": [
       "Chưa có bữa ăn nào",
       "Khi khách gửi ảnh từ app, bữa ăn hiện ở đây và bạn nhận thông báo."
-     ]
+     ],
+     "controls": [],
+     "icons": [
+      "aeca975e"
+     ],
+     "partial": true
     },
     {
      "key": "filter",
@@ -2295,7 +3230,20 @@
       "Trưa · 12:30",
       "Tối hôm qua · 19:05",
       "Phụ hôm qua · 15:40"
-     ]
+     ],
+     "controls": [
+      "Lan Phạm",
+      "Tất cả",
+      "Mới. Lan PhạmTrưa · 12:30",
+      "Lan PhạmTối hôm qua · 19:05",
+      "Lan PhạmPhụ hôm qua · 15:40"
+     ],
+     "icons": [
+      "368dc93e",
+      "676d7e68",
+      "b6bca01d"
+     ],
+     "partial": true
     },
     {
      "key": "no-results",
@@ -2315,7 +3263,17 @@
       "Không có bữa nào chờ nhận xét",
       "Thảo Vy chưa gửi bữa mới trong 7 ngày gần nhất.",
       "Xóa bộ lọc"
-     ]
+     ],
+     "controls": [
+      "Thảo Vy",
+      "Chờ nhận xét",
+      "Xóa bộ lọc"
+     ],
+     "icons": [
+      "b6bca01d",
+      "9a8e3453"
+     ],
+     "partial": true
     },
     {
      "key": "error",
@@ -2331,7 +3289,14 @@
       "Chưa tải được bữa ăn của khách",
       "Kiểm tra mạng rồi bấm Thử lại. Nếu vẫn lỗi, tải lại trang.",
       "Thử lại"
-     ]
+     ],
+     "controls": [
+      "Thử lại"
+     ],
+     "icons": [
+      "f6cfbfa3"
+     ],
+     "partial": true
     },
     {
      "key": "photo-expired",
@@ -2353,7 +3318,16 @@
       "Thử lại",
       "Quốc Bảo",
       "Sáng · 07:40"
-     ]
+     ],
+     "controls": [
+      "Đức HuyTrưa · 12:10",
+      "Đang tải lại ảnh…Thảo VySáng · 07:15",
+      "Thử lại"
+     ],
+     "icons": [
+      "99e9998a"
+     ],
+     "partial": true
     }
    ]
   },
@@ -2410,6 +3384,43 @@
       "Bữa sáng · 07:15",
       "Bạn: Đủ chất xơ, thêm 1 quả trứng nhé.",
       "Đã nhận xét"
+     ],
+     "controls": [
+      "Thông báo",
+      "Khách hàng của tôi",
+      "Theo dõi sức khỏe",
+      "Check-in khách hàng",
+      "Bữa ăn của khách, 3 bữa chờ nhận xét",
+      "Coach Online",
+      "Lịch tập khách hàng",
+      "Giáo án tập luyện",
+      "Hệ thống bài tập",
+      "Khách hàng F1",
+      "Bữa ăn của khách",
+      "Bữa trước",
+      "Bữa chờ tiếp theo",
+      "Đủ đạm",
+      "Thêm rau",
+      "Bớt tinh bột",
+      "Gửi nhận xét",
+      "Bữa sáng · 07:15Bạn: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét"
+     ],
+     "icons": [
+      "6c2eeaef",
+      "ae706637",
+      "78ba483a",
+      "4aafd6ed",
+      "aeca975e",
+      "fcecb605",
+      "f02573ef",
+      "8d1b1c66",
+      "ee131d1e",
+      "1c9a9118",
+      "ef392dee",
+      "3fc89fc8",
+      "d3259751",
+      "98c16e4a",
+      "fcf82551"
      ]
     },
     {
@@ -2430,7 +3441,17 @@
       "Nội dung nhận xét",
       "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
       "Đang gửi…"
-     ]
+     ],
+     "controls": [
+      "Đủ đạm",
+      "Thêm rau",
+      "Bớt tinh bột",
+      "Đang gửi…"
+     ],
+     "icons": [
+      "d3259751"
+     ],
+     "partial": true
     },
     {
      "key": "sent",
@@ -2450,7 +3471,15 @@
       "Hôm nay, 14:05",
       "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
       "Bữa chờ tiếp theo: Đức Huy, trưa 12:10"
-     ]
+     ],
+     "controls": [
+      "Bữa chờ tiếp theo: Đức Huy, trưa 12:10"
+     ],
+     "icons": [
+      "9a8e3453",
+      "3fc89fc8"
+     ],
+     "partial": true
     },
     {
      "key": "error",
@@ -2469,7 +3498,15 @@
       "Nội dung nhận xét",
       "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
       "Gửi lại"
-     ]
+     ],
+     "controls": [
+      "Gửi lại"
+     ],
+     "icons": [
+      "019fe494",
+      "41fd2767"
+     ],
+     "partial": true
     },
     {
      "key": "photo-expired",
@@ -2485,7 +3522,10 @@
       "Đang tải lại ảnh…",
       "Ghi chú của khách",
       "Ăn ở quán, phần cơm nhiều hơn mọi ngày"
-     ]
+     ],
+     "controls": [],
+     "icons": [],
+     "partial": true
     }
    ]
   },
@@ -2531,6 +3571,22 @@
       "Gói 12 buổi · còn 1 buổi",
       "Lịch sử",
       "Tôi"
+     ],
+     "controls": [
+      "Check-in cho Minh Quân",
+      "Check-in cho Thu Hà",
+      "Check-in cho Gia Bảo",
+      "Check-in cho Ngọc Mai",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "7e0714b0",
+      "676d7e68",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     },
     {
@@ -2557,6 +3613,20 @@
       "Gói chưa được xác nhận. Liên hệ admin.",
       "Lịch sử",
       "Tôi"
+     ],
+     "controls": [
+      "Xóa ô tìm",
+      "Check-in cho Ngọc Mai",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "7e0714b0",
+      "07a2acdc",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     },
     {
@@ -2576,6 +3646,17 @@
       "Khách có gói đã được xác nhận và còn buổi sẽ hiện ở đây.",
       "Lịch sử",
       "Tôi"
+     ],
+     "controls": [
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "ae706637",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     },
     {
@@ -2615,6 +3696,22 @@
       "Gói 12 buổi · còn 1 buổi",
       "Lịch sử",
       "Tôi"
+     ],
+     "controls": [
+      "Check-in cho Thu Hà",
+      "Check-in cho Gia Bảo",
+      "Check-in cho Ngọc Mai",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "98c16e4a",
+      "676d7e68",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     }
    ]
@@ -2677,7 +3774,21 @@
       "(không bắt buộc)",
       "Chọn ít nhất một nhóm cơ.",
       "Hủy"
-     ]
+     ],
+     "controls": [
+      "Đổi",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Check-in",
+      "Hủy"
+     ],
+     "icons": []
     },
     {
      "key": "last-session",
@@ -2731,6 +3842,23 @@
       "(không bắt buộc)",
       "Check-in buổi cuối",
       "Hủy"
+     ],
+     "controls": [
+      "Đổi",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Check-in buổi cuối",
+      "Hủy"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "676d7e68"
      ]
     },
     {
@@ -2785,6 +3913,23 @@
       "(không bắt buộc)",
       "Vẫn check-in",
       "Hủy"
+     ],
+     "controls": [
+      "Đổi",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Vẫn check-in",
+      "Hủy"
+     ],
+     "icons": [
+      "98c16e4a",
+      "676d7e68"
      ]
     },
     {
@@ -2823,6 +3968,12 @@
       "Chưa check-in được cho Ngọc Mai",
       "Gói này đã hết buổi hoặc chưa được xác nhận. Liên hệ admin để kiểm tra gói.",
       "Đã hiểu"
+     ],
+     "controls": [
+      "Đã hiểu"
+     ],
+     "icons": [
+      "f6cfbfa3"
      ]
     }
    ]
@@ -2871,6 +4022,22 @@
       "Sửa",
       "Lịch sử",
       "Tôi"
+     ],
+     "controls": [
+      "Check-in cho Thu Hà",
+      "Check-in cho Gia Bảo",
+      "Check-in cho Ngọc Mai",
+      "Sửa",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "7e0714b0",
+      "676d7e68",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     }
    ]
@@ -2912,6 +4079,18 @@
       "08:15 · Cardio · còn 6 buổi",
       "Check-in",
       "Tôi"
+     ],
+     "controls": [
+      "Đổi tháng, đang xem tháng 12/2026",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "3fc89fc8",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     }
    ]
@@ -2947,6 +4126,14 @@
       "2 buổi",
       "Sửa check-in",
       "Chọn nhầm khách? Báo admin xóa check-in để hoàn lại buổi cho khách."
+     ],
+     "controls": [
+      "Quay lại",
+      "Sửa check-in"
+     ],
+     "icons": [
+      "ef392dee",
+      "e2551b31"
      ]
     },
     {
@@ -2972,6 +4159,14 @@
       "Minh Quân được hoàn lại 1 buổi. Không hoàn tác được. Bạn cần đăng nhập lại để xác nhận.",
       "Đăng nhập lại để xóa",
       "Giữ lại"
+     ],
+     "controls": [
+      "Đăng nhập lại để xóa",
+      "Giữ lại"
+     ],
+     "icons": [
+      "5c5bc2f8",
+      "f451d452"
      ]
     }
    ]
@@ -3007,6 +4202,26 @@
       "Phiên bản 1.0.0",
       "Check-in",
       "Lịch sử"
+     ],
+     "controls": [
+      "Trang quản trịMở trên website",
+      "Thiết bị đăng nhập2 thiết bị",
+      "Trợ giúp và liên hệ",
+      "Đăng xuất",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "f451d452",
+      "6964025e",
+      "09602bbe",
+      "3fc89fc8",
+      "cf6331a7",
+      "31506137",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
      ]
     }
    ]
@@ -3036,6 +4251,26 @@
     "Chụp",
     "Thông báo",
     "Tôi"
+   ],
+   "controls": [
+    "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+    "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+    "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp bữa ăn",
+    "Thông báo, có thông báo chưa đọc",
+    "Tôi"
+   ],
+   "icons": [
+    "3fc89fc8",
+    "676d7e68",
+    "ab46e523",
+    "7ef8cc59",
+    "aeca975e",
+    "5cb1dc70",
+    "6c2eeaef",
+    "e4af4306"
    ]
   },
   {
@@ -3053,6 +4288,11 @@
     "Trong khi dùng ứng dụng",
     "Chỉ lần này",
     "Không cho phép"
+   ],
+   "controls": [],
+   "icons": [
+    "07a2acdc",
+    "5cb1dc70"
    ]
   },
   {
@@ -3077,6 +4317,16 @@
     "Ghi chú cho HLV",
     "(không bắt buộc)",
     "Gửi cho HLV"
+   ],
+   "controls": [
+    "Đóng",
+    "Chụp lại",
+    "Gửi cho HLV"
+   ],
+   "icons": [
+    "07a2acdc",
+    "455dfe8f",
+    "fcf82551"
    ]
   },
   {
@@ -3087,6 +4337,7 @@
    "column": 4,
    "texts": [
     "Bữa trưa",
+    "Phóng to",
     "Thứ Hai, 15/12 · 12:30",
     "Đã nhận xét",
     "Ghi chú của bạn",
@@ -3095,6 +4346,15 @@
     "HLV Khoa",
     "Hôm nay, 14:05",
     "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+   ],
+   "controls": [
+    "Quay lại",
+    "Phóng to"
+   ],
+   "icons": [
+    "792425d0",
+    "c3ae86d9",
+    "ab46e523"
    ]
   },
   {
@@ -3120,6 +4380,26 @@
     "Chụp",
     "Thông báo",
     "Tôi"
+   ],
+   "controls": [
+    "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+    "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+    "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp bữa ăn",
+    "Thông báo, có thông báo chưa đọc",
+    "Tôi"
+   ],
+   "icons": [
+    "3fc89fc8",
+    "676d7e68",
+    "ab46e523",
+    "7ef8cc59",
+    "aeca975e",
+    "5cb1dc70",
+    "6c2eeaef",
+    "e4af4306"
    ]
   },
   {
@@ -3147,6 +4427,16 @@
     "HLV đọc được ghi chú này.",
     "38/200",
     "Gửi cho HLV"
+   ],
+   "controls": [
+    "Đóng",
+    "Chụp lại",
+    "Gửi cho HLV"
+   ],
+   "icons": [
+    "07a2acdc",
+    "455dfe8f",
+    "fcf82551"
    ]
   },
   {
@@ -3166,6 +4456,15 @@
     "HLV Khoa",
     "Hôm nay, 14:05",
     "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+   ],
+   "controls": [
+    "Quay lại",
+    "Phóng to"
+   ],
+   "icons": [
+    "ef392dee",
+    "c3ae86d9",
+    "ab46e523"
    ]
   },
   {
@@ -3183,6 +4482,14 @@
     "Chờ mạng",
     "Bữa phụ · 15:40",
     "Không có ghi chú"
+   ],
+   "controls": [
+    "Quay lại"
+   ],
+   "icons": [
+    "9340d1eb",
+    "ef392dee",
+    "98c16e4a"
    ]
   },
   {
@@ -3205,6 +4512,25 @@
     "Chụp",
     "Thông báo",
     "Tôi"
+   ],
+   "controls": [
+    "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+    "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp bữa ăn",
+    "Thông báo, có thông báo chưa đọc",
+    "Tôi"
+   ],
+   "icons": [
+    "676d7e68",
+    "3fc89fc8",
+    "ab46e523",
+    "7ef8cc59",
+    "aeca975e",
+    "5cb1dc70",
+    "6c2eeaef",
+    "e4af4306"
    ]
   },
   {
@@ -3227,16 +4553,24 @@
     "Đã chọn sẵn theo giờ chụp 12:30.",
     "Ghi chú cho HLV",
     "Gửi cho HLV"
+   ],
+   "controls": [
+    "Đóng",
+    "Gửi cho HLV"
+   ],
+   "icons": [
+    "07a2acdc"
    ]
   },
   {
    "route": "a08-reviewed--tx2",
    "label": "A08 · Chi tiết bữa ăn (đã cuộn)",
-   "note": "Ảnh ở phía trên. Nhận xét của HLV đọc trọn, không bị cắt chữ.",
+   "note": "Ảnh ở phía trên, nút Phóng to vẫn ở góc ảnh. Nhận xét của HLV đọc trọn, không bị cắt chữ.",
    "board": "V-Chu-lon.dc.html",
    "column": 3,
    "texts": [
     "Bữa trưa",
+    "Phóng to",
     "Thứ Hai, 15/12 · 12:30",
     "Đã nhận xét",
     "Ghi chú của bạn",
@@ -3245,6 +4579,15 @@
     "HLV Khoa",
     "Hôm nay, 14:05",
     "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+   ],
+   "controls": [
+    "Quay lại",
+    "Phóng to"
+   ],
+   "icons": [
+    "ef392dee",
+    "c3ae86d9",
+    "ab46e523"
    ]
   }
  ]

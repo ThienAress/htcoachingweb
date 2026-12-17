@@ -13,7 +13,7 @@ Gốc rễ: mỗi màn tự dựng trạng thái từ nguồn tiện tay (cờ m
 Bằng chứng: dc558f8 (task t-20261215-sx4kfx, review vòng 1); eee2197 (t-20261216-ppvodl, review vòng 1: `recentMeals()`
 trong `prototypes/app-gd3/src/ui/common.js` sửa lần hai); b2fe521 (t-20261216-e6i355, D10–D11). `src/ui/common.js` có
 mặt trong 5 commit sửa lỗi.
-Chặn bằng: luật — `.claude/rules/app-prototype.md`; test — ca "một bản ghi, mọi màn" (đề xuất gộp T8, chờ chủ dự án duyệt).
+Chặn bằng: luật — `.claude/rules/app-prototype.md`; test — `prototypes/app-gd3/tests/one-record.spec.mjs` (T8, task t-20261216-kxus2z).
 
 ## Điều hướng lùi và xử lý nền phá luồng đang mở
 Triệu chứng: bắt buộc cập nhật chặn thông báo mở từ màn khóa; có mạng lại thì sheet H02 đang điền bị thay; Back sau khi
@@ -35,8 +35,9 @@ theo trí nhớ thay vì trích bảng; test chỉ kiểm chữ (`texts` trong `
 không bị máy bắt; chưa có bước vẽ bảng ngay sau task thêm trạng thái.
 Bằng chứng: d9b9722 (t-20261216-ca63si vòng 1, biểu tượng); 200b48f (t-20261216-e6i355 R2–R5, plan ghi sai); canvas bản
 1797432013-ca7a (vẽ bù sau T7). Cùng gốc ở backend: câu hỏi của t-20261214-cdwiv7 (plan ghi sai dạng lỗi của validator ID).
-Chặn bằng: luật — `.claude/rules/app-prototype.md` (trích board và cột, vẽ bảng ngay sau merge); test — xuất thêm nút và
-biểu tượng của từng cột bảng vào `routes.json` để test so với prototype (đề xuất gộp T8, chờ chủ dự án duyệt).
+Chặn bằng: luật — `.claude/rules/app-prototype.md` (trích board và cột, vẽ bảng ngay sau merge); test —
+`prototypes/app-gd3/tests/board.spec.mjs` so tên nút và dấu vân icon của mọi route với `routes.json`, ngoại lệ có lý do ở
+`prototypes/app-gd3/data/board-exceptions.json` (T8, task t-20261216-kxus2z).
 
 ## Plan bắt buộc sub agent khi model không có công cụ
 Triệu chứng: Codex dừng hỏi vì plan đòi 2 worker mà phiên không có `spawn_agent`.
