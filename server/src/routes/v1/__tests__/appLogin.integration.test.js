@@ -95,7 +95,8 @@ describe("đăng nhập và phiên v1 qua HTTP", () => {
     const path = "/api/v1/auth/google";
     const malformed = await request(app).post(path).type("json").send('{"idToken":"' + detail);
     checkError(malformed, 400, "BAD_REQUEST");
-    checkError(await post("google", { idToken: "a".repeat(33000) }), 413, "PAYLOAD_TOO_LARGE");
+    const oversized = randomUUID().repeat(1000);
+    checkError(await post("google", { idToken: oversized }), 413, "PAYLOAD_TOO_LARGE");
     const invalid = await post("google", { idToken: { $invalid: detail } });
     checkError(invalid, 400, "UNSAFE_REQUEST_KEY");
     const charset = await request(app).post(path).set("Content-Type", "application/json; charset=ascii").send("{}");
@@ -148,8 +149,9 @@ describe("đăng nhập và phiên v1 qua HTTP", () => {
     const wrongWeb = await withRefreshCsrf(request(app).post("/api/auth/refresh"), ["refreshToken=" + data.refreshToken]);
     expect(wrongWeb.status).toBe(403);
     checkError(await post("refresh", { refreshToken: web.refreshToken }), 403, "REFRESH_INVALID");
-    checkError(await post("refresh", { refreshToken: "invalid" }), 401, "REFRESH_INVALID");
-    checkError(await post("refresh").set("Cookie", "refreshToken=" + data.refreshToken), 400, "VALIDATION_FAILED");
+    checkError(await post("refresh", { refreshToken: randomUUID() }), 401, "REFRESH_INVALID");
+    const cookieOnly = await post("refresh").set("Cookie", "refreshToken=" + data.refreshToken);
+    checkError(cookieOnly, 400, "VALIDATION_FAILED");
     const rotated = checkDto(await post("refresh", {
       refreshToken: data.refreshToken, reason: "background",
     }).set("Cookie", "refreshToken=" + web.refreshToken));
@@ -238,10 +240,11 @@ describe("đăng nhập và phiên v1 qua HTTP", () => {
   it("giới hạn trường đầu vào trước khi gọi nhà cung cấp và chỉ dẫn lỗi bằng tiếng Việt", async () => {
     for (const [route, body] of [
       ["google", { ...googleBody(), extra: true }], ["google", { ...googleBody(), clientType: "web" }],
-      ["google", { ...googleBody(), idToken: "a".repeat(16385) }], ["google", { ...googleBody(), nonce: 123 }],
+      ["google", { ...googleBody(), idToken: providers.googleToken().padEnd(16385, "a") }],
+      ["google", { ...googleBody(), nonce: 123 }],
       ["apple", { ...appleBody(), clientType: "android" }], ["apple", { ...appleBody(), rawNonce: "" }],
       ["apple", { ...appleBody(), authorizationCode: "a".repeat(8193) }],
-      ["refresh", { refreshToken: "a", reason: "silent" }], ["refresh", { refreshToken: {} }],
+      ["refresh", { refreshToken: randomUUID(), reason: "silent" }], ["refresh", { refreshToken: {} }],
     ]) checkError(await post(route, body), 400, "VALIDATION_FAILED");
     expect(fetchImpl.mock.calls.length).toBe(0);
     checkError(await post("apple", appleBody({ email_verified: false })), 401, "IDENTITY_INVALID");
