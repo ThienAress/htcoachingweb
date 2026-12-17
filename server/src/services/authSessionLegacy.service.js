@@ -6,11 +6,13 @@ import User from "../models/User.js";
 export const readLegacyUser = (userId) =>
   User.findById(userId).select("+refreshToken +refreshSession");
 
-export const revokeLegacyVerifier = (userId) =>
-  User.updateOne(
+export const revokeLegacyVerifier = async (userId) => {
+  const result = await User.updateOne(
     { _id: userId, refreshSession: { $exists: false } },
     { $set: { refreshToken: null } },
   );
+  return result.modifiedCount === 1;
+};
 
 export const revokeLegacyFamily = async (userId, familyId, reason) => {
   const revokedAt = new Date();

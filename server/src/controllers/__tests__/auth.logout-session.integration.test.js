@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 
@@ -20,6 +21,7 @@ import {
   teardownTestDB,
 } from "../../__tests__/setup.js";
 import AuthSession from "../../models/AuthSession.js";
+import User from "../../models/User.js";
 import authRoutes from "../../routes/auth.routes.js";
 import { safeLog } from "../../utils/safeLogger.js";
 import {
@@ -102,6 +104,30 @@ describe("refresh-backed logout", () => {
       csrfCookieCleared: true,
       logoutMetric: 1,
     });
+  });
+
+  it("clears the legacy verifier on logout without revoking a separate web session", async () => {
+    const { user, refreshToken } = await createTestUser();
+    const legacyToken = jwt.sign({ id: user._id }, TEST_REFRESH_SECRET, { expiresIn: "7d" });
+    const verifier = await bcrypt.hash(legacyToken, 10);
+    await User.updateOne({ _id: user._id }, { $set: { refreshToken: verifier } });
+    const before = await User.findById(user._id).select("+refreshToken +refreshSession").lean();
+    expect(before.refreshSession).toBeUndefined();
+    expect(before.refreshToken === verifier).toBe(true);
+
+    const response = await postLogout(app, [`refreshToken=${legacyToken}`]);
+    expect(response.status).toBe(200);
+    for (const name of ["refreshToken", "accessToken", "csrfToken"]) {
+      expect(readSetCookie(response, name)?.startsWith(name + "=;")).toBe(true);
+    }
+    const after = await User.findById(user._id).select("+refreshToken").lean();
+    expect(after.refreshToken === null).toBe(true);
+
+    const other = await request(app)
+      .post("/api/auth/refresh")
+      .set("Cookie", [`refreshToken=${refreshToken}`, `csrfToken=${CSRF_TOKEN}`])
+      .set("X-CSRF-Token", CSRF_TOKEN);
+    expect(other.status).toBe(200);
   });
 
   it("keeps logout CSRF-protected before any family revocation", async () => {

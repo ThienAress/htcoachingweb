@@ -284,7 +284,7 @@ export const revokeAuthSession = async (refreshToken) => {
     if (isAuthSessionError(error)) return false;
     throw error;
   }
-  if (!claims) return false;
+  if (!claims) return revokeLegacyVerifier(decoded.id);
   const { familyId } = claims;
   const { id } = decoded;
   const session = await AuthSession.findOne({ familyId }).select("userId revokedAt").lean();
