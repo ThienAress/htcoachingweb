@@ -4,6 +4,7 @@ import AccountDeletionRecord from "../models/AccountDeletionRecord.js";
 import AiModerationState from "../models/AiModerationState.js";
 import AiToolConfirmation from "../models/AiToolConfirmation.js";
 import AuditLog from "../models/AuditLog.js";
+import AuthSession from "../models/AuthSession.js";
 import Booking from "../models/Booking.js";
 import ChatConversation from "../models/ChatConversation.js";
 import Checkin from "../models/Checkin.js";
@@ -193,6 +194,7 @@ export const deleteAccountData = async ({ userId, actorId, actorRole }) => {
       await deleteAiMemoryForUser(userId, { session });
 
       const operations = [
+        ["authSessions", AuthSession, { userId }],
         ["chatConversations", ChatConversation, { userId }],
         ["coachingDays", CoachingDay, { userId }],
         [

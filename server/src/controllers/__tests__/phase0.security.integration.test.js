@@ -123,6 +123,8 @@ describe("Phase 0 security boundaries", () => {
   it("hides User secrets by default and never returns them from check-in", async () => {
     const { user, accessToken, refreshToken } = await createTestUser({
       email: "checkin-security@example.com",
+      // Đăng nhập không còn ghi verifier lên User nên tạo dữ liệu cũ để kiểm tra trường ẩn.
+      refreshToken: "ab".repeat(32),
     });
 
     const defaultSelection = await User.findById(user._id).lean();

@@ -12,6 +12,7 @@ import {
   Loader2,
   FileText,
   Mail,
+  MonitorSmartphone,
 } from "lucide-react";
 import {
   updateMyProfile,
@@ -25,6 +26,7 @@ import OrdersTab from "./components/OrdersTab";
 import HistoryTab from "./components/HistoryTab";
 import ContractsTab from "./components/ContractsTab";
 import EmailNotificationsTab from "./components/EmailNotificationsTab";
+import DevicesTab from "./components/DevicesTab";
 import {
   accountContractsQueryOptions,
   accountOrdersQueryOptions,
@@ -346,6 +348,7 @@ function AccountPage() {
   // Sidebar menu items
   const menuItems = [
     { key: "profile", label: t("sidebar.profile"), icon: User, group: t("profile.title") },
+    { key: "devices", label: t("sidebar.devices"), icon: MonitorSmartphone, group: t("devices.group") },
     ...(user.role === "user"
       ? [{ key: "email-reminders", label: t("sidebar.email_reminders"), icon: Mail, group: t("email_reminders.group") }]
       : []),
@@ -420,6 +423,8 @@ function AccountPage() {
                     fileInputRef={fileInputRef}
                   />
                 )}
+
+                {activeTab === "devices" && <DevicesTab userId={userId} />}
 
                 {activeTab === "email-reminders" && user.role === "user" && (
                   <EmailNotificationsTab userId={userId} />

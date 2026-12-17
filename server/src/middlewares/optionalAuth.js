@@ -1,14 +1,15 @@
-import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+import { resolveAccessUser } from "./auth.middleware.js";
 
 export const optionalAuth = async (req, res, next) => {
   const token = req.cookies.accessToken;
   if (token) {
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id);
-      if (user) req.user = { id: user._id, role: user.role };
-    } catch (err) {}
+      const user = await resolveAccessUser(token);
+      if (user) req.user = { id: user.id, role: user.role };
+    } catch {
+      // Phiên không hợp lệ được xử lý như khách.
+      delete req.user;
+    }
   }
   next();
 };

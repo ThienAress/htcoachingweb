@@ -42,6 +42,8 @@ const auditLogSchema = new mongoose.Schema(
         "assign_order_trainer",
         "refund",
         "change_user_role",
+        "grant_admin_role",
+        "revoke_admin_role",
         "admin_login",
         "create_training_schedule",
         "reschedule_training_schedule",

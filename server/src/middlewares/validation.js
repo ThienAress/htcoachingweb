@@ -2950,3 +2950,15 @@ export const validateKnowledgeDocumentChunks = [
   query("limit").optional().isInt({ min: 1, max: 50 }).withMessage("Số lượng mỗi trang không hợp lệ"),
   handleValidationErrors,
 ];
+
+export const validateSessionId = [
+  param("id").isMongoId(),
+  (req, res, next) => {
+    if (validationResult(req).isEmpty()) return next();
+    return res.status(400).json({
+      success: false,
+      code: "SESSION_ID_INVALID",
+      message: "Mã phiên đăng nhập không hợp lệ. Vui lòng tải lại danh sách.",
+    });
+  },
+];
