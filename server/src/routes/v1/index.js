@@ -7,9 +7,9 @@ import { validateV1 } from "./validate.js";
 
 export { assertV1RoutePolicies };
 
-export const createV1Router = () => {
+export const createV1Router = (options = {}) => {
   const router = express.Router();
-  registerAuthRoutes(router);
+  registerAuthRoutes(router, options);
   defineRoute(router, {
     method: "get", path: "/me", auth: "cookie|bearer",
     operation: "me.read", validate: validateV1(), handler: getMe,

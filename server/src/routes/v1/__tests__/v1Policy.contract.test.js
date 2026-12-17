@@ -13,6 +13,11 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "POST /auth/google": "public",
+  "POST /auth/apple": "public",
+  "POST /auth/refresh": "public",
+  "POST /auth/identities/apple": "bearer",
+  "POST /auth/logout": "bearer",
   "GET /me": "cookie|bearer",
   "GET /auth/sessions": "cookie|bearer",
   "DELETE /auth/sessions/:id": "cookie|bearer",
