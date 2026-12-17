@@ -42,11 +42,13 @@ afterEach(async () => {
 
 afterAll(teardownTestDB);
 
-const post = (action, token) =>
-  request(app)
-    .post("/api/auth/" + action)
-    .set("Cookie", ["refreshToken=" + token, "csrfToken=multi-device"])
-    .set("X-CSRF-Token", "multi-device");
+const post = (action, token) => {
+  const csrf = crypto.randomUUID();
+  return request(app)
+    .post(`/api/auth/${action}`)
+    .set("Cookie", [`refreshToken=${token}`, `csrfToken=${csrf}`])
+    .set("X-CSRF-Token", csrf);
+};
 
 const refresh = (token) => post("refresh", token);
 const access = (token) => withAuth(request(app).get("/private"), token);
