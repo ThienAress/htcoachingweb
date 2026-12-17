@@ -100,7 +100,7 @@ export const refreshTokenController = async (req, res) => {
       accessToken,
       refreshToken: newRefreshToken,
       refreshTokenMaxAgeMs,
-    } = await rotateAuthSession(refreshToken);
+    } = await rotateAuthSession(refreshToken, { userAgent: req.get("user-agent") });
 
     setAuthCookies(
       res,

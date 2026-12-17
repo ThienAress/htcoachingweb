@@ -27,6 +27,7 @@ const COUNTER_NAMES = new Set([
   "ai.public_figure_classifier_accepted",
   "ai.public_figure_classifier_rejected",
   "auth.access_without_session",
+  "auth.sessions_revoked",
   "auth.refresh_succeeded",
   "auth.refresh_missing",
   "auth.refresh_rejected",

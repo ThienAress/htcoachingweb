@@ -14,7 +14,7 @@ export const revokeLegacyVerifier = async (userId) => {
   return result.modifiedCount === 1;
 };
 
-export const revokeLegacyFamily = async (userId, familyId, reason) => {
+export const revokeLegacyFamily = async (userId, familyId, reason, options = {}) => {
   const revokedAt = new Date();
   return User.updateOne(
     {
@@ -29,6 +29,7 @@ export const revokeLegacyFamily = async (userId, familyId, reason) => {
         "refreshSession.revokeReason": reason,
       },
     },
+    options,
   );
 };
 

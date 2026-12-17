@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import AuthSession from "../models/AuthSession.js";
+import { activeSessions } from "../services/authSessionDevices.service.js";
 import { incrementMetric } from "../observability/metrics.js";
 import User from "../models/User.js";
 import TrainerSubscription from "../models/TrainerSubscription.js";
@@ -15,13 +16,9 @@ export const resolveAccessUser = async (token) => {
   const hasSession = Object.hasOwn(decoded, "sid");
   if (hasSession) {
     if (!mongoose.isObjectIdOrHexString(decoded.sid)) throw new Error("SESSION_INVALID");
-    const now = new Date();
     const active = await AuthSession.findOne({
       _id: decoded.sid,
-      userId: decoded.id,
-      revokedAt: null,
-      absoluteExpiresAt: { $gt: now },
-      idleExpiresAt: { $gt: now },
+      ...activeSessions(decoded.id),
     }).select("_id").lean();
     if (!active) throw new Error("SESSION_INVALID");
   }
@@ -32,7 +29,7 @@ export const resolveAccessUser = async (token) => {
     // Giai đoạn Contract sẽ bắt buộc sid sau khi các access token cũ hết hạn.
     incrementMetric("auth.access_without_session");
   }
-  return { id: user._id, role: user.role };
+  return { id: user._id, role: user.role, sessionId: hasSession ? decoded.sid.toLowerCase() : null };
 };
 
 export const protect = async (req, res, next) => {
@@ -48,7 +45,8 @@ export const protect = async (req, res, next) => {
         .status(401)
         .json({ success: false, code: "ACCOUNT_NOT_FOUND", message: "Tài khoản không tồn tại hoặc đã bị xóa. Vui lòng đăng nhập lại." });
     }
-    req.user = user;
+    req.user = { id: user.id, role: user.role };
+    req.authSessionId = user.sessionId;
 
     next();
   } catch (err) {

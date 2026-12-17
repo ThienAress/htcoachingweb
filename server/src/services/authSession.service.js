@@ -5,6 +5,8 @@ import mongoose from "mongoose";
 
 import AuthSession, { SESSION_UUID_PATTERN } from "../models/AuthSession.js";
 import User from "../models/User.js";
+import { deviceLabel } from "../utils/deviceLabel.js";
+import { activeSessions, revocation } from "./authSessionDevices.service.js";
 import {
   migrateLegacySession,
   readLegacyUser,
@@ -135,7 +137,7 @@ const nextRefresh = (user, familyId, expiresAt) => {
   return { refreshToken, currentJti, tokenDigest: digestRefreshToken(refreshToken) };
 };
 
-const newWebSession = (user, familyId, expiresAt) => {
+const newWebSession = (user, familyId, expiresAt, userAgent) => {
   const { refreshToken, currentJti, tokenDigest } = nextRefresh(user, familyId, expiresAt);
   const record = {
     userId: user._id,
@@ -143,20 +145,12 @@ const newWebSession = (user, familyId, expiresAt) => {
     currentJti,
     tokenDigest,
     clientType: "web",
+    deviceLabel: deviceLabel(userAgent),
     idleExpiresAt: expiresAt,
     absoluteExpiresAt: expiresAt,
   };
   return { record, refreshToken };
 };
-
-const revocation = (reason) => ({
-  $set: {
-    revokedAt: new Date(),
-    revokeReason: reason,
-    // Xóa verifier cũ, giữ định dạng bắt buộc của trường digest.
-    tokenDigest: crypto.randomBytes(32).toString("hex"),
-  },
-});
 
 const revokeSession = async (userId, familyId, reason) => {
   const result = await AuthSession.updateOne(
@@ -173,13 +167,7 @@ const rejectReuse = async (userId, familyId) => {
 };
 
 const enforceSessionLimit = async (session) => {
-  const now = new Date();
-  const active = {
-    userId: session.userId,
-    revokedAt: null,
-    absoluteExpiresAt: { $gt: now },
-    idleExpiresAt: { $gt: now },
-  };
+  const active = activeSessions(session.userId);
   // Cùng thứ tự cho mọi lượt đăng nhập đồng thời, kể cả khi trùng mili giây.
   const excess = await AuthSession.find(active)
     .sort({ lastUsedAt: -1, _id: -1 })
@@ -194,19 +182,19 @@ const enforceSessionLimit = async (session) => {
   }
 };
 
-export const createAuthSession = async (user) => {
+export const createAuthSession = async (user, { userAgent } = {}) => {
   const currentUser = await User.findById(user._id);
   if (!currentUser) throw new Error("Auth session user no longer exists");
   const expiresAt = new Date(
     Math.floor((Date.now() + REFRESH_TOKEN_MAX_AGE_MS) / 1000) * 1000,
   );
-  const { record, refreshToken } = newWebSession(currentUser, crypto.randomUUID(), expiresAt);
+  const { record, refreshToken } = newWebSession(currentUser, crypto.randomUUID(), expiresAt, userAgent);
   const session = await AuthSession.create(record);
   await enforceSessionLimit(session);
   return sessionResult(currentUser, session, refreshToken);
 };
 
-const rotateLegacy = async (userId, { familyId, jti }, token) => {
+const rotateLegacy = async (userId, { familyId, jti }, token, userAgent) => {
   const user = await readLegacyUser(userId);
   const legacy = user?.refreshSession;
   if (!legacy || legacy.familyId !== familyId) {
@@ -220,7 +208,7 @@ const rotateLegacy = async (userId, { familyId, jti }, token) => {
     return rejectReuse(userId, familyId);
   }
 
-  const { record, refreshToken } = newWebSession(user, familyId, legacy.expiresAt);
+  const { record, refreshToken } = newWebSession(user, familyId, legacy.expiresAt, userAgent);
   const migrated = await migrateLegacySession(user, record);
   if (!migrated) {
     await revokeLegacyFamily(userId, familyId, "reuse");
@@ -231,7 +219,7 @@ const rotateLegacy = async (userId, { familyId, jti }, token) => {
   return sessionResult(migrated.user, migrated.session, refreshToken);
 };
 
-export const rotateAuthSession = async (refreshToken) => {
+export const rotateAuthSession = async (refreshToken, { userAgent } = {}) => {
   const decoded = verifyRefreshToken(refreshToken);
   const { id } = decoded;
   const claims = readFamilyClaims(decoded);
@@ -241,7 +229,7 @@ export const rotateAuthSession = async (refreshToken) => {
   }
   const { familyId, jti } = claims;
   const session = await AuthSession.findOne({ familyId }).select("+tokenDigest").lean();
-  if (!session) return rotateLegacy(id, claims, refreshToken);
+  if (!session) return rotateLegacy(id, claims, refreshToken, userAgent);
 
   const now = new Date();
   if (!session.userId.equals(id) || session.revokedAt) throw invalidRefresh();

@@ -6,6 +6,13 @@ import {
   refreshTokenController,
   logout,
 } from "../controllers/auth.controller.js";
+import {
+  getMySessions,
+  revokeOtherSessions,
+  revokeSession,
+} from "../controllers/authSessions.controller.js";
+import { protect } from "../middlewares/auth.middleware.js";
+import { validateSessionId } from "../middlewares/validation.js";
 import { csrfProtection, generateCsrfToken } from "../middlewares/csrf.js";
 import { requireAuthCutoverOpen } from "../middlewares/authCutover.middleware.js";
 import {
@@ -165,7 +172,7 @@ router.get(
         );
       }
 
-      const session = await createAuthSession(user);
+      const session = await createAuthSession(user, { userAgent: req.get("user-agent") });
 
       setAuthCookies(
         res,
@@ -200,7 +207,7 @@ if (isDevLoginEnabled(process.env)) {
         return res.status(404).json({ success: false, message: "User not found" });
       }
 
-      const session = await createAuthSession(user);
+      const session = await createAuthSession(user, { userAgent: req.get("user-agent") });
 
       setAuthCookies(
         res,
@@ -215,6 +222,10 @@ if (isDevLoginEnabled(process.env)) {
     }
   });
 }
+
+router.get("/sessions", protect, getMySessions);
+router.delete("/sessions/:id", protect, csrfProtection, validateSessionId, revokeSession);
+router.delete("/sessions", protect, csrfProtection, revokeOtherSessions);
 
 // ===== REFRESH / LOGOUT =====
 router.post("/refresh", csrfProtection, refreshTokenController);
