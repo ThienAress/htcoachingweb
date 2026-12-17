@@ -333,6 +333,11 @@
       "Bữa sáng · 07:15",
       "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
       "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
       "Đã lưu bữa trưa vào hàng đợi",
       "Bữa ăn",
       "Chụp",
@@ -340,8 +345,9 @@
       "Tôi"
      ],
      "controls": [
-      "Xem",
+      "1 bữa ăn chờ gửiSẽ tự gửi khi có mạng.Xem",
       "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
       "Hôm nay",
       "Bữa ăn",
       "Chụp bữa ăn",
@@ -353,6 +359,7 @@
       "76e2434d",
       "ab46e523",
       "3fc89fc8",
+      "d045ec57",
       "676d7e68",
       "7ef8cc59",
       "aeca975e",
@@ -653,10 +660,11 @@
       "Không cho phép",
       "Cho phép"
      ],
-     "controls": [],
-     "icons": [
-      "5cb1dc70"
-     ]
+     "controls": [
+      "Không cho phép",
+      "Cho phép"
+     ],
+     "icons": []
     },
     {
      "key": "denied",
@@ -920,6 +928,11 @@
       "Bữa sáng · 07:15",
       "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
       "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
       "Đã gửi bữa trưa cho HLV",
       "Xem",
       "Bữa ăn",
@@ -930,6 +943,7 @@
      "controls": [
       "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
       "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
       "Xem",
       "Hôm nay",
       "Bữa ăn",
@@ -941,6 +955,7 @@
       "676d7e68",
       "3fc89fc8",
       "ab46e523",
+      "d045ec57",
       "7ef8cc59",
       "aeca975e",
       "5cb1dc70",
@@ -3040,6 +3055,11 @@
       "Bữa sáng · 07:15",
       "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
       "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
       "Đã gửi 2 ảnh trong hàng đợi",
       "Bữa ăn",
       "Chụp",
@@ -3050,6 +3070,7 @@
       "Bữa phụ · 15:40Không có ghi chúĐã gửi",
       "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
       "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
       "Hôm nay",
       "Bữa ăn",
       "Chụp bữa ăn",
@@ -3061,6 +3082,7 @@
       "676d7e68",
       "3fc89fc8",
       "ab46e523",
+      "d045ec57",
       "7ef8cc59",
       "aeca975e",
       "5cb1dc70",
@@ -3320,7 +3342,7 @@
       "Sáng · 07:40"
      ],
      "controls": [
-      "Đức HuyTrưa · 12:10",
+      "Mới. Đức HuyTrưa · 12:10",
       "Đang tải lại ảnh…Thảo VySáng · 07:15",
       "Thử lại"
      ],
@@ -3575,6 +3597,7 @@
      "controls": [
       "Check-in cho Minh Quân",
       "Check-in cho Thu Hà",
+      "Lan Anh07:00 · còn 7 buổiĐã check-in",
       "Check-in cho Gia Bảo",
       "Check-in cho Ngọc Mai",
       "Check-in",
@@ -3699,6 +3722,7 @@
      ],
      "controls": [
       "Check-in cho Thu Hà",
+      "Lan Anh07:00 · còn 7 buổiĐã check-in",
       "Check-in cho Gia Bảo",
       "Check-in cho Ngọc Mai",
       "Check-in",
@@ -4024,7 +4048,9 @@
       "Tôi"
      ],
      "controls": [
+      "Minh Quân09:30 · còn 2 buổiĐã check-in",
       "Check-in cho Thu Hà",
+      "Lan Anh07:00 · còn 7 buổiĐã check-in",
       "Check-in cho Gia Bảo",
       "Check-in cho Ngọc Mai",
       "Sửa",
@@ -4071,17 +4097,40 @@
       "Lan Anh",
       "07:05 · Ngực, Tay · còn 7 buổi",
       "Thứ Bảy · 13/12",
+      "3 buổi",
       "TH",
       "Thu Hà",
       "17:40 · Lưng · còn 10 buổi",
       "GB",
       "Gia Bảo",
       "08:15 · Cardio · còn 6 buổi",
+      "07:10 · Lưng · còn 8 buổi",
+      "Thứ Năm · 11/12",
+      "1 buổi",
+      "06:58 · Chân · còn 9 buổi",
+      "Thứ Ba · 09/12",
+      "07:02 · Vai, Bụng · còn 10 buổi",
+      "Thứ Bảy · 06/12",
+      "07:15 · Cardio · còn 11 buổi",
+      "Thứ Năm · 04/12",
+      "07:00 · Ngực · còn 12 buổi",
+      "Thứ Ba · 02/12",
+      "07:00 · Lưng · còn 13 buổi",
       "Check-in",
       "Tôi"
      ],
      "controls": [
       "Đổi tháng, đang xem tháng 12/2026",
+      "Minh Quân09:32 · Chân, Bụng · còn 2 buổi",
+      "Lan Anh07:05 · Ngực, Tay · còn 7 buổi",
+      "Thu Hà17:40 · Lưng · còn 10 buổi",
+      "Gia Bảo08:15 · Cardio · còn 6 buổi",
+      "Lan Anh07:10 · Lưng · còn 8 buổi",
+      "Lan Anh06:58 · Chân · còn 9 buổi",
+      "Lan Anh07:02 · Vai, Bụng · còn 10 buổi",
+      "Lan Anh07:15 · Cardio · còn 11 buổi",
+      "Lan Anh07:00 · Ngực · còn 12 buổi",
+      "Lan Anh07:00 · Lưng · còn 13 buổi",
       "Check-in",
       "Lịch sử",
       "Tôi"
@@ -4165,7 +4214,7 @@
       "Giữ lại"
      ],
      "icons": [
-      "5c5bc2f8",
+      "489017a7",
       "f451d452"
      ]
     }
@@ -4247,6 +4296,11 @@
     "Bữa sáng · 07:15",
     "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
     "Đã nhận xét",
+    "Điểm danh",
+    "Xem lịch sử điểm danh",
+    "Ngực, Tay",
+    "07:05",
+    "Còn 7 buổi",
     "Bữa ăn",
     "Chụp",
     "Thông báo",
@@ -4256,6 +4310,7 @@
     "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
     "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
     "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Xem lịch sử điểm danh",
     "Hôm nay",
     "Bữa ăn",
     "Chụp bữa ăn",
@@ -4266,6 +4321,7 @@
     "3fc89fc8",
     "676d7e68",
     "ab46e523",
+    "d045ec57",
     "7ef8cc59",
     "aeca975e",
     "5cb1dc70",
@@ -4289,9 +4345,12 @@
     "Chỉ lần này",
     "Không cho phép"
    ],
-   "controls": [],
+   "controls": [
+    "Trong khi dùng ứng dụng",
+    "Chỉ lần này",
+    "Không cho phép"
+   ],
    "icons": [
-    "07a2acdc",
     "5cb1dc70"
    ]
   },
@@ -4376,6 +4435,11 @@
     "Bữa sáng · 07:15",
     "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
     "Đã nhận xét",
+    "Điểm danh",
+    "Xem lịch sử điểm danh",
+    "Ngực, Tay",
+    "07:05",
+    "Còn 7 buổi",
     "Bữa ăn",
     "Chụp",
     "Thông báo",
@@ -4385,6 +4449,7 @@
     "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
     "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
     "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Xem lịch sử điểm danh",
     "Hôm nay",
     "Bữa ăn",
     "Chụp bữa ăn",
@@ -4395,6 +4460,7 @@
     "3fc89fc8",
     "676d7e68",
     "ab46e523",
+    "d045ec57",
     "7ef8cc59",
     "aeca975e",
     "5cb1dc70",
@@ -4508,6 +4574,11 @@
     "Bữa sáng · 07:15",
     "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
     "Đã nhận xét",
+    "Điểm danh",
+    "Xem lịch sử điểm danh",
+    "Ngực, Tay",
+    "07:05",
+    "Còn 7 buổi",
     "Bữa ăn",
     "Chụp",
     "Thông báo",
@@ -4516,6 +4587,7 @@
    "controls": [
     "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
     "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Xem lịch sử điểm danh",
     "Hôm nay",
     "Bữa ăn",
     "Chụp bữa ăn",
@@ -4526,6 +4598,7 @@
     "676d7e68",
     "3fc89fc8",
     "ab46e523",
+    "d045ec57",
     "7ef8cc59",
     "aeca975e",
     "5cb1dc70",

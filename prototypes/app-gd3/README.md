@@ -125,10 +125,10 @@ node scripts/check-secrets.mjs
 
 Playwright tự mở và dừng máy chủ. Ba cấu hình Chromium mô phỏng iOS 390×844, Android 360×800 và web 1440×1040. Các ca bổ sung kiểm bố cục ở 390×664, 420×664, 1280×1040 và web rộng 360, 420, 1280 px. Trình duyệt dùng phông chữ dự phòng khi kiểm ngoại tuyến. Kết quả nằm trong `os.tmpdir()/htcoaching-gd3-playwright`. Đặt `GD3_SCREENSHOTS=1` khi chạy lệnh thứ hai để lưu 57 ảnh tại `os.tmpdir()/htcoaching-gd3-primary/{ios,android,web}-<route>.png`, gồm các trạng thái chính, A09 đã kết thúc trên cả hai thiết bị, A03 tự theo dõi và chờ xác nhận trên iOS, cùng ba ảnh iOS chữ 200% của `a03-data`, `a09-data` và `a09-ended`. Lệnh này cũng in thời gian từ lúc mở W01 đến khi giải mã xong ảnh.
 
-`tests/board.spec.mjs` so tên nút và dấu vân icon với từng cột bảng. Khi đã vẽ lại bảng và xuất lại `routes.json`, xóa ngoại lệ tương ứng trong `data/board-exceptions.json`.
+`tests/board.spec.mjs` so tên nút và dấu vân icon với từng cột bảng. Khi đã vẽ lại bảng và xuất lại `routes.json`, xóa ngoại lệ tương ứng trong `data/board-exceptions.json`. Từ T9 (17/12/2026) danh sách ngoại lệ rỗng: mọi route khớp bảng.
 `tests/one-record.spec.mjs` theo dõi cùng một bữa ăn và một lượt check-in qua các màn để kiểm tra trạng thái từ lúc chờ mạng đến khi đồng bộ.
 
-SHA-256 của `data/routes.json` là `24239a15c79d6c48314c84f23b61190d992c14cbd88b00d886a7e3820050af9b`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
+SHA-256 của `data/routes.json` là `b040cc39deebff152603cd0579fffcdb3cbe9de5ac1242fda16625b185dfb5dd`. File này, `assets/ht-canvas.css`, bốn logo và bốn ảnh bữa ăn được chép nguyên từ bộ thiết kế GĐ2.
 
 ## Chữ bổ sung ngoài bảng thiết kế
 
