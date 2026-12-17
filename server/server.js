@@ -21,6 +21,7 @@ import { safeLog } from "./src/utils/safeLogger.js";
 import { markRuntimeDraining } from "./src/operations/runtimeState.js";
 
 import connectDB from "./src/config/db.js";
+import { buildCorsConfig } from "./src/config/cors.js";
 import {
   getBackgroundJobsMode,
   getMorningHealthReminderMode,
@@ -129,61 +130,10 @@ const trustProxyHops = isProd
 app.set("trust proxy", trustProxyHops);
 
 // ================= CORS =================
-const fallbackOrigins = [
-  "https://htcoachingweb.netlify.app",
-  "http://localhost:5173",
-];
-
-const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim())
-    : isProd
-      ? []
-      : fallbackOrigins
-).filter(Boolean);
-const previewOrigins = (
-  process.env.PREVIEW_ORIGINS
-    ? process.env.PREVIEW_ORIGINS.split(",").map((origin) => origin.trim())
-    : []
-).filter(Boolean);
-
-const corsOptions = {
-  origin: (origin, callback) => {
-    // Cho phép request không có origin (Postman, mobile app, server-to-server)
-    if (!origin) {
-      return callback(null, true);
-    }
-
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    // Preview deploys: chỉ cho phép origins được khai báo rõ trong env
-    if (previewOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    const error = new Error("Origin denied by CORS policy");
-    error.status = 403;
-    error.code = "CORS_ORIGIN_DENIED";
-    return callback(error);
-  },
-  credentials: true,
-  allowedHeaders: [
-    "Content-Type",
-    "Authorization",
-    "X-CSRF-Token",
-    "X-Request-Id",
-    "Traceparent",
-  ],
-  exposedHeaders: [
-    "X-CSRF-Token",
-    "X-Request-Id",
-    "X-Trace-Id",
-    "X-AI-Conversation-Id",
-  ],
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-};
+const { corsOptions, allowedOrigins, previewOrigins } = buildCorsConfig({
+  env: process.env,
+  isProduction: isProd,
+});
 
 app.use(cors(corsOptions));
 
