@@ -12,6 +12,7 @@ import {
   teardownTestDB,
   TEST_REFRESH_SECRET,
   withAuth,
+  withRefreshCsrf,
 } from "../../__tests__/setup.js";
 import { protect } from "../../middlewares/auth.middleware.js";
 import AuthSession from "../../models/AuthSession.js";
@@ -42,13 +43,8 @@ afterEach(async () => {
 
 afterAll(teardownTestDB);
 
-const post = (action, token) => {
-  const csrf = crypto.randomUUID();
-  return request(app)
-    .post(`/api/auth/${action}`)
-    .set("Cookie", [`refreshToken=${token}`, `csrfToken=${csrf}`])
-    .set("X-CSRF-Token", csrf);
-};
+const post = (action, token) =>
+  withRefreshCsrf(request(app).post(`/api/auth/${action}`), [`refreshToken=${token}`]);
 
 const refresh = (token) => post("refresh", token);
 const access = (token) => withAuth(request(app).get("/private"), token);

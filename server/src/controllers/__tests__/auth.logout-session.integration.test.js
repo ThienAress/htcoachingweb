@@ -19,6 +19,7 @@ import {
   TEST_JWT_SECRET,
   TEST_REFRESH_SECRET,
   teardownTestDB,
+  withRefreshCsrf,
 } from "../../__tests__/setup.js";
 import AuthSession from "../../models/AuthSession.js";
 import User from "../../models/User.js";
@@ -29,13 +30,8 @@ import {
   resetMetricsForTests,
 } from "../../observability/metrics.js";
 
-const CSRF_TOKEN = ["logout", "session", "csrf"].join("-");
-
 const postLogout = (app, cookies = []) =>
-  request(app)
-    .post("/api/auth/logout")
-    .set("Cookie", [...cookies, `csrfToken=${CSRF_TOKEN}`])
-    .set("X-CSRF-Token", CSRF_TOKEN);
+  withRefreshCsrf(request(app).post("/api/auth/logout"), cookies);
 
 const readSetCookie = (response, name) =>
   response.headers["set-cookie"]?.find((entry) =>
@@ -123,10 +119,9 @@ describe("refresh-backed logout", () => {
     const after = await User.findById(user._id).select("+refreshToken").lean();
     expect(after.refreshToken === null).toBe(true);
 
-    const other = await request(app)
-      .post("/api/auth/refresh")
-      .set("Cookie", [`refreshToken=${refreshToken}`, `csrfToken=${CSRF_TOKEN}`])
-      .set("X-CSRF-Token", CSRF_TOKEN);
+    const other = await withRefreshCsrf(request(app).post("/api/auth/refresh"), [
+      `refreshToken=${refreshToken}`,
+    ]);
     expect(other.status).toBe(200);
   });
 

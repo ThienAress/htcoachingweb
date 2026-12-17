@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import {
   clearCollections, createTestApp, createTestUser, setupTestDB, teardownTestDB,
-  TEST_JWT_SECRET, withAuth,
+  TEST_JWT_SECRET, withAuth, withRefreshCsrf,
 } from "../../__tests__/setup.js";
 import { protect } from "../../middlewares/auth.middleware.js";
 import { optionalAuth } from "../../middlewares/optionalAuth.js";
@@ -23,9 +23,9 @@ const list = (session) => withAuth(request(app).get(path), session.accessToken);
 const revoke = (session, id) => withAuth(request(app).delete(id ? path + "/" + id : path), session.accessToken);
 const record = (session) => AuthSession.findById(idOf(session)).select("+tokenDigest").lean();
 const revokeCount = () => getMetricsSnapshot().counters["auth.sessions_revoked"];
-const refresh = (session) => request(app).post("/api/auth/refresh")
-  .set("Cookie", ["refreshToken=" + session.refreshToken, "csrfToken=test"])
-  .set("X-CSRF-Token", "test");
+const refresh = (session) => withRefreshCsrf(request(app).post("/api/auth/refresh"), [
+  "refreshToken=" + session.refreshToken,
+]);
 const oldAccess = (user) => ({
   accessToken: jwt.sign({ id: user.id }, TEST_JWT_SECRET, { algorithm: "HS256", expiresIn: "1m" }),
 });

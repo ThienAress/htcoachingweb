@@ -36,6 +36,7 @@ const COUNTER_NAMES = new Set([
   "auth.logout_succeeded",
   "auth.logout_failed",
   "auth.cutover_blocked",
+  "csrf.legacy_token_accepted",
   "provider.gemini_chat_requests",
   "provider.deepseek_chat_requests",
   "provider.deepseek_chat_succeeded",

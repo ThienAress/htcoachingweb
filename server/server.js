@@ -106,7 +106,7 @@ import {
 } from "./src/services/accountDeletionMedia.service.js";
 import { startSePayReconciliationJob } from "./src/services/sepayReconciliationJob.js";
 
-import { generateCsrfToken } from "./src/middlewares/csrf.js";
+import { ensureCsrfCookie } from "./src/middlewares/csrf.js";
 import { errorHandler } from "./src/middlewares/errorHandler.js";
 
 
@@ -167,26 +167,7 @@ if (isProd) {
 }
 
 // ================= CSRF COOKIE HELPER =================
-const getCsrfCookieOptions = () => ({
-  httpOnly: false,
-  secure: isProd,
-  sameSite: isProd ? "none" : "lax",
-  path: "/",
-  maxAge: 24 * 60 * 60 * 1000,
-});
-
-// ================= CSRF TOKEN GENERATE =================
-// Tạo csrfToken nếu client chưa có
-app.use((req, res, next) => {
-  let token = req.cookies.csrfToken;
-  if (!token) {
-    token = generateCsrfToken();
-    res.cookie("csrfToken", token, getCsrfCookieOptions());
-  }
-  // Expose token qua header để Frontend khác domain có thể đọc được
-  res.setHeader("X-CSRF-Token", token);
-  next();
-});
+app.use(ensureCsrfCookie);
 
 // ================= ROUTES =================
 app.use("/api/auth", authRoutes);

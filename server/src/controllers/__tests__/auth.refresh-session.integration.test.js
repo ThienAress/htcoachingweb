@@ -18,6 +18,7 @@ import {
   setupTestDB,
   TEST_REFRESH_SECRET,
   teardownTestDB,
+  withRefreshCsrf,
 } from "../../__tests__/setup.js";
 import AuthSession from "../../models/AuthSession.js";
 import User from "../../models/User.js";
@@ -29,13 +30,8 @@ import {
   resetMetricsForTests,
 } from "../../observability/metrics.js";
 
-const CSRF_TOKEN = ["refresh", "session", "csrf"].join("-");
-
 const postAuth = (app, path, cookies = []) =>
-  request(app)
-    .post(`/api/auth/${path}`)
-    .set("Cookie", [...cookies, `csrfToken=${CSRF_TOKEN}`])
-    .set("X-CSRF-Token", CSRF_TOKEN);
+  withRefreshCsrf(request(app).post(`/api/auth/${path}`), cookies);
 
 const readCookie = (response, name) => {
   const cookie = response.headers["set-cookie"]?.find((entry) =>

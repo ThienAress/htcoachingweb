@@ -16,6 +16,7 @@ import bcrypt from "bcryptjs";
 
 import User from "../models/User.js";
 import { createAuthSession } from "../services/authSession.service.js";
+import { issueCsrfToken } from "../middlewares/csrf.js";
 import {
   createMongoTestRuntime,
   stopMongoTestRuntime,
@@ -116,6 +117,15 @@ export function withAuth(request, accessToken, csrfToken = "test-csrf-token") {
       `csrfToken=${csrfToken}`,
     ])
     .set("X-CSRF-Token", csrfToken);
+}
+
+export function withRefreshCsrf(request, cookies) {
+  const prefix = "refreshToken=";
+  const refresh = cookies.find((cookie) => cookie.startsWith(prefix))?.slice(prefix.length);
+  const csrf = issueCsrfToken(refresh);
+  return request
+    .set("Cookie", [...cookies, "csrfToken=" + csrf])
+    .set("X-CSRF-Token", csrf);
 }
 
 export { TEST_JWT_SECRET, TEST_REFRESH_SECRET };

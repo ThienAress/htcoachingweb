@@ -1,11 +1,15 @@
 import jwt from "jsonwebtoken";
+import express from "express";
+import cookieParser from "cookie-parser";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  clearCollections, createTestApp, setupTestDB, teardownTestDB, TEST_JWT_SECRET,
+  clearCollections, setupTestDB, teardownTestDB, TEST_JWT_SECRET,
+  withRefreshCsrf,
 } from "../../__tests__/setup.js";
 import AuthSession from "../../models/AuthSession.js";
+import { ensureCsrfCookie } from "../../middlewares/csrf.js";
 import User from "../../models/User.js";
 import { createAuthSession } from "../../services/authSession.service.js";
 import { createOAuthState, generateOAuthNonce } from "../../utils/oauthState.js";
@@ -29,7 +33,9 @@ beforeAll(async () => {
   vi.stubEnv("ENABLE_DEV_LOGIN", "true");
   vi.stubEnv("CLIENT_URL", "http://localhost:5173");
   const { default: authRoutes } = await import("../auth.routes.js");
-  app = createTestApp();
+  app = express();
+  app.use(cookieParser());
+  app.use(ensureCsrfCookie);
   app.use("/api/auth", authRoutes);
 });
 
@@ -53,16 +59,37 @@ const login = (method) => {
     .set("Cookie", ["googleOAuthState=" + nonce]);
 };
 
-const refresh = (token, ua) => request(app).post("/api/auth/refresh")
-  .set("User-Agent", ua)
-  .set("Cookie", ["refreshToken=" + token, "csrfToken=test"])
-  .set("X-CSRF-Token", "test");
+const refresh = (token, ua) => withRefreshCsrf(
+  request(app).post("/api/auth/refresh").set("User-Agent", ua),
+  ["refreshToken=" + token],
+);
 
 const readCookie = (response, name) => response.headers["set-cookie"]
   .filter((entry) => entry.startsWith(name + "="))
   .at(-1).split(";", 1)[0].slice(name.length + 1);
 
 describe("ghi nhãn khi tạo phiên", () => {
+  it.each(["google", "dev-login"])("%s và refresh cấp CSRF dùng được với chính phiên vừa đặt", async (method) => {
+    const checkWrite = async (result) => {
+      const token = readCookie(result, "csrfToken");
+      expect(result.headers["set-cookie"].filter((value) => value.startsWith("csrfToken=v1.")).length).toBe(1);
+      expect(/^v1\.[0-9a-f]{32}\.[0-9a-f]{64}$/.test(token)).toBe(true);
+      expect(token === result.headers["x-csrf-token"]).toBe(true);
+      const cookies = ["accessToken", "refreshToken", "csrfToken"].map((name) => name + "=" + readCookie(result, name));
+      const write = await request(app).delete("/api/auth/sessions")
+        .set("Cookie", cookies).set("X-CSRF-Token", token);
+      expect(write.status).toBe(200);
+    };
+    const initial = await login(method).set("User-Agent", browser);
+    await checkWrite(initial);
+    const next = await request(app).post("/api/auth/refresh")
+      .set("Cookie", ["refreshToken=" + readCookie(initial, "refreshToken"), "csrfToken=" + readCookie(initial, "csrfToken")])
+      .set("X-CSRF-Token", initial.headers["x-csrf-token"]);
+    expect(next.status).toBe(200);
+    await checkWrite(next);
+    expect(next.headers["x-csrf-token"] === initial.headers["x-csrf-token"]).toBe(false);
+  });
+
   it.each(["google", "dev-login"])("%s chỉ lưu nhãn thô, không thay nhãn khi xoay vòng", async (method) => {
     const result = await login(method).set("User-Agent", browser);
     expect(result.status).toBe(302);
