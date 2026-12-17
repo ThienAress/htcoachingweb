@@ -1,6 +1,6 @@
 import { rememberAccount, router, toggle } from "./router.js";
 import { bindCoach, restoreSheet, coachAction, closeCoach, coachNetwork, keepCheckin, restoreCheckin } from "./coach.js";
-import { homeRoute, saveToJournal, setPackage, limitedPackage } from "./accounts.js";
+import { homeRoute, setPackage, limitedPackage } from "./accounts.js";
 import { restoreSessions } from "./sessions.js";
 import { customerNetwork } from "./screens/a17.js";
 import { bindMealFields } from "./screens/a05.js";
@@ -15,7 +15,7 @@ import { toast } from "./ui/common.js";
 import { targets } from "./transitions.js";
 import { copy, packageCopy, shell, updateCopy } from "./copy.js";
 import { changeVersion, updateRedirect } from "./screens/a15.js";
-import { lunch, photos } from "./fixtures.js";
+import { captureAction } from "./capture-actions.js";
 import { createPanel, bindSheet } from "./shell/panel.js";
 import { bindWeb, openWeb, restoreWeb } from "./web.js";
 import { scheduleReview } from "./screens/w02.js";
@@ -30,8 +30,7 @@ let automatic;
 let hideToast;
 let hideOnline;
 let restoredUntil = 0;
-let draftRoute = targets.meal;
-let queueLogin = false;
+let captureState;
 let resumeFocus;
 const panel = createPanel(catalog, changeControl, route => {
   if (route === targets.welcome) return go(route, page.flags, "reset", store.account);
@@ -114,8 +113,7 @@ function draw(current, direct, account) {
     const packageRoute = account === "nopkg" && page.base === targets.welcome ? store.packageRoute : history.state.packageRoute;
     store = createStore(page.base, account ?? history.state.account ?? page.state?.account, packageRoute);
     if (panel.dialog.open) panel.refresh(store, page.flags);
-    draftRoute = targets.meal;
-    queueLogin = false;
+    captureState = { draftRoute: targets.meal, queueLogin: false };
     restoredUntil = page.base === targets.reconnected ? Date.now() + 3000 : 0;
   }
   rememberAccount(store);
@@ -147,7 +145,7 @@ function draw(current, direct, account) {
   if (page.base === targets.required) root.querySelector('[data-action="update"]').focus({ preventScroll: true });
   resumeFocus = returnFocus(previous, page.base);
   if (previous === targets.dialog && page.base === targets.ask) resumeFocus = "ask";
-  if (previous === targets.expired && page.base === draftRoute) resumeFocus = "send";
+  if (previous === targets.expired && page.base === captureState.draftRoute) resumeFocus = "send";
   if (resumeFocus) {
     root.querySelector(`[data-action="${resumeFocus}"]`)?.focus();
     resumeFocus = undefined;
@@ -166,7 +164,7 @@ function dismiss() {
   if (page.base.startsWith("h02-")) return closeCoach(store, go);
   if (page.base === targets.recommended) return go(targets.home, page.flags, "replace");
   if (dismissRoutes[page.base]) return go(dismissRoutes[page.base]);
-  go(page.base === targets.dialog ? targets.ask : draftRoute);
+  go(page.base === targets.dialog ? targets.ask : captureState.draftRoute);
 }
 
 function changeControl(key, value) {
@@ -190,35 +188,6 @@ function changeControl(key, value) {
   restoredUntil = value ? Date.now() + 3000 : 0;
   if (page.base.startsWith("h")) return coachNetwork(page, store, go, notify);
   return customerNetwork(page, store, go, () => draw(page, false));
-}
-
-function capture() {
-  if (!store.sharing && store.account === "fitness") {
-    store.journalAgreed = false;
-    return go(targets.journalConsent);
-  }
-  if (!store.sharing) return go(targets.withdrawn);
-  store.draft = { ...lunch, note: "" };
-  openCamera();
-}
-
-function openCamera() {
-  if (!store.camera) return go(targets.unavailable);
-  if (store.permission === "ask") return go(targets.ask);
-  if (store.permission === "denied") return go(targets.denied);
-  go(targets.camera);
-}
-
-function saveMeal() {
-  if (!store.online) {
-    store.queue.push({ ...store.draft });
-    return go(targets.saved);
-  }
-  if (!store.signedIn) {
-    draftRoute = page.base;
-    return go(targets.expired);
-  }
-  go(targets.sending);
 }
 
 function act(action, button) {
@@ -248,50 +217,12 @@ function act(action, button) {
       return draw(page, false);
     case "zoom": return zoom(button);
     case "later": return notify(shell.later);
-    case "capture": return capture();
-    case "ask": return go(targets.dialog);
-    case "deny":
-      store.permission = "denied";
-      return go(targets.denied);
-    case "once":
-    case "allow":
-      store.permission = action === "once" ? "ask" : "granted";
-      return go(targets.camera);
-    case "settings": return notify(shell.settings);
-    case "flash":
-    case "flip":
-      button.ariaPressed = String(button.ariaPressed !== "true");
-      return;
-    case "retake":
-      if (!store.camera || store.permission === "denied") return openCamera();
-      return go(targets.camera);
-    case "shutter":
-    case "gallery":
-      store.draft.photo = store.nextPhoto;
-      store.nextPhoto = (store.nextPhoto + 1) % photos.length;
-      if (action === "shutter" && store.quality !== "normal") return go(targets[store.quality]);
-      if (store.account === "fitness") return go(targets.journalDraft);
-      return go(store.online ? targets.meal : targets.offline);
-    case "save-journal": return saveToJournal(store, go, notify);
-    case "send": return saveMeal();
-    case "queue": return go(store.online ? targets.uploading : targets.waiting);
-    case "defer": return dismiss();
-    case "login":
-      queueLogin = page.base === targets.loginRequired;
-      return go(targets.signIn);
-    case "resume":
-      store.signedIn = true;
-      if (queueLogin) return go(store.online ? targets.uploading : targets.waiting);
-      return store.online ? submit("push") : saveMeal();
-    case "retry":
-      store.queue = [store.errors[Number(button.closest("[data-index]").dataset.index)]];
-      return go(store.online ? targets.uploading : targets.waiting);
-    case "remove":
-      store.errors.splice(Number(button.closest("[data-index]").dataset.index), 1);
-      if (!store.errors.length) return go(targets.empty);
-      return draw(page, false);
-    default: return accountAction(action, { page, store, go, capture, button });
   }
+  const ctx = { page, store, button, go, navigate, draw, submit, dismiss, notify, captureState };
+  const result = captureAction(action, ctx);
+  if (result !== false) return result;
+  const capture = () => captureAction("capture", ctx);
+  return accountAction(action, { page, store, go, capture, button });
 }
 
 bindNavigation(root, () => page, go, button => panel.open(button, store, page.flags), act);
