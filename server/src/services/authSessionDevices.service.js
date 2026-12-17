@@ -23,6 +23,24 @@ export const revocation = (reason) => ({
   },
 });
 
+const MAX_ACTIVE_SESSIONS = 10;
+
+export const enforceSessionLimit = async (session) => {
+  const active = activeSessions(session.userId);
+  // Cùng thứ tự cho mọi lượt đăng nhập đồng thời, kể cả khi trùng mili giây.
+  const excess = await AuthSession.find(active)
+    .sort({ lastUsedAt: -1, _id: -1 })
+    .skip(MAX_ACTIVE_SESSIONS)
+    .select("_id")
+    .lean();
+  if (excess.length) {
+    await AuthSession.updateMany(
+      { ...active, _id: { $in: excess.map(({ _id }) => _id), $ne: session._id } },
+      revocation("session_limit"),
+    );
+  }
+};
+
 const reportRevocations = (scope, count) => {
   safeLog.security("auth.sessions_revoked", { scope, count });
   incrementMetric("auth.sessions_revoked", count);
