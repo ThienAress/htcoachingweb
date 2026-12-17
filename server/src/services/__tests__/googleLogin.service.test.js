@@ -12,6 +12,7 @@ vi.mock("../trainerSubscriptionGrant.service.js", () => ({
 
 const email = "admin-list@example.invalid";
 const profile = {
+  id: "google-role-test",
   displayName: "Người dùng thử",
   emails: [{ value: email, verified: true }],
   photos: [{ value: "avatar.jpg" }],

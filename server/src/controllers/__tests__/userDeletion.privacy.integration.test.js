@@ -25,6 +25,7 @@ import AiToolConfirmation from "../../models/AiToolConfirmation.js";
 import AccountDeletionMediaJob from "../../models/AccountDeletionMediaJob.js";
 import AccountDeletionRecord from "../../models/AccountDeletionRecord.js";
 import AuditLog from "../../models/AuditLog.js";
+import AuthIdentity from "../../models/AuthIdentity.js";
 import AuthSession from "../../models/AuthSession.js";
 import Booking from "../../models/Booking.js";
 import ChatConversation from "../../models/ChatConversation.js";
@@ -287,6 +288,10 @@ describe("canonical account deletion privacy inventory", () => {
       email: "account-delete-owner@example.com",
     });
     const oldSession = await createAuthSession(owner.user);
+    await AuthIdentity.create([
+      { userId: owner.user._id, provider: "google", subject: "owner", status: "pending" },
+      { userId: owner.user._id, provider: "apple", subject: "owner" },
+    ]);
     await revokeAuthSession(oldSession.refreshToken);
     expect(await AuthSession.countDocuments({ userId: owner.user._id })).toBe(2);
     const trainer = await createTestUser({
@@ -297,6 +302,7 @@ describe("canonical account deletion privacy inventory", () => {
       role: "admin",
       email: "account-delete-admin@example.com",
     });
+    await AuthIdentity.create({ userId: admin.user._id, provider: "google", subject: "admin" });
     const order = await Order.create({
       userId: owner.user._id,
       trainerId: trainer.user._id,
@@ -320,6 +326,8 @@ describe("canonical account deletion privacy inventory", () => {
 
     expect(response.status).toBe(200);
     expect(await AuthSession.countDocuments({ userId: owner.user._id })).toBe(0);
+    expect(await AuthIdentity.countDocuments({ userId: owner.user._id })).toBe(0);
+    expect(await AuthIdentity.countDocuments({ userId: admin.user._id })).toBe(1);
     expect(await AuthSession.countDocuments({ userId: admin.user._id, revokedAt: null })).toBe(1);
     expect(await AuthSession.countDocuments({ userId: trainer.user._id, revokedAt: null })).toBe(1);
     await expect(

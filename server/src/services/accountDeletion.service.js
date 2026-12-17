@@ -4,6 +4,7 @@ import AccountDeletionRecord from "../models/AccountDeletionRecord.js";
 import AiModerationState from "../models/AiModerationState.js";
 import AiToolConfirmation from "../models/AiToolConfirmation.js";
 import AuditLog from "../models/AuditLog.js";
+import AuthIdentity from "../models/AuthIdentity.js";
 import AuthSession from "../models/AuthSession.js";
 import Booking from "../models/Booking.js";
 import ChatConversation from "../models/ChatConversation.js";
@@ -195,6 +196,7 @@ export const deleteAccountData = async ({ userId, actorId, actorRole }) => {
 
       const operations = [
         ["authSessions", AuthSession, { userId }],
+        ["authIdentities", AuthIdentity, { userId }],
         ["chatConversations", ChatConversation, { userId }],
         ["coachingDays", CoachingDay, { userId }],
         [
