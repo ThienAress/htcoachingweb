@@ -10,7 +10,8 @@ paths:
   Module mới tạo đủ các lớp cần thiết theo pattern này.
 - Đọc model thật trước khi dùng field; không đoán schema. Thay đổi schema dùng skill `schema-change`.
 - Validation dùng express-validator trong `server/src/middlewares/validation.js`, áp trong routes; giữ tách theo
-  module, thêm mới vào cuối file theo pattern sẵn có.
+  module, thêm mới vào cuối file theo pattern sẵn có. Ngoại lệ: route `/api/v1` validate bằng schema Zod của
+  `packages/contracts` qua middleware adapter (ADR 0006).
 - Mỗi loại upload có middleware riêng (`avatarUpload.js`, `coachingUpload.js`...); không gộp nhiều entity,
   luôn validate type và size.
 - Response nhất quán: `res.status(...).json({ success: true, data })` hoặc `{ success: false, message }`.
