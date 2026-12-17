@@ -1,6 +1,6 @@
 # ADR 0003: Giữ React + Vite cho web, chuyển TypeScript theo lớp; chưa chuyển Next.js
 
-- **Status**: PROPOSED
+- **Status**: ACCEPTED (2026-12-17, chủ dự án duyệt)
 - **Date**: 2026-12-15
 - **Owners**: frontend / platform (chủ dự án duyệt cuối)
 - **Supersedes**: none

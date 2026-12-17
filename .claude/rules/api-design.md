@@ -41,7 +41,8 @@ quyết định và lý do nằm ở `docs/architecture/adr/0002-api-naming-and-
 - **Query danh sách**: `page`, `limit` (có giới hạn trên), `search`, `sort`; không tự đặt `pageSize`, `offset`, `q`.
 - **Mã trạng thái**: 201 khi tạo, 200 khi đọc/sửa, 204 khi xóa không có nội dung, 400 dữ liệu sai, 401 chưa đăng nhập, 403 không có quyền,
   404 không thấy, 409 xung đột, 422 sai nghiệp vụ, 429 quá nhanh. Response và lỗi theo `backend.md` (`{ success, data }` / `{ success: false, code, message }`).
-- Phiên bản: giữ `/api`, không thêm `/v1` (ADR 0002). Cần phá vỡ tương thích thì thêm route mới, giữ route cũ làm bí danh có thời hạn.
+- Phiên bản: route chỉ web dùng giữ `/api`, không thêm `/v1` (ADR 0002); cần phá vỡ tương thích thì thêm route mới, giữ route cũ làm bí danh
+  có thời hạn. Hợp đồng dùng chung web và app nằm ở `/api/v1`, chỉ thay đổi kiểu cộng thêm (ADR 0007).
 
 ## Quy trình
 

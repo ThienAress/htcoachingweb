@@ -1,6 +1,6 @@
 # ADR 0004: App di động React Native + Expo (TypeScript), khách trước rồi chế độ HLV/admin; kiểm chứng nghiệp vụ bằng prototype và bản thử nghiệm kín
 
-- **Status**: PROPOSED
+- **Status**: ACCEPTED (2026-12-17, chủ dự án duyệt)
 - **Date**: 2026-12-15, cập nhật 2026-12-16 theo quyết định của chủ dự án
 - **Owners**: mobile / platform (chủ dự án duyệt cuối)
 - **Supersedes**: none
@@ -106,7 +106,7 @@ Ràng buộc đã xác minh:
     chọn một app chung;
   - Từ Phase 4A, reviewer cần thêm tài khoản demo HLV cô lập với khách giả để xem được chế độ HLV.
 - Chi phí dài hạn: Apple Developer Program 99 USD/năm; Google Play 25 USD một lần; EAS gói miễn phí có giới hạn build mỗi tháng (kiểm lại trang giá
-  trước khi chốt ngân sách); nâng SDK Expo 1–2 lần/năm; cần ít nhất một iPhone và một Android thật để thử.
+  trước khi chốt ngân sách); nâng SDK Expo 1–2 lần/năm; cần ít nhất một iPhone và một Android thật để thử. Chủ dự án chấp nhận các chi phí này ngày 2026-12-17.
 - Điều kiện xem lại ADR: cần tính năng native vượt khả năng module Expo (đồng bộ HealthKit/Health Connect sâu, video thời gian thực);
   hiệu năng camera/danh sách không đạt trên máy Android tầm trung; Expo đổi chính sách giá hoặc dịch vụ; có kỹ sư native chuyên trách; pilot cho thấy nghiệp vụ khác giả định;
   chủ dự án chọn app riêng cho HLV/admin; cổng gỡ check-in trên web không đạt sau hai chu kỳ đo.
