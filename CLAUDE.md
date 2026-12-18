@@ -23,6 +23,9 @@ Nền tảng coaching thể hình: website public (SEO), workspace HLV/admin, c�
 
 - `client/`: React 19 SPA, Vite 8, React Router 7, Tailwind CSS 4, TanStack Query 5, React Hook Form + Zod.
 - `server/`: Express 5, Mongoose 9/MongoDB, JWT trong httpOnly cookie + CSRF, Passport Google OAuth.
+- `packages/contracts/` định nghĩa request và DTO của `/api/v1` bằng Zod 4, xuất ESM, kiểu TypeScript và OpenAPI 3.1.
+- `mobile/` dùng Expo Router, React Native và TanStack Query. Phiên app dùng Bearer và SecureStore.
+  Xem [cách nối gói và thêm endpoint v1](docs/specs/contracts-and-mobile-wiring.md).
 - `e2e/` Playwright · `workers/` Cloudflare watchdog · `scripts/` release/ops/security gates · `docs/` tài liệu.
 - Luồng backend: route → controller → service → model. Frontend gọi API qua `client/src/services/*.service.js`
   và axios instance `client/src/utils/api.js`.
@@ -94,6 +97,8 @@ Chọn tập nhỏ nhất đủ chứng minh thay đổi; mở rộng khi rủi 
 |---|---|
 | Client unit | `npm run test:unit:client` |
 | Server unit/integration | `npm run test:unit:server` |
+| Contracts (trong `packages/contracts/`) | `npm run typecheck`, `npm test`, `npm run check:boundaries`, `npm run build`, `npm run openapi:check` |
+| Mobile (trong `mobile/`, sau build contracts) | `npm run typecheck`, `npm run lint`, `npm test`, `npx expo-doctor` |
 | Toàn bộ unit | `npm run test:unit` |
 | E2E (cần dev servers) | `npm run test:e2e` |
 | Lint client | `npm run lint --prefix client` |
