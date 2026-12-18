@@ -272,12 +272,15 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/meal-photos", "bearer"],
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
+      ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
+      ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
       ["put", "/coaching-habits/:id", "bearer"],
       ["put", "/daily-journals/:dateKey", "bearer"],
       ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],
       ["put", "/daily-journals/:dateKey/nutrition/assignment", "bearer"],
       ["put", "/notifications/preferences", "bearer"],
       ["put", "/push-devices/current", "bearer"],
+      ["put", "/weekly-checkins/:weekStartDateKey", "bearer"],
     ]);
     const deletion = writes.find(({ v1Policy }) => v1Policy.path === "/me");
     const chain = deletion.route.stack.map(step => step.handle);

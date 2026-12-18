@@ -178,10 +178,10 @@ export const weeklyCheckinMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi Weekly Check-in. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi Weekly Check-in. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi số đo nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const progressReadLimiter = rateLimit({
@@ -189,10 +189,7 @@ export const progressReadLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu tải tiến trình. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều yêu cầu tải tiến trình. Vui lòng thử lại sau."),
 });
 
 export const coachingCommentMutationLimiter = rateLimit({

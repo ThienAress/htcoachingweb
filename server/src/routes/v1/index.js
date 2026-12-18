@@ -7,6 +7,7 @@ import { registerPushDeviceRoutes } from "./pushDevices.v1.routes.js";
 import { registerMealPhotoRoutes } from "./mealPhotos.v1.routes.js";
 import { registerMealRoutes } from "./meals.v1.routes.js";
 import { registerJournalRoutes } from "./journal.v1.routes.js";
+import { registerProgressRoutes } from "./progress.v1.routes.js";
 import { registerCustomerRoutes } from "./customer.v1.routes.js";
 import { registerAccountRoutes } from "./account.v1.routes.js";
 import { assertV1RoutePolicies, defineRoute } from "./defineRoute.js";
@@ -20,6 +21,7 @@ export const createV1Router = (options = {}) => {
   registerCustomerRoutes(router);
   registerMealRoutes(router);
   registerJournalRoutes(router);
+  registerProgressRoutes(router);
   registerMealPhotoRoutes(router);
   registerPushDeviceRoutes(router);
   registerAccountRoutes(router, options);

@@ -170,6 +170,29 @@ paths["/coaching-habits/{id}/status"] = {
 const createHabit = paths["/coaching-habits"].post;
 createHabit.responses[201] = createHabit.responses[200];
 
+paths["/weekly-checkins/me"] = {
+  get: operation("weekly_checkin.periods", bearer, "weeklyPeriodsResponse"),
+};
+paths["/weekly-checkins/{weekStartDateKey}"] = {
+  get: operation("weekly_checkin.read", bearer, "weeklyCheckinResponse", null, contracts.weeklyParams),
+  put: operation("weekly_checkin.save", bearer, "weeklyCheckinResponse", "weeklySaveRequest", contracts.weeklyParams),
+};
+paths["/weekly-checkins/{weekStartDateKey}/submit"] = {
+  post: operation("weekly_checkin.submit", bearer, "weeklyCheckinResponse", "weeklySubmitRequest", contracts.weeklyParams),
+};
+paths["/weekly-checkins/{weekStartDateKey}/corrections"] = {
+  post: operation("weekly_checkin.correct", bearer, "weeklyCheckinResponse", "weeklyCorrectionRequest", contracts.weeklyParams),
+};
+paths["/weekly-checkins/{weekStartDateKey}/revisions"] = {
+  get: operation("weekly_checkin.revisions", bearer, "weeklyHistoryResponse", null, contracts.weeklyParams, contracts.weeklyHistoryQuery),
+};
+paths["/progress"] = {
+  get: operation("progress.read", bearer, "progressResponse", null, null, contracts.progressQuery),
+};
+paths["/body-assessments"] = {
+  get: operation("body_assessment.list", bearer, "bodyAssessmentsResponse", null, null, contracts.assessmentQuery),
+};
+
 const api = {
   openapi: "3.1.0",
   info: { title: "HT Coaching", version: "1.1.0", description: "Chỉ nhận các tham số được khai báo cho từng thao tác." },

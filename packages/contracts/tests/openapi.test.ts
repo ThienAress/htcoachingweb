@@ -19,6 +19,14 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "get /weekly-checkins/me": [undefined, "weeklyPeriodsResponse"],
+    "get /weekly-checkins/{weekStartDateKey}": [undefined, "weeklyCheckinResponse"],
+    "put /weekly-checkins/{weekStartDateKey}": ["weeklySaveRequest", "weeklyCheckinResponse"],
+    "post /weekly-checkins/{weekStartDateKey}/submit": ["weeklySubmitRequest", "weeklyCheckinResponse"],
+    "post /weekly-checkins/{weekStartDateKey}/corrections": ["weeklyCorrectionRequest", "weeklyCheckinResponse"],
+    "get /weekly-checkins/{weekStartDateKey}/revisions": [undefined, "weeklyHistoryResponse"],
+    "get /progress": [undefined, "progressResponse"],
+    "get /body-assessments": [undefined, "bodyAssessmentsResponse"],
     "get /daily-journals/{dateKey}": [undefined, "journalDayResponse"],
     "put /daily-journals/{dateKey}": ["journalSaveRequest", "journalDayResponse"],
     "post /daily-journals/{dateKey}/submit": ["journalSubmitRequest", "journalDayResponse"],

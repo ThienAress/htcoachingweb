@@ -8,6 +8,19 @@ const remap = {
 };
 
 const messages = {
+  PROGRESS_ENTITLEMENT_REQUIRED: "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem tiến trình.",
+  WEEKLY_CHECKIN_ENTITLEMENT_REQUIRED: "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem số đo.",
+  INVALID_WEEK_START: "Kỳ báo cáo chưa hợp lệ. Vui lòng chọn lại tuần.",
+  CHECKIN_NOT_FOUND: "Hãy lưu số đo trước khi gửi báo cáo tuần.",
+  WEEKLY_CHECKIN_EDIT_WINDOW_CLOSED: "Chỉ có thể ghi kỳ hiện tại hoặc kỳ đã qua trong ba tháng gần nhất.",
+  WEEKLY_CHECKIN_HISTORICAL_LOCKED: "Báo cáo của kỳ đã qua chỉ được gửi một lần.",
+  STALE_WEEKLY_CHECKIN_REVISION: "Số đo vừa thay đổi. Hãy tải bản mới rồi thử lại.",
+  WEEKLY_CHECKIN_CORRECTION_LIMIT_REACHED: "Bạn đã dùng lượt cập nhật duy nhất cho tuần này.",
+  WEEKLY_CHECKIN_SUBMITTED: "Báo cáo tuần đã gửi. Hãy tải lại để xem lượt cập nhật còn lại.",
+  WEEKLY_CHECKIN_ALREADY_SUBMITTED: "Bạn đã gửi báo cáo tuần này.",
+  WEEKLY_CHECKIN_NOT_SUBMITTED: "Hãy gửi báo cáo tuần trước khi cập nhật.",
+  SELF_MANAGED_WEEKLY_ACTION_FORBIDDEN: "Hãy lưu số đo cá nhân để theo dõi tiến trình.",
+  EMPTY_WEEKLY_CHECKIN_CORRECTION: "Hãy thay đổi ít nhất một số đo trước khi gửi cập nhật.",
   JOURNAL_ENTITLEMENT_REQUIRED: "Bạn cần có gói tập hoặc HT Fitness+ còn hiệu lực để mở nhật ký.",
   COACHING_HABIT_ENTITLEMENT_REQUIRED: "Bạn cần có gói tập hoặc HT Fitness+ còn hiệu lực để xem thói quen.",
   COACHING_REQUIRED: "Mục này dành cho khách đang tập cùng huấn luyện viên.",
