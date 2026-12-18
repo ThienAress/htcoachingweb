@@ -49,13 +49,13 @@ export const preview: DeletionPreview = {
   requiresRecentLogin: false,
 };
 
-export function member() {
+export function member(device?: import("../src/device").MobileDevice) {
   const fetchImpl = jest.fn().mockResolvedValueOnce(ok(tokens(1))).mockResolvedValueOnce(ok(profile));
   const store = {
     read: jest.fn(async () => "r0"),
     save: jest.fn(async (): Promise<void> => undefined),
     clear: jest.fn(async (): Promise<void> => undefined),
   };
-  const session = new Session(createClient({ ...settings, fetchImpl }), store, () => "foreground");
+  const session = new Session(createClient({ ...settings, fetchImpl }), store, () => "foreground", device);
   return { fetchImpl, session, store };
 }

@@ -4,13 +4,15 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import Utensils from "lucide-react-native/icons/utensils";
-import { useEffect, useState } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { NotificationBell } from "../src/notifications/NotificationBell";
 import { color, radius, space, type } from "../src/theme";
 import { Action, Notice, Page } from "../src/ui/controls";
-import { fullDate, shiftDateKey, vietnamDateKey } from "../src/ui/dates";
+import { fullDate, shiftDateKey } from "../src/ui/dates";
+import { useVietnamToday } from "../src/ui/useVietnamToday";
 import { layout, QueryContent } from "../src/ui/QueryContent";
 
 const onboarding = {
@@ -72,7 +74,8 @@ function Overview({ day }: { day: Today }) {
         : training.percent === null ? "Không có nhiệm vụ" : "Tiến độ tập luyện " + training.percent + "%",
     },
     {
-      title: "Dinh dưỡng", Icon: Utensils, description: "Thực đơn và ghi lại bữa ăn.",
+      title: "Dinh dưỡng", Icon: Utensils, description: "Xem thực đơn và ghi lại bữa ăn.",
+      open: () => router.push({ pathname: "/meals", params: { dateKey: day.dateKey } }),
       detail: nutrition.percent === null ? "Chưa có thực đơn áp dụng" : "Tiến độ thực đơn " + nutrition.percent + "%",
     },
     {
@@ -102,8 +105,8 @@ function Overview({ day }: { day: Today }) {
           <Text style={type.body}>{schedule.startTime}–{schedule.endTime}{schedule.notes && " · " + schedule.notes}</Text>
         ) : (
           <Text style={type.body}>{self
-            ? "Bạn có thể tự cập nhật sức khỏe, bữa ăn và thói quen trên web."
-            : "Hôm nay chưa có lịch tập. Bạn vẫn có thể cập nhật sức khỏe, bữa ăn và thói quen trên web."}</Text>
+            ? "Bạn có thể cập nhật sức khỏe và thói quen trên web."
+            : "Hôm nay chưa có lịch tập. Bạn vẫn có thể cập nhật sức khỏe và thói quen trên web."}</Text>
         )}
         <View style={layout.row}>
           <Text style={type.label}>{status[dayStatus]}</Text>
@@ -115,39 +118,29 @@ function Overview({ day }: { day: Today }) {
         </View>
       </View>
       <View style={layout.stack}>
-        {sections.filter(section => !section.hidden).map(({ title, description, detail, Icon }) => (
-          <View key={title} style={[layout.card, styles.module]}>
+        {sections.filter(section => !section.hidden).map(({ title, description, detail, Icon, open }) => (
+          <Pressable key={title} onPress={open} disabled={!open} accessible={!!open}
+            accessibilityRole={open ? "button" : undefined} accessibilityLabel={open ? "Mở bữa ăn trong ngày" : undefined}
+            style={({ pressed }) => [layout.card, styles.module, open && styles.nutrition, pressed && styles.next]}>
             <Icon size={22} color={color.primary} />
             <View style={layout.fill}>
               <Text style={type.heading} accessibilityRole="header">{title}</Text>
               <Text style={type.small}>{description}</Text>
               <Text style={styles.detail}>{detail}</Text>
             </View>
-          </View>
+          </Pressable>
         ))}
       </View>
-      <Text style={type.small}>Ghi bữa ăn, cập nhật bài tập và nhật ký sắp có trên app.</Text>
+      <Text style={type.small}>Cập nhật bài tập và nhật ký sắp có trên app.</Text>
     </>
   );
 }
 
 export default function TodayScreen() {
   const { session, profile } = useMember();
-  const [today, setToday] = useState(() => vietnamDateKey());
+  const today = useVietnamToday();
   const [selection, setSelection] = useState<string>();
   const key = selection ?? today;
-  useEffect(() => {
-    const update = () => setToday(vietnamDateKey());
-    const subscription = AppState.addEventListener("change", state => {
-      if (state === "active") update();
-    });
-    const midnight = new Date(shiftDateKey(today, 1) + "T00:00:00+07:00").getTime();
-    const timeout = setTimeout(update, Math.max(0, midnight - Date.now()));
-    return () => {
-      subscription.remove();
-      clearTimeout(timeout);
-    };
-  }, [today]);
   const query = useQuery({
     queryKey: ["today", profile.id, key],
     queryFn: () => session.customer.today(key),
@@ -184,6 +177,7 @@ const styles = StyleSheet.create({
   next: { backgroundColor: color.subtle, gap: space.md },
   track: { height: 8, borderRadius: radius.sm, backgroundColor: color.surface, overflow: "hidden" },
   bar: { height: "100%", backgroundColor: color.primary },
+  nutrition: { borderColor: color.primary },
   module: { flexDirection: "row", gap: space.md },
   detail: { ...type.caption, color: color.primary, marginTop: space.sm },
 });

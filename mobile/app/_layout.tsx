@@ -16,6 +16,10 @@ import { createClient } from "../src/api/client";
 import { AuthGate } from "../src/auth/AuthGate";
 import { Session } from "../src/auth/session";
 import { tokenStore } from "../src/auth/tokenStore";
+import { MobileDevice } from "../src/device";
+import { createLocalQueue } from "../src/meals/localQueue";
+import { DeviceEvents } from "../src/push/DeviceEvents";
+import { PushRegistration } from "../src/push/registerPush";
 import { color, font, size } from "../src/theme";
 
 const client = createClient({
@@ -24,7 +28,8 @@ const client = createClient({
   development: __DEV__,
 });
 const session = new Session(client, tokenStore, () =>
-  AppState.currentState === "background" ? "background" : "foreground");
+  AppState.currentState === "background" ? "background" : "foreground",
+  new MobileDevice(createLocalQueue(), new PushRegistration()));
 
 const tabs = [
   { name: "index", title: "Hôm nay", Icon: CalendarDays },
@@ -44,6 +49,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <AuthGate session={session}>
+        <DeviceEvents />
         <Tabs screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: color.primary,

@@ -1,0 +1,107 @@
+import type { CoachingComment } from "@htcoaching/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { randomUUID } from "expo-crypto";
+import { useRef, useState } from "react";
+import { Text, View } from "react-native";
+import { ApiError, userMessage } from "../api/client";
+import { useMember } from "../auth/AuthGate";
+import { type } from "../theme";
+import { Action, Notice } from "../ui/controls";
+import { dateTime } from "../ui/dates";
+import { layout, Pager, QueryContent } from "../ui/QueryContent";
+import { Field } from "./fields";
+
+type Edit = { item: CoachingComment; remove: boolean };
+
+export function MealComments({ journalId }: { journalId: string }) {
+  const { session: { meals }, profile } = useMember();
+  const cache = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [edit, setEdit] = useState<Edit>();
+  const [body, setBody] = useState("");
+  const request = useRef<{ key: string; id: string } | undefined>(undefined);
+  const target = { targetType: "daily_journal", targetId: journalId } as const;
+  const key = ["comments", profile.id, journalId];
+  const query = useQuery({
+    queryKey: [...key, page],
+    queryFn: () => meals.comments(target, page),
+  });
+  const mutation = useMutation({
+    mutationFn: () => {
+      const text = body.trim();
+      const fingerprint = JSON.stringify([edit?.item.id, edit?.item.editKey, edit?.remove, text]);
+      if (request.current?.key !== fingerprint) request.current = { key: fingerprint, id: randomUUID() };
+      const requestId = request.current.id;
+      if (!edit) return meals.comment({ ...target, requestId, body: text });
+      const { id, editKey } = edit.item;
+      if (!editKey) throw new ApiError();
+      return edit.remove
+        ? meals.removeComment(id, { editKey, requestId })
+        : meals.editComment(id, { editKey, requestId, body: text });
+    },
+    onSuccess: async () => {
+      request.current = undefined;
+      setBody("");
+      setEdit(undefined);
+      setPage(1);
+      await cache.invalidateQueries({ queryKey: key });
+    },
+    onError: error => {
+      if (error instanceof ApiError && error.status === 409) {
+        setEdit(undefined);
+        void cache.invalidateQueries({ queryKey: key });
+      }
+    },
+  });
+  function change(next?: Edit) {
+    mutation.reset();
+    setEdit(next);
+    setBody(next?.item.body ?? "");
+  }
+  const busy = mutation.isPending || query.isFetching;
+  return (
+    <View style={layout.card}>
+      <Text style={type.heading} accessibilityRole="header">Nhận xét của huấn luyện viên</Text>
+      <QueryContent query={query} loading="Đang tải nhận xét…">
+        {thread => (
+          <>
+            {!thread.items.length && <Text style={type.small}>Chưa có nhận xét trong ngày.</Text>}
+            {thread.items.map(item => (
+              <View key={item.id} style={layout.stack}>
+                <Text style={layout.accent}>
+                  {item.isMine ? "Bạn" : item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
+                </Text>
+                <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
+                <Text style={type.small}>
+                  {dateTime.format(new Date(item.createdAt))}{item.editedAt ? " · Đã sửa" : ""}
+                </Text>
+                {thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
+                  <View style={layout.row}>
+                    <Action label="Sửa trả lời" disabled={busy} onPress={() => change({ item, remove: false })} />
+                    <Action label="Xoá trả lời" tone="danger" disabled={busy}
+                      onPress={() => change({ item, remove: true })} />
+                  </View>
+                )}
+              </View>
+            ))}
+            <Pager page={page} onPage={setPage} count={Math.ceil(thread.pagination.total / thread.pagination.limit)}
+              disabled={busy || !!edit} />
+            {thread.canComment && (
+              <>
+                {edit?.remove ? <Text style={type.body}>Xoá câu trả lời này?</Text> : (
+                  <Field label={edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
+                    value={body} maxLength={2000} editable={!busy} multiline onChangeText={setBody} />
+                )}
+                {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
+                <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
+                  disabled={busy || (!edit?.remove && !body.trim())} busy={mutation.isPending}
+                  tone={edit?.remove ? "danger" : "primary"} onPress={() => mutation.mutate()} />
+                {edit && <Action label="Huỷ" disabled={busy} onPress={() => change()} />}
+              </>
+            )}
+          </>
+        )}
+      </QueryContent>
+    </View>
+  );
+}

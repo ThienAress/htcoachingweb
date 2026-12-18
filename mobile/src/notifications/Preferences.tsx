@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
+import { PushSettings } from "../push/PushSettings";
 import { color, size, type } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout, QueryContent } from "../ui/QueryContent";
@@ -86,6 +87,7 @@ export function Preferences() {
         const fields = email ? byEmail : inApp;
         return (
           <>
+            {!email && session.device && <PushSettings push={session.device.push} />}
             <Action label={email ? "Thông báo trong ứng dụng" : "Email thông báo"} disabled={busy}
               onPress={() => { reset(); setEmail(!email); }} />
             <View style={layout.card}>

@@ -1,0 +1,166 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { testQueue } from "../mealDevice";
+import Meals from "../../app/meals";
+import Notifications from "../../app/notifications";
+import { preferences } from "../customerFixtures";
+import Today from "../../app/index";
+import { AuthGate } from "../../src/auth/AuthGate";
+import { MobileDevice } from "../../src/device";
+import { PushRegistration } from "../../src/push/registerPush";
+import { DeviceEvents } from "../../src/push/DeviceEvents";
+import { member, today, inbox } from "../customerFixtures";
+import { fail, ok, pending } from "../fixtures";
+import { comment, emptyDay, logged, mealDay, thread } from "../mealFixtures";
+
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), navigate: jest.fn() },
+  useLocalSearchParams: () => ({ dateKey: "2026-12-18" }),
+}));
+jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
+
+function setup() {
+  const device = new MobileDevice(testQueue(), new PushRegistration());
+  const { session, fetchImpl } = member(device);
+  const show = (element = <Meals />) => render(
+    <AuthGate session={session}><DeviceEvents />{element}</AuthGate>,
+  );
+  return { device, session, fetchImpl, show };
+}
+
+it("Tổng quan mở Bữa ăn đúng ngày", async () => {
+  const { show, fetchImpl } = setup();
+  fetchImpl.mockImplementation(async (url: string) => url.includes("/today/") ? ok(today) : ok(inbox));
+  await show(<Today />);
+  await fireEvent.press(await screen.findByLabelText("Mở bữa ăn trong ngày"));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/meals", params: { dateKey: today.dateKey } });
+});
+
+it("chờ dữ liệu, tải lại sau lỗi, trạng thái trống rồi chụp ảnh và xếp hàng khi chưa có mạng", async () => {
+  const { show, fetchImpl, device } = setup();
+  const delayed = pending<Response>();
+  fetchImpl.mockReturnValueOnce(delayed.promise).mockResolvedValueOnce(ok(emptyDay));
+  await show();
+  expect(await screen.findByText(/Đang tải bữa ăn/)).toBeVisible();
+  delayed.resolve(fail(503, "UNAVAILABLE", "Thử lại sau nhé."));
+  expect(await screen.findByText("Thử lại sau nhé.")).toBeVisible();
+  await fireEvent.press(screen.getByText("Thử lại"));
+  expect(await screen.findByText("Bạn chưa ghi bữa nào trong ngày.")).toBeVisible();
+  await fireEvent.press(screen.getByText("Thêm bữa ăn"));
+  await fireEvent.changeText(screen.getByLabelText("Tên bữa ăn"), "Bữa trưa");
+  await fireEvent.changeText(screen.getByLabelText("Món đã ăn"), "Cơm cá");
+  await fireEvent.press(screen.getByText("Chụp ảnh"));
+  expect(await screen.findByLabelText("Ảnh bữa ăn đã chọn")).toBeVisible();
+  await fireEvent.press(screen.getByText("Lưu bữa ăn"));
+  expect(await screen.findByText("Đang chờ gửi")).toBeVisible();
+  expect(screen.getByText("Cơm cá")).toBeVisible();
+  expect(device.queue.snapshot()).toHaveLength(1);
+  expect(JSON.stringify(device.queue.snapshot())).not.toContain("file:");
+  await fireEvent.press(screen.getByText("Nộp dinh dưỡng"));
+  await fireEvent.press(screen.getByText("Xác nhận nộp"));
+  expect(device.queue.snapshot().map(row => row.kind)).toEqual(["meal", "submit"]);
+});
+
+it("thực đơn, tổng, ảnh chỉ trong bộ nhớ, xem lớn và nhận xét dưới ngày", async () => {
+  const { fetchImpl, show } = setup();
+  let links = 0;
+  fetchImpl.mockImplementation(async (url: string) => {
+    if (url.endsWith("/url")) return ok({ url: "https://image.invalid/" + ++links, expiresInSeconds: 300 });
+    if (url.includes("/coaching-comments")) return ok(thread);
+    return ok(mealDay);
+  });
+  await show();
+  expect(await screen.findByText("Thực đơn mùa đông")).toBeVisible();
+  expect(await screen.findByText(comment.body)).toBeVisible();
+  expect(screen.getByText("Đã gửi")).toBeVisible();
+  expect(screen.getByText(/Yến mạch/)).toBeVisible();
+  const image = await screen.findByLabelText("Ảnh Bữa trưa");
+  expect(image.props.cachePolicy).toBe("memory");
+  await fireEvent(image, "error");
+  await waitFor(() => expect(links).toBe(2));
+  await fireEvent.press(screen.getByLabelText("Xem ảnh Bữa trưa"));
+  await fireEvent.press(screen.getByLabelText("Đóng ảnh"));
+  await fireEvent.press(screen.getByLabelText("Sửa Bữa trưa"));
+  expect(screen.getByDisplayValue(logged.description)).toBeVisible();
+  await fireEvent.press(screen.getByText("Huỷ"));
+  await fireEvent.press(screen.getByLabelText("Ghi Bữa sáng"));
+  await fireEvent.changeText(screen.getByLabelText("Số gam Yến mạch"), "80");
+  await fireEvent.press(screen.getByText("Lưu bữa ăn"));
+  expect(await screen.findByText("Đang chờ gửi")).toBeVisible();
+});
+
+it("ngày đã nộp chỉ xem và ảnh đã xoá có thông báo", async () => {
+  const { show, fetchImpl } = setup();
+  fetchImpl.mockImplementation(async (url: string) => {
+    if (url.endsWith("/url")) return fail(404, "MEAL_PHOTO_NOT_FOUND");
+    if (url.includes("/coaching-comments")) return ok(thread);
+    return ok({ ...mealDay, canEdit: false, submittedAt: "2026-12-18T09:00:00.000Z" });
+  });
+  await show();
+  expect(await screen.findByText("Đã nộp dinh dưỡng")).toBeVisible();
+  expect(await screen.findByText("Ảnh đã bị xoá")).toBeVisible();
+  expect(screen.queryByText("Thêm bữa ăn")).toBeNull();
+  expect(screen.queryByLabelText("Sửa Bữa trưa")).toBeNull();
+});
+
+it("cho phép chọn công thức, lưu và xem bữa từ phản hồi sau khi mạng trở lại", async () => {
+  const { show, fetchImpl, device } = setup();
+  const recipeId = "a".repeat(24);
+  const name = "Cháo bí đỏ";
+  fetchImpl.mockImplementation(async (url: string) => {
+    if (url.includes("/recipes")) return ok({ items: [{ id: recipeId, name }], total: 1, page: 1, limit: 20 });
+    if (url.includes("/meals/")) return ok({
+      ...emptyDay, entries: [{
+        ...logged, mode: "recipe", label: name, mealName: "", description: "", photoId: undefined,
+        recipeId, entryId: url.split("/").pop(),
+      }],
+    });
+    return ok(emptyDay);
+  });
+  await show();
+  await fireEvent.press(await screen.findByText("Thêm bữa ăn"));
+  await fireEvent.press(screen.getByText("Công thức"));
+  await fireEvent.press(await screen.findByText(name));
+  await fireEvent.press(screen.getByText("Lưu bữa ăn"));
+  expect(device.queue.snapshot()[0]).toMatchObject({ body: { mode: "recipe", recipeId } });
+  await act(async () => { await device.queue.online(true); });
+  expect(await screen.findByText("Đã gửi")).toBeVisible();
+  expect(screen.getByText(name)).toBeVisible();
+  expect(device.queue.snapshot()).toHaveLength(0);
+});
+
+it("gửi trả lời, sửa rồi xoá lời của mình trong nhật ký ngày", async () => {
+  const { show, fetchImpl } = setup();
+  let mine = { ...comment, actorRole: "user", isMine: true, editKey: "a".repeat(64), id: "b".repeat(24), body: "" };
+  const methods: string[] = [];
+  fetchImpl.mockImplementation(async (url: string, options: RequestInit) => {
+    if (!url.includes("/coaching-comments")) return ok({ ...mealDay, entries: [] });
+    if (options.method === "GET") return ok({ ...thread, items: mine.body ? [comment, mine] : [comment] });
+    const body = JSON.parse(String(options.body));
+    methods.push(options.method!);
+    if (options.method === "DELETE") mine = { ...mine, status: "removed", body: "" };
+    else mine = { ...mine, body: body.body };
+    return ok(mine);
+  });
+  await show();
+  await fireEvent.changeText(await screen.findByLabelText("Trả lời huấn luyện viên"), "Em đã đọc.");
+  await fireEvent.press(screen.getByText("Gửi trả lời"));
+  await fireEvent.press(await screen.findByText("Sửa trả lời"));
+  await fireEvent.changeText(screen.getByLabelText("Sửa câu trả lời"), "Em cảm ơn.");
+  await fireEvent.press(screen.getByText("Lưu thay đổi"));
+  expect(await screen.findByText("Em cảm ơn.")).toBeVisible();
+  await fireEvent.press(screen.getByText("Xoá trả lời"));
+  await fireEvent.press(screen.getByText("Xác nhận xoá"));
+  await waitFor(() => expect(screen.queryByText("Em cảm ơn.")).toBeNull());
+  expect(methods).toEqual(["POST", "PATCH", "DELETE"]);
+});
+
+it("hiện quyền hệ điều hành và nút mở cài đặt thiết bị", async () => {
+  const { show, fetchImpl } = setup();
+  fetchImpl.mockImplementation(async (url: string) => url.includes("preferences") ? ok(preferences) : ok(inbox));
+  await show(<Notifications />);
+  await fireEvent.press(await screen.findByText("Cài đặt thông báo"));
+  expect(await screen.findByText("Chưa cấp quyền")).toBeVisible();
+  expect(screen.getByText("Cho phép thông báo")).toBeVisible();
+  expect(screen.getByText("Mở cài đặt thiết bị")).toBeVisible();
+});

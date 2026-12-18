@@ -13,7 +13,7 @@
     "e2e": 35
   },
   "serverModules": {
-    "models": 88,
+    "models": 89,
     "controllers": 67,
     "routes": 52
   }
