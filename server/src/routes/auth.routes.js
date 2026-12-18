@@ -1,6 +1,8 @@
 import express from "express";
 import { safeLog } from "../utils/safeLogger.js";
 import passport from "passport";
+import { GOOGLE_CONFLICT_MESSAGE } from "../services/authIdentity.service.js";
+import { sendApiError } from "../utils/sendApiError.js";
 
 import {
   refreshTokenController,
@@ -138,10 +140,31 @@ router.get(
   }
 );
 
+// Passport mặc định bỏ thông báo khi từ chối đăng nhập. Chỉ trả câu do hệ
+// thống kiểm soát, vì info và error cũng có thể đến từ nhà cung cấp.
+const authenticateGoogle = (req, res, next) => {
+  return passport.authenticate("google", { session: false }, (error, user, info) => {
+    if (error) return sendApiError(res, new Error("Google sign-in failed"), "auth.google_callback_failed");
+    if (!user) {
+      if (info?.code === "IDENTITY_ALREADY_LINKED") {
+        return res.status(409).json({
+          success: false, code: "IDENTITY_ALREADY_LINKED", message: GOOGLE_CONFLICT_MESSAGE,
+        });
+      }
+      return res.status(401).json({
+        success: false, code: "IDENTITY_INVALID",
+        message: "Không thể xác minh tài khoản Google. Vui lòng đăng nhập lại.",
+      });
+    }
+    req.user = user;
+    return next();
+  })(req, res, next);
+};
+
 router.get(
   "/google/callback",
   rejectInvalidOAuthState,
-  passport.authenticate("google", { session: false }),
+  authenticateGoogle,
   async (req, res) => {
     try {
       const user = req.user;
@@ -173,8 +196,8 @@ router.get(
       );
 
       return res.redirect(`${clientUrl}/login-success`);
-    } catch (err) {
-      safeLog.error("auth.google_callback_failed", err);
+    } catch {
+      safeLog.error("auth.google_callback_failed", new Error("Web session creation failed"));
       // Fallback url nếu lỗi ko lấy được state
       return res.redirect(`${process.env.CLIENT_URL}/login?error=server`);
     }

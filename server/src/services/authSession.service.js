@@ -3,10 +3,11 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
+import { WEB_AUDIENCE } from "../config/authAudiences.js";
 import AuthSession, { SESSION_UUID_PATTERN } from "../models/AuthSession.js";
 import User from "../models/User.js";
 import { deviceLabel } from "../utils/deviceLabel.js";
-import { activeSessions, revocation } from "./authSessionDevices.service.js";
+import { enforceSessionLimit, revocation } from "./authSessionDevices.service.js";
 import {
   migrateLegacySession,
   readLegacyUser,
@@ -19,7 +20,6 @@ import { incrementMetric } from "../observability/metrics.js";
 export const ACCESS_TOKEN_MAX_AGE_MS = 15 * 60 * 1000;
 export const REFRESH_TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-const MAX_ACTIVE_SESSIONS = 10;
 const REFRESH_TOKEN_DIGEST_DOMAIN = "htcoaching.refresh-token.v1\0";
 
 export class AuthSessionError extends Error {
@@ -55,7 +55,7 @@ const signAccessToken = (user, sessionId) =>
   jwt.sign(
     { id: user._id, role: user.role, sid: String(sessionId) },
     process.env.JWT_SECRET,
-    { algorithm: "HS256", expiresIn: "15m" },
+    { algorithm: "HS256", expiresIn: "15m", audience: WEB_AUDIENCE },
   );
 
 const remainingSeconds = (expiresAt) =>
@@ -131,7 +131,7 @@ const reportReuse = () => {
   });
 };
 
-const nextRefresh = (user, familyId, expiresAt) => {
+export const nextRefresh = (user, familyId, expiresAt) => {
   const currentJti = crypto.randomUUID();
   const refreshToken = signRefreshToken(user, { familyId, jti: currentJti, expiresAt });
   return { refreshToken, currentJti, tokenDigest: digestRefreshToken(refreshToken) };
@@ -152,34 +152,18 @@ const newWebSession = (user, familyId, expiresAt, userAgent) => {
   return { record, refreshToken };
 };
 
-const revokeSession = async (userId, familyId, reason) => {
+const revokeSession = async (userId, familyId, reason, clientType = "web") => {
   const result = await AuthSession.updateOne(
-    { userId, familyId, revokedAt: null },
+    { userId, familyId, clientType, revokedAt: null },
     revocation(reason),
   );
   return result.modifiedCount === 1;
 };
 
-const rejectReuse = async (userId, familyId) => {
-  await revokeSession(userId, familyId, "reuse");
+const rejectReuse = async (userId, familyId, clientType = "web") => {
+  await revokeSession(userId, familyId, "reuse", clientType);
   reportReuse();
   throw invalidRefresh();
-};
-
-const enforceSessionLimit = async (session) => {
-  const active = activeSessions(session.userId);
-  // Cùng thứ tự cho mọi lượt đăng nhập đồng thời, kể cả khi trùng mili giây.
-  const excess = await AuthSession.find(active)
-    .sort({ lastUsedAt: -1, _id: -1 })
-    .skip(MAX_ACTIVE_SESSIONS)
-    .select("_id")
-    .lean();
-  if (excess.length) {
-    await AuthSession.updateMany(
-      { ...active, _id: { $in: excess.map(({ _id }) => _id), $ne: session._id } },
-      revocation("session_limit"),
-    );
-  }
 };
 
 export const createAuthSession = async (user, { userAgent } = {}) => {
@@ -219,47 +203,69 @@ const rotateLegacy = async (userId, { familyId, jti }, token, userAgent) => {
   return sessionResult(migrated.user, migrated.session, refreshToken);
 };
 
-export const rotateAuthSession = async (refreshToken, { userAgent } = {}) => {
+export const readRefreshSession = async (refreshToken) => {
   const decoded = verifyRefreshToken(refreshToken);
-  const { id } = decoded;
   const claims = readFamilyClaims(decoded);
+  const session = claims
+    ? await AuthSession.findOne({ familyId: claims.familyId }).select("+tokenDigest").lean()
+    : null;
+  return { id: decoded.id, claims, session };
+};
+
+export const rotateAuthSession = async (refreshToken, { userAgent } = {}) => {
+  const found = await readRefreshSession(refreshToken);
+  const { id, claims, session } = found;
   if (!claims) {
     await revokeLegacyVerifier(id);
     throw invalidRefresh();
   }
-  const { familyId, jti } = claims;
-  const session = await AuthSession.findOne({ familyId }).select("+tokenDigest").lean();
   if (!session) return rotateLegacy(id, claims, refreshToken, userAgent);
+  if (session.clientType !== "web") throw invalidRefresh();
+  const next = await rotateStoredSession(refreshToken, found);
+  return sessionResult(next.user, next.session, next.refreshToken);
+};
 
+// Cả hai đường đã kiểm tra loại phiên trước khi tới đây. Chỉ một CAS được
+// tiêu thụ verifier hiện tại, kể cả khi hai request đến cùng một lúc.
+export const rotateStoredSession = async (refreshToken, { id, claims, session }, getLimits) => {
+  const { familyId, jti } = claims;
   const now = new Date();
   if (!session.userId.equals(id) || session.revokedAt) throw invalidRefresh();
-  if (!(session.absoluteExpiresAt > now) || !(session.idleExpiresAt > now)) {
-    throw invalidRefresh();
-  }
+  if (!(session.absoluteExpiresAt > now) || !(session.idleExpiresAt > now)) throw invalidRefresh();
   if (session.currentJti !== jti || !tokenDigestMatches(refreshToken, session.tokenDigest)) {
-    return rejectReuse(id, familyId);
+    return rejectReuse(id, familyId, session.clientType);
   }
 
   const user = await User.findById(id);
   if (!user) throw invalidRefresh();
-  const next = nextRefresh(user, familyId, session.absoluteExpiresAt);
   const lastUsedAt = new Date();
+  const limits = getLimits?.(user, session, lastUsedAt) ?? {};
+  const expiresAt = limits.absoluteExpiresAt ?? session.absoluteExpiresAt;
+  const filter = {
+    _id: session._id,
+    userId: id,
+    clientType: session.clientType,
+    familyId,
+    currentJti: jti,
+    tokenDigest: session.tokenDigest,
+    revokedAt: null,
+    absoluteExpiresAt: { $gt: lastUsedAt },
+    idleExpiresAt: { $gt: lastUsedAt },
+  };
+  if (expiresAt <= lastUsedAt) {
+    // Vai trò mới có trần ngắn hơn thời gian đã dùng. Giữ mốc đã co để
+    // một lần đổi vai trò tiếp theo không làm sống lại phiên.
+    await AuthSession.updateOne(filter, { $min: { absoluteExpiresAt: expiresAt } });
+    throw invalidRefresh();
+  }
+  const next = nextRefresh(user, familyId, expiresAt);
   const updated = await AuthSession.findOneAndUpdate(
-    {
-      _id: session._id,
-      userId: id,
-      familyId,
-      currentJti: jti,
-      tokenDigest: session.tokenDigest,
-      revokedAt: null,
-      absoluteExpiresAt: { $gt: lastUsedAt },
-      idleExpiresAt: { $gt: lastUsedAt },
-    },
-    { $set: { currentJti: next.currentJti, tokenDigest: next.tokenDigest, lastUsedAt } },
+    filter,
+    { $set: { currentJti: next.currentJti, tokenDigest: next.tokenDigest, lastUsedAt, ...limits } },
     { returnDocument: "after", runValidators: true },
   );
-  if (!updated) return rejectReuse(id, familyId);
-  return sessionResult(user, updated, next.refreshToken);
+  if (!updated) return rejectReuse(id, familyId, session.clientType);
+  return { user, session: updated, refreshToken: next.refreshToken };
 };
 
 export const revokeAuthSession = async (refreshToken) => {
@@ -275,9 +281,9 @@ export const revokeAuthSession = async (refreshToken) => {
   if (!claims) return revokeLegacyVerifier(decoded.id);
   const { familyId } = claims;
   const { id } = decoded;
-  const session = await AuthSession.findOne({ familyId }).select("userId revokedAt").lean();
+  const session = await AuthSession.findOne({ familyId }).select("userId clientType revokedAt").lean();
   if (session) {
-    if (session.revokedAt || !session.userId.equals(id)) return false;
+    if (session.clientType !== "web" || session.revokedAt || !session.userId.equals(id)) return false;
     return revokeSession(id, familyId, "logout");
   }
   const result = await revokeLegacyFamily(id, familyId, "logout");

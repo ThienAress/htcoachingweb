@@ -16,6 +16,10 @@ import {
 // Test này làm CI đỏ ngay khi một chỗ bám trỏ vào tiền tố không còn được mount.
 const { mounts, guards, inlineRoutes } = scanServerEntry();
 const mountPrefixes = [...mounts.map((mount) => mount.prefix), ...inlineRoutes.map((route) => route.path)];
+// v1Router được import theo tên và có cổng chính sách riêng cho từng endpoint.
+for (const { prefix, guard } of guards) {
+  if (guard === "v1Router") mountPrefixes.push(prefix);
+}
 const guardedBy = (prefix) =>
   guards
     .filter((guard) => guard.prefix === prefix && /Limiter$|^require\w+/.test(guard.guard))
@@ -32,6 +36,8 @@ describe("prefixes that other code depends on", () => {
   it("keeps the rate limiters and the auth gate on the prefixes the project relies on", () => {
     expect(guardedBy("/api")).toEqual(["globalLimiter"]);
     expect(guardedBy("/api/auth")).toEqual(["authLimiter", "requireAuthCutoverOpen"]);
+    expect(guardedBy("/api/v1/auth")).toEqual(["authLimiter", "requireAuthCutoverOpen"]);
+    expect(mountPrefixes).toContain("/api/v1");
     expect(guardedBy("/api/orders")).toEqual(["apiLimiter"]);
     expect(guardedBy("/api/check-ins")).toEqual(["apiLimiter"]);
     expect(guardedBy("/api/contact-messages")).toEqual(["contactLimiter"]);

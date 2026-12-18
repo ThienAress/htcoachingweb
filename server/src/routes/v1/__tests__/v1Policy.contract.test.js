@@ -1,0 +1,107 @@
+import { readFileSync } from "node:fs";
+import express from "express";
+import cookieParser from "cookie-parser";
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+
+import { protect } from "../../../middlewares/auth.middleware.js";
+import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
+import { csrfProtection } from "../../../middlewares/csrf.js";
+import { authLimiter } from "../../../middlewares/rateLimit.js";
+import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
+import { defineRoute } from "../defineRoute.js";
+import { v1Router, assertV1RoutePolicies } from "../index.js";
+
+const expected = {
+  "POST /auth/google": "public",
+  "POST /auth/apple": "public",
+  "POST /auth/refresh": "public",
+  "POST /auth/identities/apple": "bearer",
+  "POST /auth/logout": "bearer",
+  "GET /me": "cookie|bearer",
+  "GET /auth/sessions": "cookie|bearer",
+  "DELETE /auth/sessions/:id": "cookie|bearer",
+  "DELETE /auth/sessions": "cookie|bearer",
+};
+const handler = (_req, res) => res.status(200).json({ success: true, data: {} });
+const validate = (_req, _res, next) => next();
+
+describe("chính sách route v1", () => {
+  it("dừng khởi động nếu thiếu khai báo, có route lồng trần hoặc thêm method sau đăng ký", () => {
+    const router = express.Router();
+    for (const auth of [undefined, "session", "cookie+bearer"]) {
+      expect(() => defineRoute(router, { method: "post", path: "/items", auth, handler, validate })).toThrow();
+    }
+    expect(router.stack).toHaveLength(0);
+    defineRoute(router, { method: "post", path: "/items", auth: "cookie", handler, validate });
+    expect(() => assertV1RoutePolicies(router)).not.toThrow();
+    const steps = router.stack[0].route.stack.map(({ handle }) => handle);
+    expect(steps).toContain(protect);
+    expect(steps).toContain(csrfProtection);
+    router.stack[0].route.delete(handler);
+    expect(() => assertV1RoutePolicies(router)).toThrow();
+    const raw = express.Router();
+    raw.post("/no-policy", handler);
+    expect(() => assertV1RoutePolicies(raw)).toThrow();
+    const nested = express.Router();
+    nested.use("/child", raw);
+    expect(() => assertV1RoutePolicies(nested)).toThrow();
+  });
+
+  it("đối chiếu mọi route thực, tên đường dẫn, phương thức và middleware", () => {
+    expect(() => assertV1RoutePolicies(v1Router)).not.toThrow();
+    expect(v1Router.stack).toHaveLength(Object.keys(expected).length);
+    const actual = {};
+    const operations = new Set();
+    const names = [];
+    for (const { route, v1Policy } of v1Router.stack) {
+      const method = Object.keys(route.methods)[0].toUpperCase();
+      const key = method + " " + route.path;
+      const handlers = route.stack.map((step) => step.handle);
+      actual[key] = v1Policy.auth;
+      operations.add(v1Policy.operation);
+      names.push({ method, path: "/api" + route.path });
+      if (v1Policy.auth === "cookie") {
+        expect(handlers).toContain(protect);
+        if (method !== "GET") expect(handlers).toContain(csrfProtection);
+      } else if (v1Policy.auth === "bearer") {
+        expect(handlers).toContain(protectBearer);
+      } else if (v1Policy.auth === "cookie|bearer") {
+        expect(handlers).toContain(protectCookieOrBearer);
+      } else {
+        expect(v1Policy.auth).toBe("public");
+        expect(handlers).not.toContain(protect);
+        expect(handlers).not.toContain(protectCookieOrBearer);
+        expect(handlers).not.toContain(protectBearer);
+      }
+    }
+    expect(actual).toEqual(expected);
+    expect(operations.size).toBe(Object.keys(expected).length);
+    expect(findNamingViolations(names)).toEqual([]);
+  });
+
+  it("gắn bộ giới hạn và bảo trì trước router, giữ đường web sau v1", () => {
+    const entry = readFileSync(new URL("../../../../server.js", import.meta.url), "utf8");
+    const limiter = entry.indexOf('app.use("/api/v1/auth", authLimiter);');
+    const cutover = entry.indexOf('app.use("/api/v1/auth", requireAuthCutoverOpen);');
+    const mounted = entry.indexOf('app.use("/api/v1", v1Router);');
+    expect(cutover).toBeGreaterThan(0);
+    expect(limiter).toBeGreaterThan(cutover);
+    expect(mounted).toBeGreaterThan(limiter);
+    expect(entry.indexOf("app.use(ensureCsrfCookie);")).toBeGreaterThan(mounted);
+    expect(entry.indexOf('app.use("/api/auth", authRoutes);')).toBeGreaterThan(mounted);
+  });
+
+  it("tính lỗi làm mới từ body vào hạn mức dù ứng dụng không gửi cookie", async () => {
+    const app = express();
+    app.set("trust proxy", 1);
+    app.use(cookieParser());
+    app.use("/api/v1/auth", authLimiter);
+    app.post("/api/v1/auth/refresh", (_req, res) => res.status(401).json({ success: false }));
+    const attempt = () => request(app).post("/api/v1/auth/refresh").set("X-Forwarded-For", "192.0.2.22");
+    for (let n = 0; n < 5; n++) expect((await attempt()).status).toBe(401);
+    const limited = await attempt();
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ success: false, code: "RATE_LIMITED" });
+  });
+});

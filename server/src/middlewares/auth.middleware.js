@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { WEB_AUDIENCE } from "../config/authAudiences.js";
 import AuthSession from "../models/AuthSession.js";
 import { activeSessions } from "../services/authSessionDevices.service.js";
 import { incrementMetric } from "../observability/metrics.js";
@@ -12,19 +13,23 @@ const AUTH_REQUIRED_MESSAGE = "Bạn cần đăng nhập để tiếp tục.";
 export const resolveAccessUser = async (token) => {
   const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
   if (!mongoose.isObjectIdOrHexString(decoded.id)) throw new Error("SESSION_INVALID");
+  const hasAudience = Object.hasOwn(decoded, "aud");
+  if (hasAudience && decoded.aud !== WEB_AUDIENCE) throw new Error("SESSION_INVALID");
 
   const hasSession = Object.hasOwn(decoded, "sid");
   if (hasSession) {
     if (!mongoose.isObjectIdOrHexString(decoded.sid)) throw new Error("SESSION_INVALID");
     const active = await AuthSession.findOne({
       _id: decoded.sid,
+      clientType: "web",
       ...activeSessions(decoded.id),
     }).select("_id").lean();
     if (!active) throw new Error("SESSION_INVALID");
   }
 
-  const user = await User.findById(decoded.id);
+  const user = await User.findById(decoded.id).select("_id role");
   if (!user) return null;
+  if (!hasAudience) incrementMetric("auth.access_web_without_aud");
   if (!hasSession) {
     // Giai đoạn Contract sẽ bắt buộc sid sau khi các access token cũ hết hạn.
     incrementMetric("auth.access_without_session");

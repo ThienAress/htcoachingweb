@@ -36,6 +36,7 @@ import {
 } from "./src/middlewares/rateLimit.js";
 
 import authRoutes from "./src/routes/auth.routes.js";
+import { v1Router, v1NotFound, v1ErrorHandler } from "./src/routes/v1/index.js";
 import userRoutes from "./src/routes/user.routes.js";
 import orderRoutes from "./src/routes/order.routes.js";
 import checkinRoutes from "./src/routes/checkin.routes.js";
@@ -157,14 +158,21 @@ if (isProd) {
 // Auth cutover must run before the Auth limiter and the global CSRF cookie helper.
 // auth.routes.js mounts the same guard as defense-in-depth for isolated app mounts.
 app.use("/api/auth", requireAuthCutoverOpen);
+app.use("/api/v1/auth", requireAuthCutoverOpen);
 app.use(passport.initialize());
 
 if (isProd) {
   app.use("/api/auth", authLimiter);
+  app.use("/api/v1/auth", authLimiter);
   app.use("/api/orders", apiLimiter);
   app.use("/api/check-ins", apiLimiter);
   app.use("/api/contact-messages", contactLimiter);
 }
+
+// V1 thiết lập CSRF riêng cho nhánh cookie của các route đã khai báo.
+app.use("/api/v1", v1Router);
+app.use("/api/v1", v1NotFound);
+app.use("/api/v1", v1ErrorHandler);
 
 // ================= CSRF COOKIE HELPER =================
 app.use(ensureCsrfCookie);

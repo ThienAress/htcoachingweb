@@ -25,6 +25,12 @@ export const rejectUnsafeMongoInput = (req, res, next) => {
     findUnsafePath(req.params, "params") ||
     findUnsafePath(req.query, "query");
   if (unsafePath) {
+    if (/^\/api\/v1(?:\/|$)/i.test(req.originalUrl)) {
+      return res.status(400).json({
+        success: false, code: "UNSAFE_REQUEST_KEY",
+        message: "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại rồi thử lại.",
+      });
+    }
     return res.status(400).json({
       success: false,
       code: "UNSAFE_REQUEST_KEY",
