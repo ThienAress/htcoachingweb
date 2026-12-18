@@ -3,6 +3,7 @@ import LogOut from "lucide-react-native/icons/log-out";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Devices } from "../src/account/Devices";
+import { DeleteAccount } from "../src/account/DeleteAccount";
 import { userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { appleCredentials } from "../src/auth/providers";
@@ -15,6 +16,7 @@ export default function Account() {
   const apple = useAppleAvailable();
   const [busy, setBusy] = useState<"link" | "logout">();
   const [linked, setLinked] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState("");
   const sending = useRef(false);
 
@@ -44,6 +46,7 @@ export default function Account() {
   }
 
   const name = profile.name.trim() || roleLabels[profile.role];
+  if (deleting) return <DeleteAccount onCancel={() => setDeleting(false)} />;
   return (
     <Page tab>
       <Text style={type.screen} accessibilityRole="header">Tài khoản</Text>
@@ -65,6 +68,9 @@ export default function Account() {
       <Devices accountId={profile.id} session={session} disabled={!!busy} />
       <Action label="Đăng xuất trên thiết bị này" tone="danger" busy={busy === "logout"} disabled={!!busy} onPress={logout}
         icon={<LogOut size={20} color={color.danger} />} />
+      {profile.role === "user" && (
+        <Action label="Xoá tài khoản" tone="danger" disabled={!!busy} onPress={() => setDeleting(true)} />
+      )}
     </Page>
   );
 }

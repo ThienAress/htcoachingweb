@@ -61,6 +61,7 @@ export default function RootLayout() {
               ),
             }} />
           ))}
+          <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
         </Tabs>
       </AuthGate>
     </>

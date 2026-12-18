@@ -13,7 +13,12 @@ import { useAppleAvailable } from "./useAppleAvailable";
 
 type Provider = Login["provider"];
 
-export function LoginScreen({ session }: { session: Pick<Session, "login"> }) {
+type SignInProps = {
+  onLogin: (login: Login) => Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
+};
+
+export function SignInActions({ onLogin, onBusyChange }: SignInProps) {
   const apple = useAppleAvailable();
   const [busy, setBusy] = useState<Provider>();
   const [message, setMessage] = useState("");
@@ -22,54 +27,65 @@ export function LoginScreen({ session }: { session: Pick<Session, "login"> }) {
   async function signIn(provider: Provider) {
     if (sending.current) return;
     sending.current = true;
+    onBusyChange?.(true);
     setMessage("");
     setBusy(provider);
     try {
       if (provider === "google") {
         const config = Constants.expoConfig?.extra?.google ?? {};
         const body = await googleCredentials(Platform.OS === "ios" ? "ios" : "android", config);
-        if (body) await session.login({ provider, body });
+        if (body) await onLogin({ provider, body });
       } else if (apple) {
         const body = await appleCredentials();
-        if (body) await session.login({ provider, body });
+        if (body) await onLogin({ provider, body });
       }
     } catch (error) {
       setMessage(userMessage(error));
     } finally {
       sending.current = false;
+      onBusyChange?.(false);
       setBusy(undefined);
     }
   }
 
+  return (
+    <View style={styles.actions}>
+      {message ? <Notice>{message}</Notice> : null}
+      <Action label={busy === "google" ? "Đang đăng nhập…" : "Tiếp tục với Google"}
+        disabled={!!busy} busy={busy === "google"} onPress={() => signIn("google")} />
+      {apple && (busy === "apple"
+        ? <Loading label="Đang đăng nhập bằng Apple…" />
+        : <View pointerEvents={busy ? "none" : "auto"} accessibilityElementsHidden={!!busy}
+            style={busy ? styles.disabled : undefined}>
+            <Apple.AppleAuthenticationButton
+              buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={Apple.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={radius.md}
+              style={styles.apple}
+              onPress={() => signIn("apple")}
+            />
+          </View>)}
+    </View>
+  );
+}
+
+type LoginProps = { session: Pick<Session, "login">; accountDeleted?: boolean };
+
+export function LoginScreen({ session, accountDeleted }: LoginProps) {
   return (
     <Page>
       <View style={styles.intro}>
         <View accessible accessibilityRole="image" accessibilityLabel="HT Coaching">
           <SvgXml xml={wordmark} width={200} height={32} />
         </View>
+        {accountDeleted && <Notice success>Tài khoản đã được xoá.</Notice>}
         <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <SvgXml xml={meal} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
         </View>
         <Text accessibilityRole="header" style={type.welcome}>Đăng nhập</Text>
-        <Text style={type.body}>Dùng tài khoản trên web để xem hồ sơ và quản lý thiết bị đăng nhập.</Text>
+        <Text style={type.body}>Dùng tài khoản trên web để xem lịch hoạt động và theo dõi tiến độ tập luyện.</Text>
       </View>
-      <View style={styles.actions}>
-        {message ? <Notice>{message}</Notice> : null}
-        <Action label={busy === "google" ? "Đang đăng nhập…" : "Tiếp tục với Google"}
-          disabled={!!busy} busy={busy === "google"} onPress={() => signIn("google")} />
-        {apple && (busy === "apple"
-          ? <Loading label="Đang đăng nhập bằng Apple…" />
-          : <View pointerEvents={busy ? "none" : "auto"} accessibilityElementsHidden={!!busy}
-              style={busy ? styles.disabled : undefined}>
-              <Apple.AppleAuthenticationButton
-                buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={Apple.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={radius.md}
-                style={styles.apple}
-                onPress={() => signIn("apple")}
-              />
-            </View>)}
-      </View>
+      <SignInActions onLogin={login => session.login(login)} />
     </Page>
   );
 }
