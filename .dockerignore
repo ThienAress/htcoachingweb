@@ -1,5 +1,15 @@
 **
 
+!packages/
+!packages/contracts/
+!packages/contracts/package.json
+!packages/contracts/package-lock.json
+!packages/contracts/tsconfig.json
+!packages/contracts/src/
+!packages/contracts/src/*.ts
+packages/contracts/src/*.test.ts
+packages/contracts/src/*.spec.ts
+
 !server/
 !server/Dockerfile
 !server/package.json

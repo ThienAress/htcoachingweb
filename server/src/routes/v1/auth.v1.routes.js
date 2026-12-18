@@ -1,4 +1,6 @@
-import { APP_CLIENT_TYPES } from "../../config/authAudiences.js";
+import {
+  appleLinkRequest, appleLoginRequest, googleLoginRequest, refreshRequest, sessionParams,
+} from "@htcoaching/contracts";
 import { readProviderConfig } from "../../config/providerAuth.js";
 import {
   getMySessions, revokeOtherSessions, revokeSession,
@@ -8,24 +10,11 @@ import { defineRoute } from "./defineRoute.js";
 import { validateV1 } from "./validate.js";
 
 const noInput = validateV1();
-const sessionParams = validateV1({ params: { id: { type: "string", pattern: "^[a-fA-F0-9]{24}$" } } });
-
-const text = (maxLength) => ({ type: "string", minLength: 1, maxLength });
-const deviceLabel = text(80);
-const googleLogin = validateV1({
-  body: { idToken: text(16384), nonce: text(512), clientType: { enum: APP_CLIENT_TYPES }, deviceLabel },
-  required: ["idToken", "clientType"],
-});
-const appleFields = {
-  identityToken: text(16384), authorizationCode: text(4096), rawNonce: text(512),
-  clientType: { const: "ios" }, fullName: text(150), deviceLabel,
-};
-const appleLogin = validateV1({ body: appleFields, required: ["identityToken", "rawNonce", "clientType"] });
-const appleLink = validateV1({ body: appleFields, required: ["identityToken", "rawNonce"] });
-const appRefresh = validateV1({
-  body: { refreshToken: text(4096), reason: { enum: ["foreground", "background"] } },
-  required: ["refreshToken"],
-});
+const revokeOne = validateV1({ params: sessionParams });
+const googleLogin = validateV1({ body: googleLoginRequest });
+const appleLogin = validateV1({ body: appleLoginRequest });
+const appleLink = validateV1({ body: appleLinkRequest });
+const appRefresh = validateV1({ body: refreshRequest });
 const appleDisabled = (_req, res) => res.status(503).json({
   success: false, code: "APPLE_SIGN_IN_DISABLED",
   message: "Đăng nhập bằng Apple chưa sẵn sàng. Vui lòng dùng cách đăng nhập khác.",
@@ -60,7 +49,7 @@ export const registerAuthRoutes = (router, { env, fetchImpl } = {}) => {
   });
   defineRoute(router, {
     method: "delete", path: "/auth/sessions/:id", auth: "cookie|bearer",
-    operation: "auth.sessions.revoke", validate: sessionParams, handler: revokeSession,
+    operation: "auth.sessions.revoke", validate: revokeOne, handler: revokeSession,
   });
   defineRoute(router, {
     method: "delete", path: "/auth/sessions", auth: "cookie|bearer",

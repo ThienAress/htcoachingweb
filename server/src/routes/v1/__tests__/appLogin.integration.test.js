@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { appleLinkResponse, authResponse, errorEnvelope, logoutResponse } from "@htcoaching/contracts";
 import express from "express";
 import cookieParser from "cookie-parser";
 import jwt from "jsonwebtoken";
@@ -44,6 +45,7 @@ const appleBody = (overrides) => ({
 const noEmail = { email: undefined, email_verified: undefined };
 
 const checkDto = (response) => {
+  expect(authResponse.safeParse(response.body).success).toBe(true);
   expect(response.status).toBe(200);
   expect(response.headers["cache-control"]).toBe("no-store");
   expect(Boolean(response.headers["set-cookie"])).toBe(false);
@@ -60,6 +62,7 @@ const checkDto = (response) => {
   return data;
 };
 const checkError = (response, status, code) => {
+  expect(errorEnvelope.safeParse(response.body).success).toBe(true);
   expect(response.status).toBe(status);
   expect(Boolean(response.headers["set-cookie"])).toBe(false);
   expect(Object.keys(response.body).sort()).toEqual(["code", "message", "success"]);
@@ -176,6 +179,7 @@ describe("đăng nhập và phiên v1 qua HTTP", () => {
     }
     const logout = await withBearer(post("logout"), first.accessToken);
     expect(logout.status).toBe(200);
+    expect(logoutResponse.safeParse(logout.body).success).toBe(true);
     expect(logout.body).toEqual({ success: true, data: { loggedOut: true } });
     checkError(await getMe(first.accessToken), 401, "SESSION_INVALID");
     expect((await AuthSession.findById(jwt.decode(first.accessToken).sid)).revokeReason).toBe("logout");
@@ -214,6 +218,7 @@ describe("đăng nhập và phiên v1 qua HTTP", () => {
     const link = (owner, input) => withBearer(post("identities/apple", input), owner.accessToken);
     const linked = await link(google, appleBody(noEmail));
     expect(linked.status).toBe(200);
+    expect(appleLinkResponse.safeParse(linked.body).success).toBe(true);
     expect(linked.body).toEqual({ success: true, data: { linked: true } });
     expect((await link(google, appleBody(noEmail))).status).toBe(200);
     const other = checkDto(await post("google", googleBody({ sub: randomUUID(), email: randomUUID() + "@gmail.com" })));

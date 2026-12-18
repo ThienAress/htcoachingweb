@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { z } from "zod";
+import * as schemas from "../src/index.js";
+
+const api = JSON.parse(readFileSync(new URL("../openapi/v1.json", import.meta.url), "utf8"));
+const schemasInFile = api.components.schemas;
+
+it("OpenAPI 3.1 ghi đủ 9 thao tác và trỏ tới đúng schema Zod", () => {
+  expect(api.openapi).toBe("3.1.0");
+  expect(api.servers).toEqual([{ url: "/api/v1" }]);
+  const contracts: Record<string, (string | undefined)[]> = {};
+  for (const [path, methods] of Object.entries<Record<string, any>>(api.paths)) {
+    for (const [method, operation] of Object.entries(methods)) {
+      const ref = (value: typeof operation) => value?.content["application/json"].schema.$ref.split("/").pop();
+      contracts[method + " " + path] = [ref(operation.requestBody), ref(operation.responses[200])];
+      expect(ref(operation.responses.default)).toBe("errorEnvelope");
+    }
+  }
+  expect(contracts).toEqual({
+    "post /auth/google": ["googleLoginRequest", "authResponse"],
+    "post /auth/apple": ["appleLoginRequest", "authResponse"],
+    "post /auth/identities/apple": ["appleLinkRequest", "appleLinkResponse"],
+    "post /auth/refresh": ["refreshRequest", "authResponse"],
+    "post /auth/logout": [undefined, "logoutResponse"],
+    "get /auth/sessions": [undefined, "sessionsResponse"],
+    "delete /auth/sessions/{id}": [undefined, "revokeSessionResponse"],
+    "delete /auth/sessions": [undefined, "revokeOthersResponse"],
+    "get /me": [undefined, "meResponse"],
+  });
+
+  for (const [key, definition] of Object.entries(schemasInFile)) {
+    const schema = schemas[key as keyof typeof schemas] as z.ZodType;
+    const { $schema, ...expected } = z.toJSONSchema(schema);
+    expect(definition).toEqual(expected);
+  }
+  expect(schemasInFile.appleLoginRequest.properties.fullName.maxLength).toBe(150);
+  expect(schemasInFile.googleLoginRequest.properties.idToken.maxLength).toBe(16384);
+  expect(api.paths["/auth/sessions/{id}"].delete.parameters[0].schema)
+    .toEqual(z.toJSONSchema(schemas.sessionParams).properties?.id);
+});
