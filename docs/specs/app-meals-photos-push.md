@@ -52,10 +52,12 @@ và trường nội bộ của MongoDB nằm ngoài DTO.
 - Mỗi ngày tối đa 10 bữa. Theo thực đơn (`follow_plan`) có các trạng thái đã ăn (`eaten`),
   thay đổi (`changed`) hoặc bỏ qua (`skipped`). Khách chỉnh định lượng tối đa tám thực phẩm.
   Chọn công thức (`recipe`) và ghi tay (`manual`) dùng trạng thái đã ăn. Máy chủ tính `actualTotals`
-  theo luật của web và bỏ qua giá trị do ứng dụng gửi. Nội dung khác tính là sửa theo luật web.
-  Mỗi mục được sửa tối đa một lần. Vượt hạn mức hoặc ngày đã khoá trả 409.
+  theo luật của web và bỏ qua giá trị do ứng dụng gửi. Theo [quy tắc ghi nhanh của web](today-dashboard.md),
+  thay đổi tên hoặc mô tả của bữa nhập tay dùng một lượt sửa duy nhất. Máy chủ quản lý
+  `editCount`. Đổi trạng thái, định lượng bữa theo thực đơn hoặc thay ảnh giữ nguyên bộ đếm này.
+  Hết lượt sửa trả 409 `MEAL_EDIT_LIMIT_REACHED`. Ngày đã khoá trả 409 `DAY_LOCKED`.
 - Áp dụng hoặc bỏ thực đơn và nộp dinh dưỡng dùng `expectedRevision` và `requestId` UUID v4.
-  Quyền ghi phụ thuộc ngày, cờ tính năng, chế độ quản lý và trạng thái nộp như trên web.
+  Khách ghi được hôm nay và bảy ngày trước đó nếu cờ tính năng, chế độ quản lý và trạng thái nộp cho phép.
   Khách tự quản chỉ cập nhật nhật ký. Khách có HLV nộp dinh dưỡng qua luồng dùng chung với web.
   Web chưa hỗ trợ xoá riêng một bữa đã lưu. Phạm vi v1 đi theo cùng quy tắc.
 - Nhận xét hiển thị dưới ngày của khách. Dịch vụ kiểm quyền khách với bốn loại mục tiêu
