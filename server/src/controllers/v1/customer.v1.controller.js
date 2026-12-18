@@ -9,32 +9,7 @@ import {
 import { getNotificationPreference, updateNotificationPreference } from "../../services/notificationPreference.service.js";
 import { getTodayDashboard, getTodayProgressPromptEligibility } from "../../services/todayDashboard.service.js";
 import { parseDateKey } from "../../utils/dateKey.js";
-import { sendApiError } from "../../utils/sendApiError.js";
-
-const messages = {
-  INVALID_DATE_KEY: "Ngày không hợp lệ. Vui lòng chọn lại ngày.",
-  NOTIFICATION_NOT_FOUND: "Không tìm thấy thông báo.",
-  STALE_NOTIFICATION_PREFERENCE: "Tuỳ chọn đã thay đổi. Vui lòng tải lại rồi thử lại.",
-  EMAIL_NOTIFICATION_NOT_ELIGIBLE: "Bạn cần có gói tập còn hiệu lực và được phân công HLV để chỉnh email thông báo.",
-};
-
-const respond = (schema, load) => async (req, res) => {
-  res.setHeader("Cache-Control", "private, no-store");
-  try {
-    const data = await load(req);
-    return res.json(schema.parse({ success: true, data }));
-  } catch (error) {
-    const status = error.statusCode ?? error.status;
-    const code = error.codeName ?? error.code;
-    if (status >= 400 && status < 500) {
-      return sendApiError(res, { status, code }, req.v1Operation, {
-        fallbackMessage: Object.hasOwn(messages, code) ? messages[code] : undefined,
-      });
-    }
-    // Không chuyển lỗi Zod/driver có thể chứa giá trị dữ liệu vào log.
-    return sendApiError(res, new Error("Customer request failed"), req.v1Operation);
-  }
-};
+import { respond } from "./respond.js";
 
 export const getPrompt = respond(promptEligibilityResponse, req => getTodayProgressPromptEligibility(req.user));
 

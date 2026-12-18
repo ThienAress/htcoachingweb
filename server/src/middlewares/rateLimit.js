@@ -105,10 +105,7 @@ export const dailyJournalMutationLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi nhật ký. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều thay đổi nhật ký. Vui lòng thử lại sau."),
 });
 
 export const wellnessTargetMutationLimiter = rateLimit({
@@ -181,10 +178,10 @@ export const coachingCommentMutationLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thao tác comment. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thao tác comment. Vui lòng thử lại sau.",
+    "Bạn gửi nhận xét quá nhanh. Vui lòng thử lại sau.",
+  ),
 });
 
 export const notificationMutationLimiter = rateLimit({

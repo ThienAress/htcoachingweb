@@ -116,6 +116,7 @@ const actualFoodSchema = new mongoose.Schema(
 
 const nutritionEntrySchema = new mongoose.Schema(
   {
+    photoId: { type: mongoose.Schema.Types.ObjectId, ref: "MealPhoto" },
     entryId: {
       type: String,
       required: true,

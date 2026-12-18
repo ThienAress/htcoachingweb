@@ -75,6 +75,41 @@ paths["/notifications/preferences"] = {
   put: operation("notification.preference_update", bearer, "notificationPreferencesResponse", "notificationPreferencesRequest"),
 };
 
+paths["/daily-journals/{dateKey}/nutrition"] = {
+  get: operation("daily_journal.read", bearer, "mealDayResponse", null, contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/meals/{entryId}"] = {
+  put: operation("daily_journal.save", bearer, "mealDayResponse", "mealRequest", contracts.mealParams),
+};
+paths["/daily-journals/{dateKey}/nutrition/assignment"] = {
+  put: operation("daily_journal.assign", bearer, "mealDayResponse", "mealAssignmentRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/nutrition/submit"] = {
+  post: operation("daily_journal.nutrition_submit", bearer, "mealDayResponse", "nutritionSubmitRequest", contracts.todayParams),
+};
+paths["/saved-meal-plans"] = {
+  get: operation("saved_meal_plan.list", bearer, "mealPlanListResponse", null, null, contracts.mealPageQuery),
+};
+paths["/foods"] = {
+  get: operation("food.list", bearer, "mealFoodsResponse", null, null, contracts.mealSearchQuery),
+};
+paths["/recipes"] = {
+  get: operation("recipe.public.list", bearer, "mealRecipesResponse", null, null, contracts.mealSearchQuery),
+};
+paths["/coaching-comments/{targetType}/{targetId}"] = {
+  get: operation("coaching_comment.list", bearer, "commentThreadResponse", null, contracts.commentTargetParams, contracts.mealPageQuery),
+};
+paths["/coaching-comments"] = {
+  post: operation("coaching_comment.create", bearer, "commentResponse", "commentCreateRequest"),
+};
+paths["/coaching-comments/{commentId}"] = {
+  patch: operation("coaching_comment.edit", bearer, "commentResponse", "commentEditRequest", contracts.commentParams),
+  delete: operation("coaching_comment.remove", bearer, "commentResponse", "commentRemoveRequest", contracts.commentParams),
+};
+
+const createComment = paths["/coaching-comments"].post;
+createComment.responses[201] = createComment.responses[200];
+
 const api = {
   openapi: "3.1.0",
   info: { title: "HT Coaching", version: "1.1.0", description: "Chỉ nhận các tham số được khai báo cho từng thao tác." },

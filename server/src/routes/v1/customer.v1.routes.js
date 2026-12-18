@@ -6,14 +6,8 @@ import {
   readAllNotifications, readNotification, updatePreferences,
 } from "../../controllers/v1/customer.v1.controller.js";
 import { apiLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../middlewares/rateLimit.js";
-import { requireTodayPlatform } from "../../middlewares/todayPlatform.middleware.js";
 import { defineRoute } from "./defineRoute.js";
-import { validateV1 } from "./validate.js";
-
-const platformInput = options => {
-  const validate = validateV1(options);
-  return (req, res, next) => requireTodayPlatform(req, res, () => validate(req, res, next));
-};
+import { platformInput, validateV1 } from "./validate.js";
 
 export const registerCustomerRoutes = router => {
   defineRoute(router, {

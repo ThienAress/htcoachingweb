@@ -18,6 +18,17 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "get /daily-journals/{dateKey}/nutrition": [undefined, "mealDayResponse"],
+    "put /daily-journals/{dateKey}/meals/{entryId}": ["mealRequest", "mealDayResponse"],
+    "put /daily-journals/{dateKey}/nutrition/assignment": ["mealAssignmentRequest", "mealDayResponse"],
+    "post /daily-journals/{dateKey}/nutrition/submit": ["nutritionSubmitRequest", "mealDayResponse"],
+    "get /saved-meal-plans": [undefined, "mealPlanListResponse"],
+    "get /foods": [undefined, "mealFoodsResponse"],
+    "get /recipes": [undefined, "mealRecipesResponse"],
+    "get /coaching-comments/{targetType}/{targetId}": [undefined, "commentThreadResponse"],
+    "post /coaching-comments": ["commentCreateRequest", "commentResponse"],
+    "patch /coaching-comments/{commentId}": ["commentEditRequest", "commentResponse"],
+    "delete /coaching-comments/{commentId}": ["commentRemoveRequest", "commentResponse"],
     "post /auth/google": ["googleLoginRequest", "authResponse"],
     "post /auth/apple": ["appleLoginRequest", "authResponse"],
     "post /auth/identities/apple": ["appleLinkRequest", "appleLinkResponse"],

@@ -236,7 +236,7 @@ const actualMealSnapshot = ({ meal, entry, existing }) => {
   return { actualFoods, actualTotals: sumTotals(actualFoods.map((food) => food.nutrition)) };
 };
 
-const storedEntryCommand = (entry) => {
+export const storedEntryCommand = (entry) => {
   const common = {
     entryId: entry.entryId,
     mode: entry.mode,
@@ -376,6 +376,7 @@ export const canonicalizeNutritionFields = async ({
     const existing = existingById.get(entry.entryId);
     const base = {
       entryId: entry.entryId,
+      ...(existing?.photoId ? { photoId: existing.photoId } : {}),
       mode: entry.mode,
       status: entry.status,
       note: entry.note,
