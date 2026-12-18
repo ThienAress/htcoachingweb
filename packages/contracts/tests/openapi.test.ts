@@ -19,6 +19,16 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "get /daily-journals/{dateKey}": [undefined, "journalDayResponse"],
+    "put /daily-journals/{dateKey}": ["journalSaveRequest", "journalDayResponse"],
+    "post /daily-journals/{dateKey}/submit": ["journalSubmitRequest", "journalDayResponse"],
+    "post /daily-journals/{dateKey}/corrections": ["journalCorrectionRequest", "journalDayResponse"],
+    "get /daily-journals/{dateKey}/timeline": [undefined, "journalTimelineResponse"],
+    "get /wellness-targets/me": [undefined, "wellnessTargetResponse"],
+    "get /coaching-habits/me": [undefined, "habitListResponse"],
+    "post /coaching-habits": ["habitCreateRequest", "habitResponse"],
+    "put /coaching-habits/{id}": ["habitUpdateRequest", "habitResponse"],
+    "post /coaching-habits/{id}/status": ["habitStatusRequest", "habitResponse"],
     "put /push-devices/current": ["pushDeviceRequest", "pushDeviceResponse"],
     "delete /push-devices/current": [undefined, "pushDeviceResponse"],
     "post /meal-photos": [undefined, "mealPhotoResponse"],

@@ -167,10 +167,10 @@ export const coachingHabitMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi Coaching Habit. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi Coaching Habit. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi thói quen nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const weeklyCheckinMutationLimiter = rateLimit({

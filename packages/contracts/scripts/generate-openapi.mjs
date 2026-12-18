@@ -29,8 +29,9 @@ function operation(operationId, security, response, request, params, query) {
       .map(([name, schema]) => ({ name, in: "path", required: true, schema }));
   }
   if (query) {
-    op.parameters = [...(op.parameters ?? []), ...Object.entries(z.toJSONSchema(query).properties)
-      .map(([name, schema]) => ({ name, in: "query", required: false, schema }))];
+    const definition = z.toJSONSchema(query);
+    op.parameters = [...(op.parameters ?? []), ...Object.entries(definition.properties)
+      .map(([name, schema]) => ({ name, in: "query", required: definition.required?.includes(name) ?? false, schema }))];
   }
   return op;
 }
@@ -136,6 +137,38 @@ paths["/push-devices/current"] = {
   put: operation("push_device.register", bearer, "pushDeviceResponse", "pushDeviceRequest"),
   delete: operation("push_device.unregister", bearer, "pushDeviceResponse"),
 };
+
+paths["/daily-journals/{dateKey}"] = {
+  get: operation("daily_journal.day", bearer, "journalDayResponse", null, contracts.todayParams),
+  put: operation("daily_journal.update", bearer, "journalDayResponse", "journalSaveRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/submit"] = {
+  post: operation("daily_journal.submit", bearer, "journalDayResponse", "journalSubmitRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/corrections"] = {
+  post: operation("daily_journal.correct", bearer, "journalDayResponse", "journalCorrectionRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/timeline"] = {
+  get: operation("daily_journal.timeline", bearer, "journalTimelineResponse", null, contracts.todayParams),
+};
+paths["/wellness-targets/me"] = {
+  get: operation("wellness_target.read", bearer, "wellnessTargetResponse", null, null, contracts.todayParams),
+};
+paths["/coaching-habits/me"] = {
+  get: operation("coaching_habit.list", bearer, "habitListResponse", null, null, contracts.todayParams),
+};
+paths["/coaching-habits"] = {
+  post: operation("coaching_habit.create", bearer, "habitResponse", "habitCreateRequest"),
+};
+paths["/coaching-habits/{id}"] = {
+  put: operation("coaching_habit.update", bearer, "habitResponse", "habitUpdateRequest", contracts.habitParams),
+};
+paths["/coaching-habits/{id}/status"] = {
+  post: operation("coaching_habit.status", bearer, "habitResponse", "habitStatusRequest", contracts.habitParams),
+};
+
+const createHabit = paths["/coaching-habits"].post;
+createHabit.responses[201] = createHabit.responses[200];
 
 const api = {
   openapi: "3.1.0",

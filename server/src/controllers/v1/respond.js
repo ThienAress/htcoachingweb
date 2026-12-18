@@ -8,6 +8,20 @@ const remap = {
 };
 
 const messages = {
+  JOURNAL_ENTITLEMENT_REQUIRED: "Bạn cần có gói tập hoặc HT Fitness+ còn hiệu lực để mở nhật ký.",
+  COACHING_HABIT_ENTITLEMENT_REQUIRED: "Bạn cần có gói tập hoặc HT Fitness+ còn hiệu lực để xem thói quen.",
+  COACHING_REQUIRED: "Mục này dành cho khách đang tập cùng huấn luyện viên.",
+  STALE_REVISION: "Dữ liệu vừa thay đổi. Hãy tải bản mới rồi thử lại.",
+  REQUEST_ID_REUSED: "Yêu cầu trước đã được xử lý. Hãy tải lại trước khi cập nhật.",
+  JOURNAL_CORRECTION_LIMIT_REACHED: "Bạn đã dùng lượt cập nhật duy nhất cho ngày này.",
+  EMPTY_DAILY_JOURNAL_CORRECTION: "Hãy thay đổi ít nhất một mục trước khi gửi cập nhật.",
+  JOURNAL_SUBMITTED: "Nhật ký đã gửi. Hãy tải lại để xem lượt cập nhật còn lại.",
+  JOURNAL_ALREADY_SUBMITTED: "Bạn đã gửi nhật ký ngày này.",
+  HABIT_NOT_SCHEDULED: "Thói quen này không áp dụng cho ngày đã chọn.",
+  HABIT_LIMIT_REACHED: "Mỗi ngày bạn có thể đánh dấu tối đa 20 thói quen.",
+  COACHING_HABIT_NOT_FOUND: "Không tìm thấy thói quen này.",
+  COACHING_HABIT_VERSION_CONFLICT: "Thói quen vừa thay đổi. Vui lòng tải lại.",
+  SELF_MANAGED_JOURNAL_ACTION_FORBIDDEN: "Hãy lưu nhật ký cá nhân để theo dõi tiến trình.",
   MEAL_EDIT_LIMIT_REACHED: "Bữa ăn này đã dùng hết lượt sửa.",
   DAY_LOCKED: "Ngày này đã gửi báo cáo hoặc đã hết hạn cập nhật.",
   MEAL_LIMIT_REACHED: "Mỗi ngày chỉ ghi được tối đa 10 bữa ăn.",

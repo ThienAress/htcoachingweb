@@ -39,6 +39,7 @@ export const listMyCoachingHabits = async ({
   clientId,
   clientRole = "user",
   dateKey,
+  includeCompletion = false,
 }) => {
   parseDateKey(dateKey);
   const access = await resolveCustomerDashboardAccess({
@@ -62,10 +63,14 @@ export const listMyCoachingHabits = async ({
       .lean(),
     readJournals(clientId, dateKey),
   ]);
-  return {
-    items: withDerivedState(habits, journals, dateKey),
-    dateKey,
-  };
+  const items = withDerivedState(habits, journals, dateKey);
+  if (includeCompletion) {
+    const day = journals.find(row => row.dateKey === dateKey);
+    for (const item of items) {
+      item.completion = day?.habitCompletions?.find(mark => mark.lineageKey === item.lineageKey)?.status ?? null;
+    }
+  }
+  return { items, dateKey };
 };
 
 export const listTrainerClientHabits = async ({

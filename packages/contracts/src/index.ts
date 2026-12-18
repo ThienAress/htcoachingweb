@@ -10,3 +10,5 @@ export * from "./account.js";
 export * from "./meals.js";
 export * from "./mealPhotos.js";
 export * from "./comments.js";
+export * from "./habits.js";
+export * from "./journal.js";
