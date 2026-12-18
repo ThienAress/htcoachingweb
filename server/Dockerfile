@@ -5,7 +5,25 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade perl-base=5.36.0-7+deb12u4 \
     && rm -rf /var/lib/apt/lists/*
 
+FROM security-base AS contracts-build
+
+WORKDIR /app/packages/contracts
+
+COPY packages/contracts/package.json packages/contracts/package-lock.json ./
+RUN npm ci
+COPY packages/contracts/tsconfig.json ./
+COPY packages/contracts/src ./src
+RUN npm run build
+
 FROM security-base AS production-dependencies
+
+# npm links the local package. Node resolves Zod from the link's target.
+WORKDIR /app/packages/contracts
+
+COPY packages/contracts/package.json packages/contracts/package-lock.json ./
+RUN npm ci --omit=dev \
+    && npm cache clean --force
+COPY --from=contracts-build /app/packages/contracts/dist ./dist
 
 WORKDIR /app/server
 
@@ -26,6 +44,9 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
       /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx
 
+COPY --from=production-dependencies --chown=node:node /app/packages/contracts/package.json /app/packages/contracts/package.json
+COPY --from=production-dependencies --chown=node:node /app/packages/contracts/node_modules /app/packages/contracts/node_modules
+COPY --from=production-dependencies --chown=node:node /app/packages/contracts/dist /app/packages/contracts/dist
 COPY --from=production-dependencies --chown=node:node /app/server/node_modules ./node_modules
 COPY --chown=node:node server/package.json server/server.js ./
 COPY --chown=node:node server/src ./src

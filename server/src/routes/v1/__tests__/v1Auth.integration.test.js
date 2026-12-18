@@ -1,4 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import {
+  meResponse, revokeOthersResponse, revokeSessionResponse, sessionsResponse,
+} from "@htcoaching/contracts";
 import cookieParser from "cookie-parser";
 import express from "express";
 import jwt from "jsonwebtoken";
@@ -78,6 +81,7 @@ describe("ranh giới xác thực web và ứng dụng", () => {
     for (const call of [withAuth(request(app).get(me), web.accessToken), bearer(request(app).get(me), appAccess)]) {
       const response = await call;
       expect(response.status).toBe(200);
+      expect(meResponse.safeParse(response.body).success).toBe(true);
       expect(response.body).toEqual({ success: true, data: {
         id: web.user.id, name: web.user.name, email: web.user.email, avatar: "pic.jpg", role: "trainer",
       } });
@@ -150,6 +154,8 @@ describe("ranh giới xác thực web và ứng dụng", () => {
   it("trả cùng danh sách phiên, đánh dấu đúng hiện tại và bảo vệ cả hai đường thu hồi", async () => {
     const browser = await withAuth(request(app).get(devices), web.accessToken);
     const phone = await bearer(request(app).get(devices), appAccess);
+    expect(sessionsResponse.safeParse(browser.body).success).toBe(true);
+    expect(sessionsResponse.safeParse(phone.body).success).toBe(true);
     const rows = (response) => response.body.data.sessions;
     expect(rows(phone).find((r) => r.current).id).toBe(mobile.id);
     expect(rows(browser).find((r) => r.current).clientType).toBe("web");
@@ -162,10 +168,12 @@ describe("ranh giới xác thực web và ứng dụng", () => {
     const path = devices + "/" + jwt.decode(other.accessToken).sid;
     expect((await bearer(request(app).delete(path), appAccess)).status).toBe(404);
     const bulk = await bearer(request(app).delete(devices), appAccess);
+    expect(revokeOthersResponse.safeParse(bulk.body).success).toBe(true);
     expect(bulk.body).toEqual({ success: true, data: { revokedCount: 1 } });
     expect((await withAuth(request(app).get(me), web.accessToken)).status).toBe(401);
     const fresh = await createAuthSession(web.user);
     const single = await withAuth(request(app).delete(devices + "/" + mobile.id), fresh.accessToken);
+    expect(revokeSessionResponse.safeParse(single.body).success).toBe(true);
     expect(single.body).toEqual({ success: true, data: { revoked: true } });
     expect((await bearer(request(app).get(me), appAccess)).status).toBe(401);
   });
