@@ -1,10 +1,9 @@
 import rateLimit from "express-rate-limit";
 
-const limitMessage = (message) => (req) => ({
-  success: false,
-  ...(/^\/api\/v1(?:\/|$)/i.test(req.originalUrl) ? { code: "RATE_LIMITED" } : {}),
-  message,
-});
+const limitMessage = (message, v1Message = message) => (req) =>
+  /^\/api\/v1(?:\/|$)/i.test(req.originalUrl)
+    ? { success: false, code: "RATE_LIMITED", message: v1Message }
+    : { success: false, message };
 
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -31,10 +30,7 @@ export const authLimiter = rateLimit({
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 50,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu, vui lòng thử lại sau",
-  },
+  message: limitMessage("Quá nhiều yêu cầu, vui lòng thử lại sau"),
 });
 
 export const contactLimiter = rateLimit({
@@ -98,10 +94,10 @@ export const todayDashboardReadLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu tải Today Dashboard. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều yêu cầu tải Today Dashboard. Vui lòng thử lại sau.",
+    "Bạn đã tải kế hoạch nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const dailyJournalMutationLimiter = rateLimit({
@@ -196,10 +192,10 @@ export const notificationMutationLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thao tác notification. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thao tác notification. Vui lòng thử lại sau.",
+    "Bạn đã cập nhật thông báo nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const aiConfirmationLimiter = rateLimit({

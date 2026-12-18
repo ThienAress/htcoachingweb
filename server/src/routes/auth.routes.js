@@ -186,7 +186,7 @@ router.get(
         );
       }
 
-      const session = await createAuthSession(user, { userAgent: req.get("user-agent") });
+      const session = await createAuthSession(user, { userAgent: req.get("user-agent"), interactive: true });
 
       setAuthCookies(
         res,

@@ -67,7 +67,7 @@ export const createAppSession = async (user, { clientType, deviceLabel }) => {
   const { refreshToken, currentJti, tokenDigest } = nextRefresh(current, familyId, expires.absoluteExpiresAt);
   const session = await AuthSession.create({
     userId: current._id, clientType, deviceLabel: cleanLabel(deviceLabel),
-    familyId, currentJti, tokenDigest, createdAt, lastUsedAt: createdAt, ...expires,
+    familyId, currentJti, tokenDigest, createdAt, authenticatedAt: createdAt, lastUsedAt: createdAt, ...expires,
   });
   await enforceSessionLimit(session);
   const result = issued(current, session, refreshToken);

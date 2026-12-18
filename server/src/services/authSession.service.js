@@ -166,13 +166,14 @@ const rejectReuse = async (userId, familyId, clientType = "web") => {
   throw invalidRefresh();
 };
 
-export const createAuthSession = async (user, { userAgent } = {}) => {
+export const createAuthSession = async (user, { userAgent, interactive = false } = {}) => {
   const currentUser = await User.findById(user._id);
   if (!currentUser) throw new Error("Auth session user no longer exists");
   const expiresAt = new Date(
     Math.floor((Date.now() + REFRESH_TOKEN_MAX_AGE_MS) / 1000) * 1000,
   );
   const { record, refreshToken } = newWebSession(currentUser, crypto.randomUUID(), expiresAt, userAgent);
+  if (interactive) record.authenticatedAt = new Date();
   const session = await AuthSession.create(record);
   await enforceSessionLimit(session);
   return sessionResult(currentUser, session, refreshToken);

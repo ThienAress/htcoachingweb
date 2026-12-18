@@ -75,6 +75,8 @@ const auditLogSchema = new mongoose.Schema(
         "retention_delete_coaching_comment",
         "retention_delete_in_app_notification",
         "delete_today_dashboard_data",
+        "self_delete_account",
+        "apple_revocation_failed",
         "export_coaching_activity",
         "read_trainer_client_overview",
         "read_client_progress",

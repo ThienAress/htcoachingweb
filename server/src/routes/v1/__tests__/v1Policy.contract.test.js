@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { protect } from "../../../middlewares/auth.middleware.js";
 import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
-import { authLimiter } from "../../../middlewares/rateLimit.js";
+import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
@@ -22,6 +22,16 @@ const expected = {
   "GET /auth/sessions": "cookie|bearer",
   "DELETE /auth/sessions/:id": "cookie|bearer",
   "DELETE /auth/sessions": "cookie|bearer",
+  "GET /today/prompt-eligibility": "bearer",
+  "GET /today/:dateKey": "bearer",
+  "GET /me/training": "bearer",
+  "GET /notifications": "bearer",
+  "POST /notifications/:notificationId/read": "bearer",
+  "POST /notifications/read-all": "bearer",
+  "GET /notifications/preferences": "bearer",
+  "PUT /notifications/preferences": "bearer",
+  "GET /me/deletion-preview": "cookie|bearer",
+  "DELETE /me": "cookie|bearer",
 };
 const handler = (_req, res) => res.status(200).json({ success: true, data: {} });
 const validate = (_req, _res, next) => next();
@@ -59,6 +69,11 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (route.path.startsWith("/today/")) expect(handlers).toContain(todayDashboardReadLimiter);
+      if (route.path === "/me/training") expect(handlers).toContain(apiLimiter);
+      if (route.path.startsWith("/notifications") && method !== "GET") {
+        expect(handlers).toContain(notificationMutationLimiter);
+      }
       operations.add(v1Policy.operation);
       names.push({ method, path: "/api" + route.path });
       if (v1Policy.auth === "cookie") {

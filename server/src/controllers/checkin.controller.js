@@ -12,6 +12,7 @@ import {
 import { isCheckinEmailEnabled } from "../services/notificationPreference.service.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
 import { sendApiError } from "../utils/sendApiError.js";
+import { getCustomerTraining } from "../services/customerTraining.service.js";
 
 // Helper để parse time an toàn
 const parseSafeTime = (timeInput) => {
@@ -324,12 +325,7 @@ export const getMyCheckins = async (req, res) => {
       });
     }
 
-    const orders = await Order.find({ userId: req.user.id });
-    const orderIds = orders.map((o) => o._id);
-
-    const checkins = await Checkin.find({
-      orderId: { $in: orderIds },
-    }).sort({ createdAt: -1 });
+    const { orders, checkins } = await getCustomerTraining(req.user.id);
     res.json({
       success: true,
       data: {

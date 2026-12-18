@@ -25,7 +25,7 @@ export const ALLOWED_ACTIONS = new Set([
 // Tên không đếm được hoặc chức năng duy nhất (singleton), không phải tập hợp bản ghi nên không cần số nhiều.
 const UNCOUNTABLE_RESOURCES = new Set([
   "auth", "ops", "ai", "me", "progress", "coaching", "knowledge-base",
-  "practice-center", "trainer-coordination", "skill-radar", "today-dashboard",
+  "practice-center", "trainer-coordination", "skill-radar", "today-dashboard", "today",
   "trainer-overview", "trainer-client-overview", "coaching-activity",
   // Ngoại lệ có chủ đích: script production (smoke test, watchdog) gọi /api/blog, đổi tên cần triển khai đồng bộ với các script đó.
   "blog",

@@ -3,6 +3,8 @@ import { getMe } from "../../controllers/v1/me.controller.js";
 import { isErrorCode } from "../../utils/errorMessages.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { registerAuthRoutes } from "./auth.v1.routes.js";
+import { registerCustomerRoutes } from "./customer.v1.routes.js";
+import { registerAccountRoutes } from "./account.v1.routes.js";
 import { assertV1RoutePolicies, defineRoute } from "./defineRoute.js";
 import { validateV1 } from "./validate.js";
 
@@ -11,6 +13,8 @@ export { assertV1RoutePolicies };
 export const createV1Router = (options = {}) => {
   const router = express.Router();
   registerAuthRoutes(router, options);
+  registerCustomerRoutes(router);
+  registerAccountRoutes(router, options);
   defineRoute(router, {
     method: "get", path: "/me", auth: "cookie|bearer",
     operation: "me.read", validate: validateV1(), handler: getMe,

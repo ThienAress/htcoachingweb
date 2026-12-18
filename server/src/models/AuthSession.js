@@ -12,6 +12,8 @@ const authSessionSchema = new mongoose.Schema(
     clientType: { type: String, enum: ["web", "ios", "android"], default: "web", required: true },
     deviceLabel: { type: String, maxlength: 80, default: null },
     createdAt: { type: Date, required: true, default: Date.now, immutable: true },
+    // Không đặt mặc định: phiên cũ được chuyển đổi lúc refresh chưa xác thực lại.
+    authenticatedAt: { type: Date, immutable: true },
     lastUsedAt: { type: Date, required: true, default: Date.now },
     idleExpiresAt: { type: Date, required: true },
     absoluteExpiresAt: { type: Date, required: true },
