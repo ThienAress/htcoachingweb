@@ -1,10 +1,13 @@
 import "../mealDevice";
+import { appRoutes } from "../appRoutes";
 import { fireEvent, renderRouter, screen, testRouter } from "expo-router/testing-library";
 import { devices, ok, profile, tokens } from "../fixtures";
 import { inbox, today, training } from "../customerFixtures";
 
 // Kiểm tra riêng việc mở ngày bữa ăn bên cạnh bảy yêu cầu của luồng cũ.
 const mockMealDay = jest.fn(async () => jest.requireActual("../mealFixtures").emptyDay);
+const mockCapabilities = jest.fn(async () => jest.requireActual("../coachFixtures").customer);
+jest.mock("../../src/api/checkins", () => ({ createCheckinsApi: () => ({ capabilities: mockCapabilities }) }));
 jest.mock("../../src/api/meals", () => ({ createMealsApi: () => ({ day: mockMealDay }) }));
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
@@ -51,16 +54,7 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     return send(url);
   });
   try {
-    await renderRouter({
-      _layout: require("../../app/_layout").default,
-      index: require("../../app/index").default,
-      meals: require("../../app/meals").default,
-      training: require("../../app/training").default,
-      account: require("../../app/account").default,
-      notifications: require("../../app/notifications").default,
-      journal: require("../../app/journal").default,
-      progress: require("../../app/progress").default,
-    });
+    await renderRouter(appRoutes());
     await fireEvent.press(await screen.findByText("Tiếp tục với Google"));
     expect(await screen.findByText(/lịch hoạt động hằng ngày/)).toBeVisible();
     for (const label of ["Hôm nay", "Bữa ăn", "Tập luyện", "Tài khoản"]) {
@@ -85,6 +79,7 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     await fireEvent.press(screen.getByText("Đăng xuất trên thiết bị này"));
     expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
     expect(send).toHaveBeenCalledTimes(4);
+    expect(mockCapabilities).toHaveBeenCalledTimes(1);
     expect(reads).toHaveBeenCalledTimes(3);
     expect(transport).toHaveBeenCalledTimes(7);
   } finally {

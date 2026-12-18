@@ -22,6 +22,7 @@ const checkinOption = z.strictObject({
   name: z.string(),
   package: z.string(),
   sessions: z.int().positive(),
+  checkedInTodayAt: z.iso.datetime().optional(),
 });
 export const checkinOptionsResponse = successEnvelope(z.array(checkinOption).max(50));
 

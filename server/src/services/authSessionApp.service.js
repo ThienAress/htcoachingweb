@@ -33,9 +33,12 @@ const limits = async (user, session, now, reason) => {
   let idleExpiresAt = new Date(Math.min(absolute, now.getTime() + days.idle * DAY));
   if (reason === "background") idleExpiresAt = session.idleExpiresAt;
   if (subscribed && session.lastUsedAt) {
-    // Gói có thể vừa được cấp sau lúc đăng nhập. Không làm sống lại
-    // một phiên đã chờ quá lâu hoặc tính lượt chạy nền là tương tác mới.
-    const deadline = session.lastUsedAt.getTime() + days.idle * DAY;
+    // Lúc chuyển từ phiên khách 90 ngày, lastUsedAt có thể là lượt chạy nền.
+    // Trong 30 ngày đầu, mốc idle của khách cho biết lần tương tác gần nhất.
+    const lastInteraction = session.absoluteExpiresAt.getTime() > roleCap
+      ? session.idleExpiresAt.getTime() - duration.user.idle * DAY
+      : session.lastUsedAt.getTime();
+    const deadline = lastInteraction + days.idle * DAY;
     if (reason === "background" || deadline <= now.getTime()) {
       idleExpiresAt = new Date(Math.min(session.idleExpiresAt.getTime(), deadline, absolute));
     }

@@ -198,6 +198,21 @@ it("HLV chỉ đọc và sửa buổi thuộc gói hiện tại, kể cả khi g
   expect((await other.mobile("get", history)).body.data.items).toHaveLength(1);
 });
 
+it("cảnh báo buổi thứ hai theo ngày Việt Nam chỉ trong gói được chọn", async () => {
+  const other = await newOrder({ package: "Gói khác" });
+  const time = new Date().toISOString();
+  const created = await trainer.mobile("post", history).send({ ...command(), time });
+  expect(created.status).toBe(201);
+  const rows = data(await trainer.mobile("get", options), contracts.checkinOptionsResponse);
+  expect(rows.find(item => item.id === order.id)?.checkedInTodayAt).toBe(time);
+  expect(rows.find(item => item.id === other.id)?.checkedInTodayAt).toBeUndefined();
+  const amended = await trainer.mobile("put", history + "/" + created.body.data.checkin.id)
+    .send({ time: "2020-12-25T10:15:00.000Z" });
+  expect(amended.status).toBe(200);
+  const next = data(await trainer.mobile("get", options), contracts.checkinOptionsResponse);
+  expect(next.every(item => !item.checkedInTodayAt)).toBe(true);
+});
+
 it("chặn đầu vào sai, gói chưa duyệt, đã hết buổi và trường nội bộ", async () => {
   for (const patch of [{ clientRequestId: undefined }, { clientRequestId: "abc" }, { note: 3 }, { role: "admin" }]) {
     expect((await trainer.mobile("post", history).send({ ...command(), ...patch })).status).toBe(400);

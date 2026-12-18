@@ -73,6 +73,16 @@ it("không đổi thời hạn khách với gói hết đúng biên hoặc đã 
   expect(second.absoluteExpiresAt).toEqual(first.absoluteExpiresAt);
 });
 
+it("lần xoay nền của khách trước khi mua gói không làm mới mốc tương tác của HLV", async () => {
+  const first = await login();
+  at(13);
+  const background = await refreshAppSession(first.refreshToken, "background");
+  await grant();
+  at(14);
+  await expect(refreshAppSession(background.data.refreshToken)).rejects.toMatchObject({ code: "REFRESH_INVALID" });
+  expect((await session(first)).idleExpiresAt.getTime()).toBe(start + 14 * day);
+});
+
 it("không gia hạn phiên cũ ở mốc 14 ngày nhàn rỗi khi vừa được cấp gói HLV", async () => {
   const first = await login();
   at(14);

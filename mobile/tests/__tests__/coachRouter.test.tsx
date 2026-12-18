@@ -1,0 +1,71 @@
+import "../mealDevice";
+import { appRoutes } from "../appRoutes";
+import { fireEvent, renderRouter, screen, testRouter } from "expo-router/testing-library";
+import { administrator, both, checkin, coachMember, history, order, trainer } from "../coachFixtures";
+import { devices, ok } from "../fixtures";
+import { inbox, today, training } from "../customerFixtures";
+import { emptyDay } from "../mealFixtures";
+
+jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  ...jest.requireActual("expo-constants"),
+  default: {
+    ...jest.requireActual("expo-constants").default,
+    expoConfig: { version: "0.1.0", extra: { apiUrl: "https://api.example.invalid" } },
+  },
+}));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(async () => "r0"),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+jest.mock("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
+jest.mock("../../src/auth/providers", () => ({ googleCredentials: jest.fn() }));
+jest.setTimeout(120_000);
+
+// Client của ứng dụng lấy fetch một lần khi nạp module gốc.
+const transport = jest.spyOn(global, "fetch");
+afterAll(() => transport.mockRestore());
+
+it.each([trainer, administrator, both])("khởi động và điều hướng đúng khu vực %j", async rights => {
+  const { send, fetchImpl, capabilities } = coachMember(rights);
+  fetchImpl.mockImplementation((path: string) => {
+    if (path === "/orders/checkin-options") return ok([order]);
+    if (path.startsWith("/check-ins?")) return ok(history);
+    if (path === "/auth/sessions") return ok({ sessions: devices });
+    if (path === "/auth/logout") return ok({ loggedOut: true });
+    if (path.startsWith("/today/")) return ok(today);
+    if (path.startsWith("/me/training")) return ok(training);
+    if (path.startsWith("/meal")) return ok(emptyDay);
+    if (path.startsWith("/notifications")) return ok(inbox);
+    throw new Error("Yêu cầu ngoài kịch bản");
+  });
+  transport.mockImplementation((url, options) => send(String(url), options!));
+  await renderRouter(appRoutes());
+  expect(await screen.findByLabelText(/Check-in cho Bảo Anh/)).toBeVisible();
+  expect(capabilities).toHaveBeenCalledTimes(1);
+  for (const title of ["Check-in", "Lịch sử", "Tài khoản"]) {
+    expect(screen.getByLabelText(title)).toBeVisible();
+  }
+  expect(screen.queryByLabelText("Hôm nay")).toBeNull();
+  expect(screen.queryByLabelText("Bữa ăn")).toBeNull();
+  expect(fetchImpl.mock.calls.map(call => call[0])).toEqual(["/orders/checkin-options"]);
+  await testRouter.navigate("/coach-history");
+  expect(await screen.findByLabelText(new RegExp("Xem check-in của " + checkin.name))).toBeVisible();
+  await testRouter.navigate("/account");
+  expect(await screen.findByText("Thiết bị này")).toBeVisible();
+  expect(!!screen.queryByText("Trang quản trị trên web")).toBe(rights.canDelete);
+  expect(!!screen.queryByText("Xoá tài khoản")).toBe(rights.customerMode);
+  if (rights === both) {
+    await fireEvent.press(screen.getByText("Chuyển sang Khách"));
+    expect(await screen.findByLabelText("Hôm nay")).toBeVisible();
+    expect(screen.queryByLabelText("Lịch sử")).toBeNull();
+    await testRouter.navigate("/account");
+    await fireEvent.press(await screen.findByText("Chuyển sang HLV"));
+    expect(await screen.findByLabelText("Check-in")).toBeVisible();
+    await testRouter.navigate("/account");
+  }
+  await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
+  expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
+});

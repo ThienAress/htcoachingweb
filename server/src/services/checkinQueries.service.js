@@ -1,6 +1,7 @@
 import Checkin from "../models/Checkin.js";
 import Order from "../models/Order.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
+import { getVietnamDateKey, getVietnamDayRangeUtc } from "../utils/dateKey.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { effectiveCoachOrderFilter } from "./effectiveCoach.service.js";
 
@@ -16,11 +17,22 @@ export const listCheckinOrders = async (actor, filters, { forApp = false } = {})
     query.$and = [{ $or: [{ name: regex }, { email: regex }] }];
   }
 
-  return trackDbQuery("order.checkin_options", () => Order.find(query)
+  const orders = await trackDbQuery("order.checkin_options", () => Order.find(query)
     .select(forApp ? "name package sessions" : "name email package sessions totalSessions trainerId")
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean());
+  if (!forApp || !orders.length) return orders;
+
+  // H02 cảnh báo buổi thứ hai trong ngày. Chỉ lấy mốc giờ của các gói
+  // đã qua bộ lọc phân công, không ghép khách theo tên hay email.
+  const { start, end } = getVietnamDayRangeUtc(getVietnamDateKey());
+  const today = await Checkin.aggregate([
+    { $match: { orderId: { $in: orders.map(order => order._id) }, time: { $gte: start, $lt: end } } },
+    { $group: { _id: "$orderId", latest: { $max: "$time" } } },
+  ]);
+  const latest = new Map(today.map(item => [String(item._id), item.latest]));
+  return orders.map(order => ({ ...order, checkedInTodayAt: latest.get(String(order._id)) }));
 };
 
 export const listCheckins = async (actor, filters, { forApp = false } = {}) => {

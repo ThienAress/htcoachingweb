@@ -57,5 +57,8 @@ export function member(device?: import("../src/device").MobileDevice) {
     clear: jest.fn(async (): Promise<void> => undefined),
   };
   const session = new Session(createClient({ ...settings, fetchImpl }), store, () => "foreground", device);
+  jest.spyOn(session.checkins, "capabilities").mockResolvedValue({
+    coachMode: false, customerMode: true, canDelete: false, checkinEnabled: false,
+  });
   return { fetchImpl, session, store };
 }

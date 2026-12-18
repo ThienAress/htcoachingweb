@@ -22,6 +22,7 @@ export const options = respond(checkinOptionsResponse, async req => {
   const orders = await listCheckinOrders(req.user, req.query, { forApp: true });
   return orders.map(order => ({
     id: String(order._id), name: order.name ?? "", package: order.package ?? "", sessions: order.sessions,
+    checkedInTodayAt: order.checkedInTodayAt?.toISOString(),
   }));
 });
 
