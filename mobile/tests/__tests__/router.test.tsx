@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen, testRouter } from "expo-router/testing-library";
 import { devices, ok, profile, tokens } from "../fixtures";
+import { inbox, today, training } from "../customerFixtures";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock("expo-constants", () => ({
@@ -24,7 +25,7 @@ jest.mock("../../src/auth/providers", () => ({
 }));
 
 it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, đăng xuất về màn chào", async () => {
-  const send = jest.spyOn(global, "fetch").mockImplementation(async url => {
+  const send = jest.fn(async (url: URL) => {
     switch (new URL(String(url)).pathname) {
       case "/api/v1/auth/google": return ok(tokens(1));
       case "/api/v1/me": return ok(profile);
@@ -33,6 +34,17 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
       default: throw new Error("Yêu cầu ngoài kịch bản");
     }
   });
+  const reads = jest.fn(async (url: URL) => {
+    if (url.pathname.startsWith("/api/v1/today/")) return ok(today);
+    if (url.pathname === "/api/v1/me/training") return ok(training);
+    return ok(inbox);
+  });
+  const transport = jest.spyOn(global, "fetch").mockImplementation(async input => {
+    const url = new URL(String(input));
+    if (url.pathname.startsWith("/api/v1/today/") ||
+        url.pathname === "/api/v1/me/training" || url.pathname === "/api/v1/notifications") return reads(url);
+    return send(url);
+  });
   try {
     await renderRouter({
       _layout: require("../../app/_layout").default,
@@ -40,16 +52,23 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
       meals: require("../../app/meals").default,
       training: require("../../app/training").default,
       account: require("../../app/account").default,
+      notifications: require("../../app/notifications").default,
     });
     await fireEvent.press(await screen.findByText("Tiếp tục với Google"));
     expect(await screen.findByText(/lịch hoạt động hằng ngày/)).toBeVisible();
     for (const label of ["Hôm nay", "Bữa ăn", "Tập luyện", "Tài khoản"]) {
       expect(screen.getByLabelText(label)).toBeVisible();
     }
+    expect(await screen.findByText("Deadlift")).toBeVisible();
+    await fireEvent.press(await screen.findByLabelText("Thông báo, 1 chưa đọc"));
+    expect(await screen.findByText("Nhật ký ngày")).toBeVisible();
+    await fireEvent.press(screen.getByText("Quay lại"));
+    expect(await screen.findByText("Deadlift")).toBeVisible();
     await testRouter.navigate("/meals");
     expect(screen.getByText(/ghi lại bữa ăn/)).toBeVisible();
     await testRouter.navigate("/training");
     expect(screen.getByText(/lịch tập và hướng dẫn/)).toBeVisible();
+    expect(await screen.findByText("Gói tập của tôi")).toBeVisible();
     await testRouter.navigate("/account");
     expect(await screen.findByText("Thiết bị này")).toBeVisible();
     expect(screen.getByText(profile.name)).toBeVisible();
@@ -57,7 +76,9 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     await fireEvent.press(screen.getByText("Đăng xuất trên thiết bị này"));
     expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
     expect(send).toHaveBeenCalledTimes(4);
+    expect(reads).toHaveBeenCalledTimes(3);
+    expect(transport).toHaveBeenCalledTimes(7);
   } finally {
-    send.mockRestore();
+    transport.mockRestore();
   }
 });

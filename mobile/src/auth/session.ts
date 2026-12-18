@@ -1,10 +1,12 @@
 import {
   appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, googleLoginRequest,
-  logoutResponse, meResponse, refreshRequest, revokeOthersResponse, revokeSessionResponse,
+  deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
+  revokeOthersResponse, revokeSessionResponse,
   sessionParams, sessionsResponse,
   type AppleLoginRequest, type AuthData, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
 import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
+import { createCustomerApi } from "../api/customer";
 import type { TokenStore } from "./tokenStore";
 
 export type Login =
@@ -12,7 +14,8 @@ export type Login =
   | { provider: "apple"; body: AppleLoginRequest };
 
 type State =
-  | { phase: "loading" | "guest" | "clearFailed" }
+  | { phase: "loading" }
+  | { phase: "guest" | "clearFailed"; accountDeleted?: boolean }
   | { phase: "unavailable"; message: string }
   | { phase: "active"; profile: Me };
 
@@ -21,6 +24,7 @@ const sessionRejected = (error: unknown): error is ApiError =>
   error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
 
 export class Session {
+  readonly customer = createCustomerApi(this.request.bind(this));
   private state: State = { phase: "loading" };
   private listeners = new Set<() => void>();
   private access?: { value: string; rotation?: Promise<void> };
@@ -57,18 +61,19 @@ export class Session {
     return result;
   }
 
-  private async clear(epoch: number) {
+  private async clear(epoch: number, accountDeleted = false) {
     if (epoch !== this.epoch) return;
     const next = ++this.epoch;
+    const notice = accountDeleted ? { accountDeleted: true } : {};
     this.access = undefined;
     this.refreshing = undefined;
     this.restoring = undefined;
     this.update({ phase: "loading" });
     try {
       await this.write(() => this.store.clear());
-      if (next === this.epoch) this.update({ phase: "guest" });
+      if (next === this.epoch) this.update({ phase: "guest", ...notice });
     } catch {
-      if (next === this.epoch) this.update({ phase: "clearFailed" });
+      if (next === this.epoch) this.update({ phase: "clearFailed", ...notice });
     }
   }
 
@@ -147,14 +152,59 @@ export class Session {
     if (epoch === this.epoch) this.update({ phase: "active", profile });
   }
 
-  async login(login: Login) {
+  private async authenticate(login: Login) {
     const schema = login.provider === "apple" ? appleLoginRequest : googleLoginRequest;
     const input = schema.safeParse(login.body);
     if (!input.success) throw new ApiError();
+    return this.send("/auth/" + login.provider, authResponse, { method: "POST", body: input.data });
+  }
+
+  async login(login: Login) {
     const epoch = ++this.epoch;
-    const data = await this.send("/auth/" + login.provider, authResponse, { method: "POST", body: input.data });
+    const data = await this.authenticate(login);
     await this.accept(epoch, data);
     await this.restore();
+  }
+
+  private endSession(accessToken: string) {
+    return this.send("/auth/logout", logoutResponse, { method: "POST", accessToken }).catch(() => undefined);
+  }
+
+  async reauthenticate(login: Login) {
+    if (this.state.phase !== "active" || this.state.profile.role !== "user") throw expired();
+    const epoch = this.epoch;
+    const owner = this.state.profile.id;
+    const data = await this.authenticate(login);
+    if (epoch !== this.epoch || data.user.id !== owner || data.user.role !== "user") {
+      await this.endSession(data.accessToken);
+      this.check(epoch);
+      throw new ApiError("Vui lòng đăng nhập lại bằng đúng tài khoản bạn muốn xoá.");
+    }
+
+    // Lượt làm mới cũ không được ghi đè phiên tương tác, kể cả khi phản hồi về muộn.
+    const previous = this.access;
+    const next = ++this.epoch;
+    this.access = undefined;
+    this.refreshing = this.accept(next, data);
+    try {
+      await this.refreshing;
+    } catch (error) {
+      await this.endSession(data.accessToken);
+      throw error;
+    } finally {
+      if (next === this.epoch) this.refreshing = undefined;
+    }
+    if (previous && previous.value !== data.accessToken) void this.endSession(previous.value);
+  }
+
+  async deleteAccount(acknowledgedLosses: boolean) {
+    if (this.state.phase !== "active" || this.state.profile.role !== "user") throw expired();
+    const epoch = this.epoch;
+    const input = deleteAccountRequest.safeParse({ confirm: true, acknowledgedLosses });
+    if (!input.success) throw new ApiError();
+    const result = await this.request("/me", deleteAccountResponse, { method: "DELETE", body: input.data });
+    await this.clear(epoch, true);
+    return result;
   }
 
   private async resume(epoch: number) {
@@ -190,6 +240,7 @@ export class Session {
 
   async logout() {
     const epoch = this.epoch;
+    if (this.state.phase === "clearFailed") return this.clear(epoch, this.state.accountDeleted);
     try {
       if (this.access || (this.state.phase === "active" && !this.refreshing)) {
         await this.request("/auth/logout", logoutResponse, { method: "POST" });

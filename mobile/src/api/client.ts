@@ -29,7 +29,7 @@ export type ResponseSchema<T> = {
 };
 
 export type RequestOptions = {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: object;
   accessToken?: string;
 };

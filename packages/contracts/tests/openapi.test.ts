@@ -6,7 +6,7 @@ import * as schemas from "../src/index.js";
 const api = JSON.parse(readFileSync(new URL("../openapi/v1.json", import.meta.url), "utf8"));
 const schemasInFile = api.components.schemas;
 
-it("OpenAPI 3.1 ghi đủ 9 thao tác và trỏ tới đúng schema Zod", () => {
+it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   expect(api.openapi).toBe("3.1.0");
   expect(api.servers).toEqual([{ url: "/api/v1" }]);
   const contracts: Record<string, (string | undefined)[]> = {};
@@ -27,6 +27,16 @@ it("OpenAPI 3.1 ghi đủ 9 thao tác và trỏ tới đúng schema Zod", () => 
     "delete /auth/sessions/{id}": [undefined, "revokeSessionResponse"],
     "delete /auth/sessions": [undefined, "revokeOthersResponse"],
     "get /me": [undefined, "meResponse"],
+    "get /today/{dateKey}": [undefined, "todayResponse"],
+    "get /today/prompt-eligibility": [undefined, "promptEligibilityResponse"],
+    "get /me/training": [undefined, "trainingResponse"],
+    "get /notifications": [undefined, "notificationsResponse"],
+    "post /notifications/{notificationId}/read": [undefined, "notificationReadResponse"],
+    "post /notifications/read-all": [undefined, "notificationsReadAllResponse"],
+    "get /notifications/preferences": [undefined, "notificationPreferencesResponse"],
+    "put /notifications/preferences": ["notificationPreferencesRequest", "notificationPreferencesResponse"],
+    "get /me/deletion-preview": [undefined, "deletionPreviewResponse"],
+    "delete /me": ["deleteAccountRequest", "deleteAccountResponse"],
   });
 
   for (const [key, definition] of Object.entries(schemasInFile)) {
@@ -38,4 +48,7 @@ it("OpenAPI 3.1 ghi đủ 9 thao tác và trỏ tới đúng schema Zod", () => 
   expect(schemasInFile.googleLoginRequest.properties.idToken.maxLength).toBe(16384);
   expect(api.paths["/auth/sessions/{id}"].delete.parameters[0].schema)
     .toEqual(z.toJSONSchema(schemas.sessionParams).properties?.id);
+  expect(api.paths["/me"].delete.security).toEqual(api.paths["/auth/sessions"].delete.security);
+  expect(api.paths["/notifications"].get.parameters.map((p: { name: string }) => p.name).sort())
+    .toEqual(["limit", "page", "status"]);
 });

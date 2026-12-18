@@ -50,7 +50,7 @@ const setAuthCookies = (
   setCsrfCookie(res, issueCsrfToken(refreshToken));
 };
 
-const clearAuthCookies = (res) => {
+export const clearAuthCookies = (res) => {
   res.clearCookie("accessToken", {
     ...getAuthCookieOptions(),
     httpOnly: true,

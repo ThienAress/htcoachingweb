@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as sepayConfig from "../../config/sepay.js";
 import { receiveSePayWebhook } from "../../controllers/sepayWebhook.controller.js";
 import { protect } from "../../middlewares/auth.middleware.js";
+import { protectCookieOrBearer } from "../../middlewares/bearerAuth.js";
 import { coachingFeedbackUploadLimiter, uploadCoachingVideo } from "../../middlewares/coachingUpload.js";
 import { csrfProtection } from "../../middlewares/csrf.js";
 import { uploadExerciseInstructionsJson } from "../../middlewares/exerciseInstructionsJsonUpload.js";
@@ -19,6 +20,7 @@ import opsRoutes from "../ops.routes.js";
 import sepayWebhookRoutes from "../sepayWebhook.routes.js";
 import siteSettingRoutes from "../siteSetting.routes.js";
 import { scanServerEntry } from "./apiNamingScan.js";
+import { v1Router } from "../v1/index.js";
 import { fixtureTotals, isMultipartStep, repositoryTotals, uploadExportCount } from "./csrfCoverageScan.js";
 
 // recipeUpload gọi config() lúc import. Bộ test chỉ dùng cấu hình từ globalSetup.
@@ -251,6 +253,27 @@ describe("CSRF policy fixtures", () => {
 });
 
 describe("ADR 0005 Phase 0A", () => {
+  it("kiểm chính sách mọi thao tác ghi v1 của khách và bắt buộc CSRF khi xoá qua cookie", async () => {
+    const app = express();
+    app.use((req, _res, next) => { req.cookies = {}; next(); });
+    const writes = v1Router.stack.filter(({ v1Policy }) =>
+      v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
+    expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
+      ["delete", "/me", "cookie|bearer"],
+      ["post", "/notifications/:notificationId/read", "bearer"],
+      ["post", "/notifications/read-all", "bearer"],
+      ["put", "/notifications/preferences", "bearer"],
+    ]);
+    const deletion = writes.find(({ v1Policy }) => v1Policy.path === "/me");
+    const chain = deletion.route.stack.map(step => step.handle);
+    const auth = chain.indexOf(protectCookieOrBearer);
+    expect(auth).toBeGreaterThan(0);
+    app.delete("/me", ...chain.slice(auth + 1, -1), (_req, res) => res.sendStatus(204));
+    const response = await request(app).delete("/me");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CSRF_TOKEN_MISSING");
+  });
+
   it("keeps all mounted writes covered by the policy or the three documented exceptions", async () => {
     const { totals, declarations } = await repositoryTotals(exceptions);
     console.info("CSRF policy totals", totals);

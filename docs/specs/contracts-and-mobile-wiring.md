@@ -1,7 +1,9 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` là nguồn schema cho chín thao tác đăng nhập, liên kết Apple, làm mới phiên,
-đăng xuất, quản lý thiết bị và đọc hồ sơ. Các quyết định nền tảng nằm trong
+Gói `@htcoaching/contracts` cung cấp schema cho 19 thao tác v1, gồm chín thao tác xác thực,
+quản lý thiết bị và đọc hồ sơ cùng mười thao tác về Hôm nay, tập luyện, thông báo và tự xoá.
+Xem [bảng route và hành vi của app và web](app-customer-data-and-self-deletion.md).
+Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
 [ADR 0005](../architecture/adr/0005-per-device-sessions-provider-identities-and-app-bearer-tokens.md),
 [ADR 0006](../architecture/adr/0006-single-repo-with-shared-contracts-package.md)
@@ -31,9 +33,11 @@ Thư mục `dist/` được sinh cục bộ. Khi chỉnh schema, build lại gó
 
 ## Kiểm tra đầu vào và đầu ra
 
-`validateV1` kiểm params trước body. ID phiên gồm 24 ký tự hex. Params sai trả 400
-`SESSION_ID_INVALID`. Body sai hoặc có query trả 400 `VALIDATION_FAILED`. Khi body vắng, adapter kiểm
-object rỗng. Các schema chỉ nhận trường đã khai báo. Giới hạn chuỗi đếm điểm mã Unicode theo JSON Schema.
+`validateV1` kiểm params trước body và query. ID phiên gồm 24 ký tự hex. ID phiên sai trả 400
+`SESSION_ID_INVALID`. Các route ngày và thông báo có mã lỗi tham số riêng. Body hoặc query sai
+trả 400 `VALIDATION_FAILED`. Chỉ thao tác khai báo schema truy vấn mới nhận các tham số tương ứng.
+Khi body vắng, adapter kiểm object rỗng. Các schema chỉ nhận trường đã khai báo.
+Giới hạn chuỗi đếm điểm mã Unicode theo JSON Schema.
 Route Apple kiểm cấu hình trước khi xác thực body. Middleware xác thực, CSRF và giới hạn tần suất do server quản lý.
 
 Ứng dụng gửi `credentials: "omit"` và `x-app-version`, thêm Bearer cho thao tác cần phiên.
@@ -43,6 +47,11 @@ hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web v�
 Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 Khi khôi phục phiên hoặc sau đăng nhập, app lấy vai trò từ `GET /api/v1/me` rồi mới mở giao diện.
 Khách dùng bốn tab. HLV và quản trị viên được hướng dẫn dùng web. Mỗi phiên khách có QueryClient riêng.
+
+`Session.customer` dùng cùng cơ chế gửi và làm mới phiên cho các thao tác dữ liệu khách.
+Chuông trên Hôm nay mở màn thông báo. `Session.reauthenticate` đối chiếu tài khoản đăng nhập lại
+trước khi thay phiên. `Session.deleteAccount` chỉ dọn phiên sau khi kiểm tra phản hồi xoá thành công.
+Web tiếp tục dùng axios và cookie cho hai thao tác xem trước và tự xoá.
 
 Các yêu cầu cùng gặp 401 dùng chung một lần làm mới. Nếu 401 về muộn sau khi access đã đổi, yêu cầu
 thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi `reason: "background"`. Nếu làm mới

@@ -14,7 +14,7 @@ function content(name) {
   return { "application/json": { schema: { $ref: "#/components/schemas/" + name } } };
 }
 
-function operation(operationId, security, response, request, params) {
+function operation(operationId, security, response, request, params, query) {
   const op = {
     operationId,
     security,
@@ -27,6 +27,10 @@ function operation(operationId, security, response, request, params) {
   if (params) {
     op.parameters = Object.entries(z.toJSONSchema(params).properties)
       .map(([name, schema]) => ({ name, in: "path", required: true, schema }));
+  }
+  if (query) {
+    op.parameters = [...(op.parameters ?? []), ...Object.entries(z.toJSONSchema(query).properties)
+      .map(([name, schema]) => ({ name, in: "query", required: false, schema }))];
   }
   return op;
 }
@@ -45,11 +49,35 @@ paths["/auth/sessions"] = {
 paths["/auth/sessions/{id}"] = {
   delete: operation("auth.sessions.revoke", sharedWrite, "revokeSessionResponse", null, contracts.sessionParams),
 };
-paths["/me"] = { get: operation("me.read", shared, "meResponse") };
+paths["/me"] = {
+  get: operation("me.read", shared, "meResponse"),
+  delete: operation("me.delete", sharedWrite, "deleteAccountResponse", "deleteAccountRequest"),
+};
+paths["/me/deletion-preview"] = { get: operation("me.deletion_preview", shared, "deletionPreviewResponse") };
+paths["/today/prompt-eligibility"] = {
+  get: operation("today_dashboard.prompt_eligibility", bearer, "promptEligibilityResponse"),
+};
+paths["/today/{dateKey}"] = {
+  get: operation("today_dashboard.day", bearer, "todayResponse", null, contracts.todayParams),
+};
+paths["/me/training"] = {
+  get: operation("checkin.me", bearer, "trainingResponse", null, null, contracts.trainingQuery),
+};
+paths["/notifications"] = {
+  get: operation("notification.list", bearer, "notificationsResponse", null, null, contracts.notificationQuery),
+};
+paths["/notifications/{notificationId}/read"] = {
+  post: operation("notification.read", bearer, "notificationReadResponse", null, contracts.notificationParams),
+};
+paths["/notifications/read-all"] = { post: operation("notification.read_all", bearer, "notificationsReadAllResponse") };
+paths["/notifications/preferences"] = {
+  get: operation("notification.preference_read", bearer, "notificationPreferencesResponse"),
+  put: operation("notification.preference_update", bearer, "notificationPreferencesResponse", "notificationPreferencesRequest"),
+};
 
 const api = {
   openapi: "3.1.0",
-  info: { title: "HT Coaching", version: "1.0.0", description: "Các thao tác v1 không nhận tham số query." },
+  info: { title: "HT Coaching", version: "1.1.0", description: "Chỉ nhận các tham số được khai báo cho từng thao tác." },
   servers: [{ url: "/api/v1" }],
   paths,
   components: {

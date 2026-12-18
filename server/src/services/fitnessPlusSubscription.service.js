@@ -311,12 +311,13 @@ export const purchaseFitnessPlusSubscription = async ({
   return outcome;
 };
 
-export const getActiveFitnessPlusSubscription = async (userId, now = new Date()) =>
+export const getActiveFitnessPlusSubscription = async (userId, now = new Date(), session = null) =>
   FitnessSubscription.findOne({
     userId,
     isActive: true,
     endDate: { $gt: now },
   })
+    .session(session)
     .select(
       "_id planCode planTitle billingCycle amount startDate endDate status createdAt updatedAt",
     )

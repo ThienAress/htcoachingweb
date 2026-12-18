@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { color, radius, size, space, type } from "../theme";
 
@@ -42,10 +42,15 @@ export function Action({
   );
 }
 
-export function Page({ children, tab = false }: { children: ReactNode; tab?: boolean }) {
+type PageProps = { children: ReactNode; tab?: boolean; refreshing?: boolean; onRefresh?: () => void };
+
+export function Page({ children, tab = false, refreshing = false, onRefresh }: PageProps) {
   return (
     <SafeAreaView style={styles.page} edges={tab ? ["left", "right", "top"] : undefined}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />
+        ) : undefined}>
         <View style={styles.content}>{children}</View>
       </ScrollView>
     </SafeAreaView>

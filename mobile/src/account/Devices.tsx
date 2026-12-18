@@ -9,12 +9,9 @@ import { userMessage } from "../api/client";
 import type { Session } from "../auth/session";
 import { color, radius, space, type } from "../theme";
 import { Action, Loading, Notice } from "../ui/controls";
+import { dateTime } from "../ui/dates";
 
 const platform = { web: "Trình duyệt web", ios: "Ứng dụng iPhone", android: "Ứng dụng Android" };
-const dateTime = new Intl.DateTimeFormat("vi-VN", {
-  day: "2-digit", month: "2-digit", year: "numeric",
-  hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh",
-});
 
 type Props = {
   accountId: string;

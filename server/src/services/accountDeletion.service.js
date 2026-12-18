@@ -101,13 +101,16 @@ const countRetainedRecords = async ({ userId, session }) => {
   return retainedCounts;
 };
 
-export const deleteAccountData = async ({ userId, actorId, actorRole }) => {
+export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDelete }) => {
   const session = await mongoose.startSession();
   let result = null;
   try {
     await session.withTransaction(async () => {
-      const user = await User.findById(userId).select("email").session(session);
+      // MongoDB có thể chạy lại callback khi có hai lệnh xoá đồng thời.
+      result = null;
+      const user = await User.findById(userId).select("email role").session(session);
       if (!user) return;
+      if (beforeDelete) await beforeDelete({ role: user.role, session });
 
       const orders = await Order.find({ userId })
         .select("_id")
@@ -252,6 +255,11 @@ export const deleteAccountData = async ({ userId, actorId, actorRole }) => {
       }
 
       deletedCounts.users = await deleteMany(User, { _id: userId }, session);
+      if (actorRole === "user" && String(actorId) === String(userId)) {
+        await AuditLog.create([{
+          actorId, actorRole, action: "self_delete_account", targetType: "user", targetId: userId,
+        }], { session });
+      }
       await AccountDeletionRecord.create(
         [
           {

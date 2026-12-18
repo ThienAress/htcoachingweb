@@ -47,7 +47,7 @@ export function AuthGate({ children, session }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
   useEffect(() => { void session.restore(); }, [session]);
 
-  if (state.phase === "guest") return <LoginScreen session={session} />;
+  if (state.phase === "guest") return <LoginScreen session={session} accountDeleted={state.accountDeleted} />;
   if (state.phase === "clearFailed") {
     return (
       <Page>
