@@ -176,7 +176,7 @@ export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDele
           "Cần xác minh nguồn video Coaching trước khi xóa tài khoản",
         );
       }
-      const mediaJobsQueued = await enqueueAccountDeletionMedia({
+      let mediaJobsQueued = await enqueueAccountDeletionMedia({
         targetUserId: userId,
         assets: mediaInventory.assets,
         session,
@@ -192,6 +192,7 @@ export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDele
         actorRole,
         session,
       });
+      mediaJobsQueued += today.counts.mealPhotos || 0;
       for (const [key, count] of Object.entries(today.counts)) {
         deletedCounts[`today_${key}`] = count;
       }

@@ -7,13 +7,15 @@ import { describe, expect, it } from "vitest";
 import { protect } from "../../../middlewares/auth.middleware.js";
 import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
-import { dailyJournalMutationLimiter, coachingCommentMutationLimiter } from "../../../middlewares/rateLimit.js";
+import { dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "POST /meal-photos": "bearer",
+  "GET /meal-photos/:photoId/url": "bearer",
   "GET /daily-journals/:dateKey/nutrition": "bearer",
   "PUT /daily-journals/:dateKey/meals/:entryId": "bearer",
   "PUT /daily-journals/:dateKey/nutrition/assignment": "bearer",
@@ -81,6 +83,9 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (key === "POST /meal-photos") {
+        expect(handlers.indexOf(mealPhotoUploadLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+      }
       if (route.path.startsWith("/daily-journals/") && method !== "GET") {
         expect(handlers).toContain(dailyJournalMutationLimiter);
       }

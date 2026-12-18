@@ -13,11 +13,14 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   for (const [path, methods] of Object.entries<Record<string, any>>(api.paths)) {
     for (const [method, operation] of Object.entries(methods)) {
       const ref = (value: typeof operation) => value?.content["application/json"].schema.$ref.split("/").pop();
-      contracts[method + " " + path] = [ref(operation.requestBody), ref(operation.responses[200])];
+      const multipart = path === "/meal-photos" && method === "post";
+      contracts[method + " " + path] = [multipart ? undefined : ref(operation.requestBody), ref(operation.responses[200])];
       expect(ref(operation.responses.default)).toBe("errorEnvelope");
     }
   }
   expect(contracts).toEqual({
+    "post /meal-photos": [undefined, "mealPhotoResponse"],
+    "get /meal-photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
     "get /daily-journals/{dateKey}/nutrition": [undefined, "mealDayResponse"],
     "put /daily-journals/{dateKey}/meals/{entryId}": ["mealRequest", "mealDayResponse"],
     "put /daily-journals/{dateKey}/nutrition/assignment": ["mealAssignmentRequest", "mealDayResponse"],
@@ -55,6 +58,9 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     const { $schema, ...expected } = z.toJSONSchema(schema);
     expect(definition).toEqual(expected);
   }
+  const upload = api.paths["/meal-photos"].post;
+  expect(upload.requestBody.content["multipart/form-data"].schema.properties.photo.format).toBe("binary");
+  expect(upload.parameters[0]).toMatchObject({ name: "Idempotency-Key", in: "header", required: true });
   expect(schemasInFile.appleLoginRequest.properties.fullName.maxLength).toBe(150);
   expect(schemasInFile.googleLoginRequest.properties.idToken.maxLength).toBe(16384);
   expect(api.paths["/auth/sessions/{id}"].delete.parameters[0].schema)

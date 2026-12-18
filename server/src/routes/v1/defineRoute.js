@@ -50,17 +50,18 @@ const authentication = ({ auth, method }) => {
   return [];
 };
 
-export const defineRoute = (router, { method, path, auth, operation, validate, handler, limiter }) => {
+export const defineRoute = (router, { method, path, auth, operation, validate, handler, limiter, userLimiter }) => {
   const verb = method?.toLowerCase();
   if (!methods.has(verb) || !policies.has(auth) || typeof path !== "string" || !path.startsWith("/") ||
       typeof validate !== "function" || typeof handler !== "function" ||
-      (limiter !== undefined && typeof limiter !== "function")) {
+      (limiter !== undefined && typeof limiter !== "function") ||
+      (userLimiter !== undefined && (auth === "public" || typeof userLimiter !== "function"))) {
     throw new Error("Invalid v1 route declaration");
   }
   const policy = Object.freeze({ method: verb, path, auth, operation: operation ?? verb + " " + path });
   const chain = [
     contextFor(policy), checkV1Credentials, ...(limiter ? [limiter] : []),
-    ...authentication(policy), validate, handler,
+    ...authentication(policy), ...(userLimiter ? [userLimiter] : []), validate, handler,
   ];
   router[verb](path, ...chain);
   const layer = router.stack.at(-1);

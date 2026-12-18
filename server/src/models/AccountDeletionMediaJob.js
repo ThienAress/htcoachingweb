@@ -8,7 +8,7 @@ const accountDeletionAssetSchema = new mongoose.Schema(
       required: true,
     },
     storageKey: { type: String, required: true, maxlength: 500 },
-    resourceType: { type: String, enum: ["video"], required: true },
+    resourceType: { type: String, enum: ["video", "image"], required: true },
     deliveryType: {
       type: String,
       enum: ["authenticated", "upload", "local"],

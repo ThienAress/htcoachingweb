@@ -1,3 +1,4 @@
+import { MealPhoto } from "./MealPhoto";
 import { Pencil, Save, X } from "lucide-react";
 import { useState } from "react";
 
@@ -116,6 +117,7 @@ export const QuickMealHistory = ({ entries, disabled, onUpdate }) => {
                         ? entry.description
                         : "Bữa ăn từ công thức đã lưu trước đây"}
                     </p>
+                    <MealPhoto photoId={entry.photoId} label={entry.mealName || entry.labelSnapshot} />
                     {entry.recordedAt && (
                       <p className="mt-1 text-xs text-slate-500">
                         {formatTime(entry.recordedAt)}

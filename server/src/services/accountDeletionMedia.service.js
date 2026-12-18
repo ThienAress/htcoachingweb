@@ -1,3 +1,6 @@
+import mongoose from "mongoose";
+import MealPhoto from "../models/MealPhoto.js";
+import { deleteImageAsset, isOwnedImageAsset, mealImageAsset } from "./imageMedia.service.js";
 import AccountDeletionMediaJob from "../models/AccountDeletionMediaJob.js";
 import { createRecurringJob } from "../operations/recurringJob.js";
 import {
@@ -21,10 +24,11 @@ export const enqueueAccountDeletionMedia = async ({
   targetUserId,
   assets,
   session,
+  nextAttemptAt = new Date(),
 }) => {
   const uniqueAssets = new Map();
   for (const asset of assets || []) {
-    if (isDeletableCoachingMedia(asset)) {
+    if (isDeletableCoachingMedia(asset) || isOwnedImageAsset(asset)) {
       uniqueAssets.set(`${asset.provider}:${asset.storageKey}`, asset);
     }
   }
@@ -44,7 +48,7 @@ export const enqueueAccountDeletionMedia = async ({
             asset,
             status: "pending",
             attempts: 0,
-            nextAttemptAt: new Date(),
+            nextAttemptAt,
           },
         },
         upsert: true,
@@ -58,6 +62,7 @@ export const enqueueAccountDeletionMedia = async ({
 export const processAccountDeletionMediaJobs = async ({
   targetUserId = null,
   batchSize = 20,
+  imagesOnly = false,
   now = new Date(),
 } = {}) => {
   const filter = {
@@ -70,6 +75,7 @@ export const processAccountDeletionMediaJobs = async ({
       },
     ],
     ...(targetUserId ? { targetUserId } : {}),
+    ...(imagesOnly ? { "asset.resourceType": "image" } : {}),
   };
   const candidates = await AccountDeletionMediaJob.find(filter)
     .select("_id")
@@ -100,7 +106,9 @@ export const processAccountDeletionMediaJobs = async ({
     if (!job) continue;
 
     try {
-      const providerResult = await deleteCoachingMediaAsset(job.asset);
+      const providerResult = job.asset.resourceType === "image"
+        ? await deleteImageAsset(job.asset)
+        : await deleteCoachingMediaAsset(job.asset);
       if (!providerResult?.deleted && !providerResult?.notFound) {
         throw Object.assign(new Error("Provider did not confirm media deletion"), {
           code: "PROVIDER_DELETE_UNCONFIRMED",
@@ -137,6 +145,39 @@ export const processAccountDeletionMediaJobs = async ({
   return summary;
 };
 
+// Xoá tài liệu và ghi việc dọn tệp trong cùng giao dịch với thay đổi nghiệp vụ.
+export const removeMealPhotos = async (filter, session) => {
+  const photos = await MealPhoto.find(filter).select("+storageKey").session(session).lean();
+  if (!photos.length) return 0;
+  const byOwner = Map.groupBy(photos, photo => String(photo.userId));
+  for (const [targetUserId, items] of byOwner) {
+    const assets = items.map(mealImageAsset);
+    if (!assets.every(isOwnedImageAsset)) throw new Error("Unexpected meal image reference");
+    // Khách có thể xoá tài khoản ngay trong lúc tải lên.
+    // Với ảnh đang tải, đợi qua thời hạn của nhà cung cấp trước khi kiểm tra tệp.
+    for (const ready of [true, false]) {
+      const batch = assets.filter((_, index) => Boolean(items[index].readyAt) === ready);
+      if (batch.length) {
+        await enqueueAccountDeletionMedia({
+          targetUserId, assets: batch, session,
+          nextAttemptAt: new Date(Date.now() + (ready ? 0 : 120_000)),
+        });
+      }
+    }
+  }
+  const result = await MealPhoto.deleteMany({ _id: { $in: photos.map(photo => photo._id) } }).session(session);
+  return result.deletedCount;
+};
+
+export const cleanupPendingMealPhotos = async (now = new Date()) => {
+  const expires = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const expired = { status: "pending", createdAt: { $lt: expires } };
+  const photos = await MealPhoto.find(expired).select("_id").sort({ createdAt: 1 }).limit(100).lean();
+  if (!photos.length) return 0;
+  return mongoose.connection.transaction(session =>
+    removeMealPhotos({ ...expired, _id: { $in: photos.map(photo => photo._id) } }, session));
+};
+
 let lifecycleJob = null;
 
 export const startAccountDeletionMediaCron = () => {
@@ -148,7 +189,13 @@ export const startAccountDeletionMediaCron = () => {
     lifecycleJob = createRecurringJob({
       name: "account_deletion_media",
       intervalMs,
-      task: () => processAccountDeletionMediaJobs(),
+      task: async () => {
+        try {
+          await cleanupPendingMealPhotos();
+        } finally {
+          await processAccountDeletionMediaJobs();
+        }
+      },
     });
   }
   return lifecycleJob.start();

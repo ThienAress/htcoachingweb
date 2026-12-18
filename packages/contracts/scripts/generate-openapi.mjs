@@ -110,6 +110,28 @@ paths["/coaching-comments/{commentId}"] = {
 const createComment = paths["/coaching-comments"].post;
 createComment.responses[201] = createComment.responses[200];
 
+paths["/meal-photos"] = {
+  post: operation("meal_photo.upload", bearer, "mealPhotoResponse"),
+};
+paths["/meal-photos/{photoId}/url"] = {
+  get: operation("meal_photo.read", bearer, "mealPhotoUrlResponse", null, contracts.mealPhotoParams),
+};
+
+const uploadPhoto = paths["/meal-photos"].post;
+const { $schema: _meta, ...photoKey } = z.toJSONSchema(contracts.mealPhotoKey);
+uploadPhoto.parameters = [{ name: "Idempotency-Key", in: "header", required: true, schema: photoKey }];
+uploadPhoto.requestBody = {
+  required: true,
+  content: {
+    "multipart/form-data": {
+      schema: {
+        type: "object", required: ["photo"], additionalProperties: false,
+        properties: { photo: { type: "string", format: "binary", description: "Một ảnh, tối đa 5 MB." } },
+      },
+    },
+  },
+};
+
 const api = {
   openapi: "3.1.0",
   info: { title: "HT Coaching", version: "1.1.0", description: "Chỉ nhận các tham số được khai báo cho từng thao tác." },

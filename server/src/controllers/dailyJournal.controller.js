@@ -1,3 +1,6 @@
+import { mealPhotoParams, mealPhotoUrlResponse } from "@htcoaching/contracts";
+import { getMealPhotoUrl } from "../services/mealPhoto.service.js";
+import { sendApiError } from "../utils/sendApiError.js";
 import AuditLog from "../models/AuditLog.js";
 import {
   correctDailyJournal,
@@ -40,6 +43,19 @@ const sendError = (res, error, event) => {
         ? "Không thể xử lý nhật ký lúc này"
         : error.message,
   });
+};
+
+export const getMealPhotoLink = async (req, res) => {
+  privateResponse(res);
+  if (!mealPhotoParams.safeParse(req.params).success) {
+    return sendApiError(res, { status: 400, code: "INVALID_MEAL_PHOTO_ID" }, "meal_photo.read");
+  }
+  try {
+    const data = await getMealPhotoUrl({ actor: actor(req), photoId: req.params.photoId, web: true });
+    return res.json(mealPhotoUrlResponse.parse({ success: true, data }));
+  } catch (error) {
+    return sendApiError(res, { status: error.statusCode, code: error.codeName }, "meal_photo.read");
+  }
 };
 
 export const getMyJournal = async (req, res) => {

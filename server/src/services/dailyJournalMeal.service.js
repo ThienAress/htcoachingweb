@@ -19,9 +19,7 @@ export const mergeSavedMeal = (entries, item, photoId) => {
   if (index < 0 && entries.length >= 10) {
     throw journalError(409, "Mỗi ngày chỉ ghi được tối đa 10 bữa.", "MEAL_LIMIT_REACHED");
   }
-  if (photoId) {
-    throw journalError(404, "Không tìm thấy ảnh bữa ăn.", "MEAL_PHOTO_NOT_FOUND");
-  }
+  if (photoId) item.photoId = photoId;
   if (photoId === null) delete item.photoId;
   const result = entries.map(entry => entry.toObject());
   if (index < 0) result.push(item);

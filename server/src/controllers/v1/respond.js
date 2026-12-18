@@ -38,6 +38,9 @@ export const respond = (schema, load) => async (req, res) => {
     let status = error.statusCode ?? error.status;
     if (code === "DAY_LOCKED") status = 409;
     if (code === "COMMENT_TARGET_NOT_FOUND") status = 404;
+    if (status === 503) {
+      return sendApiError(res, { status, code }, req.v1Operation);
+    }
     if (status >= 400 && status < 500) {
       return sendApiError(res, { status, code }, req.v1Operation, {
         fallbackMessage: Object.hasOwn(messages, code) ? messages[code] : undefined,

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
+import { syncMealPhotos } from "./mealPhoto.service.js";
+import { processAccountDeletionMediaJobs } from "./accountDeletionMedia.service.js";
 import { matchesStoredMeal, mergeSavedMeal } from "./dailyJournalMeal.service.js";
 import DailyJournal from "../models/DailyJournal.js";
 import { incrementMetric } from "../observability/metrics.js";
@@ -119,8 +121,11 @@ const applyCommand = async ({
   const session = await mongoose.startSession();
   let result;
   let didSave = false;
+  let removedPhotos = 0;
   try {
     await session.withTransaction(async () => {
+      removedPhotos = 0;
+      didSave = false;
       const replay = await findJournalReplay({
         actorId: actor.id,
         requestId,
@@ -303,6 +308,12 @@ const applyCommand = async ({
         return;
       }
 
+      if (setFields["nutrition.entries"]) {
+        removedPhotos = await syncMealPhotos({
+          userId: actor.id, dateKey, before: journal?.nutrition?.entries || [],
+          after: setFields["nutrition.entries"], session,
+        });
+      }
       let updated;
       let revisionAction = action;
       if (!journal) {
@@ -406,6 +417,18 @@ const applyCommand = async ({
     }
   } finally {
     await session.endSession();
+  }
+  if (removedPhotos && didSave) {
+    // Đã ghi hàng đợi bền vững. Job định kỳ sẽ thử lại nếu tác vụ tức thời gặp lỗi.
+    const cleanup = processAccountDeletionMediaJobs({
+      targetUserId: actor.id, imagesOnly: true, batchSize: removedPhotos,
+    }).catch(() => incrementMetric("daily_journal.media_cleanup_deferred"));
+    let timer;
+    try {
+      await Promise.race([cleanup, new Promise(resolve => { timer = setTimeout(resolve, 750); })]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
   if (didSave) incrementMetric("daily_journal.saves");
   return {
