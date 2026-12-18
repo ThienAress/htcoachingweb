@@ -235,8 +235,9 @@ export const rotateStoredSession = async (refreshToken, { id, claims, session },
   const user = await User.findById(id);
   if (!user) throw invalidRefresh();
   const lastUsedAt = new Date();
-  const limits = getLimits?.(user, session, lastUsedAt) ?? {};
+  const limits = getLimits ? await getLimits(user, session, lastUsedAt) : {};
   const expiresAt = limits.absoluteExpiresAt ?? session.absoluteExpiresAt;
+  const idleExpiresAt = limits.idleExpiresAt ?? session.idleExpiresAt;
   const filter = {
     _id: session._id,
     userId: id,
@@ -248,10 +249,10 @@ export const rotateStoredSession = async (refreshToken, { id, claims, session },
     absoluteExpiresAt: { $gt: lastUsedAt },
     idleExpiresAt: { $gt: lastUsedAt },
   };
-  if (expiresAt <= lastUsedAt) {
+  if (expiresAt <= lastUsedAt || idleExpiresAt <= lastUsedAt) {
     // Vai trò mới có trần ngắn hơn thời gian đã dùng. Giữ mốc đã co để
     // một lần đổi vai trò tiếp theo không làm sống lại phiên.
-    await AuthSession.updateOne(filter, { $min: { absoluteExpiresAt: expiresAt } });
+    await AuthSession.updateOne(filter, { $min: { absoluteExpiresAt: expiresAt, idleExpiresAt } });
     throw invalidRefresh();
   }
   const next = nextRefresh(user, familyId, expiresAt);

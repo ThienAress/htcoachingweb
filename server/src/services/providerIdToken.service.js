@@ -82,13 +82,22 @@ const claimsFor = async (token, keyFor, issuer, audience, clockTolerance) => {
 const validEmail = (value) => typeof value === "string" && value.length <= 320 &&
   /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(value);
 
+const checkFreshness = ({ iat, exp }, after) => {
+  if (after === undefined) return;
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(iat) || iat <= after || iat > now || now - iat > 120 || exp <= now) {
+    throw invalid();
+  }
+};
+
 export const createProviderIdVerifier = ({ env, config = readProviderConfig(env), fetchImpl = globalThis.fetch } = {}) => {
   const googleKey = keyResolver(fetchImpl, GOOGLE_KEYS);
   const appleKey = keyResolver(fetchImpl, APPLE_KEYS);
 
-  const verifyGoogleIdToken = async (token, nonce) => {
+  const verifyGoogleIdToken = async (token, nonce, after) => {
     try {
       const claims = await claimsFor(token, googleKey, GOOGLE_ISSUERS, config.googleClientIds, MAX_CLOCK_SKEW);
+      checkFreshness(claims, after);
       if (claims.iat === undefined || claims.email_verified !== true || !validEmail(claims.email) ||
           (nonce !== undefined && claims.nonce !== nonce)) throw invalid();
       return {
@@ -100,10 +109,11 @@ export const createProviderIdVerifier = ({ env, config = readProviderConfig(env)
     }
   };
 
-  const verifyAppleIdToken = async (token, rawNonce) => {
+  const verifyAppleIdToken = async (token, rawNonce, after) => {
     try {
       if (!config.apple || typeof rawNonce !== "string" || !rawNonce) throw invalid();
       const claims = await claimsFor(token, appleKey, APPLE_ISSUER, [config.apple.bundleId], 0);
+      checkFreshness(claims, after);
       if (claims.nonce !== createHash("sha256").update(rawNonce).digest("hex")) throw invalid();
       const verified = claims.email_verified === true || claims.email_verified === "true";
       if (claims.email !== undefined && (!verified || !validEmail(claims.email))) throw invalid();

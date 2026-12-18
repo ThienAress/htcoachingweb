@@ -57,6 +57,7 @@ const expected = {
   "POST /auth/google": "public",
   "POST /auth/apple": "public",
   "POST /auth/refresh": "public",
+  "POST /auth/reauthentications": "bearer",
   "POST /auth/identities/apple": "bearer",
   "POST /auth/logout": "bearer",
   "GET /me": "cookie|bearer",

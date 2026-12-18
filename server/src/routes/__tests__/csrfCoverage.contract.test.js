@@ -253,6 +253,11 @@ describe("CSRF policy fixtures", () => {
 });
 
 describe("ADR 0005 Phase 0A", () => {
+  it("xác thực lại trên app chỉ nhận Bearer", () => {
+    const reauth = v1Router.stack.find(({ v1Policy }) => v1Policy.path === "/auth/reauthentications");
+    expect(reauth.v1Policy).toMatchObject({ method: "post", auth: "bearer" });
+  });
+
   it("kiểm chính sách mọi thao tác ghi v1 của khách và bắt buộc CSRF khi xoá qua cookie", async () => {
     const app = express();
     app.use((req, _res, next) => { req.cookies = {}; next(); });

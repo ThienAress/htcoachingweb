@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 import { APP_AUDIENCE, APP_CLIENT_TYPES } from "../config/authAudiences.js";
 import AuthSession from "../models/AuthSession.js";
@@ -9,8 +10,11 @@ import {
   ACCESS_TOKEN_MAX_AGE_MS, AuthSessionError, isAuthSessionError,
   nextRefresh, readRefreshSession, rotateStoredSession,
 } from "./authSession.service.js";
-import { enforceSessionLimit, revokeSessionAndDevice } from "./authSessionDevices.service.js";
+import { activeSessions, enforceSessionLimit, revocation, revokeSessionAndDevice } from "./authSessionDevices.service.js";
+import { resolveReauthenticationUser } from "./authIdentity.service.js";
 import { authUserDto } from "./authUser.service.js";
+import { revokePushDevices } from "./pushDevice.service.js";
+import { resolveTrainerAccess } from "./trainerAccess.service.js";
 
 const DAY = 86400000;
 const duration = {
@@ -19,15 +23,23 @@ const duration = {
   admin: { idle: 7, absolute: 14 },
 };
 
-const limits = (user, session, now, reason) => {
+const limits = async (user, session, now, reason) => {
   if (!Object.hasOwn(duration, user.role)) throw new AuthSessionError();
-  const days = duration[user.role];
+  const subscribed = user.role === "user" && await resolveTrainerAccess({ id: user._id, role: user.role }, { now });
+  const days = subscribed ? duration.trainer : duration[user.role];
   const roleCap = session.createdAt.getTime() + days.absolute * DAY;
   const absolute = Math.min(session.absoluteExpiresAt?.getTime() ?? roleCap, roleCap);
   const absoluteExpiresAt = new Date(absolute);
-  const idleExpiresAt = reason === "background"
-    ? session.idleExpiresAt
-    : new Date(Math.min(absoluteExpiresAt.getTime(), now.getTime() + days.idle * DAY));
+  let idleExpiresAt = new Date(Math.min(absolute, now.getTime() + days.idle * DAY));
+  if (reason === "background") idleExpiresAt = session.idleExpiresAt;
+  if (subscribed && session.lastUsedAt) {
+    // Gói có thể vừa được cấp sau lúc đăng nhập. Không làm sống lại
+    // một phiên đã chờ quá lâu hoặc tính lượt chạy nền là tương tác mới.
+    const deadline = session.lastUsedAt.getTime() + days.idle * DAY;
+    if (reason === "background" || deadline <= now.getTime()) {
+      idleExpiresAt = new Date(Math.min(session.idleExpiresAt.getTime(), deadline, absolute));
+    }
+  }
   return { absoluteExpiresAt, idleExpiresAt };
 };
 
@@ -40,7 +52,11 @@ const cleanLabel = (value) => {
 
 const issued = (user, session, refreshToken) => {
   const iat = Math.floor(Date.now() / 1000);
-  const exp = iat + ACCESS_TOKEN_MAX_AGE_MS / 1000;
+  const exp = Math.min(
+    iat + ACCESS_TOKEN_MAX_AGE_MS / 1000,
+    Math.floor(session.absoluteExpiresAt.getTime() / 1000),
+    Math.floor(session.idleExpiresAt.getTime() / 1000),
+  );
   const accessToken = jwt.sign({
     id: user._id, sid: String(session._id), role: user.role, iat, exp,
     auth_time: Math.floor(session.createdAt.getTime() / 1000),
@@ -57,20 +73,52 @@ const issued = (user, session, refreshToken) => {
   };
 };
 
+const newAppSession = async (current, { clientType, deviceLabel }, transaction) => {
+  const createdAt = new Date();
+  const expires = await limits(current, { createdAt }, createdAt, "foreground");
+  const familyId = randomUUID();
+  const { refreshToken, currentJti, tokenDigest } = nextRefresh(current, familyId, expires.absoluteExpiresAt);
+  const [session] = await AuthSession.create([{
+    userId: current._id, clientType, deviceLabel: cleanLabel(deviceLabel),
+    familyId, currentJti, tokenDigest, createdAt, authenticatedAt: createdAt, lastUsedAt: createdAt, ...expires,
+  }], { session: transaction });
+  return { session, refreshToken };
+};
+
 export const createAppSession = async (user, { clientType, deviceLabel }) => {
   if (!APP_CLIENT_TYPES.includes(clientType)) throw new AuthSessionError();
   const current = await User.findById(user._id).select("_id name avatar role").lean();
   if (!current) throw new AuthSessionError();
-  const createdAt = new Date();
-  const expires = limits(current, { createdAt }, createdAt, "foreground");
-  const familyId = randomUUID();
-  const { refreshToken, currentJti, tokenDigest } = nextRefresh(current, familyId, expires.absoluteExpiresAt);
-  const session = await AuthSession.create({
-    userId: current._id, clientType, deviceLabel: cleanLabel(deviceLabel),
-    familyId, currentJti, tokenDigest, createdAt, authenticatedAt: createdAt, lastUsedAt: createdAt, ...expires,
-  });
+  const { session, refreshToken } = await newAppSession(current, { clientType, deviceLabel });
   await enforceSessionLimit(session);
   const result = issued(current, session, refreshToken);
+  incrementMetric("auth.app_session_created");
+  return result;
+};
+
+// Thay một phiên đang hoạt động bằng đúng một phiên mới. Việc thu hồi,
+// đối chiếu danh tính và cấp phiên cùng thành công hoặc cùng hoàn tác.
+export const replaceAdminSession = async ({ userId, sessionId, profile }) => {
+  const result = await mongoose.connection.transaction(async transaction => {
+    const old = await AuthSession.findOneAndUpdate(
+      { _id: sessionId, ...activeSessions(userId), clientType: { $in: APP_CLIENT_TYPES } },
+      revocation("logout"), { session: transaction, returnDocument: "before" },
+    ).select("clientType deviceLabel").lean();
+    if (!old) {
+      throw Object.assign(new Error("Phiên đã hết hạn. Vui lòng đăng nhập lại."), {
+        status: 401, code: "SESSION_INVALID", expose: true,
+      });
+    }
+    const user = await resolveReauthenticationUser(userId, profile, transaction);
+    if (user.role !== "admin") {
+      throw Object.assign(new Error("Tài khoản không còn quyền quản trị."), {
+        status: 403, code: "FORBIDDEN", expose: true,
+      });
+    }
+    await revokePushDevices({ userId, authSessionId: sessionId, session: transaction });
+    const { session, refreshToken } = await newAppSession(user, old, transaction);
+    return issued(user, session, refreshToken);
+  });
   incrementMetric("auth.app_session_created");
   return result;
 };

@@ -25,6 +25,11 @@ export const appleLoginRequest = z.strictObject({
 });
 export const appleLinkRequest = appleLoginRequest.partial({ clientType: true });
 
+export const reauthenticationRequest = z.discriminatedUnion("provider", [
+  z.strictObject({ provider: z.literal("google"), idToken: text(16384), nonce: text(512) }),
+  z.strictObject({ provider: z.literal("apple"), identityToken: text(16384), rawNonce: text(512) }),
+]);
+
 export const refreshRequest = z.strictObject({
   refreshToken: text(4096),
   reason: refreshReason.optional(),

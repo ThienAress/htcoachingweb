@@ -42,6 +42,9 @@ paths["/auth/identities/apple"] = {
   post: operation("auth.apple.link", bearer, "appleLinkResponse", "appleLinkRequest"),
 };
 paths["/auth/refresh"] = { post: operation("auth.refresh", [], "authResponse", "refreshRequest") };
+paths["/auth/reauthentications"] = {
+  post: operation("auth.reauthenticate", bearer, "authResponse", "reauthenticationRequest"),
+};
 paths["/auth/logout"] = { post: operation("auth.logout", bearer, "logoutResponse") };
 paths["/auth/sessions"] = {
   get: operation("auth.sessions.list", shared, "sessionsResponse"),

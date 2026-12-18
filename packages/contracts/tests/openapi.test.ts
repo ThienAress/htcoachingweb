@@ -62,6 +62,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "post /auth/apple": ["appleLoginRequest", "authResponse"],
     "post /auth/identities/apple": ["appleLinkRequest", "appleLinkResponse"],
     "post /auth/refresh": ["refreshRequest", "authResponse"],
+    "post /auth/reauthentications": ["reauthenticationRequest", "authResponse"],
     "post /auth/logout": [undefined, "logoutResponse"],
     "get /auth/sessions": [undefined, "sessionsResponse"],
     "delete /auth/sessions/{id}": [undefined, "revokeSessionResponse"],
