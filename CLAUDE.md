@@ -97,8 +97,8 @@ Chọn tập nhỏ nhất đủ chứng minh thay đổi; mở rộng khi rủi 
 |---|---|
 | Client unit | `npm run test:unit:client` |
 | Server unit/integration | `npm run test:unit:server` |
-| Contracts (trong `packages/contracts/`) | `npm run typecheck`, `npm test`, `npm run check:boundaries`, `npm run build`, `npm run openapi:check` |
-| Mobile (trong `mobile/`, sau build contracts) | `npm run typecheck`, `npm run lint`, `npm test`, `npx expo-doctor` |
+| Contracts | `npm --prefix packages/contracts run typecheck`, `npm --prefix packages/contracts test`, `npm --prefix packages/contracts run check:boundaries`, `npm --prefix packages/contracts run build`, `npm --prefix packages/contracts run openapi:check` |
+| Mobile (sau build contracts) | `npm --prefix mobile run typecheck`, `npm --prefix mobile run lint`, `npm --prefix mobile test`, rồi `npx expo-doctor` trong `mobile/` |
 | Toàn bộ unit | `npm run test:unit` |
 | E2E (cần dev servers) | `npm run test:e2e` |
 | Lint client | `npm run lint --prefix client` |
