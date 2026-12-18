@@ -87,7 +87,103 @@ it("lỗi mạng khi làm mới không tự gửi lại refresh", async () => {
   fetchImpl.mockResolvedValueOnce(expired()).mockRejectedValueOnce(new Error());
   await expect(session.listDevices()).rejects.toThrow(ApiError);
   expect(calls("/auth/refresh")).toHaveLength(1);
+  expect(store.clear).not.toHaveBeenCalled();
+  expect(store.save).toHaveBeenCalledTimes(1);
+  expect(session.snapshot()).toEqual({ phase: "active", profile });
+
+  fetchImpl.mockResolvedValueOnce(ok(tokens(2))).mockResolvedValue(ok({ sessions: devices }));
+  await expect(Promise.all([session.listDevices(), session.listDevices()])).resolves.toEqual([devices, devices]);
+  expect(calls("/auth/refresh")).toHaveLength(2);
+  expect(calls("/auth/sessions")).toHaveLength(3);
+  for (const [, init] of calls("/auth/sessions").slice(1)) {
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer " + tokens(2).accessToken });
+  }
+  expect(store.save).toHaveBeenLastCalledWith(tokens(2).refreshToken);
+});
+
+it("401 muộn cùng đợt mất mạng nhận lỗi kết nối và không tự làm mới lần nữa", async () => {
+  const { login, session, fetchImpl, calls, store } = setup();
+  await login();
+  const late = pending<Response>();
+  fetchImpl.mockResolvedValueOnce(expired()).mockReturnValueOnce(late.promise).mockRejectedValueOnce(new Error());
+  const first = session.listDevices();
+  const second = session.listDevices();
+  const message = "Chưa kết nối được. Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại.";
+  await expect(first).rejects.toThrow(message);
+  late.resolve(expired());
+  await expect(second).rejects.toThrow(message);
+  expect(calls("/auth/refresh")).toHaveLength(1);
+  expect(store.clear).not.toHaveBeenCalled();
+});
+
+it.each([429, 500, 503])("làm mới trả %i giữ phiên và thông báo từ máy chủ", async status => {
+  const { login, session, fetchImpl, store, calls } = setup();
+  await login();
+  const code = status === 429 ? "RATE_LIMITED" : "SERVICE_UNAVAILABLE";
+  fetchImpl.mockResolvedValueOnce(expired()).mockResolvedValueOnce(fail(status, code));
+  await expect(session.listDevices()).rejects.toMatchObject({ status, code, message: "Vui lòng thử lại." });
+  expect(session.snapshot().phase).toBe("active");
+  expect(store.clear).not.toHaveBeenCalled();
+  expect(store.save).toHaveBeenCalledTimes(1);
+  expect(calls("/auth/sessions")).toHaveLength(1);
+});
+
+it("phản hồi làm mới sai hợp đồng giữ kho và cho phép thử lại", async () => {
+  const { login, session, fetchImpl, store } = setup();
+  await login();
+  fetchImpl.mockResolvedValueOnce(expired()).mockResolvedValueOnce(ok({}));
+  await expect(session.listDevices()).rejects.toThrow(ApiError);
+  expect(store.clear).not.toHaveBeenCalled();
+  expect(session.snapshot().phase).toBe("active");
+  fetchImpl.mockResolvedValueOnce(ok(tokens(2))).mockResolvedValueOnce(ok({ sessions: devices }));
+  await expect(session.listDevices()).resolves.toEqual(devices);
+});
+
+it.each(["500", "mất mạng", "sai DTO"])("thử lại gặp %s vẫn dùng được phiên vừa xoay", async cause => {
+  const { login, session, fetchImpl, store, calls } = setup();
+  await login();
+  fetchImpl.mockResolvedValueOnce(expired()).mockResolvedValueOnce(ok(tokens(2)));
+  if (cause === "mất mạng") fetchImpl.mockRejectedValueOnce(new Error());
+  else fetchImpl.mockResolvedValueOnce(cause === "500" ? fail(500, "SERVER_ERROR") : ok({}));
+  await expect(session.listDevices()).rejects.toThrow(ApiError);
+  expect(store.clear).not.toHaveBeenCalled();
+  expect(store.save).toHaveBeenLastCalledWith(tokens(2).refreshToken);
+  expect(session.snapshot().phase).toBe("active");
+  fetchImpl.mockResolvedValueOnce(ok({ sessions: devices }));
+  await expect(session.listDevices()).resolves.toEqual(devices);
+  expect(calls("/auth/refresh")).toHaveLength(1);
+  expect(calls("/auth/sessions")[2]?.[1]?.headers).toMatchObject({ Authorization: "Bearer " + tokens(2).accessToken });
+});
+
+it("làm mới trả 401 với mã khác vẫn xóa phiên", async () => {
+  const { login, session, fetchImpl, store } = setup();
+  await login();
+  fetchImpl.mockResolvedValueOnce(expired()).mockResolvedValueOnce(expired());
+  await expect(session.listDevices()).rejects.toThrow(ApiError);
   expect(store.clear).toHaveBeenCalledTimes(1);
+  expect(session.snapshot().phase).toBe("guest");
+});
+
+it("khôi phục gặp 503 cho thử lại, REFRESH_INVALID mới xóa kho", async () => {
+  const { session, store, fetchImpl, calls } = setup();
+  store.read.mockResolvedValue(tokens(1).refreshToken);
+  fetchImpl.mockResolvedValueOnce(fail(503, "SERVICE_UNAVAILABLE")).mockResolvedValueOnce(fail(403, "REFRESH_INVALID"));
+  await session.restore();
+  expect(session.snapshot()).toEqual({ phase: "unavailable", message: "Vui lòng thử lại." });
+  expect(store.clear).not.toHaveBeenCalled();
+  await session.restore();
+  expect(calls("/auth/refresh")).toHaveLength(2);
+  expect(store.clear).toHaveBeenCalledTimes(1);
+  expect(session.snapshot().phase).toBe("guest");
+});
+
+it("đăng xuất vẫn xóa kho khi làm mới gặp lỗi mạng", async () => {
+  const { login, session, store, fetchImpl } = setup();
+  await login();
+  fetchImpl.mockResolvedValueOnce(expired()).mockRejectedValueOnce(new Error());
+  await session.logout();
+  expect(store.clear).toHaveBeenCalledTimes(1);
+  expect(session.snapshot().phase).toBe("guest");
 });
 
 it("khôi phục một lần, xoay refresh trước khi lấy /me", async () => {
@@ -127,7 +223,7 @@ it("đăng xuất gọi server, xóa kho cả khi mất mạng và không gửi 
 });
 
 it("refresh đến sau khi đổi phiên không ghi đè phiên mới", async () => {
-  const { login, session, store, fetchImpl } = setup();
+  const { login, session, store, fetchImpl, calls } = setup();
   await login();
   const started = pending<void>();
   const refresh = pending<Response>();
@@ -137,8 +233,8 @@ it("refresh đến sau khi đổi phiên không ghi đè phiên mới", async ()
   });
   const old = expect(session.listDevices()).rejects.toThrow(ApiError);
   await started.promise;
-  fetchImpl.mockResolvedValueOnce(ok({ loggedOut: true }));
   await session.logout();
+  expect(calls("/auth/logout")).toHaveLength(0);
   await login();
   refresh.resolve(ok(tokens(2)));
   await old;

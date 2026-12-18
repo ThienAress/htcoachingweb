@@ -17,12 +17,13 @@ type State =
   | { phase: "active"; profile: Me };
 
 const expired = () => new ApiError("Phiên đã hết hạn. Vui lòng đăng nhập lại.", 401);
-const invalidRefresh = (error: unknown) => error instanceof ApiError && error.code === "REFRESH_INVALID";
+const sessionRejected = (error: unknown): error is ApiError =>
+  error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
 
 export class Session {
   private state: State = { phase: "loading" };
   private listeners = new Set<() => void>();
-  private access?: { value: string };
+  private access?: { value: string; rotation?: Promise<void> };
   private epoch = 0;
   private refreshing?: Promise<void>;
   private restoring?: Promise<void>;
@@ -105,32 +106,38 @@ export class Session {
   private async request<T>(path: string, schema: ResponseSchema<T>, options: RequestOptions = {}) {
     const epoch = this.epoch;
     const original = this.access;
-    if (!original) throw expired();
+    if (!original && this.state.phase !== "active") throw expired();
     const attempt = async (accessToken: string) => {
       const data = await this.send(path, schema, { ...options, accessToken });
       this.check(epoch);
       return data;
     };
-    try {
-      return await attempt(original.value);
-    } catch (error) {
-      this.check(epoch);
-      if (invalidRefresh(error)) {
-        await this.clear(epoch);
-        throw error;
+    if (original) {
+      try {
+        return await attempt(original.value);
+      } catch (error) {
+        this.check(epoch);
+        if (!sessionRejected(error)) throw error;
+        if (error.code === "REFRESH_INVALID") {
+          await this.clear(epoch);
+          throw error;
+        }
       }
-      if (!(error instanceof ApiError) || error.status !== 401) throw error;
     }
 
     try {
-      // Một 401 trả về muộn có thể thuộc access token đã được request khác đổi.
-      if (this.access === original) await this.refresh(epoch);
+      // Chỉ các yêu cầu đã gửi cùng access mới chia sẻ cả kết quả lỗi khi 401 về muộn.
+      if (original && this.access === original) {
+        this.access = undefined;
+        original.rotation = this.refresh(epoch);
+      }
+      if (!this.access) await (original?.rotation ?? this.refresh(epoch));
       this.check(epoch);
-      if (!this.access) throw expired();
+      if (!this.access) throw new ApiError();
       return await attempt(this.access.value);
     } catch (error) {
-      await this.clear(epoch);
-      throw error;
+      if (sessionRejected(error)) await this.clear(epoch);
+      throw error instanceof ApiError ? error : new ApiError();
     }
   }
 
@@ -165,7 +172,7 @@ export class Session {
       await this.loadProfile(epoch);
     } catch (error) {
       if (epoch !== this.epoch) return;
-      if (invalidRefresh(error) || (error instanceof ApiError && error.status === 401)) {
+      if (sessionRejected(error)) {
         await this.clear(epoch);
         return;
       }
@@ -184,7 +191,9 @@ export class Session {
   async logout() {
     const epoch = this.epoch;
     try {
-      if (this.access) await this.request("/auth/logout", logoutResponse, { method: "POST" });
+      if (this.access || (this.state.phase === "active" && !this.refreshing)) {
+        await this.request("/auth/logout", logoutResponse, { method: "POST" });
+      }
     } catch {
       // Mất mạng vẫn phải kết thúc phiên trên máy.
     } finally {

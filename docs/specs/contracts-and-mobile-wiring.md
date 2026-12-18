@@ -45,10 +45,15 @@ Khi khôi phục phiên hoặc sau đăng nhập, app lấy vai trò từ `GET /
 Khách dùng bốn tab. HLV và quản trị viên được hướng dẫn dùng web. Mỗi phiên khách có QueryClient riêng.
 
 Các yêu cầu cùng gặp 401 dùng chung một lần làm mới. Nếu 401 về muộn sau khi access đã đổi, yêu cầu
-thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi `reason: "background"`. Máy chủ xoay
-refresh nghiêm ngặt nên app chỉ gửi một lần. Lỗi làm mới khi xử lý 401, `REFRESH_INVALID` hoặc lần thử lại
-thất bại đều kết thúc phiên. Khi khởi động mất mạng, người dùng có thể bấm **Thử lại**.
-Đăng xuất gọi server rồi xóa kho trong `finally`. Nếu xóa thất bại, app khóa giao diện và cho thử xóa lại.
+thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi `reason: "background"`. Nếu làm mới
+gặp lỗi mạng, hết thời gian chờ, 429, 5xx hoặc dữ liệu sai hợp đồng, app giữ phiên và refresh token
+trong SecureStore. Các yêu cầu đã dùng cùng access nhận chung lỗi đó, kể cả khi 401 về muộn.
+Lần gọi mới đi thẳng vào làm mới. Nếu đã xoay thành công mà lần thử lại gặp lỗi tạm thời,
+app giữ cặp token mới. Khi khởi động mất mạng, người dùng có thể bấm **Thử lại**.
+
+`REFRESH_INVALID`, 401 từ máy chủ khi làm mới hoặc 401 khi thử lại đều kết thúc phiên.
+Đăng xuất gọi server khi có thể và luôn xóa kho trong `finally`. Nếu đang chờ làm mới,
+app đăng xuất ngay trên máy và bỏ qua kết quả đến sau. Nếu xóa thất bại, app khóa giao diện và cho thử xóa lại.
 Kết quả đến muộn của phiên cũ bị loại trước khi cập nhật phiên mới.
 
 ## Đăng nhập native
