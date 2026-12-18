@@ -4,13 +4,15 @@ import {
   refreshReason, refreshRequest, role, roleLabels, sessionParams,
 } from "../src/index.js";
 
-const appleRequired = { identityToken: "a", rawNonce: "n" };
+const idToken = crypto.randomUUID();
+const refreshToken = crypto.randomUUID();
+const appleRequired = { identityToken: crypto.randomUUID(), rawNonce: crypto.randomUUID() };
 const appleLimits = {
   identityToken: 16384, rawNonce: 512, authorizationCode: 4096, fullName: 150, deviceLabel: 80,
 };
 const cases = [
   {
-    name: "Google", schema: googleLoginRequest, required: { idToken: "g", clientType: "android" },
+    name: "Google", schema: googleLoginRequest, required: { idToken, clientType: "android" },
     limits: { idToken: 16384, nonce: 512, deviceLabel: 80 },
   },
   {
@@ -21,7 +23,7 @@ const cases = [
     name: "Liên kết Apple", schema: appleLinkRequest, required: appleRequired, limits: appleLimits,
   },
   {
-    name: "Làm mới", schema: refreshRequest, required: { refreshToken: "r" },
+    name: "Làm mới", schema: refreshRequest, required: { refreshToken },
     limits: { refreshToken: 4096 },
   },
 ];
@@ -57,7 +59,7 @@ it("chỉ nhận hệ điều hành app, Apple chỉ iOS (tuỳ chọn khi liên
     const apple = { ...appleRequired, clientType: platform };
     expect(appleLoginRequest.safeParse(apple).success).toBe(platform === "ios");
     expect(appleLinkRequest.safeParse(apple).success).toBe(platform === "ios");
-    expect(googleLoginRequest.safeParse({ idToken: "g", clientType: platform }).success)
+    expect(googleLoginRequest.safeParse({ idToken, clientType: platform }).success)
       .toBe(platform === "ios" || platform === "android");
   }
 });
@@ -65,7 +67,7 @@ it("chỉ nhận hệ điều hành app, Apple chỉ iOS (tuỳ chọn khi liên
 it("giới hạn lý do làm mới và vai trò", () => {
   expect(refreshReason.options).toEqual(["foreground", "background"]);
   for (const reason of [...refreshReason.options, "cron", null, 1]) {
-    expect(refreshRequest.safeParse({ refreshToken: "r", reason }).success)
+    expect(refreshRequest.safeParse({ refreshToken, reason }).success)
       .toBe(reason === "foreground" || reason === "background");
   }
   expect(role.options).toEqual(["user", "trainer", "admin"]);
