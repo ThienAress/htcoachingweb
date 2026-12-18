@@ -16,6 +16,9 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn(async () => undefined),
 }));
 jest.mock("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
+// Lần chạy cache lạnh (CI) mất gần 60 giây để biên dịch Expo Router và các màn require trong test.
+jest.setTimeout(120_000);
+
 jest.mock("../../src/auth/providers", () => ({
   googleCredentials: async () => ({ idToken: jest.requireActual("node:crypto").randomUUID(), clientType: "ios" }),
 }));
