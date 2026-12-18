@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { TODAY_PLATFORM_API_PREFIXES } from "../../config/todayPlatform.js";
 import { scanServerEntry } from "./apiNamingScan.js";
+import { v1Router } from "../v1/index.js";
 import {
   clientApiPaths,
   collectClientApiPaths,
@@ -27,6 +28,12 @@ const guardedBy = (prefix) =>
     .sort();
 
 describe("prefixes that other code depends on", () => {
+  it("mounts every declared v1 operation, including coach check-ins", () => {
+    const paths = v1Router.stack.map(({ v1Policy }) => "/api/v1" + v1Policy.path);
+    expect(paths).toContain("/api/v1/check-ins");
+    expect(unmountedPaths(paths, mountPrefixes)).toEqual([]);
+  });
+
   it("reads the real mount table (guards the scanner itself)", () => {
     expect(mounts.length).toBeGreaterThan(40);
     expect(mountPrefixes).toContain("/api/orders");

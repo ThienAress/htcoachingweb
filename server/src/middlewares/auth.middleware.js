@@ -5,7 +5,7 @@ import AuthSession from "../models/AuthSession.js";
 import { activeSessions } from "../services/authSessionDevices.service.js";
 import { incrementMetric } from "../observability/metrics.js";
 import User from "../models/User.js";
-import TrainerSubscription from "../models/TrainerSubscription.js";
+import { resolveTrainerAccess } from "../services/trainerAccess.service.js";
 import { safeLog } from "../utils/safeLogger.js";
 
 const AUTH_REQUIRED_MESSAGE = "Bạn cần đăng nhập để tiếp tục.";
@@ -84,26 +84,11 @@ export const requireTrainerAccess = async (req, res, next) => {
     return res.status(401).json({ success: false, code: "AUTH_REQUIRED", message: AUTH_REQUIRED_MESSAGE });
   }
 
-  const { id, role } = req.user;
-
-  // Nếu là admin hoặc trainer (legacy)
-  if (role === "admin" || role === "trainer") {
-    req.isAdmin = role === "admin";
-    req.isTrainer = true;
-    return next();
-  }
-
-  // Kiểm tra gói đăng ký
   try {
-    const activeSub = await TrainerSubscription.findOne({
-      userId: id,
-      isActive: true,
-      endDate: { $gt: new Date() },
-    });
-
-    if (activeSub) {
-      req.trainerSubscription = activeSub;
-      req.isAdmin = false;
+    const access = await resolveTrainerAccess(req.user, { includePlan: true });
+    if (access) {
+      if (access.trainerSubscription) req.trainerSubscription = access.trainerSubscription;
+      req.isAdmin = access.isAdmin;
       req.isTrainer = true;
       return next();
     }

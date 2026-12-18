@@ -62,6 +62,7 @@ export const protectBearer = async (req, res, next) => {
 
   req.user = { id: user._id, role: user.role };
   req.authSessionId = String(session._id);
+  req.authTime = authenticatedAt;
   req.authKind = "bearer";
   req.authPlatform = session.clientType;
   return next();

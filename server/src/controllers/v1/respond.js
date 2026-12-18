@@ -8,6 +8,12 @@ const remap = {
 };
 
 const messages = {
+  TRAINING_CHECKIN_NOT_FOUND: "Không tìm thấy buổi tập này. Vui lòng tải lại lịch sử.",
+  CHECKIN_ORDER_UNAVAILABLE: "Đơn hàng chưa được xác nhận hoặc đã hết buổi tập. Vui lòng liên hệ quản trị viên.",
+  CHECKIN_ORDER_FORBIDDEN: "Bạn không phụ trách gói tập này.",
+  CHECKIN_EDIT_FORBIDDEN: "Bạn không có quyền sửa buổi tập này.",
+  CHECKIN_REFUND_UNAVAILABLE: "Chưa thể hoàn buổi tập. Vui lòng kiểm tra lại gói.",
+  CHECKIN_TIME_INVALID: "Thời gian không hợp lệ. Vui lòng chọn lại.",
   PROGRESS_ENTITLEMENT_REQUIRED: "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem tiến trình.",
   WEEKLY_CHECKIN_ENTITLEMENT_REQUIRED: "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem số đo.",
   INVALID_WEEK_START: "Kỳ báo cáo chưa hợp lệ. Vui lòng chọn lại tuần.",

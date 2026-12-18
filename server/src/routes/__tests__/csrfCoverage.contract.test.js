@@ -259,10 +259,12 @@ describe("ADR 0005 Phase 0A", () => {
     const writes = v1Router.stack.filter(({ v1Policy }) =>
       v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
+      ["delete", "/check-ins/:id", "bearer"],
       ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/me", "cookie|bearer"],
       ["delete", "/push-devices/current", "bearer"],
       ["patch", "/coaching-comments/:commentId", "bearer"],
+      ["post", "/check-ins", "bearer"],
       ["post", "/coaching-comments", "bearer"],
       ["post", "/coaching-habits", "bearer"],
       ["post", "/coaching-habits/:id/status", "bearer"],
@@ -274,6 +276,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/notifications/read-all", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
+      ["put", "/check-ins/:id", "bearer"],
       ["put", "/coaching-habits/:id", "bearer"],
       ["put", "/daily-journals/:dateKey", "bearer"],
       ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],
