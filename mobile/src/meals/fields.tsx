@@ -17,12 +17,18 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   );
 }
 
-type ChoiceProps = { label: string; selected: boolean; onPress: () => void; pair?: boolean };
+type ChoiceProps = {
+  label: string; selected: boolean; onPress: () => void; pair?: boolean;
+  disabled?: boolean; multiple?: boolean; accessibilityLabel?: string;
+};
 
-export function Choice({ label, selected, onPress, pair }: ChoiceProps) {
+export function Choice({ label, selected, onPress, pair, disabled, multiple, accessibilityLabel }: ChoiceProps) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={label}
-      onPress={onPress} style={({ pressed }) => [styles.option, pair && styles.pair, selected && styles.checked, pressed && styles.pressed]}>
+    <Pressable accessibilityRole={multiple ? "checkbox" : "radio"}
+      disabled={disabled} accessibilityState={{ checked: selected, disabled: !!disabled }}
+      accessibilityLabel={accessibilityLabel ?? label} onPress={onPress}
+      style={({ pressed }) => [styles.option, pair && styles.pair, selected && styles.checked,
+        pressed && styles.pressed, disabled && !selected && styles.inactive]}>
       {selected && <Check size={18} color={color.primary} />}
       <Text style={[styles.label, selected && styles.activeLabel]}>{label}</Text>
     </Pressable>
@@ -88,6 +94,7 @@ const styles = StyleSheet.create({
   },
   multi: { minHeight: 100, textAlignVertical: "top" },
   option: {
+    alignSelf: "stretch",
     minHeight: size.touch, flexGrow: 1, flexBasis: "28%", justifyContent: "center", padding: space.sm,
     borderRadius: radius.md, borderColor: color.border,
     backgroundColor: color.surface, borderWidth: 1, flexDirection: "row", gap: space.xs, alignItems: "center",
@@ -97,4 +104,5 @@ const styles = StyleSheet.create({
   activeLabel: { color: color.primary },
   checked: { backgroundColor: color.subtle, borderColor: color.primary },
   pressed: { backgroundColor: color.muted },
+  inactive: { backgroundColor: color.muted, opacity: 0.7 },
 });

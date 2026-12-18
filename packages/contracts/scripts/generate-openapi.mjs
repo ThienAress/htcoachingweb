@@ -29,8 +29,9 @@ function operation(operationId, security, response, request, params, query) {
       .map(([name, schema]) => ({ name, in: "path", required: true, schema }));
   }
   if (query) {
-    op.parameters = [...(op.parameters ?? []), ...Object.entries(z.toJSONSchema(query).properties)
-      .map(([name, schema]) => ({ name, in: "query", required: false, schema }))];
+    const definition = z.toJSONSchema(query);
+    op.parameters = [...(op.parameters ?? []), ...Object.entries(definition.properties)
+      .map(([name, schema]) => ({ name, in: "query", required: definition.required?.includes(name) ?? false, schema }))];
   }
   return op;
 }
@@ -135,6 +136,61 @@ uploadPhoto.requestBody = {
 paths["/push-devices/current"] = {
   put: operation("push_device.register", bearer, "pushDeviceResponse", "pushDeviceRequest"),
   delete: operation("push_device.unregister", bearer, "pushDeviceResponse"),
+};
+
+paths["/daily-journals/{dateKey}"] = {
+  get: operation("daily_journal.day", bearer, "journalDayResponse", null, contracts.todayParams),
+  put: operation("daily_journal.update", bearer, "journalDayResponse", "journalSaveRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/submit"] = {
+  post: operation("daily_journal.submit", bearer, "journalDayResponse", "journalSubmitRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/corrections"] = {
+  post: operation("daily_journal.correct", bearer, "journalDayResponse", "journalCorrectionRequest", contracts.todayParams),
+};
+paths["/daily-journals/{dateKey}/timeline"] = {
+  get: operation("daily_journal.timeline", bearer, "journalTimelineResponse", null, contracts.todayParams),
+};
+paths["/wellness-targets/me"] = {
+  get: operation("wellness_target.read", bearer, "wellnessTargetResponse", null, null, contracts.todayParams),
+};
+paths["/coaching-habits/me"] = {
+  get: operation("coaching_habit.list", bearer, "habitListResponse", null, null, contracts.todayParams),
+};
+paths["/coaching-habits"] = {
+  post: operation("coaching_habit.create", bearer, "habitResponse", "habitCreateRequest"),
+};
+paths["/coaching-habits/{id}"] = {
+  put: operation("coaching_habit.update", bearer, "habitResponse", "habitUpdateRequest", contracts.habitParams),
+};
+paths["/coaching-habits/{id}/status"] = {
+  post: operation("coaching_habit.status", bearer, "habitResponse", "habitStatusRequest", contracts.habitParams),
+};
+
+const createHabit = paths["/coaching-habits"].post;
+createHabit.responses[201] = createHabit.responses[200];
+
+paths["/weekly-checkins/me"] = {
+  get: operation("weekly_checkin.periods", bearer, "weeklyPeriodsResponse"),
+};
+paths["/weekly-checkins/{weekStartDateKey}"] = {
+  get: operation("weekly_checkin.read", bearer, "weeklyCheckinResponse", null, contracts.weeklyParams),
+  put: operation("weekly_checkin.save", bearer, "weeklyCheckinResponse", "weeklySaveRequest", contracts.weeklyParams),
+};
+paths["/weekly-checkins/{weekStartDateKey}/submit"] = {
+  post: operation("weekly_checkin.submit", bearer, "weeklyCheckinResponse", "weeklySubmitRequest", contracts.weeklyParams),
+};
+paths["/weekly-checkins/{weekStartDateKey}/corrections"] = {
+  post: operation("weekly_checkin.correct", bearer, "weeklyCheckinResponse", "weeklyCorrectionRequest", contracts.weeklyParams),
+};
+paths["/weekly-checkins/{weekStartDateKey}/revisions"] = {
+  get: operation("weekly_checkin.revisions", bearer, "weeklyHistoryResponse", null, contracts.weeklyParams, contracts.weeklyHistoryQuery),
+};
+paths["/progress"] = {
+  get: operation("progress.read", bearer, "progressResponse", null, null, contracts.progressQuery),
+};
+paths["/body-assessments"] = {
+  get: operation("body_assessment.list", bearer, "bodyAssessmentsResponse", null, null, contracts.assessmentQuery),
 };
 
 const api = {

@@ -156,6 +156,19 @@ it("chỉ gửi một lần sau khi ghi, đúng thiết bị và đúng nhóm tu
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  ["weekly_reviewed", "weekly_checkin", "2026-12-14", "/journal?dateKey=2026-12-14&section=weekly"],
+  ["weekly_reviewed", "weekly_checkin", "", "/notifications"],
+  ["body_assessment_published", "body_assessment", "", "/progress?section=composition"],
+])("chỉ gửi đích được phép cho %s %s %s", async (type, targetType, contextDateKey, route) => {
+  await register(client);
+  const saved = await createInAppNotification({ ...message(), type, targetType, contextDateKey });
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  const [sent] = JSON.parse(send.mock.calls[0][1].body);
+  expect(sent.data).toEqual({ notificationId: String(saved.notification._id), route });
+  expect(sent.body).toBe("Bạn có thông báo mới");
+});
+
 it("không gửi khi rollback, nhận xét HLV gửi sau commit và mở đúng ngày", async () => {
   vi.stubEnv("TODAY_COMMENT_WRITES_ENABLED", "true");
   await register(client);

@@ -14,6 +14,7 @@ import { Action, Notice, Page } from "../src/ui/controls";
 import { fullDate, shiftDateKey } from "../src/ui/dates";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 import { layout, QueryContent } from "../src/ui/QueryContent";
+import { FitnessWelcome, PlanLink } from "../src/ui/Tracking";
 
 const onboarding = {
   never_coached: {
@@ -50,13 +51,18 @@ function Onboarding({ status }: Today["eligibility"]) {
       <Text style={type.title} accessibilityRole="header">{info.title}</Text>
       <Text style={type.body}>{info.description}</Text>
       {info.steps.map((step, index) => <Text key={step} style={type.small}>{index + 1}. {step}</Text>)}
-      {status === "never_coached" && <Text style={type.small}>Bạn có thể xem các gói huấn luyện và HT Fitness+ trên web.</Text>}
+      {(status === "never_coached" || status === "inactive") && <PlanLink />}
     </View>
   );
 }
 
 function Overview({ day }: { day: Today }) {
-  if (!day.capabilities.canViewSources) return <Onboarding status={day.eligibility.status} />;
+  if (!day.capabilities.canViewSources) return (
+    <>
+      <Onboarding status={day.eligibility.status} />
+      {day.eligibility.status === "never_coached" && <FitnessWelcome />}
+    </>
+  );
 
   const self = day.accessMode === "self_managed";
   const schedule = day.nextSchedule;
@@ -75,18 +81,23 @@ function Overview({ day }: { day: Today }) {
     },
     {
       title: "Dinh dưỡng", Icon: Utensils, description: "Xem thực đơn và ghi lại bữa ăn.",
+      label: "Mở bữa ăn trong ngày",
       open: () => router.push({ pathname: "/meals", params: { dateKey: day.dateKey } }),
       detail: nutrition.percent === null ? "Chưa có thực đơn áp dụng" : "Tiến độ thực đơn " + nutrition.percent + "%",
     },
     {
       title: "Nhật ký & thói quen", Icon: NotebookPen,
+      label: "Mở nhật ký và thói quen",
+      open: () => router.push({ pathname: "/journal", params: { dateKey: day.dateKey } }),
       description: self ? "Sức khỏe, thói quen và số đo tuần." : "Sức khỏe, thói quen và báo cáo tuần.",
       detail: journal.percent === null ? "Chưa có nhật ký" : "Nhật ký: " + journal.percent + "% hoàn thành",
     },
     {
       title: "Tiến trình cơ thể", Icon: TrendingUp,
       description: "Số đo cơ thể, mức độ thực hiện và xu hướng.",
-      detail: "Xem chi tiết trên web",
+      label: "Mở tiến trình cơ thể",
+      open: () => router.push("/progress"),
+      detail: "Xem biểu đồ và lịch sử",
     },
   ];
 
@@ -105,8 +116,8 @@ function Overview({ day }: { day: Today }) {
           <Text style={type.body}>{schedule.startTime}–{schedule.endTime}{schedule.notes && " · " + schedule.notes}</Text>
         ) : (
           <Text style={type.body}>{self
-            ? "Bạn có thể cập nhật sức khỏe và thói quen trên web."
-            : "Hôm nay chưa có lịch tập. Bạn vẫn có thể cập nhật sức khỏe và thói quen trên web."}</Text>
+            ? "Ghi lại sức khỏe và thói quen hôm nay."
+            : "Hôm nay chưa có lịch tập. Bạn có thể ghi lại sức khỏe và thói quen."}</Text>
         )}
         <View style={layout.row}>
           <Text style={type.label}>{status[dayStatus]}</Text>
@@ -118,10 +129,10 @@ function Overview({ day }: { day: Today }) {
         </View>
       </View>
       <View style={layout.stack}>
-        {sections.filter(section => !section.hidden).map(({ title, description, detail, Icon, open }) => (
+        {sections.filter(section => !section.hidden).map(({ title, description, detail, Icon, open, label }) => (
           <Pressable key={title} onPress={open} disabled={!open} accessible={!!open}
-            accessibilityRole={open ? "button" : undefined} accessibilityLabel={open ? "Mở bữa ăn trong ngày" : undefined}
-            style={({ pressed }) => [layout.card, styles.module, open && styles.nutrition, pressed && styles.next]}>
+            accessibilityRole={open ? "button" : undefined} accessibilityLabel={label}
+            style={({ pressed }) => [layout.card, styles.module, open && styles.actionable, pressed && styles.next]}>
             <Icon size={22} color={color.primary} />
             <View style={layout.fill}>
               <Text style={type.heading} accessibilityRole="header">{title}</Text>
@@ -131,7 +142,7 @@ function Overview({ day }: { day: Today }) {
           </Pressable>
         ))}
       </View>
-      <Text style={type.small}>Cập nhật bài tập và nhật ký sắp có trên app.</Text>
+      {!self && <Text style={type.small}>Cập nhật bài tập sắp có trên app.</Text>}
     </>
   );
 }
@@ -177,7 +188,7 @@ const styles = StyleSheet.create({
   next: { backgroundColor: color.subtle, gap: space.md },
   track: { height: 8, borderRadius: radius.sm, backgroundColor: color.surface, overflow: "hidden" },
   bar: { height: "100%", backgroundColor: color.primary },
-  nutrition: { borderColor: color.primary },
+  actionable: { borderColor: color.primary },
   module: { flexDirection: "row", gap: space.md },
   detail: { ...type.caption, color: color.primary, marginTop: space.sm },
 });

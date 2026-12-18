@@ -15,6 +15,11 @@ export function userMessage(error: unknown, fallback = genericError) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
+export function check<T>(input: { success: true; data: T } | { success: false }) {
+  if (!input.success) throw new ApiError("Vui lòng kiểm tra lại thông tin đã nhập.", 400);
+  return input.data;
+}
+
 type Config = {
   baseUrl: string;
   development: boolean;

@@ -3,6 +3,20 @@ import DailyJournalRevision from "../models/DailyJournalRevision.js";
 import { incrementMetric } from "../observability/metrics.js";
 import { journalError } from "./dailyJournalAccess.service.js";
 
+// Chỉ bỏ qua các lượt ghi thuần dinh dưỡng khi có đủ lịch sử liên tục trong giao dịch.
+export const revisionAfterMeals = async (journal, expected, session) => {
+  if (!journal || journal.revision <= expected) return expected;
+  const nutritionPaths = ["nutrition.entries", "nutrition.assignment", "nutrition.submittedAt"];
+  const changes = await DailyJournalRevision.countDocuments({
+    clientId: journal.clientId,
+    journalId: journal._id,
+    revision: { $gt: expected, $lte: journal.revision },
+    "changes.0": { $exists: true },
+    changes: { $not: { $elemMatch: { path: { $nin: nutritionPaths } } } },
+  }).session(session);
+  return changes === journal.revision - expected ? journal.revision : expected;
+};
+
 export const findJournalReplay = async ({
   actorId,
   requestId,

@@ -68,6 +68,32 @@ Gốc rễ: plan ghi "phải gọi sub agent" trong khi model của Codex không
 Bằng chứng: câu hỏi needs_human của t-20261214-cdwiv7 và t-20261214-vnpqb3.
 Chặn bằng: luật — skill chung ht-bridge-dispatch (từ 14/12 chỉ cho phép, không bắt buộc sub agent); T1–T7 không tái phát.
 
+## Câu hỏi qua ht-bridge hết hạn sau 30 phút
+Triệu chứng: task `t-20261218-lojs2n` bị BLOCKED khi chủ dự án trả lời câu `4ea4cebd` về chỗ đặt route web
+xem ảnh sau 31 phút.
+Gốc rễ: tiền tố web mới cần chỗ mount trong `server/server.js`, ngoài `allowed_paths` của plan. Câu hỏi
+trên ht-bridge chỉ có hiệu lực 30 phút.
+Bằng chứng: PR #387 (`512d3b8`, task `t-20261218-lojs2n`) và phần ảnh bữa ăn trong `d8d9493`. Mã câu hỏi,
+thời điểm trả lời và trạng thái BLOCKED theo báo cáo của Claude ngày 18/12.
+Chặn bằng: khi giao route web mới, ghi sẵn chỗ mount hoặc thêm `server/server.js` vào `allowed_paths`.
+Trong skill `ht-bridge-dispatch` của Claude, luyện theo dõi và trả lời câu hỏi trong 30 phút.
+
+## Kiểm tra secrets của ht-bridge bỏ sót test vận hành trên CI
+Triệu chứng: PR #385 chỉ lộ lỗi đếm lượt gọi action ở `scripts/release-workflows.test.mjs` khi chạy CI.
+Gốc rễ: job `secrets` trong CI chạy cả `npm run test:ops`. Check `secrets` của ht-bridge chỉ chạy
+`node scripts/check-secrets.mjs`, nên bỏ sót hai job mới của contracts và mobile.
+Bằng chứng: PR #385 (`9bbaa9e`), commit `084f235` cập nhật số lượt gọi action từ 88 lên 92 và số bước
+`setup-node` từ 24 lên 26. Phạm vi check của ht-bridge theo báo cáo của Claude ngày 18/12.
+Chặn bằng: mọi plan chạm `scripts/`, workflow hoặc `package.json` phải ghi `npm run test:ops` vào
+`test_strategy`. Claude tự chạy lại lệnh này khi review.
+
+## Test Expo Router vượt thời gian chờ khi cache Jest lạnh
+Triệu chứng: test mobile mở các tab chạy được với cache sẵn có nhưng vượt thời gian chờ mặc định trên CI.
+Gốc rễ: lần chạy đầu cần gần 60 giây để biên dịch Expo Router và các màn được nạp trong test.
+Bằng chứng: commit `195950e` đặt thời gian chờ riêng 120 giây trong `mobile/tests/__tests__/router.test.tsx`.
+Chặn bằng: plan mobile yêu cầu chạy `npx jest --clearCache` trước `npm test` trong `mobile/` và đặt thời gian
+chờ riêng cho test render router nặng.
+
 ## Đã xét, chưa đủ điều kiện
 - Đồng hồ giả dùng chung làm màn khóa hiện giờ chụp thay giờ nhận xét (T2 vòng 1): 1 lần.
 - `at()` chờ 5 s hụt bước tự chuyển (T3 vòng 1): 1 lần; `prototypes/app-gd3/tests/mobile.mjs` đã nâng lên 10 s.

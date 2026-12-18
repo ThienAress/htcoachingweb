@@ -1,8 +1,18 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 34 thao tác v1. Chín thao tác phục vụ xác thực,
-quản lý phiên và đọc hồ sơ. Mười thao tác phục vụ [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md).
-Mười lăm thao tác còn lại phục vụ [bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md).
+Gói `@htcoaching/contracts` cung cấp schema cho 52 thao tác v1. Tên thao tác, tham số, xác thực
+và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
+
+| Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
+| --- | ---: | --- |
+| Xác thực, quản lý phiên và đọc hồ sơ | 9 | `Session`, `/auth` và `GET /me` |
+| [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md) | 10 | `Session.customer`, `Session.reauthenticate`, `Session.deleteAccount` |
+| [Bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md) | 15 | `Session.meals` và `MobileDevice` |
+| [Nhật ký ngày và mục tiêu](app-journal-progress.md) | 6 | `Session.journal` gọi `day`, `save`, `submit`, `correct`, `timeline`, `target` |
+| [Thói quen](app-journal-progress.md) | 4 | `Session.journal` gọi `habits`, `createHabit`, `updateHabit`, `changeStatus` |
+| [Báo cáo tuần và số đo tuần](app-journal-progress.md) | 6 | `Session.progress` gọi `periods`, `week`, `save`, `submit`, `correct`, `history` |
+| [Tiến trình và đánh giá đã công bố](app-journal-progress.md) | 2 | `Session.progress` gọi `summary`, `assessments` |
+
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
 [ADR 0005](../architecture/adr/0005-per-device-sessions-provider-identities-and-app-bearer-tokens.md),
@@ -59,6 +69,11 @@ Web dùng axios và cookie để xem trước, tự xoá và lấy liên kết �
 thông báo đẩy với hồ sơ khách. Nếu phiên hết hạn, ứng dụng dừng gửi và giữ bữa đang chờ
 cho đến khi khách đăng nhập lại. Đăng xuất chủ động, tự xoá và đổi tài khoản sẽ dọn hàng cũ.
 `app.config.ts` kết hợp cấu hình động với các plugin native và câu xin quyền trong `app.json`.
+
+`Session.journal` và `Session.progress` dùng cùng phiên Bearer và kiểm DTO trước khi đưa dữ liệu
+vào TanStack Query. Hai màn `/journal` và `/progress` mở từ Hôm nay hoặc từ thông báo đẩy.
+Ứng dụng giữ mã yêu cầu khi thử lại. Các quy tắc về phiên bản, quyền theo gói và cập nhật cùng
+ngày với hàng đợi bữa ăn nằm trong [đặc tả nhật ký và tiến trình](app-journal-progress.md).
 
 Các yêu cầu cùng gặp 401 dùng chung một lần làm mới. Nếu 401 về muộn sau khi access đã đổi, yêu cầu
 thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi `reason: "background"`. Nếu làm mới

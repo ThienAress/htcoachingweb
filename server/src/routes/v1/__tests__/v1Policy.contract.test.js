@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { protect } from "../../../middlewares/auth.middleware.js";
 import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
+import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
@@ -14,6 +15,24 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /weekly-checkins/me": "bearer",
+  "GET /weekly-checkins/:weekStartDateKey": "bearer",
+  "PUT /weekly-checkins/:weekStartDateKey": "bearer",
+  "POST /weekly-checkins/:weekStartDateKey/submit": "bearer",
+  "POST /weekly-checkins/:weekStartDateKey/corrections": "bearer",
+  "GET /weekly-checkins/:weekStartDateKey/revisions": "bearer",
+  "GET /progress": "bearer",
+  "GET /body-assessments": "bearer",
+  "GET /daily-journals/:dateKey": "bearer",
+  "PUT /daily-journals/:dateKey": "bearer",
+  "POST /daily-journals/:dateKey/submit": "bearer",
+  "POST /daily-journals/:dateKey/corrections": "bearer",
+  "GET /daily-journals/:dateKey/timeline": "bearer",
+  "GET /wellness-targets/me": "bearer",
+  "GET /coaching-habits/me": "bearer",
+  "POST /coaching-habits": "bearer",
+  "PUT /coaching-habits/:id": "bearer",
+  "POST /coaching-habits/:id/status": "bearer",
   "PUT /push-devices/current": "bearer",
   "DELETE /push-devices/current": "bearer",
   "POST /meal-photos": "bearer",
@@ -85,6 +104,13 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (route.path.startsWith("/weekly-checkins") && method !== "GET") {
+        expect(handlers).toContain(weeklyCheckinMutationLimiter);
+      }
+      if (route.path === "/progress") expect(handlers).toContain(progressReadLimiter);
+      if (route.path.startsWith("/coaching-habits") && method !== "GET") {
+        expect(handlers).toContain(coachingHabitMutationLimiter);
+      }
       if (route.path === "/push-devices/current") {
         expect(handlers.indexOf(pushDeviceMutationLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
       }

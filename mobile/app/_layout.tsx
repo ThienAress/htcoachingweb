@@ -68,6 +68,8 @@ export default function RootLayout() {
             }} />
           ))}
           <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
+          <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
+          <Tabs.Screen name="progress" options={{ title: "Tiến trình cơ thể", href: null }} />
         </Tabs>
       </AuthGate>
     </>

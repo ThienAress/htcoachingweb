@@ -1,0 +1,176 @@
+import "../mealDevice";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import Journal from "../../app/journal";
+import { fail, ok, pending, profile } from "../fixtures";
+import { dailyHabit, day, habit, target, timeline } from "../journalFixtures";
+import { comment } from "../mealFixtures";
+import { renderTracking } from "../tracking";
+
+jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({ dateKey: "2026-12-18" }) }));
+jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
+
+const root = "/daily-journals/" + day.dateKey;
+const self = { ...day, accessMode: "self_managed", sharedNote: null };
+const saved = { ...day, revision: 1, journalId: profile.id };
+const submitted = { ...saved, status: "submitted" };
+const list = { items: [dailyHabit], dateKey: day.dateKey };
+const tap = async (name: string) => fireEvent.press(await screen.findByLabelText(name));
+const fill = async (name: string, value: string) => fireEvent.changeText(await screen.findByLabelText(name), value);
+
+it("đang tải, lỗi và thử lại, mục tiêu trống, thói quen trống, nhật ký đã khóa", async () => {
+  const first = pending<Response>();
+  const read = jest.fn().mockReturnValueOnce(first.promise).mockReturnValue(ok({
+    ...day, canEdit: false, canManageHabits: false,
+  }));
+  await renderTracking(<Journal />, path => path === root ? read() : undefined);
+  expect(await screen.findByText("Đang tải nhật ký ngày…")).toBeVisible();
+  first.resolve(fail(503, "UNAVAILABLE", "Chưa tải được nhật ký."));
+  expect(await screen.findByText("Chưa tải được nhật ký.")).toBeVisible();
+  await tap("Thử lại");
+  expect(await screen.findByText("HLV chưa đặt mục tiêu cho ngày này.")).toBeVisible();
+  expect(await screen.findByText("Chưa có thói quen trong ngày.")).toBeVisible();
+  expect(screen.getByLabelText("Gửi nhật ký ngày")).toBeDisabled();
+  expect(screen.getByLabelText("Tạo thói quen cá nhân")).toBeDisabled();
+  expect(screen.getByLabelText("Giấc ngủ (giờ)")).toBeDisabled();
+});
+
+it("thiếu gói có đường dẫn xem gói và không tải dữ liệu riêng", async () => {
+  const request = await renderTracking(<Journal />, () =>
+    fail(403, "JOURNAL_ENTITLEMENT_REQUIRED", "Cần gói tập để xem nhật ký."));
+  expect(await screen.findByText("Xem gói huấn luyện")).toBeVisible();
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
+it("nhập theo mục tiêu, cảnh báo, xác nhận thiếu, lỗi giữ nháp, gửi lại đúng một lần và đọc nhận xét", async () => {
+  const retry = pending<Response>();
+  const write = jest.fn().mockReturnValueOnce(fail(503, "UNAVAILABLE", "Chưa lưu được."))
+    .mockReturnValueOnce(retry.promise);
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (path.startsWith("/wellness-targets")) return ok(target);
+    if (path.endsWith("/timeline")) return ok(timeline);
+    if (method === "POST") return write(path, input);
+  });
+  expect(await screen.findByText(target.note)).toBeVisible();
+  expect(await screen.findByText("Đã nhận xét")).toBeVisible();
+  await fill("Giấc ngủ (giờ)", "7,5");
+  await fill("Nước uống (ml)", "2200");
+  expect(screen.getByText("2,2 / 2 lít")).toBeVisible();
+  expect(screen.getByLabelText("Mục tiêu nước uống").props.accessibilityValue.now).toBe(100);
+  await tap("Đau nhiều");
+  expect(screen.getByText(/Mức đau cao/)).toBeVisible();
+  await fill("Vị trí đau", "Vai");
+  await fill("Ghi chú cho HLV", "Xin góp ý");
+  await tap("Gửi nhật ký ngày");
+  expect(screen.getByText(/Năng lượng, Cảm giác đói, Căng thẳng, Đau mỏi/)).toBeVisible();
+  expect(write).not.toHaveBeenCalled();
+  await tap("Vẫn gửi");
+  expect(await screen.findByText("Chưa lưu được.")).toBeVisible();
+  expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
+  await tap("Thử lưu lại");
+  await waitFor(() => expect(screen.getByLabelText("Gửi nhật ký ngày")).toBeDisabled());
+  expect(write).toHaveBeenCalledTimes(2);
+  expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
+  expect(write.mock.calls[0][0]).toBe(root + "/submit");
+  expect(write.mock.calls[0][1].patch).toMatchObject({
+    wellness: { sleepHours: 7.5, waterMl: 2200, pain: 9, painArea: "Vai" }, notes: { shared: "Xin góp ý" },
+  });
+  retry.resolve(ok(submitted));
+  expect(await screen.findByText(comment.body)).toBeVisible();
+  await waitFor(() => expect(screen.getByLabelText("Cập nhật sức khỏe")).toBeEnabled());
+});
+
+it("dùng một lượt cập nhật sau nộp, không ghi đè thói quen hay bữa ăn", async () => {
+  const write = jest.fn().mockReturnValue(ok({ ...submitted, revision: 2, correctionCount: 1 }));
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (path === root) return ok(submitted);
+    if (method === "POST") return write(path, input);
+  });
+  await tap("Cập nhật sức khỏe");
+  await fill("Số bước", "200001");
+  expect(screen.getByLabelText("Gửi cập nhật")).toBeDisabled();
+  await fill("Số bước", "1800");
+  await tap("Gửi cập nhật");
+  await tap("Vẫn gửi");
+  expect(await screen.findByText(/đã dùng lượt cập nhật duy nhất/i)).toBeVisible();
+  expect(write.mock.calls[0][0]).toBe(root + "/corrections");
+  expect(Object.keys(write.mock.calls[0][1].patch).sort()).toEqual(["notes", "wellness"]);
+  expect(screen.queryByLabelText("Cập nhật sức khỏe")).toBeNull();
+});
+
+it("tự theo dõi chỉ lưu cá nhân, cập nhật nhiều lần, hủy khôi phục bản lưu", async () => {
+  const write = jest.fn().mockReturnValue(ok({
+    ...self, revision: 1, journalId: profile.id, wellness: { ...day.wellness, sleepHours: 8 },
+  }));
+  const reads: string[] = [];
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (method === "PUT") return write(input);
+    reads.push(path);
+    if (path === root) return ok(self);
+  });
+  await fill("Giấc ngủ (giờ)", "8");
+  await tap("Lưu sức khỏe");
+  await tap("Cập nhật sức khỏe");
+  await fill("Giấc ngủ (giờ)", "7");
+  await tap("Hủy cập nhật sức khỏe");
+  expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("8");
+  expect(write.mock.calls[0][0].patch).not.toHaveProperty("notes");
+  expect(screen.getByLabelText("Số đo tuần")).toBeVisible();
+  expect(screen.queryByLabelText("Ghi chú cho HLV")).toBeNull();
+  expect(screen.queryByLabelText("Gửi nhật ký ngày")).toBeNull();
+  expect(reads.some(path => /timeline|wellness-targets|comments/.test(path))).toBe(false);
+});
+
+it("đánh dấu nguyên tử, lý do sau nộp và quy tắc thói quen HLV", async () => {
+  const write = jest.fn().mockReturnValue(ok({ ...submitted, revision: 2, correctionCount: 1 }));
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (path.startsWith("/coaching-habits")) return ok({ ...list, items: [{ ...dailyHabit, createdByRole: "trainer" }] });
+    if (path === root) return ok(submitted);
+    if (method === "POST") return write(path, input);
+  });
+  const mark = await screen.findByLabelText("Đã làm, Đi bộ");
+  expect(mark).toBeDisabled();
+  expect(screen.queryByLabelText("Sửa Đi bộ")).toBeNull();
+  await fill("Lý do chỉnh sửa thói quen sau khi gửi", "Vừa tập");
+  await fireEvent.press(mark);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(write.mock.calls[0][0]).toBe(root + "/corrections");
+  expect(write.mock.calls[0][1]).toMatchObject({
+    expectedRevision: 1, reason: "Vừa tập", patch: { habitCompletions: [{ habitId: profile.id, status: "completed" }] },
+  });
+  await waitFor(() => expect(screen.getByLabelText("Đã làm, Đi bộ")).toBeDisabled());
+});
+
+it("tạo thói quen tự theo dõi, chọn ngày, sửa, tạm dừng, tiếp tục và xác nhận lưu trữ", async () => {
+  const writes = jest.fn();
+  let items: typeof dailyHabit[] = [];
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (path === root) return ok(self);
+    if (path.startsWith("/coaching-habits/me")) return ok({ ...list, items });
+    if (path.startsWith("/coaching-habits")) {
+      writes(path, method, input);
+      const status = (input.status ?? "active") as typeof dailyHabit.status;
+      items = status === "archived" ? [] : [{ ...dailyHabit, status, version: writes.mock.calls.length }];
+      return ok({ ...habit, status, version: writes.mock.calls.length });
+    }
+  });
+  await tap("Tạo thói quen cá nhân");
+  expect(screen.queryByText("Chia sẻ thói quen này với HLV")).toBeNull();
+  await fill("Tên thói quen", "Đi bộ");
+  await tap("T2");
+  await tap("Tạo thói quen");
+  await tap("Sửa Đi bộ");
+  expect(writes.mock.calls[0][2]).toMatchObject({
+    visibility: "private", title: "Đi bộ", schedule: { startDateKey: day.dateKey, daysOfWeek: [1, 2, 3, 4, 5, 6] },
+  });
+  await fill("Mô tả", "Sau ăn");
+  await tap("Cập nhật thói quen");
+  await tap("Tạm dừng Đi bộ");
+  await tap("Tiếp tục Đi bộ");
+  await tap("Lưu trữ Đi bộ");
+  expect(writes).toHaveBeenCalledTimes(4);
+  await tap("Xác nhận lưu trữ");
+  expect(await screen.findByText("Chưa có thói quen trong ngày.")).toBeVisible();
+  expect(writes.mock.calls.map(([, method, input]) => [method, input.status])).toEqual([
+    ["POST", undefined], ["PUT", undefined], ["POST", "paused"], ["POST", "active"], ["POST", "archived"],
+  ]);
+});

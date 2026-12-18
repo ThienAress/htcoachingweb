@@ -15,6 +15,7 @@ import { toDailyJournalDto } from "./dailyJournalDto.service.js";
 import {
   createJournalRevision,
   findJournalReplay,
+  revisionAfterMeals,
 } from "./dailyJournalCommand.service.js";
 import {
   buildJournalChanges,
@@ -74,6 +75,7 @@ const applyCommand = async ({
   requestId,
   patch,
   singleEntry = false,
+  partialJournal = false,
   photoId,
   action,
   reason = "",
@@ -102,6 +104,7 @@ const applyCommand = async ({
     expectedRevision,
     patchFields,
     ...(singleEntry ? { singleEntry, photoId } : {}),
+    ...(partialJournal ? { partialJournal } : {}),
     reason: normalizedReason,
   });
   await resolveJournalCommandAccess({ actor, action });
@@ -167,7 +170,8 @@ const applyCommand = async ({
         }
         assertJournalEditWindow(dateKey, now);
       }
-      const revision = singleEntry ? journal?.revision ?? 0 : expectedRevision;
+      let revision = singleEntry ? journal?.revision ?? 0 : expectedRevision;
+      if (partialJournal) revision = await revisionAfterMeals(journal, expectedRevision, session);
       if (journal && journal.revision !== revision) {
         incrementMetric("daily_journal.revision_conflicts");
         throw journalError(
@@ -279,6 +283,7 @@ const applyCommand = async ({
         );
       }
       let setFields = await canonicalizeHabitCompletions({
+        mergeFor: partialJournal ? assignment.mode : null,
         clientId: actor.id,
         dateKey,
         journal,

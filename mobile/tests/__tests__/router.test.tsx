@@ -58,6 +58,8 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
       training: require("../../app/training").default,
       account: require("../../app/account").default,
       notifications: require("../../app/notifications").default,
+      journal: require("../../app/journal").default,
+      progress: require("../../app/progress").default,
     });
     await fireEvent.press(await screen.findByText("Tiếp tục với Google"));
     expect(await screen.findByText(/lịch hoạt động hằng ngày/)).toBeVisible();

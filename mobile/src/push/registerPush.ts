@@ -116,7 +116,17 @@ export class PushRegistration {
   }
 }
 
-type Destination = "/notifications" | `/meals?dateKey=${string}`;
+type Destination = "/notifications" | "/progress?section=composition"
+  | `/meals?dateKey=${string}` | `/journal?dateKey=${string}&section=weekly`;
+
+function destination(route: unknown): Destination {
+  if (route === "/progress?section=composition") return route;
+  if (typeof route !== "string") return "/notifications";
+  const weekly = /^\/journal\?dateKey=(\d{4}-\d{2}-\d{2})&section=weekly$/.exec(route)?.[1];
+  const dateKey = weekly ?? /^\/meals\?dateKey=(\d{4}-\d{2}-\d{2})$/.exec(route)?.[1];
+  if (!dateKey || !todayParams.safeParse({ dateKey }).success) return "/notifications";
+  return weekly ? `/journal?dateKey=${dateKey}&section=weekly` : `/meals?dateKey=${dateKey}`;
+}
 
 export function listenForTaps(open: (path: Destination) => void) {
   let lastId: string | undefined;
@@ -124,10 +134,7 @@ export function listenForTaps(open: (path: Destination) => void) {
     const request = response?.notification.request;
     if (!request || lastId === request.identifier) return;
     lastId = request.identifier;
-    const route = request.content.data?.route;
-    const dateKey = typeof route === "string" ? /^\/meals\?dateKey=(\d{4}-\d{2}-\d{2})$/.exec(route)?.[1] : null;
-    if (dateKey && todayParams.safeParse({ dateKey }).success) open(`/meals?dateKey=${dateKey}`);
-    else open("/notifications");
+    open(destination(request.content.data?.route));
     Notifications.clearLastNotificationResponse();
   };
   const listener = Notifications.addNotificationResponseReceivedListener(handle);
