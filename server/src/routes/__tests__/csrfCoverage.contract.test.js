@@ -283,7 +283,8 @@ describe("ADR 0005 Phase 0A", () => {
     expect(response.body.code).toBe("CSRF_TOKEN_MISSING");
   });
 
-  it("keeps all mounted writes covered by the policy or the three documented exceptions", async () => {
+  // Quét và nạp toàn bộ router có thể vượt 30 giây khi chạy đồng thời cả bộ kiểm thử trên Windows.
+  it("keeps all mounted writes covered by the policy or the three documented exceptions", { timeout: 120_000 }, async () => {
     const { totals, declarations } = await repositoryTotals(exceptions);
     console.info("CSRF policy totals", totals);
     expect(declarations).toHaveLength(totals.writes);

@@ -106,6 +106,14 @@ export const createV1UserLimiter = (max, windowMs, message) => rateLimit({
   message: { success: false, code: "RATE_LIMITED", message },
 });
 
+export const deletionPreviewLimiter = createV1UserLimiter(
+  20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
+);
+
+export const selfDeletionLimiter = createV1UserLimiter(
+  5, 60 * 60 * 1000, "Bạn đã yêu cầu xoá tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
 export const pushDeviceMutationLimiter = createV1UserLimiter(
   60, 15 * 60 * 1000, "Bạn đã thay đổi thiết bị nhiều lần. Vui lòng thử lại sau.",
 );

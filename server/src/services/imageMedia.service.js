@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 import { resolveCloudinaryFolder } from "../utils/cloudinaryPath.js";
 import { recordCloudinaryUsage } from "../observability/providerUsageMetrics.js";
+import { isAvatarStorageKey } from "./avatarMedia.service.js";
 import { configureCloudinary } from "./coachingPrivateMedia.service.js";
 
 const folder = () => resolveCloudinaryFolder("htcoaching/meal-photos-private");
@@ -20,7 +21,8 @@ export const mealImageAsset = ({ storageKey, bytes }) => ({
 });
 
 export const isOwnedImageAsset = asset => asset?.provider === "cloudinary" && asset.resourceType === "image"
-  && asset.deliveryType === "authenticated" && privateKey(asset.storageKey);
+  && ((asset.deliveryType === "authenticated" && privateKey(asset.storageKey))
+    || (asset.deliveryType === "upload" && isAvatarStorageKey(asset.storageKey)));
 
 const uploadStream = (buffer, options) => new Promise((resolve, reject) => {
   configureCloudinary();
