@@ -32,5 +32,5 @@ const writeHabit = command => respond(habitResponse, async (req, res) => {
 });
 
 export const createHabit = writeHabit(createCoachingHabit);
-export const updateHabit = writeHabit(updateCoachingHabit);
+export const updateHabit = writeHabit(args => updateCoachingHabit({ ...args, preserveTarget: true }));
 export const setHabitStatus = writeHabit(changeCoachingHabitStatus);

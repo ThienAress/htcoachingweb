@@ -8,6 +8,8 @@ import {
 import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
 import { createCustomerApi } from "../api/customer";
+import { createJournalApi } from "../api/journal";
+import { createProgressApi } from "../api/progress";
 import type { MobileDevice } from "../device";
 import type { TokenStore } from "./tokenStore";
 
@@ -28,6 +30,8 @@ const sessionRejected = (error: unknown): error is ApiError =>
 export class Session {
   readonly meals = createMealsApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));
+  readonly journal = createJournalApi(this.request.bind(this));
+  readonly progress = createProgressApi(this.request.bind(this));
   private state: State = { phase: "loading" };
   private listeners = new Set<() => void>();
   private access?: { value: string; rotation?: Promise<void> };

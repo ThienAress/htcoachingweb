@@ -69,17 +69,30 @@ export const sendExpoBatches = async (devices, { notificationId, route }) => {
   }
 };
 
-export const dispatchPush = async ({ _id, recipientId, type }, mealDateKey) => {
+const mobileRoute = ({ type, deepLink }, mealDateKey) => {
+  if (type === "coaching_comment_created" && /^\d{4}-\d{2}-\d{2}$/.test(mealDateKey)) {
+    return "/meals?dateKey=" + mealDateKey;
+  }
+  if (type === "weekly_reviewed") {
+    const week = /^\/dashboard\/today\/(\d{4}-\d{2}-\d{2})\/journal#weekly-report$/.exec(deepLink)?.[1];
+    if (week) return "/journal?dateKey=" + week + "&section=weekly";
+  }
+  if (type === "body_assessment_published" && deepLink === "/dashboard/progress#composition") {
+    return "/progress?section=composition";
+  }
+  return "/notifications";
+};
+
+export const dispatchPush = async (notification, mealDateKey) => {
   if (process.env.NODE_ENV === "test" && !testFetch) return;
   try {
+    const { _id, recipientId } = notification;
     const activeIds = await AuthSession.distinct("_id", activeSessions(recipientId));
     if (!activeIds.length) return;
     const devices = await PushDevice.find({
       userId: recipientId, enabled: true, authSessionId: { $in: activeIds },
     }).select("+expoPushToken").lean();
-    const route = type === "coaching_comment_created" && /^\d{4}-\d{2}-\d{2}$/.test(mealDateKey)
-      ? "/meals?dateKey=" + mealDateKey
-      : "/notifications";
+    const route = mobileRoute(notification, mealDateKey);
     await sendExpoBatches(devices, { notificationId: String(_id), route });
   } catch {
     logFailure(1);

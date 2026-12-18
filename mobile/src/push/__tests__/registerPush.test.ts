@@ -137,6 +137,22 @@ it("đổi phiên khi chờ token không gửi đăng ký cũ và 401 bảo toà
   }
 });
 
+it("lọc đích báo cáo tuần và đánh giá, từ chối ngày sai hoặc tham số lạ", () => {
+  const open = jest.fn();
+  const stop = listenForTaps(open);
+  const respond = (Notifications.addNotificationResponseReceivedListener as jest.Mock).mock.calls.at(-1)[0];
+  const weekly = "/journal?dateKey=2026-12-14&section=weekly";
+  const assessment = "/progress?section=composition";
+  try {
+    for (const route of [weekly, assessment, weekly.replace("12-14", "02-30"), assessment + "&extra=1"]) {
+      respond({ notification: { request: { identifier: randomUUID(), content: { data: { route } } } } });
+    }
+    expect(open.mock.calls).toEqual([[weekly], [assessment], ["/notifications"], ["/notifications"]]);
+  } finally {
+    stop();
+  }
+});
+
 it("bấm khi mở máy hoặc khi đang dùng chỉ đi tới màn hợp lệ một lần", () => {
   const open = jest.fn();
   const tap = (route: string, identifier = randomUUID()) => ({

@@ -14,19 +14,26 @@ import { Field } from "./fields";
 type Edit = { item: CoachingComment; remove: boolean };
 
 export function MealComments({ journalId }: { journalId: string }) {
+  return <ReportComments targetId={journalId} />;
+}
+
+export function ReportComments({ targetId, weekly = false }: { targetId: string; weekly?: boolean }) {
   const { session: { meals }, profile } = useMember();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Edit>();
   const [body, setBody] = useState("");
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
-  const target = { targetType: "daily_journal", targetId: journalId } as const;
-  const key = ["comments", profile.id, journalId];
+  const target = { targetType: weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
+  const key = ["comments", profile.id, targetId, target.targetType];
+  const sending = useRef(false);
   const query = useQuery({
     queryKey: [...key, page],
     queryFn: () => meals.comments(target, page),
   });
   const mutation = useMutation({
+    networkMode: "always",
+    onSettled: () => { sending.current = false; },
     mutationFn: () => {
       const text = body.trim();
       const fingerprint = JSON.stringify([edit?.item.id, edit?.item.editKey, edit?.remove, text]);
@@ -61,11 +68,15 @@ export function MealComments({ journalId }: { journalId: string }) {
   const busy = mutation.isPending || query.isFetching;
   return (
     <View style={layout.card}>
-      <Text style={type.heading} accessibilityRole="header">Nhận xét của huấn luyện viên</Text>
+      <Text style={type.heading} accessibilityRole="header">
+        {weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
+      </Text>
       <QueryContent query={query} loading="Đang tải nhận xét…">
         {thread => (
           <>
-            {!thread.items.length && <Text style={type.small}>Chưa có nhận xét trong ngày.</Text>}
+            {!thread.items.length && <Text style={type.small}>
+              {weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
+            </Text>}
             {thread.items.map(item => (
               <View key={item.id} style={layout.stack}>
                 <Text style={layout.accent}>
@@ -95,7 +106,11 @@ export function MealComments({ journalId }: { journalId: string }) {
                 {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
                 <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
                   disabled={busy || (!edit?.remove && !body.trim())} busy={mutation.isPending}
-                  tone={edit?.remove ? "danger" : "primary"} onPress={() => mutation.mutate()} />
+                  tone={edit?.remove ? "danger" : "primary"} onPress={() => {
+                    if (sending.current) return;
+                    sending.current = true;
+                    mutation.mutate();
+                  }} />
                 {edit && <Action label="Huỷ" disabled={busy} onPress={() => change()} />}
               </>
             )}

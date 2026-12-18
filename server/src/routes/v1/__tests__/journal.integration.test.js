@@ -133,6 +133,20 @@ it("tạo, đổi tên, tạm dừng, bật lại và lưu trữ đúng phiên b
   expect((await items()).some(item => item.id === latest.id)).toBe(false);
 });
 
+it("đổi tên từ app giữ mục tiêu và đơn vị cũ không có trên biểu mẫu", async () => {
+  const stored = { target: 30, unit: "phút" };
+  const created = await createCoachingHabit({
+    actor: { id: member.user.id, role: "user" }, input: { ...definition(), ...stored },
+  });
+  const url = habits + "/" + created.data._id;
+  const update = { ...definition(), title: "Đi bộ chiều", expectedVersion: 1 };
+  const next = data(await send("put", url).send(update), schemas.habitResponse);
+  expect(next).not.toHaveProperty("target");
+  expect(next).not.toHaveProperty("unit");
+  expect(await CoachingHabit.findById(next.id).select("target unit").lean()).toMatchObject(stored);
+  expect(data(await send("put", url).send(update), schemas.habitResponse).id).toBe(next.id);
+});
+
 it("ưu tiên coaching, sau đó chỉ tự lưu riêng tư, chặn khi hết quyền", async () => {
   const assigned = await coachHabit();
   const subscription = await member.addFitness();

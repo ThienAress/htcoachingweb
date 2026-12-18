@@ -7,12 +7,7 @@ import {
   type CommentCreateRequest, type CommentEditRequest, type CommentRemoveRequest, type CommentTarget,
   type MealAssignmentRequest, type MealRequest, type NutritionSubmitRequest, type PushDeviceRequest,
 } from "@htcoaching/contracts";
-import { ApiError, type Client } from "./client";
-
-function check<T>(input: { success: true; data: T } | { success: false }) {
-  if (!input.success) throw new ApiError("Vui lòng kiểm tra lại thông tin đã nhập.", 400);
-  return input.data;
-}
+import { ApiError, check, type Client } from "./client";
 
 function journal(dateKey: string) {
   check(todayParams.safeParse({ dateKey }));
