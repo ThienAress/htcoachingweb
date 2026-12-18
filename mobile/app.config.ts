@@ -1,4 +1,4 @@
-import type { ExpoConfig } from "expo/config";
+import type { ConfigContext, ExpoConfig } from "expo/config";
 import { version } from "./package.json";
 
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
@@ -6,9 +6,10 @@ const iosUrlScheme = iosClientId
   ? iosClientId.split(".").reverse().join(".")
   : "com.googleusercontent.apps.placeholder";
 
-const config: ExpoConfig = {
-  name: "HT Coaching",
-  slug: "htcoaching",
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: config.name ?? "HT Coaching",
+  slug: config.slug ?? "htcoaching",
   scheme: "htcoaching",
   version,
   runtimeVersion: { policy: "appVersion" },
@@ -22,18 +23,15 @@ const config: ExpoConfig = {
     package: process.env.EXPO_PUBLIC_ANDROID_PACKAGE || "com.example.htcoaching",
   },
   plugins: [
-    "expo-router",
-    "expo-secure-store",
-    "expo-apple-authentication",
+    ...(config.plugins ?? []),
     ["react-native-nitro-google-signin", { iosUrlScheme }],
   ],
   extra: {
+    ...config.extra,
     apiUrl: process.env.EXPO_PUBLIC_API_URL?.trim(),
     google: {
       iosClientId,
       webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim(),
     },
   },
-};
-
-export default config;
+});

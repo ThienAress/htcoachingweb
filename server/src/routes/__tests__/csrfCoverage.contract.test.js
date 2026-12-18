@@ -259,10 +259,19 @@ describe("ADR 0005 Phase 0A", () => {
     const writes = v1Router.stack.filter(({ v1Policy }) =>
       v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
+      ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/me", "cookie|bearer"],
+      ["delete", "/push-devices/current", "bearer"],
+      ["patch", "/coaching-comments/:commentId", "bearer"],
+      ["post", "/coaching-comments", "bearer"],
+      ["post", "/daily-journals/:dateKey/nutrition/submit", "bearer"],
+      ["post", "/meal-photos", "bearer"],
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
+      ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],
+      ["put", "/daily-journals/:dateKey/nutrition/assignment", "bearer"],
       ["put", "/notifications/preferences", "bearer"],
+      ["put", "/push-devices/current", "bearer"],
     ]);
     const deletion = writes.find(({ v1Policy }) => v1Policy.path === "/me");
     const chain = deletion.route.stack.map(step => step.handle);
@@ -274,7 +283,8 @@ describe("ADR 0005 Phase 0A", () => {
     expect(response.body.code).toBe("CSRF_TOKEN_MISSING");
   });
 
-  it("keeps all mounted writes covered by the policy or the three documented exceptions", async () => {
+  // Quét và nạp toàn bộ router có thể vượt 30 giây khi chạy đồng thời cả bộ kiểm thử trên Windows.
+  it("keeps all mounted writes covered by the policy or the three documented exceptions", { timeout: 120_000 }, async () => {
     const { totals, declarations } = await repositoryTotals(exceptions);
     console.info("CSRF policy totals", totals);
     expect(declarations).toHaveLength(totals.writes);

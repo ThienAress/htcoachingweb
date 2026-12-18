@@ -7,12 +7,28 @@ import { describe, expect, it } from "vitest";
 import { protect } from "../../../middlewares/auth.middleware.js";
 import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
+import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "PUT /push-devices/current": "bearer",
+  "DELETE /push-devices/current": "bearer",
+  "POST /meal-photos": "bearer",
+  "GET /meal-photos/:photoId/url": "bearer",
+  "GET /daily-journals/:dateKey/nutrition": "bearer",
+  "PUT /daily-journals/:dateKey/meals/:entryId": "bearer",
+  "PUT /daily-journals/:dateKey/nutrition/assignment": "bearer",
+  "POST /daily-journals/:dateKey/nutrition/submit": "bearer",
+  "GET /saved-meal-plans": "bearer",
+  "GET /foods": "bearer",
+  "GET /recipes": "bearer",
+  "GET /coaching-comments/:targetType/:targetId": "bearer",
+  "POST /coaching-comments": "bearer",
+  "PATCH /coaching-comments/:commentId": "bearer",
+  "DELETE /coaching-comments/:commentId": "bearer",
   "POST /auth/google": "public",
   "POST /auth/apple": "public",
   "POST /auth/refresh": "public",
@@ -69,6 +85,18 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (route.path === "/push-devices/current") {
+        expect(handlers.indexOf(pushDeviceMutationLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+      }
+      if (key === "POST /meal-photos") {
+        expect(handlers.indexOf(mealPhotoUploadLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+      }
+      if (route.path.startsWith("/daily-journals/") && method !== "GET") {
+        expect(handlers).toContain(dailyJournalMutationLimiter);
+      }
+      if (route.path.startsWith("/coaching-comments") && method !== "GET") {
+        expect(handlers).toContain(coachingCommentMutationLimiter);
+      }
       if (route.path.startsWith("/today/")) expect(handlers).toContain(todayDashboardReadLimiter);
       if (route.path === "/me/training") expect(handlers).toContain(apiLimiter);
       if (route.path.startsWith("/notifications") && method !== "GET") {

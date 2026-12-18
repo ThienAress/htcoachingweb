@@ -7,7 +7,7 @@ import { WEB_AUDIENCE } from "../config/authAudiences.js";
 import AuthSession, { SESSION_UUID_PATTERN } from "../models/AuthSession.js";
 import User from "../models/User.js";
 import { deviceLabel } from "../utils/deviceLabel.js";
-import { enforceSessionLimit, revocation } from "./authSessionDevices.service.js";
+import { enforceSessionLimit, revokeSessionAndDevice } from "./authSessionDevices.service.js";
 import {
   migrateLegacySession,
   readLegacyUser,
@@ -152,13 +152,8 @@ const newWebSession = (user, familyId, expiresAt, userAgent) => {
   return { record, refreshToken };
 };
 
-const revokeSession = async (userId, familyId, reason, clientType = "web") => {
-  const result = await AuthSession.updateOne(
-    { userId, familyId, clientType, revokedAt: null },
-    revocation(reason),
-  );
-  return result.modifiedCount === 1;
-};
+const revokeSession = (userId, familyId, reason, clientType = "web") =>
+  revokeSessionAndDevice({ userId, familyId, clientType, revokedAt: null }, reason);
 
 const rejectReuse = async (userId, familyId, clientType = "web") => {
   await revokeSession(userId, familyId, "reuse", clientType);

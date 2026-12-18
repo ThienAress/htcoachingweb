@@ -32,6 +32,8 @@ import User from "../models/User.js";
 import Wallet from "../models/Wallet.js";
 import WalletTransaction from "../models/WalletTransaction.js";
 import WorkoutPlan from "../models/WorkoutPlan.js";
+import { avatarDeletionAsset } from "./avatarMedia.service.js";
+import { revokePushDevices } from "./pushDevice.service.js";
 import { deleteAiMemoryForUser } from "./aiMemory.service.js";
 import {
   enqueueAccountDeletionMedia,
@@ -108,7 +110,7 @@ export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDele
     await session.withTransaction(async () => {
       // MongoDB có thể chạy lại callback khi có hai lệnh xoá đồng thời.
       result = null;
-      const user = await User.findById(userId).select("email role").session(session);
+      const user = await User.findById(userId).select("email role avatar").session(session);
       if (!user) return;
       if (beforeDelete) await beforeDelete({ role: user.role, session });
 
@@ -176,13 +178,17 @@ export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDele
           "Cần xác minh nguồn video Coaching trước khi xóa tài khoản",
         );
       }
-      const mediaJobsQueued = await enqueueAccountDeletionMedia({
+      const avatar = avatarDeletionAsset(user.avatar);
+      if (avatar) mediaInventory.assets.push(avatar);
+      let mediaJobsQueued = await enqueueAccountDeletionMedia({
         targetUserId: userId,
         assets: mediaInventory.assets,
         session,
       });
 
       const deletedCounts = {};
+      const devices = await revokePushDevices({ userId, session });
+      if (devices) deletedCounts.pushDevices = devices;
       deletedCounts.checkins = orderIds.length
         ? await deleteMany(Checkin, { orderId: { $in: orderIds } }, session)
         : 0;
@@ -192,6 +198,7 @@ export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDele
         actorRole,
         session,
       });
+      mediaJobsQueued += today.counts.mealPhotos || 0;
       for (const [key, count] of Object.entries(today.counts)) {
         deletedCounts[`today_${key}`] = count;
       }

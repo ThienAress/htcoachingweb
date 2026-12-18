@@ -100,15 +100,34 @@ export const todayDashboardReadLimiter = rateLimit({
   ),
 });
 
+export const createV1UserLimiter = (max, windowMs, message) => rateLimit({
+  windowMs, max, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => String(req.user.id),
+  message: { success: false, code: "RATE_LIMITED", message },
+});
+
+export const deletionPreviewLimiter = createV1UserLimiter(
+  20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
+);
+
+export const selfDeletionLimiter = createV1UserLimiter(
+  5, 60 * 60 * 1000, "Bạn đã yêu cầu xoá tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
+export const pushDeviceMutationLimiter = createV1UserLimiter(
+  60, 15 * 60 * 1000, "Bạn đã thay đổi thiết bị nhiều lần. Vui lòng thử lại sau.",
+);
+
+export const mealPhotoUploadLimiter = createV1UserLimiter(
+  30, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau.",
+);
+
 export const dailyJournalMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi nhật ký. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều thay đổi nhật ký. Vui lòng thử lại sau."),
 });
 
 export const wellnessTargetMutationLimiter = rateLimit({
@@ -181,10 +200,10 @@ export const coachingCommentMutationLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thao tác comment. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thao tác comment. Vui lòng thử lại sau.",
+    "Bạn gửi nhận xét quá nhanh. Vui lòng thử lại sau.",
+  ),
 });
 
 export const notificationMutationLimiter = rateLimit({

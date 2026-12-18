@@ -1,8 +1,8 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 19 thao tác v1, gồm chín thao tác xác thực,
-quản lý thiết bị và đọc hồ sơ cùng mười thao tác về Hôm nay, tập luyện, thông báo và tự xoá.
-Xem [bảng route và hành vi của app và web](app-customer-data-and-self-deletion.md).
+Gói `@htcoaching/contracts` cung cấp schema cho 34 thao tác v1. Chín thao tác phục vụ xác thực,
+quản lý phiên và đọc hồ sơ. Mười thao tác phục vụ [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md).
+Mười lăm thao tác còn lại phục vụ [bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md).
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
 [ADR 0005](../architecture/adr/0005-per-device-sessions-provider-identities-and-app-bearer-tokens.md),
@@ -37,6 +37,8 @@ Thư mục `dist/` được sinh cục bộ. Khi chỉnh schema, build lại gó
 `SESSION_ID_INVALID`. Các route ngày và thông báo có mã lỗi tham số riêng. Body hoặc query sai
 trả 400 `VALIDATION_FAILED`. Chỉ thao tác khai báo schema truy vấn mới nhận các tham số tương ứng.
 Khi body vắng, adapter kiểm object rỗng. Các schema chỉ nhận trường đã khai báo.
+Riêng tải ảnh dùng `multipart/form-data` với một tệp `photo` và `Idempotency-Key` là UUID.
+Ứng dụng để thư viện mạng tự tạo ranh giới multipart, máy chủ kiểm header trước khi đọc tệp.
 Giới hạn chuỗi đếm điểm mã Unicode theo JSON Schema.
 Route Apple kiểm cấu hình trước khi xác thực body. Middleware xác thực, CSRF và giới hạn tần suất do server quản lý.
 
@@ -51,7 +53,12 @@ Khách dùng bốn tab. HLV và quản trị viên được hướng dẫn dùng
 `Session.customer` dùng cùng cơ chế gửi và làm mới phiên cho các thao tác dữ liệu khách.
 Chuông trên Hôm nay mở màn thông báo. `Session.reauthenticate` đối chiếu tài khoản đăng nhập lại
 trước khi thay phiên. `Session.deleteAccount` chỉ dọn phiên sau khi kiểm tra phản hồi xoá thành công.
-Web tiếp tục dùng axios và cookie cho hai thao tác xem trước và tự xoá.
+Web dùng axios và cookie để xem trước, tự xoá và lấy liên kết ảnh từ router nhật ký.
+
+`Session.meals` dùng chung cơ chế làm mới phiên. `MobileDevice` nối hàng đợi SQLite và đăng ký
+thông báo đẩy với hồ sơ khách. Nếu phiên hết hạn, ứng dụng dừng gửi và giữ bữa đang chờ
+cho đến khi khách đăng nhập lại. Đăng xuất chủ động, tự xoá và đổi tài khoản sẽ dọn hàng cũ.
+`app.config.ts` kết hợp cấu hình động với các plugin native và câu xin quyền trong `app.json`.
 
 Các yêu cầu cùng gặp 401 dùng chung một lần làm mới. Nếu 401 về muộn sau khi access đã đổi, yêu cầu
 thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi `reason: "background"`. Nếu làm mới

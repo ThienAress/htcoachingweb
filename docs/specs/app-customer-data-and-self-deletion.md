@@ -9,7 +9,9 @@ và [ADR 0007](../architecture/adr/0007-api-v1-namespace-for-shared-web-and-app-
 
 Mọi đường dẫn trong bảng có tiền tố `/api/v1`. Cột giới hạn ghi middleware riêng của thao tác.
 Trong môi trường bật giới hạn, `globalLimiter` của `/api` còn áp dụng cho toàn bộ bảng.
-Các thao tác tương ứng dùng chung đối tượng giới hạn tần suất theo IP với web.
+Các thao tác Hôm nay, tập luyện và thông báo dùng chung giới hạn theo IP với web khi có.
+Hai bước tự xoá có hạn mức riêng theo tài khoản, dùng chung giữa các phiên web và app.
+Máy chủ kiểm xác thực và CSRF khi cần trước khi tính lượt. Vượt hạn mức trả 429 `RATE_LIMITED`.
 `defineRoute` khai báo chính sách xác thực và đặt mã thao tác trong `req.v1Operation`.
 Tên ở cột DTO là schema cho toàn bộ phản hồi thành công trong
 [`@htcoaching/contracts`](../../packages/contracts/src/index.ts).
@@ -24,8 +26,8 @@ Tên ở cột DTO là schema cho toàn bộ phản hồi thành công trong
 | POST | `/notifications/read-all` | Bearer | `notificationMutationLimiter` | `markAllNotificationsRead` | `notificationsReadAllResponse` |
 | GET | `/notifications/preferences` | Bearer | — | `getNotificationPreference` | `notificationPreferencesResponse` |
 | PUT | `/notifications/preferences` | Bearer | `notificationMutationLimiter` | `updateNotificationPreference` | `notificationPreferencesResponse` |
-| GET | `/me/deletion-preview` | Cookie hoặc Bearer | — | `previewAccountDeletion`, `getActiveFitnessPlusSubscription` | `deletionPreviewResponse` |
-| DELETE | `/me` | Cookie hoặc Bearer | — | `deleteOwnAccount`, `deleteAccountData`, `revokeAppleToken` | `deleteAccountResponse` |
+| GET | `/me/deletion-preview` | Cookie hoặc Bearer | `deletionPreviewLimiter` (20 lượt mỗi 15 phút) | `previewAccountDeletion`, `getActiveFitnessPlusSubscription` | `deletionPreviewResponse` |
+| DELETE | `/me` | Cookie hoặc Bearer | `selfDeletionLimiter` (5 lượt mỗi giờ) | `deleteOwnAccount`, `deleteAccountData`, `revokeAppleToken` | `deleteAccountResponse` |
 
 Server lấy người dùng và phiên từ xác thực, từ chối trộn hai loại thông tin đăng nhập.
 Đường ghi dùng cookie đi qua kiểm tra CSRF có chữ ký gắn với phiên làm mới.
@@ -40,6 +42,7 @@ Dữ liệu phản hồi được chiếu theo danh sách trường công khai r
   trạng thái gói và lỗi từng phần, sau đó hiển thị việc tiếp theo, tiến độ trong ngày,
   lịch và bài tập, dinh dưỡng, nhật ký và thói quen, tiến trình cơ thể theo thứ tự
   [tổng quan web](today-dashboard.md). Chế độ tự quản ẩn mục lịch và bài tập.
+  **Dinh dưỡng** mở [Bữa ăn](app-meals-photos-push.md) của ngày đang xem.
   Các thao tác ghi chưa hỗ trợ có nhãn “sắp có trên app”. Trạng thái phần trăm rỗng
   được phân biệt với tiến độ bằng 0.
 - **Tập luyện** dùng `limit` từ 1 đến 100, mặc định 100. `total` đếm mọi lượt điểm danh.
@@ -55,6 +58,7 @@ Dữ liệu phản hồi được chiếu theo danh sách trường công khai r
   còn thiếu, giờ tạo và giờ đọc. Đổi tuỳ chọn gửi `expectedRevision` cùng bốn cờ trong ứng dụng.
   Kênh email chỉ gửi hai cờ bổ sung khi người dùng đủ điều kiện chọn lưu kênh này.
   Xung đột phiên bản trả 409 và ứng dụng tải lại bản hiện tại.
+  Màn cài đặt cũng cho biết quyền thông báo trên thiết bị và cho phép khách bật thông báo đẩy.
   Hôm nay và thông báo cùng qua cổng `requireTodayPlatform` của web.
 
 ## Tự xoá trong Tài khoản
@@ -82,9 +86,9 @@ Luồng quản trị `DELETE /api/users/:id` tiếp tục gọi dịch vụ xoá
    App mở đăng nhập ngay tại chỗ, đối chiếu mã tài khoản và vai trò, kết thúc phiên cấp nhầm,
    tải lại bản xem trước và yêu cầu xác nhận lại. Nếu còn quyền lợi và thiếu sự chấp nhận,
    server trả 409 `DELETION_LOSS_NOT_ACKNOWLEDGED`. Hai giao diện tải lại quyền lợi.
-5. Trong cùng giao dịch, dịch vụ đọc bản mã thông tin thu hồi Apple nếu có và gọi điểm chờ
-   `revokePushDevices` của **TODO(ADR 0005 mục 8)**. Khi có bộ sưu tập thiết bị nhận thông báo
-   đẩy, điểm này sẽ thu hồi các thiết bị. Luồng hiện tại kiểm tra liên kết F1, quyền sở hữu
+5. Trong cùng giao dịch, dịch vụ đọc bản mã thông tin thu hồi Apple nếu có và gọi
+   `revokePushDevices` để xoá mọi `PushDevice` của khách. Cả luồng quản trị và tự xoá đều
+   dọn ảnh bữa ăn đã gắn và đang chờ. Dịch vụ kiểm tra liên kết F1, quyền sở hữu
    video huấn luyện, xếp việc dọn media, xoá dữ liệu cá nhân, mọi phiên web/app và liên kết
    đăng nhập. Bản ghi `AccountDeletionRecord` và nhật ký `self_delete_account` được ghi cùng
    giao dịch. Liên kết F1 hoặc nguồn video chưa xác minh khiến giao dịch dừng với 409.
@@ -94,7 +98,7 @@ Luồng quản trị `DELETE /api/users/:id` tiếp tục gọi dịch vụ xoá
    Phiên và liên kết đã bị xoá, nên nhật ký chỉ là dấu vết sự cố, không lưu khoá để tự thử lại.
 7. Server trả `{ "success": true, "data": { "deleted": true } }`.
    Với cookie, server xoá cookie truy cập, làm mới và CSRF. Web dọn phiên cục bộ và về trang chủ.
-   App dọn SecureStore và về màn chào có thông báo đã xoá. Nếu thiết bị đang khoá, khách có
+   App dọn hàng đợi, ảnh cục bộ và SecureStore rồi về màn chào. Nếu thiết bị đang khoá, khách có
    thể thử lại bước dọn kho. Lỗi kết nối khi gửi yêu cầu xoá giữ phiên trên máy để kiểm tra lại.
    Dùng lại phiên cũ sau khi xoá trả 401.
 
@@ -107,5 +111,8 @@ Xem [chính sách dữ liệu còn lưu](account-deletion-residual-data-retentio
 
 Video huấn luyện và ảnh F1 đã liên kết đi qua hàng đợi và quy trình dọn dữ liệu hiện có.
 Kết quả xoá tài khoản xác nhận giao dịch cơ sở dữ liệu. Tiến độ xử lý media thuộc các tác vụ nền.
-Dịch vụ hiện tại chưa xử lý riêng tệp ảnh đại diện trên Cloudinary hoặc xác minh xoá mọi
-phiên bản sao lưu của nhà cung cấp. Hai phạm vi này cần theo dõi riêng.
+Ảnh bữa ăn và ảnh đại diện Cloudinary do hệ thống tải lên đi qua `AccountDeletionMediaJob`.
+Dịch vụ nhận diện ảnh đại diện bằng URL HTTPS trên `res.cloudinary.com`, đúng tài khoản Cloudinary,
+kiểu `image/upload` và thư mục `htcoaching/avatars` theo môi trường. Tác vụ nền kiểm tra lại
+thư mục và loại tài sản trước khi xoá. Ảnh Google và URL ngoài phạm vi được bỏ qua.
+Việc xác minh toàn bộ phiên bản sao lưu của nhà cung cấp vẫn cần theo dõi riêng.

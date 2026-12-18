@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import TodayScreen from "../../app";
+import TodayScreen from "../../app/index";
 import Notifications from "../../app/notifications";
 import TrainingScreen from "../../app/training";
 import { AuthGate } from "../../src/auth/AuthGate";

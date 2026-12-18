@@ -1,6 +1,11 @@
+import "../mealDevice";
 import { fireEvent, renderRouter, screen, testRouter } from "expo-router/testing-library";
 import { devices, ok, profile, tokens } from "../fixtures";
 import { inbox, today, training } from "../customerFixtures";
+
+// Kiểm tra riêng việc mở ngày bữa ăn bên cạnh bảy yêu cầu của luồng cũ.
+const mockMealDay = jest.fn(async () => jest.requireActual("../mealFixtures").emptyDay);
+jest.mock("../../src/api/meals", () => ({ createMealsApi: () => ({ day: mockMealDay }) }));
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock("expo-constants", () => ({
@@ -66,6 +71,8 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     expect(await screen.findByText("Deadlift")).toBeVisible();
     await testRouter.navigate("/meals");
     expect(screen.getByText(/ghi lại bữa ăn/)).toBeVisible();
+    expect(await screen.findByText("Bạn chưa ghi bữa nào trong ngày.")).toBeVisible();
+    expect(mockMealDay).toHaveBeenCalledTimes(1);
     await testRouter.navigate("/training");
     expect(screen.getByText(/lịch tập và hướng dẫn/)).toBeVisible();
     expect(await screen.findByText("Gói tập của tôi")).toBeVisible();

@@ -1,3 +1,4 @@
+import { MealPhoto } from "../today-dashboard/MealPhoto";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -192,6 +193,7 @@ export const TrainerNutritionReport = ({
             <h3 className="border-b border-slate-700 pb-2 font-bold text-slate-100">
               {entry.mealName || entry.labelSnapshot || "Bữa ăn"}
             </h3>
+            <MealPhoto photoId={entry.photoId} label={entry.mealName || entry.labelSnapshot} />
             {entry.mode === "follow_plan" && entry.actualFoods?.length > 0 ? (
               <ul className="mt-3 space-y-1.5">
                 {entry.actualFoods.map((food) => (

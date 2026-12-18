@@ -38,6 +38,7 @@ const toNutritionDto = (nutrition) => ({
     : null,
   entries: (nutrition?.entries || []).map((entry) => ({
     entryId: entry.entryId,
+    ...(entry.photoId ? { photoId: id(entry.photoId) } : {}),
     mode: entry.mode,
     status: entry.status,
     plannedMealKey: entry.plannedMealKey || "",

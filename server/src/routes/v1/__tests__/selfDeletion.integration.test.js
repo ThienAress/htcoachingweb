@@ -6,6 +6,7 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createProviders } from "../../../__tests__/providerAuthFixtures.js";
 import { clearCollections, createTestUser, setupTestDB, teardownTestDB, withRefreshCsrf } from "../../../__tests__/setup.js";
+import AccountDeletionMediaJob from "../../../models/AccountDeletionMediaJob.js";
 import AccountDeletionRecord from "../../../models/AccountDeletionRecord.js";
 import AuditLog from "../../../models/AuditLog.js";
 import AuthIdentity from "../../../models/AuthIdentity.js";
@@ -16,6 +17,8 @@ import Order from "../../../models/Order.js";
 import User from "../../../models/User.js";
 import Wallet from "../../../models/Wallet.js";
 import { ACCOUNT_DELETION_RETAINED_COLLECTIONS } from "../../../services/accountDeletion.service.js";
+import { processAccountDeletionMediaJobs } from "../../../services/accountDeletionMedia.service.js";
+import { setImageMediaAdapterForTests } from "../../../services/imageMedia.service.js";
 import { createAppSession } from "../../../services/authSessionApp.service.js";
 import { createAuthSession } from "../../../services/authSession.service.js";
 import { safeLog } from "../../../utils/safeLogger.js";
@@ -58,6 +61,8 @@ beforeEach(async () => {
   app.use("/api/v1", createV1Router({ env: providers.env, fetchImpl }), v1ErrorHandler);
 });
 afterEach(async () => {
+  setImageMediaAdapterForTests(undefined);
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await clearCollections();
 });
@@ -72,6 +77,58 @@ it("từ chối khách vãng lai, xác thực trộn và xác nhận sai", async
     expect((await remove(input)).status).toBe(400);
   }
   expect(await User.countDocuments()).toBe(1);
+});
+
+it("dùng chung hạn mức theo tài khoản giữa web và app, tách hai bước xoá", async () => {
+  const other = await createTestUser();
+  const otherPhone = (await createAppSession(other.user, { clientType: "ios" })).data;
+  const webPreview = () => request(app).get(preview).set("Cookie", cookies());
+  expect((await webPreview()).status).toBe(200);
+  for (let i = 1; i < 20; i++) await getPreview();
+  const limitedPreview = await webPreview();
+  expect(limitedPreview.status).toBe(429);
+  expect(limitedPreview.body).toMatchObject({
+    success: false, code: "RATE_LIMITED", message: expect.stringMatching(/xem trước/),
+  });
+  expect((await bearer(request(app).get(preview), otherPhone.accessToken)).status).toBe(200);
+
+  expect((await request(app).delete(me).set("Cookie", cookies()).send(confirm)).status).toBe(403);
+  for (let i = 0; i < 5; i++) expect((await remove({})).status).toBe(400);
+  const limitedDelete = await withRefreshCsrf(request(app).delete(me), cookies()).send(confirm);
+  expect(limitedDelete.status).toBe(429);
+  expect(limitedDelete.body).toMatchObject({
+    success: false, code: "RATE_LIMITED", message: expect.stringMatching(/xoá tài khoản/),
+  });
+  expect((await remove({}, otherPhone.accessToken)).status).toBe(400);
+  expect(await User.countDocuments()).toBe(2);
+});
+
+it("ghi việc xoá ảnh đại diện cùng giao dịch rồi mới gọi nhà cung cấp", async () => {
+  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
+  vi.stubEnv("APP_ENV", "test");
+  const destroy = vi.fn().mockResolvedValue({ result: "ok" });
+  setImageMediaAdapterForTests({ destroy });
+  const targetUserId = web.user._id;
+  const key = "htcoaching/avatars/test_image-01";
+  await User.updateOne({ _id: targetUserId }, {
+    avatar: "https://res.cloudinary.com/demo/image/upload/v123/" + key + ".jpg",
+  });
+  expect((await remove()).status).toBe(200);
+  expect(await AccountDeletionMediaJob.countDocuments({
+    targetUserId, status: "pending", "asset.storageKey": key, "asset.deliveryType": "upload",
+  })).toBe(1);
+  expect(await AccountDeletionRecord.countDocuments({ targetUserId, mediaJobsQueued: 1 })).toBe(1);
+  expect(destroy).not.toHaveBeenCalled();
+  expect(await processAccountDeletionMediaJobs({ targetUserId })).toEqual({ completed: 1, failed: 0 });
+  expect(destroy).toHaveBeenCalledWith(key, expect.objectContaining({
+    type: "upload", resource_type: "image", invalidate: true,
+  }));
+});
+
+it("bỏ qua ảnh đại diện Google khi tự xoá tài khoản", async () => {
+  await User.updateOne({ _id: web.user._id }, { avatar: "https://lh3.googleusercontent.com/a/avatar" });
+  expect((await remove()).status).toBe(200);
+  expect(await AccountDeletionMediaJob.countDocuments()).toBe(0);
 });
 
 it.each(["admin", "trainer"])("chặn vai trò %s ở cả hai bước", async role => {

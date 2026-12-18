@@ -6,7 +6,9 @@ import {
   type AppleLoginRequest, type AuthData, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
 import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
+import { createMealsApi } from "../api/meals";
 import { createCustomerApi } from "../api/customer";
+import type { MobileDevice } from "../device";
 import type { TokenStore } from "./tokenStore";
 
 export type Login =
@@ -24,11 +26,13 @@ const sessionRejected = (error: unknown): error is ApiError =>
   error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
 
 export class Session {
+  readonly meals = createMealsApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));
   private state: State = { phase: "loading" };
   private listeners = new Set<() => void>();
   private access?: { value: string; rotation?: Promise<void> };
   private epoch = 0;
+  private eraseOnExit = false;
   private refreshing?: Promise<void>;
   private restoring?: Promise<void>;
   private writes = Promise.resolve();
@@ -37,6 +41,7 @@ export class Session {
     private readonly send: Client,
     private readonly store: TokenStore,
     private readonly reason: () => RefreshReason,
+    readonly device?: MobileDevice,
   ) {}
 
   snapshot = () => this.state;
@@ -68,9 +73,17 @@ export class Session {
     this.access = undefined;
     this.refreshing = undefined;
     this.restoring = undefined;
+    this.device?.pause();
     this.update({ phase: "loading" });
     try {
-      await this.write(() => this.store.clear());
+      await this.write(async () => {
+        try {
+          if (accountDeleted || this.eraseOnExit) this.device?.erase();
+          this.eraseOnExit = false;
+        } finally {
+          await this.store.clear();
+        }
+      });
       if (next === this.epoch) this.update({ phase: "guest", ...notice });
     } catch {
       if (next === this.epoch) this.update({ phase: "clearFailed", ...notice });
@@ -149,7 +162,10 @@ export class Session {
   private async loadProfile(epoch: number) {
     this.check(epoch);
     const profile = await this.request("/me", meResponse);
-    if (epoch === this.epoch) this.update({ phase: "active", profile });
+    this.check(epoch);
+    if (profile.role === "user") this.device?.start(profile.id, this.meals);
+    else this.device?.erase();
+    this.update({ phase: "active", profile });
   }
 
   private async authenticate(login: Login) {
@@ -160,6 +176,7 @@ export class Session {
   }
 
   async login(login: Login) {
+    this.device?.pause();
     const epoch = ++this.epoch;
     const data = await this.authenticate(login);
     await this.accept(epoch, data);
@@ -194,6 +211,7 @@ export class Session {
     } finally {
       if (next === this.epoch) this.refreshing = undefined;
     }
+    if (next === this.epoch) this.device?.start(owner, this.meals);
     if (previous && previous.value !== data.accessToken) void this.endSession(previous.value);
   }
 
@@ -202,9 +220,17 @@ export class Session {
     const epoch = this.epoch;
     const input = deleteAccountRequest.safeParse({ confirm: true, acknowledgedLosses });
     if (!input.success) throw new ApiError();
-    const result = await this.request("/me", deleteAccountResponse, { method: "DELETE", body: input.data });
-    await this.clear(epoch, true);
-    return result;
+    const owner = this.state.profile.id;
+    if (this.device) await this.device.beforeExit();
+    this.check(epoch);
+    try {
+      const result = await this.request("/me", deleteAccountResponse, { method: "DELETE", body: input.data });
+      await this.clear(epoch, true);
+      return result;
+    } catch (error) {
+      if (epoch === this.epoch) this.device?.start(owner, this.meals);
+      throw error;
+    }
   }
 
   private async resume(epoch: number) {
@@ -240,8 +266,11 @@ export class Session {
 
   async logout() {
     const epoch = this.epoch;
+    this.eraseOnExit = true;
     if (this.state.phase === "clearFailed") return this.clear(epoch, this.state.accountDeleted);
     try {
+      if (this.device) await this.device.beforeExit();
+      this.check(epoch);
       if (this.access || (this.state.phase === "active" && !this.refreshing)) {
         await this.request("/auth/logout", logoutResponse, { method: "POST" });
       }

@@ -29,8 +29,9 @@ export type ResponseSchema<T> = {
 };
 
 export type RequestOptions = {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: object;
+  photo?: { uri: string; clientKey: string };
   accessToken?: string;
 };
 
@@ -66,11 +67,22 @@ export function createClient(config: Config) {
   return async function request<T>(
     path: string,
     schema: ResponseSchema<T>,
-    { method = "GET", body, accessToken }: RequestOptions = {},
+    { method = "GET", body, accessToken, photo }: RequestOptions = {},
   ): Promise<T> {
     const url = apiRoot(config) + path;
     const headers: Record<string, string> = { Accept: "application/json", "x-app-version": config.version };
-    if (body) headers["Content-Type"] = "application/json";
+    let payload: FormData | string | undefined;
+    if (photo) {
+      headers["Idempotency-Key"] = photo.clientKey;
+      // React Native đọc tệp từ URI, không cần nạp toàn bộ ảnh vào JS.
+      const file = { uri: photo.uri, name: "meal.jpg", type: "image/jpeg" };
+      const form = new FormData() as FormData & { append(key: string, part: typeof file): void };
+      form.append("photo", file);
+      payload = form;
+    } else if (body) {
+      headers["Content-Type"] = "application/json";
+      payload = JSON.stringify(body);
+    }
     if (accessToken) headers.Authorization = "Bearer " + accessToken;
 
     const controller = new AbortController();
@@ -79,7 +91,7 @@ export function createClient(config: Config) {
       const response = await send(url, {
         method,
         headers,
-        body: body ? JSON.stringify(body) : undefined,
+        body: payload,
         credentials: "omit",
         redirect: "error",
         signal: controller.signal,

@@ -1,4 +1,10 @@
 import { emptyInput } from "@htcoaching/contracts";
+import { requireTodayPlatform } from "../../middlewares/todayPlatform.middleware.js";
+
+export const platformInput = options => {
+  const validate = validateV1(options);
+  return (req, res, next) => requireTodayPlatform(req, res, () => validate(req, res, next));
+};
 
 export const validateV1 = ({ body = emptyInput, params = emptyInput, query = emptyInput, paramsError } = {}) => {
   return (req, res, next) => {
