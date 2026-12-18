@@ -76,8 +76,9 @@ test("official action runtimes are upgraded while application Node remains 22.23
   }
 
   // Plan096B adds three SHA-pinned archive upload/download/provenance action call sites.
-  assert.equal(inspectedActions, 88, "the action-runtime inventory changed; review the new call site");
-  assert.equal(setupNodeSteps, 24, "the setup-node inventory changed; review its Node/cache contract");
+  // ADR 0006 adds the ci.yml contracts and mobile jobs: one checkout@v5 and one setup-node@v5 each.
+  assert.equal(inspectedActions, 92, "the action-runtime inventory changed; review the new call site");
+  assert.equal(setupNodeSteps, 26, "the setup-node inventory changed; review its Node/cache contract");
 
   const [nodeVersion, nvmrc, rootPackage] = await Promise.all([
     read(".node-version"),
