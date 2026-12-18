@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import AuthSession from "../models/AuthSession.js";
 import User from "../models/User.js";
+import PushDevice from "../models/PushDevice.js";
 import { incrementMetric } from "../observability/metrics.js";
 import { safeLog } from "../utils/safeLogger.js";
 import { revokeLegacyFamily } from "./authSessionLegacy.service.js";
@@ -23,6 +24,16 @@ export const revocation = (reason) => ({
   },
 });
 
+export const revokeSessionAndDevice = (filter, reason) =>
+  mongoose.connection.transaction(async session => {
+    const current = await AuthSession.findOne(filter).select("_id userId").session(session).lean();
+    if (!current) return false;
+    const revoked = await AuthSession.updateOne({ _id: current._id }, revocation(reason), { session });
+    if (!revoked.modifiedCount) return false;
+    await PushDevice.deleteMany({ userId: current.userId, authSessionId: current._id }, { session });
+    return true;
+  });
+
 const MAX_ACTIVE_SESSIONS = 10;
 
 export const enforceSessionLimit = async (session) => {
@@ -34,10 +45,15 @@ export const enforceSessionLimit = async (session) => {
     .select("_id")
     .lean();
   if (excess.length) {
-    await AuthSession.updateMany(
-      { ...active, _id: { $in: excess.map(({ _id }) => _id), $ne: session._id } },
-      revocation("session_limit"),
-    );
+    const ids = { $in: excess.map(({ _id }) => _id), $ne: session._id };
+    await mongoose.connection.transaction(async transaction => {
+      await AuthSession.updateMany(
+        { ...active, _id: ids },
+        revocation("session_limit"),
+        { session: transaction },
+      );
+      await PushDevice.deleteMany({ userId: session.userId, authSessionId: ids }, { session: transaction });
+    });
   }
 };
 
@@ -68,11 +84,8 @@ export const revokeDevice = async (userId, currentId, id) => {
       status: 409, code: "CURRENT_SESSION_REVOKE_FORBIDDEN", expose: true,
     });
   }
-  const result = await AuthSession.updateOne(
-    { ...activeSessions(userId), _id: id },
-    revocation("logout_others"),
-  );
-  if (!result.modifiedCount) {
+  const revoked = await revokeSessionAndDevice({ ...activeSessions(userId), _id: id }, "logout_others");
+  if (!revoked) {
     throw Object.assign(new Error("Không tìm thấy phiên đăng nhập. Vui lòng tải lại danh sách."), {
       status: 404, code: "SESSION_NOT_FOUND", expose: true,
     });
@@ -105,6 +118,7 @@ export const revokeOtherDevices = async (userId, currentId) => {
       revocation("logout_others"),
       { session },
     );
+    await PushDevice.deleteMany({ userId, authSessionId: { $ne: currentId } }, { session });
     return others.modifiedCount + legacyCount;
   });
   reportRevocations("others", count);

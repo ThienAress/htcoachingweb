@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { dispatchPush } from "./pushNotification.service.js";
 import InAppNotification from "../models/InAppNotification.js";
 import NotificationPreference from "../models/NotificationPreference.js";
 import { incrementMetric } from "../observability/metrics.js";
@@ -135,6 +136,7 @@ export const createInAppNotification = async ({
   deepLink = null,
   clientName = "",
   contextDateKey = "",
+  mealDateKey,
   missingFields = [],
 }) => {
   const config = TYPE_CONFIG[type];
@@ -207,6 +209,7 @@ export const createInAppNotification = async ({
       ? (await InAppNotification.create([payload], { session }))[0]
       : await InAppNotification.create(payload);
     incrementMetric("notification.created");
+    if (!session) void dispatchPush(notification, mealDateKey);
     return { created: true, suppressed: false, notification };
   } catch (error) {
     if (error?.code !== 11000) throw error;
@@ -216,6 +219,24 @@ export const createInAppNotification = async ({
     incrementMetric("notification.deduped");
     return { created: false, suppressed: false, notification };
   }
+};
+
+// withTransaction có thể chạy lại callback. Chỉ gửi thông báo của lần đã commit.
+export const withNotificationTransaction = async (session, work) => {
+  let pending;
+  const result = await session.withTransaction(async () => {
+    pending = [];
+    const notify = async input => {
+      const saved = await createInAppNotification({ ...input, session });
+      if (saved.created) pending.push({ notification: saved.notification, mealDateKey: input.mealDateKey });
+      return saved;
+    };
+    return work(notify);
+  });
+  for (const { notification, mealDateKey } of pending) {
+    void dispatchPush(notification, mealDateKey);
+  }
+  return result;
 };
 
 const dto = (notification) => ({

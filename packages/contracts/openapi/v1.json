@@ -94,6 +94,10 @@
     },
     "/meal-photos/{photoId}/url": {
       "get": {"operationId":"meal_photo.read","security":[{"bearerAuth":[]}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/mealPhotoUrlResponse"}}}},"default":{"description":"Yêu cầu thất bại","content":{"application/json":{"schema":{"$ref":"#/components/schemas/errorEnvelope"}}}}},"parameters":[{"name":"photoId","in":"path","required":true,"schema":{"type":"string","pattern":"^[0-9a-f]{24}$"}}]}
+    },
+    "/push-devices/current": {
+      "put": {"operationId":"push_device.register","security":[{"bearerAuth":[]}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/pushDeviceResponse"}}}},"default":{"description":"Yêu cầu thất bại","content":{"application/json":{"schema":{"$ref":"#/components/schemas/errorEnvelope"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/pushDeviceRequest"}}}}},
+      "delete": {"operationId":"push_device.unregister","security":[{"bearerAuth":[]}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/pushDeviceResponse"}}}},"default":{"description":"Yêu cầu thất bại","content":{"application/json":{"schema":{"$ref":"#/components/schemas/errorEnvelope"}}}}}}
     }
   },
   "components": {
@@ -140,7 +144,9 @@
       "commentEditRequest": {"type":"object","properties":{"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"},"editKey":{"type":"string","pattern":"^[a-f\\d]{64}$"},"body":{"type":"string","maxLength":2000,"pattern":"\\S"}},"required":["requestId","editKey","body"],"additionalProperties":false},
       "commentRemoveRequest": {"type":"object","properties":{"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"},"editKey":{"type":"string","pattern":"^[a-f\\d]{64}$"}},"required":["requestId","editKey"],"additionalProperties":false},
       "mealPhotoResponse": {"type":"object","properties":{"success":{"type":"boolean","const":true},"data":{"type":"object","properties":{"photoId":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"required":["photoId"],"additionalProperties":false}},"required":["success","data"],"additionalProperties":false},
-      "mealPhotoUrlResponse": {"type":"object","properties":{"success":{"type":"boolean","const":true},"data":{"type":"object","properties":{"url":{"type":"string","format":"uri"},"expiresInSeconds":{"type":"number","const":300}},"required":["url","expiresInSeconds"],"additionalProperties":false}},"required":["success","data"],"additionalProperties":false}
+      "mealPhotoUrlResponse": {"type":"object","properties":{"success":{"type":"boolean","const":true},"data":{"type":"object","properties":{"url":{"type":"string","format":"uri"},"expiresInSeconds":{"type":"number","const":300}},"required":["url","expiresInSeconds"],"additionalProperties":false}},"required":["success","data"],"additionalProperties":false},
+      "pushDeviceResponse": {"type":"object","properties":{"success":{"type":"boolean","const":true},"data":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"],"additionalProperties":false}},"required":["success","data"],"additionalProperties":false},
+      "pushDeviceRequest": {"type":"object","properties":{"expoPushToken":{"type":"string","maxLength":256,"pattern":"^Expo(?:nent)?PushToken\\[[A-Za-z0-9_-]+\\]$"},"platform":{"type":"string","enum":["ios","android"]}},"required":["expoPushToken","platform"],"additionalProperties":false}
     }
   }
 }

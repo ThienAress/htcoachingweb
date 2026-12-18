@@ -106,6 +106,10 @@ export const createV1UserLimiter = (max, windowMs, message) => rateLimit({
   message: { success: false, code: "RATE_LIMITED", message },
 });
 
+export const pushDeviceMutationLimiter = createV1UserLimiter(
+  60, 15 * 60 * 1000, "Bạn đã thay đổi thiết bị nhiều lần. Vui lòng thử lại sau.",
+);
+
 export const mealPhotoUploadLimiter = createV1UserLimiter(
   30, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau.",
 );

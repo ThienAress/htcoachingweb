@@ -9,7 +9,7 @@ import {
   ACCESS_TOKEN_MAX_AGE_MS, AuthSessionError, isAuthSessionError,
   nextRefresh, readRefreshSession, rotateStoredSession,
 } from "./authSession.service.js";
-import { enforceSessionLimit, revocation } from "./authSessionDevices.service.js";
+import { enforceSessionLimit, revokeSessionAndDevice } from "./authSessionDevices.service.js";
 import { authUserDto } from "./authUser.service.js";
 
 const DAY = 86400000;
@@ -95,7 +95,7 @@ export const refreshAppSession = async (refreshToken, reason = "foreground") => 
 };
 
 export const logoutAppSession = async (userId, sessionId) => {
-  await AuthSession.updateOne({
+  await revokeSessionAndDevice({
     _id: sessionId, userId, clientType: { $in: APP_CLIENT_TYPES }, revokedAt: null,
-  }, revocation("logout"));
+  }, "logout");
 };

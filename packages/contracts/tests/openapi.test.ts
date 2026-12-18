@@ -19,6 +19,8 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "put /push-devices/current": ["pushDeviceRequest", "pushDeviceResponse"],
+    "delete /push-devices/current": [undefined, "pushDeviceResponse"],
     "post /meal-photos": [undefined, "mealPhotoResponse"],
     "get /meal-photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
     "get /daily-journals/{dateKey}/nutrition": [undefined, "mealDayResponse"],

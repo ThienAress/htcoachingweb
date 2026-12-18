@@ -3,6 +3,7 @@ import { getMe } from "../../controllers/v1/me.controller.js";
 import { isErrorCode } from "../../utils/errorMessages.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { registerAuthRoutes } from "./auth.v1.routes.js";
+import { registerPushDeviceRoutes } from "./pushDevices.v1.routes.js";
 import { registerMealPhotoRoutes } from "./mealPhotos.v1.routes.js";
 import { registerMealRoutes } from "./meals.v1.routes.js";
 import { registerCustomerRoutes } from "./customer.v1.routes.js";
@@ -18,6 +19,7 @@ export const createV1Router = (options = {}) => {
   registerCustomerRoutes(router);
   registerMealRoutes(router);
   registerMealPhotoRoutes(router);
+  registerPushDeviceRoutes(router);
   registerAccountRoutes(router, options);
   defineRoute(router, {
     method: "get", path: "/me", auth: "cookie|bearer",

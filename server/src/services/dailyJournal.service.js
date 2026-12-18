@@ -28,7 +28,7 @@ import {
 import {
   canonicalizeHabitCompletions,
 } from "./dailyJournalHabit.service.js";
-import { createInAppNotification } from "./inAppNotification.service.js";
+import { withNotificationTransaction } from "./inAppNotification.service.js";
 import { getMissingDailyJournalFieldKeys } from "./coachingSubmissionCompleteness.service.js";
 
 const UUID_PATTERN =
@@ -123,7 +123,7 @@ const applyCommand = async ({
   let didSave = false;
   let removedPhotos = 0;
   try {
-    await session.withTransaction(async () => {
+    await withNotificationTransaction(session, async notify => {
       removedPhotos = 0;
       didSave = false;
       const replay = await findJournalReplay({
@@ -365,7 +365,7 @@ const applyCommand = async ({
           action === "correction" ||
           action === "nutrition_submit")
       ) {
-        await createInAppNotification({
+        await notify({
           recipientId: assignment.trainerId,
           actorId: actor.id,
           clientId: actor.id,

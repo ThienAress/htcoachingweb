@@ -32,6 +32,7 @@ import User from "../models/User.js";
 import Wallet from "../models/Wallet.js";
 import WalletTransaction from "../models/WalletTransaction.js";
 import WorkoutPlan from "../models/WorkoutPlan.js";
+import { revokePushDevices } from "./pushDevice.service.js";
 import { deleteAiMemoryForUser } from "./aiMemory.service.js";
 import {
   enqueueAccountDeletionMedia,
@@ -183,6 +184,8 @@ export const deleteAccountData = async ({ userId, actorId, actorRole, beforeDele
       });
 
       const deletedCounts = {};
+      const devices = await revokePushDevices({ userId, session });
+      if (devices) deletedCounts.pushDevices = devices;
       deletedCounts.checkins = orderIds.length
         ? await deleteMany(Checkin, { orderId: { $in: orderIds } }, session)
         : 0;

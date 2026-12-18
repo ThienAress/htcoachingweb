@@ -132,6 +132,11 @@ uploadPhoto.requestBody = {
   },
 };
 
+paths["/push-devices/current"] = {
+  put: operation("push_device.register", bearer, "pushDeviceResponse", "pushDeviceRequest"),
+  delete: operation("push_device.unregister", bearer, "pushDeviceResponse"),
+};
+
 const api = {
   openapi: "3.1.0",
   info: { title: "HT Coaching", version: "1.1.0", description: "Chỉ nhận các tham số được khai báo cho từng thao tác." },

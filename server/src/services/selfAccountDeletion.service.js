@@ -71,10 +71,6 @@ export const previewAccountDeletion = async ({ user, sessionId }) => {
   };
 };
 
-const revokePushDevices = async () => {
-  // TODO(ADR 0005 mục 8): thu hồi thiết bị push trong giao dịch khi có collection.
-};
-
 const revokeAfterCommit = async (identity, options) => {
   try {
     if (await revokeAppleToken(identity, options)) return;
@@ -112,7 +108,6 @@ export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses }, 
       apple = await AuthIdentity.findOne({
         userId, provider: "apple", status: "active", appleRefreshToken: { $ne: null },
       }).select("userId provider subject +appleRefreshToken").session(session).lean();
-      await revokePushDevices({ userId, session });
     },
   });
   if (!result) reject(401, "SESSION_INVALID", "Phiên đã kết thúc. Vui lòng đăng nhập lại.");

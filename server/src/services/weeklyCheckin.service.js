@@ -17,7 +17,7 @@ import {
   normalizeWeeklyCheckinPatch,
   weeklyCheckinFingerprint,
 } from "./weeklyCheckinPatch.service.js";
-import { createInAppNotification } from "./inAppNotification.service.js";
+import { withNotificationTransaction } from "./inAppNotification.service.js";
 import { getMissingWeeklyCheckinFieldKeys } from "./coachingSubmissionCompleteness.service.js";
 
 const UUID_PATTERN =
@@ -113,7 +113,7 @@ const applyClientCommand = async ({
   let result;
   let didSave = false;
   try {
-    await session.withTransaction(async () => {
+    await withNotificationTransaction(session, async notify => {
       const replay = await findWeeklyCheckinReplay({
         actorId: actor.id,
         requestId,
@@ -270,7 +270,7 @@ const applyClientCommand = async ({
         assignment.mode === "coaching" &&
         (action === "submit" || action === "correction")
       ) {
-        await createInAppNotification({
+        await notify({
           recipientId: assignment.trainerId,
           actorId: actor.id,
           clientId: actor.id,

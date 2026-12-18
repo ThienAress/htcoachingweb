@@ -16,7 +16,7 @@ import {
   normalizeTrainerReview,
   weeklyCheckinFingerprint,
 } from "./weeklyCheckinPatch.service.js";
-import { createInAppNotification } from "./inAppNotification.service.js";
+import { withNotificationTransaction } from "./inAppNotification.service.js";
 import { assertEffectiveCoachAccess } from "./effectiveCoach.service.js";
 
 const UUID_PATTERN =
@@ -70,7 +70,7 @@ export const reviewWeeklyCheckin = async ({
   let result;
   let didSave = false;
   try {
-    await session.withTransaction(async () => {
+    await withNotificationTransaction(session, async notify => {
       await assertEffectiveCoachAccess({ actor, clientId, session });
       const replay = await findWeeklyCheckinReplay({
         actorId: actor.id,
@@ -122,7 +122,7 @@ export const reviewWeeklyCheckin = async ({
         changes,
         session,
       });
-      await createInAppNotification({
+      await notify({
         recipientId: clientId,
         actorId: actor.id,
         clientId,

@@ -261,6 +261,7 @@ describe("ADR 0005 Phase 0A", () => {
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
       ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/me", "cookie|bearer"],
+      ["delete", "/push-devices/current", "bearer"],
       ["patch", "/coaching-comments/:commentId", "bearer"],
       ["post", "/coaching-comments", "bearer"],
       ["post", "/daily-journals/:dateKey/nutrition/submit", "bearer"],
@@ -270,6 +271,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],
       ["put", "/daily-journals/:dateKey/nutrition/assignment", "bearer"],
       ["put", "/notifications/preferences", "bearer"],
+      ["put", "/push-devices/current", "bearer"],
     ]);
     const deletion = writes.find(({ v1Policy }) => v1Policy.path === "/me");
     const chain = deletion.route.stack.map(step => step.handle);
