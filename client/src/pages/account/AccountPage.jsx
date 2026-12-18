@@ -13,6 +13,7 @@ import {
   FileText,
   Mail,
   MonitorSmartphone,
+  Trash2,
 } from "lucide-react";
 import {
   updateMyProfile,
@@ -27,6 +28,7 @@ import HistoryTab from "./components/HistoryTab";
 import ContractsTab from "./components/ContractsTab";
 import EmailNotificationsTab from "./components/EmailNotificationsTab";
 import DevicesTab from "./components/DevicesTab";
+import DeleteAccountSection from "./components/DeleteAccountSection";
 import {
   accountContractsQueryOptions,
   accountOrdersQueryOptions,
@@ -350,7 +352,10 @@ function AccountPage() {
     { key: "profile", label: t("sidebar.profile"), icon: User, group: t("profile.title") },
     { key: "devices", label: t("sidebar.devices"), icon: MonitorSmartphone, group: t("devices.group") },
     ...(user.role === "user"
-      ? [{ key: "email-reminders", label: t("sidebar.email_reminders"), icon: Mail, group: t("email_reminders.group") }]
+      ? [
+          { key: "deletion", label: t("sidebar.deletion"), icon: Trash2, group: t("deletion.group") },
+          { key: "email-reminders", label: t("sidebar.email_reminders"), icon: Mail, group: t("email_reminders.group") },
+        ]
       : []),
     { key: "orders", label: t("sidebar.orders"), icon: ShoppingBag, group: t("orders.title") },
     { key: "history", label: t("sidebar.history"), icon: History, group: t("history.title") },
@@ -390,7 +395,8 @@ function AccountPage() {
                           setActiveTab(item.key);
                           setEditingField(null);
                         }}
-                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer ${activeTab === item.key
+                        aria-current={activeTab === item.key ? "page" : undefined}
+                        className={`w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer focus-visible:ring-2 focus-visible:ring-orange-300 ${activeTab === item.key
                           ? "bg-slate-700/60 text-white ring-1 ring-inset ring-orange-500/60 shadow-md"
                           : "text-gray-400 hover:text-white hover:bg-white/5"
                           }`}
@@ -425,6 +431,10 @@ function AccountPage() {
                 )}
 
                 {activeTab === "devices" && <DevicesTab userId={userId} />}
+
+                {activeTab === "deletion" && user.role === "user" && (
+                  <DeleteAccountSection key={userId} userId={userId} />
+                )}
 
                 {activeTab === "email-reminders" && user.role === "user" && (
                   <EmailNotificationsTab userId={userId} />
