@@ -1,0 +1,126 @@
+# Hợp đồng API v1 và ứng dụng HT Coaching
+
+Gói `@htcoaching/contracts` là nguồn schema cho chín thao tác đăng nhập, liên kết Apple, làm mới phiên,
+đăng xuất, quản lý thiết bị và đọc hồ sơ. Các quyết định nền tảng nằm trong
+[ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
+[ADR 0005](../architecture/adr/0005-per-device-sessions-provider-identities-and-app-bearer-tokens.md),
+[ADR 0006](../architecture/adr/0006-single-repo-with-shared-contracts-package.md)
+và [ADR 0007](../architecture/adr/0007-api-v1-namespace-for-shared-web-and-app-contract.md).
+
+## Cài đặt và đường dẫn module
+
+Dùng Node 22.23.1. Mỗi thư mục có lockfile riêng. Từ gốc repo, chạy lần lượt các lệnh sau.
+
+```sh
+npm ci --prefix packages/contracts
+npm run build --prefix packages/contracts
+npm ci --prefix server
+npm ci --prefix mobile
+```
+
+Server và app khai báo `file:../packages/contracts`. Node đọc `exports` trỏ tới `dist/index.js`, TypeScript đọc
+`dist/index.d.ts`. Cài Zod tại gói contracts để Node tìm được phụ thuộc khi lần theo liên kết của npm.
+Thư mục `dist/` được sinh cục bộ. Khi chỉnh schema, build lại gói trước khi dùng Metro hoặc Jest.
+
+| Nơi dùng | Cách nạp |
+| --- | --- |
+| Vitest của server | `server/vitest.config.js` dùng alias tuyệt đối tới `packages/contracts/src/index.ts`. Chỉ cần cài phụ thuộc contracts và server để kiểm thử từ checkout mới. |
+| Server local | `npm start` và `npm run dev` trong `server/` tự build contracts qua `prestart` và `predev`. Khi chạy trực tiếp `node server.js`, build contracts trước. |
+| App | `mobile/metro.config.js` thêm đường dẫn thật của gói vào `watchFolders` vì gói nằm ngoài thư mục app. Metro và Jest dùng cùng bản ESM. |
+| CI | Job contracts kiểm schema, ranh giới import, build, audit và OpenAPI. Job mobile build gói trước khi cài và kiểm thử app. Job server cài gói cho alias. |
+
+## Kiểm tra đầu vào và đầu ra
+
+`validateV1` kiểm params trước body. ID phiên gồm 24 ký tự hex. Params sai trả 400
+`SESSION_ID_INVALID`. Body sai hoặc có query trả 400 `VALIDATION_FAILED`. Khi body vắng, adapter kiểm
+object rỗng. Các schema chỉ nhận trường đã khai báo. Giới hạn chuỗi đếm điểm mã Unicode theo JSON Schema.
+Route Apple kiểm cấu hình trước khi xác thực body. Middleware xác thực, CSRF và giới hạn tần suất do server quản lý.
+
+Ứng dụng gửi `credentials: "omit"` và `x-app-version`, thêm Bearer cho thao tác cần phiên.
+Client kiểm cả envelope thành công lẫn lỗi. Lỗi máy chủ dùng thông báo tiếng Việt từ v1. Dữ liệu sai
+hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web vẫn qua kiểm tra CSRF khi ghi.
+
+Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
+Khi khôi phục phiên hoặc sau đăng nhập, app lấy vai trò từ `GET /api/v1/me` rồi mới mở giao diện.
+Khách dùng bốn tab. HLV và quản trị viên được hướng dẫn dùng web. Mỗi phiên khách có QueryClient riêng.
+
+Các yêu cầu cùng gặp 401 dùng chung một lần làm mới. Nếu 401 về muộn sau khi access đã đổi, yêu cầu
+thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi `reason: "background"`. Nếu làm mới
+gặp lỗi mạng, hết thời gian chờ, 429, 5xx hoặc dữ liệu sai hợp đồng, app giữ phiên và refresh token
+trong SecureStore. Các yêu cầu đã dùng cùng access nhận chung lỗi đó, kể cả khi 401 về muộn.
+Lần gọi mới đi thẳng vào làm mới. Nếu đã xoay thành công mà lần thử lại gặp lỗi tạm thời,
+app giữ cặp token mới. Khi khởi động mất mạng, người dùng có thể bấm **Thử lại**.
+
+`REFRESH_INVALID`, 401 từ máy chủ khi làm mới hoặc 401 khi thử lại đều kết thúc phiên.
+Đăng xuất gọi server khi có thể và luôn xóa kho trong `finally`. Nếu đang chờ làm mới,
+app đăng xuất ngay trên máy và bỏ qua kết quả đến sau. Nếu xóa thất bại, app khóa giao diện và cho thử xóa lại.
+Kết quả đến muộn của phiên cũ bị loại trước khi cập nhật phiên mới.
+
+## Đăng nhập native
+
+Ngày 18/12/2026, thẻ `latest` trên npm và template TypeScript của Expo cùng trỏ tới SDK 58.1.4.
+App dùng development build vì cần module native. Expo giới thiệu `react-native-nitro-google-signin`
+với hỗ trợ Android Credential Manager. Google hướng dẫn dùng Credential Manager để đăng nhập trên Android.
+Bản 2.3.1 hỗ trợ thiết lập nonce và mở giao diện chọn tài khoản rõ ràng bằng `presentExplicitSignIn()`.
+[Cấu hình Google của Expo](https://docs.expo.dev/guides/google-authentication/) ·
+[Android Credential Manager](https://developers.google.com/identity/android-credential-manager)
+
+SDK Google dùng web client ID và iOS client ID. Config plugin đăng ký URL scheme đảo từ iOS client ID.
+Trên Android, package và chứng chỉ ký xác định ứng dụng. Mỗi lần đăng nhập tạo thử thách mới bằng
+`expo-crypto`. Google nhận cùng nonce SHA-256 hex mà app chuyển cho server để đối chiếu claim.
+Với Apple, app kiểm tra khả dụng trên iOS, gửi SHA-256 hex cho Apple và giá trị gốc cho server.
+Người dùng đã đăng nhập có thể liên kết Apple trong Tài khoản.
+[Apple Authentication](https://docs.expo.dev/versions/latest/sdk/apple-authentication/) ·
+[Crypto](https://docs.expo.dev/versions/latest/sdk/crypto/) ·
+[SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/)
+
+Biến cấu hình công khai, định danh mặc định và cách chạy development build ở
+[mobile/README.md](../../mobile/README.md).
+
+## Docker
+
+Build từ gốc repo. `.dockerignore` chỉ đưa manifest, lockfile, tsconfig và mã nguồn TypeScript cần thiết
+của contracts vào context. Stage `contracts-build` chạy `npm ci` và `npm run build` trên nền Node đã ghim.
+Stage `production-dependencies` cài riêng Zod bằng `npm ci --omit=dev` trong `/app/packages/contracts`,
+chép `dist` rồi cài phụ thuộc server ở `/app/server`. Stage runtime nhận đúng `package.json`, `dist` và
+`node_modules` production của gói tại đích liên kết. Tiến trình chạy bằng user `node`.
+
+## Thêm một thao tác v1
+
+1. Chọn schema trong `packages/contracts/src/`, thêm request strict, DTO công khai, envelope và kiểu
+   suy ra từ Zod. Xuất qua `index.ts`. Chỉ import Zod và module nội bộ. Đối chiếu ADR 0007 trước khi
+   mở rộng DTO, kiểm tra tương thích với phiên bản app đã phát hành.
+2. Viết test biên cho trường bắt buộc, trường tùy chọn, kiểu, độ dài và trường lạ. Kiểm tra cả dữ liệu
+   lồng nhau để tránh vô tình trả trường nội bộ.
+3. Khai báo phương thức, path, operationId, chính sách xác thực và schema trong
+   `scripts/generate-openapi.mjs` của gói. Cập nhật bảng kỳ vọng trong `tests/openapi.test.ts`.
+   Chạy `npm run openapi`, xem diff và commit `openapi/v1.json` cùng mã nguồn.
+4. Đăng ký bằng `defineRoute`, đặt chính sách xác thực và `validateV1`. Viết test HTTP cho cả nhánh
+   được phép và bị từ chối. Dùng `schema.safeParse(response.body).success` để kiểm DTO mà tránh in dữ liệu.
+5. Nối app qua API client, dùng phiên cho thao tác Bearer và thêm test với fetch giả.
+
+## Kiểm chứng
+
+| Thư mục | Các lệnh chạy lần lượt |
+| --- | --- |
+| `packages/contracts` | `npm run typecheck`, `npm test`, `npm run check:boundaries`, `npm run build`, `npm run openapi:check`, `npm audit --omit=dev --audit-level=high` |
+| `server` | `npx vitest run src/routes/v1/__tests__ src/routes/__tests__/prefixCoverage.contract.test.js src/routes/__tests__/csrfCoverage.contract.test.js src/routes/__tests__/apiNaming.contract.test.js` |
+| `mobile` | `npx tsc --noEmit`, `npx expo lint`, `npm test`, `npx expo-doctor`, `npx expo export --platform android --output-dir <thu-muc-tam>` |
+| Gốc repo | `npm run agents:validate`, `npm run test:docker-contract` |
+
+Dọn thư mục export sau khi kiểm tra. Ví dụ smoke test trong shell POSIX với tên dự án Compose riêng,
+image tạm và Mongo cục bộ, chạy tại gốc repo.
+
+```sh
+export COMPOSE_PROJECT_NAME=htcoaching-contracts-smoke
+export COMPOSE_DISABLE_ENV_FILE=1
+export HTCOACHING_API_IMAGE=htcoaching-api:task-local
+docker build --platform linux/amd64 --file server/Dockerfile --tag "$HTCOACHING_API_IMAGE" .
+docker compose config --quiet
+docker compose up --detach --no-build --wait
+docker compose ps
+docker compose down --volumes --remove-orphans
+docker image rm "$HTCOACHING_API_IMAGE"
+```
+
+API và Mongo phải cùng báo healthy. Chạy hai lệnh dọn cuối cả khi kiểm tra thất bại.

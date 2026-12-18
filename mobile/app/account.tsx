@@ -1,0 +1,81 @@
+import { roleLabels } from "@htcoaching/contracts";
+import LogOut from "lucide-react-native/icons/log-out";
+import { useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Devices } from "../src/account/Devices";
+import { userMessage } from "../src/api/client";
+import { useMember } from "../src/auth/AuthGate";
+import { appleCredentials } from "../src/auth/providers";
+import { useAppleAvailable } from "../src/auth/useAppleAvailable";
+import { color, radius, size, space, type } from "../src/theme";
+import { Action, Notice, Page } from "../src/ui/controls";
+
+export default function Account() {
+  const { profile, session } = useMember();
+  const apple = useAppleAvailable();
+  const [busy, setBusy] = useState<"link" | "logout">();
+  const [linked, setLinked] = useState(false);
+  const [message, setMessage] = useState("");
+  const sending = useRef(false);
+
+  async function link() {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy("link");
+    setMessage("");
+    try {
+      const body = await appleCredentials();
+      if (!body) return;
+      await session.linkApple(body);
+      setLinked(true);
+    } catch (error) {
+      setMessage(userMessage(error));
+    } finally {
+      sending.current = false;
+      setBusy(undefined);
+    }
+  }
+
+  function logout() {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy("logout");
+    void session.logout();
+  }
+
+  const name = profile.name.trim() || roleLabels[profile.role];
+  return (
+    <Page tab>
+      <Text style={type.screen} accessibilityRole="header">Tài khoản</Text>
+      <View style={styles.identity}>
+        <View style={styles.avatar}>
+          <Text style={styles.initial}>{Array.from(name)[0]?.toLocaleUpperCase("vi")}</Text>
+        </View>
+        <View style={styles.profile}>
+          <Text style={type.heading}>{name}</Text>
+          <Text style={type.small} selectable>{profile.email || "Chưa có địa chỉ email"}</Text>
+          <Text style={styles.role}>{roleLabels[profile.role]}</Text>
+        </View>
+      </View>
+      {message ? <Notice>{message}</Notice> : null}
+      {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
+      {apple && !linked && (
+        <Action label="Liên kết tài khoản Apple" onPress={link} busy={busy === "link"} disabled={!!busy} />
+      )}
+      <Devices accountId={profile.id} session={session} disabled={!!busy} />
+      <Action label="Đăng xuất trên thiết bị này" tone="danger" busy={busy === "logout"} disabled={!!busy} onPress={logout}
+        icon={<LogOut size={20} color={color.danger} />} />
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  identity: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.sm },
+  avatar: {
+    width: size.thumb, height: size.thumb, borderRadius: radius.xl, backgroundColor: color.subtle,
+    alignItems: "center", justifyContent: "center",
+  },
+  initial: { ...type.screen, color: color.primary },
+  profile: { flex: 1, gap: space.xs },
+  role: { ...type.caption, color: color.primary },
+});

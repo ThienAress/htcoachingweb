@@ -1,0 +1,225 @@
+import {
+  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, googleLoginRequest,
+  logoutResponse, meResponse, refreshRequest, revokeOthersResponse, revokeSessionResponse,
+  sessionParams, sessionsResponse,
+  type AppleLoginRequest, type AuthData, type GoogleLoginRequest, type Me, type RefreshReason,
+} from "@htcoaching/contracts";
+import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
+import type { TokenStore } from "./tokenStore";
+
+export type Login =
+  | { provider: "google"; body: GoogleLoginRequest }
+  | { provider: "apple"; body: AppleLoginRequest };
+
+type State =
+  | { phase: "loading" | "guest" | "clearFailed" }
+  | { phase: "unavailable"; message: string }
+  | { phase: "active"; profile: Me };
+
+const expired = () => new ApiError("Phiên đã hết hạn. Vui lòng đăng nhập lại.", 401);
+const sessionRejected = (error: unknown): error is ApiError =>
+  error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
+
+export class Session {
+  private state: State = { phase: "loading" };
+  private listeners = new Set<() => void>();
+  private access?: { value: string; rotation?: Promise<void> };
+  private epoch = 0;
+  private refreshing?: Promise<void>;
+  private restoring?: Promise<void>;
+  private writes = Promise.resolve();
+
+  constructor(
+    private readonly send: Client,
+    private readonly store: TokenStore,
+    private readonly reason: () => RefreshReason,
+  ) {}
+
+  snapshot = () => this.state;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  private update(state: State) {
+    this.state = state;
+    this.listeners.forEach(listener => listener());
+  }
+
+  private check(epoch: number) {
+    if (epoch !== this.epoch) throw expired();
+  }
+
+  // Ghi và xóa Keychain theo đúng thứ tự ngay cả khi đổi tài khoản giữa hai lần await.
+  private write(action: () => Promise<void>) {
+    const result = this.writes.then(action);
+    this.writes = result.catch(() => undefined);
+    return result;
+  }
+
+  private async clear(epoch: number) {
+    if (epoch !== this.epoch) return;
+    const next = ++this.epoch;
+    this.access = undefined;
+    this.refreshing = undefined;
+    this.restoring = undefined;
+    this.update({ phase: "loading" });
+    try {
+      await this.write(() => this.store.clear());
+      if (next === this.epoch) this.update({ phase: "guest" });
+    } catch {
+      if (next === this.epoch) this.update({ phase: "clearFailed" });
+    }
+  }
+
+  private async accept(epoch: number, data: AuthData) {
+    this.check(epoch);
+    try {
+      await this.write(() => this.store.save(data.refreshToken));
+    } catch {
+      await this.clear(epoch);
+      throw new ApiError("Không lưu được phiên trên thiết bị. Vui lòng đăng nhập lại.");
+    }
+    this.check(epoch);
+    this.access = { value: data.accessToken };
+  }
+
+  private async rotate(epoch: number, saved?: string) {
+    const refreshToken = saved ?? await this.store.read();
+    this.check(epoch);
+    const input = refreshRequest.safeParse({ refreshToken, reason: this.reason() });
+    if (!input.success) throw expired();
+    const data = await this.send("/auth/refresh", authResponse, { method: "POST", body: input.data });
+    await this.accept(epoch, data);
+  }
+
+  private refresh(epoch: number, saved?: string) {
+    this.check(epoch);
+    if (!this.refreshing) {
+      this.refreshing = this.rotate(epoch, saved).finally(() => {
+        if (epoch === this.epoch) this.refreshing = undefined;
+      });
+    }
+    return this.refreshing;
+  }
+
+  private async request<T>(path: string, schema: ResponseSchema<T>, options: RequestOptions = {}) {
+    const epoch = this.epoch;
+    const original = this.access;
+    if (!original && this.state.phase !== "active") throw expired();
+    const attempt = async (accessToken: string) => {
+      const data = await this.send(path, schema, { ...options, accessToken });
+      this.check(epoch);
+      return data;
+    };
+    if (original) {
+      try {
+        return await attempt(original.value);
+      } catch (error) {
+        this.check(epoch);
+        if (!sessionRejected(error)) throw error;
+        if (error.code === "REFRESH_INVALID") {
+          await this.clear(epoch);
+          throw error;
+        }
+      }
+    }
+
+    try {
+      // Chỉ các yêu cầu đã gửi cùng access mới chia sẻ cả kết quả lỗi khi 401 về muộn.
+      if (original && this.access === original) {
+        this.access = undefined;
+        original.rotation = this.refresh(epoch);
+      }
+      if (!this.access) await (original?.rotation ?? this.refresh(epoch));
+      this.check(epoch);
+      if (!this.access) throw new ApiError();
+      return await attempt(this.access.value);
+    } catch (error) {
+      if (sessionRejected(error)) await this.clear(epoch);
+      throw error instanceof ApiError ? error : new ApiError();
+    }
+  }
+
+  private async loadProfile(epoch: number) {
+    this.check(epoch);
+    const profile = await this.request("/me", meResponse);
+    if (epoch === this.epoch) this.update({ phase: "active", profile });
+  }
+
+  async login(login: Login) {
+    const schema = login.provider === "apple" ? appleLoginRequest : googleLoginRequest;
+    const input = schema.safeParse(login.body);
+    if (!input.success) throw new ApiError();
+    const epoch = ++this.epoch;
+    const data = await this.send("/auth/" + login.provider, authResponse, { method: "POST", body: input.data });
+    await this.accept(epoch, data);
+    await this.restore();
+  }
+
+  private async resume(epoch: number) {
+    this.update({ phase: "loading" });
+    try {
+      if (!this.access) {
+        const saved = await this.store.read();
+        this.check(epoch);
+        if (!saved) {
+          this.update({ phase: "guest" });
+          return;
+        }
+        await this.refresh(epoch, saved);
+      }
+      await this.loadProfile(epoch);
+    } catch (error) {
+      if (epoch !== this.epoch) return;
+      if (sessionRejected(error)) {
+        await this.clear(epoch);
+        return;
+      }
+      this.update({ phase: "unavailable", message: userMessage(error) });
+    }
+  }
+
+  restore() {
+    const epoch = this.epoch;
+    this.restoring ??= this.resume(epoch).finally(() => {
+      if (this.epoch === epoch) this.restoring = undefined;
+    });
+    return this.restoring;
+  }
+
+  async logout() {
+    const epoch = this.epoch;
+    try {
+      if (this.access || (this.state.phase === "active" && !this.refreshing)) {
+        await this.request("/auth/logout", logoutResponse, { method: "POST" });
+      }
+    } catch {
+      // Mất mạng vẫn phải kết thúc phiên trên máy.
+    } finally {
+      await this.clear(epoch);
+    }
+  }
+
+  async listDevices() {
+    const result = await this.request("/auth/sessions", sessionsResponse);
+    return result.sessions;
+  }
+
+  async revokeDevice(id: string | null) {
+    const path = "/auth/sessions";
+    if (id === null) {
+      const result = await this.request(path, revokeOthersResponse, { method: "DELETE" });
+      return result.revokedCount;
+    }
+    if (!sessionParams.safeParse({ id }).success) throw new ApiError();
+    await this.request(path + "/" + id, revokeSessionResponse, { method: "DELETE" });
+    return 1;
+  }
+
+  async linkApple(body: AppleLoginRequest) {
+    const input = appleLinkRequest.safeParse(body);
+    if (!input.success) throw new ApiError();
+    await this.request("/auth/identities/apple", appleLinkResponse, { method: "POST", body: input.data });
+  }
+}

@@ -1,0 +1,97 @@
+import { errorEnvelope } from "@htcoaching/contracts";
+
+export const genericError = "Chưa nhận được thông tin hợp lệ. Vui lòng thử lại.";
+const connectionError = "Chưa kết nối được. Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại.";
+const configError = "Ứng dụng chưa được cấu hình để kết nối. Vui lòng liên hệ HT Coaching.";
+
+export class ApiError extends Error {
+  constructor(message = genericError, readonly status = 0, readonly code = "") {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function userMessage(error: unknown, fallback = genericError) {
+  return error instanceof ApiError ? error.message : fallback;
+}
+
+type Config = {
+  baseUrl: string;
+  development: boolean;
+  version: string;
+  fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
+};
+
+export type ResponseSchema<T> = {
+  safeParse: (value: unknown) =>
+    | { success: true; data: { success: true; data: T } }
+    | { success: false };
+};
+
+export type RequestOptions = {
+  method?: "GET" | "POST" | "DELETE";
+  body?: object;
+  accessToken?: string;
+};
+
+function apiRoot({ baseUrl, development }: Config) {
+  let url: URL;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    throw new ApiError(configError);
+  }
+  const local = development && /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?\/?$/i.test(baseUrl);
+  if ((!local && url.protocol !== "https:") || url.username || url.password ||
+      url.search || url.hash || url.pathname !== "/" || !url.hostname) {
+    throw new ApiError(configError);
+  }
+  return url.origin + "/api/v1";
+}
+
+async function parse<T>(response: Response, schema: ResponseSchema<T>): Promise<T> {
+  const value: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const result = errorEnvelope.safeParse(value);
+    if (result.success) throw new ApiError(result.data.message, response.status, result.data.code);
+    throw new ApiError(genericError, response.status);
+  }
+  const result = schema.safeParse(value);
+  if (!result.success) throw new ApiError(genericError, response.status);
+  return result.data.data;
+}
+
+export function createClient(config: Config) {
+  const send = config.fetchImpl ?? fetch;
+  return async function request<T>(
+    path: string,
+    schema: ResponseSchema<T>,
+    { method = "GET", body, accessToken }: RequestOptions = {},
+  ): Promise<T> {
+    const url = apiRoot(config) + path;
+    const headers: Record<string, string> = { Accept: "application/json", "x-app-version": config.version };
+    if (body) headers["Content-Type"] = "application/json";
+    if (accessToken) headers.Authorization = "Bearer " + accessToken;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const response = await send(url, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: "omit",
+        redirect: "error",
+        signal: controller.signal,
+      });
+      return await parse(response, schema);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(connectionError);
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+}
+
+export type Client = ReturnType<typeof createClient>;

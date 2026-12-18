@@ -25,7 +25,7 @@ test("backend image pins its runtime and runs non-root", async () => {
   );
   const securityBase = dockerfile.slice(
     0,
-    dockerfile.indexOf("FROM security-base AS production-dependencies"),
+    dockerfile.indexOf("FROM security-base AS contracts-build"),
   );
   assert.match(securityBase, /apt-get update/);
   assert.match(
@@ -58,6 +58,32 @@ test("backend image pins its runtime and runs non-root", async () => {
   assert.match(dockerignore, /^!\.agents\/upstream-skills\/watchlist\.json$/m);
   assert.match(dockerignore, /^!\.agents\/upstream-skills\/snapshot\.json$/m);
   assert.doesNotMatch(dockerignore, /^!server\/\.env/m);
+});
+
+test("contracts build precedes server install and only compiled runtime files ship", async () => {
+  const [dockerfile, ignore] = await Promise.all([
+    readRepoFile("server/Dockerfile"),
+    readRepoFile(".dockerignore"),
+  ]);
+  const build = dockerfile.indexOf("FROM security-base AS contracts-build");
+  const deps = dockerfile.indexOf("FROM security-base AS production-dependencies");
+  const runtime = dockerfile.indexOf("FROM security-base AS runtime");
+  assert.ok(build > 0 && build < deps && deps < runtime);
+  assert.match(dockerfile.slice(build, deps), /npm ci\b[^]*COPY packages\/contracts\/src[^]*npm run build/);
+  const production = dockerfile.slice(deps, runtime);
+  assert.match(production, /COPY packages\/contracts\/package.json packages\/contracts\/package-lock.json/);
+  assert.match(production, /npm ci --omit=dev[^]*COPY --from=contracts-build \/app\/packages\/contracts\/dist/);
+  assert.match(production, /\/dist[^]*WORKDIR \/app\/server[^]*npm ci --omit=dev/);
+
+  const image = dockerfile.slice(runtime);
+  for (const file of ["package.json", "node_modules", "dist"]) {
+    const path = "/app/packages/contracts/" + file;
+    assert.ok(image.includes("COPY --from=production-dependencies --chown=node:node " + path + " " + path));
+  }
+  assert.doesNotMatch(image, /COPY .*contracts-build|contracts\/(?:src|tests|scripts)\b/);
+  assert.match(image, /rm -rf \/usr\/local\/lib\/node_modules\/npm/);
+  assert.match(ignore, /^!packages\/contracts\/src\/\*\.ts$/m);
+  assert.doesNotMatch(ignore, /^!packages\/contracts\/(?:dist|node_modules|tests|scripts|\*\*)/m);
 });
 
 test("Compose keeps Mongo private and disables external side effects", async () => {
