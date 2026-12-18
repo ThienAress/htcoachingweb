@@ -82,6 +82,9 @@ Sản phẩm phục vụ HLV và khách hàng Việt Nam: **tiếng Việt là �
 - Thêm hoặc xóa file test/script/skill/rule: chạy `npm run agents:inventory` trước khi push (CI `secrets` đỏ nếu lệch).
 - Windows: script nhiều dòng ghi ra file rồi chạy, commit bằng `-F <file>`, Node qua `fnm`, worktree mỗi lệnh git một lần gọi (`.claude/rules/windows-environment.md`).
 - Sau khi user báo đã merge PR: dùng skill `staging-verify`, đợi deploy đúng bản rồi mới kiểm.
+- Cũng sau mỗi lần user báo merge: `gh pr list` rồi đưa mọi PR còn mở về `main` mới (merge `main` vào nhánh, sinh lại
+  inventory, push) trước khi user tới lượt merge. PR xếp chồng (nhánh chứa PR chưa merge): báo user thứ tự merge từ dưới
+  lên; PR trên đã merge thì PR dưới chỉ còn đóng (`docs/lessons.md`).
 
 ## Kiểm chứng
 
