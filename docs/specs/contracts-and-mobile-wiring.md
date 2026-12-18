@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 52 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 59 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -12,6 +12,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Thói quen](app-journal-progress.md) | 4 | `Session.journal` gọi `habits`, `createHabit`, `updateHabit`, `changeStatus` |
 | [Báo cáo tuần và số đo tuần](app-journal-progress.md) | 6 | `Session.progress` gọi `periods`, `week`, `save`, `submit`, `correct`, `history` |
 | [Tiến trình và đánh giá đã công bố](app-journal-progress.md) | 2 | `Session.progress` gọi `summary`, `assessments` |
+| [Quyền HLV, chọn gói, tạo, xem, sửa, xóa check-in và xác thực lại](app-coach-checkin.md) | 7 | `Session.checkins` và `Session.reauthenticate` cho quản trị viên |
 
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
@@ -57,8 +58,11 @@ Client kiểm cả envelope thành công lẫn lỗi. Lỗi máy chủ dùng th�
 hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web vẫn qua kiểm tra CSRF khi ghi.
 
 Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
-Khi khôi phục phiên hoặc sau đăng nhập, app lấy vai trò từ `GET /api/v1/me` rồi mới mở giao diện.
-Khách dùng bốn tab. HLV và quản trị viên được hướng dẫn dùng web. Mỗi phiên khách có QueryClient riêng.
+Khi khôi phục phiên hoặc sau đăng nhập, app lấy hồ sơ từ `GET /api/v1/me` và quyền từ
+`GET /api/v1/coach-capabilities`. Khách dùng bốn tab. HLV và quản trị viên đã bật check-in
+dùng ba tab Check-in, Lịch sử, Tài khoản. Khi chưa bật, app hướng dẫn dùng web.
+Người có cả hai quyền chuyển khu vực ở Tài khoản. Mỗi phiên có QueryClient riêng.
+[Đặc tả check-in](app-coach-checkin.md) mô tả cờ, giới hạn phiên và luồng xác thực lại khi xóa.
 
 `Session.customer` dùng cùng cơ chế gửi và làm mới phiên cho các thao tác dữ liệu khách.
 Chuông trên Hôm nay mở màn thông báo. `Session.reauthenticate` đối chiếu tài khoản đăng nhập lại
