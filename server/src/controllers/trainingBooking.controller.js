@@ -1,5 +1,5 @@
 import TrainingSchedule from "../models/TrainingSchedule.js";
-import User from "../models/User.js";
+import { bookingTrainer, trainerBusyTimes } from "../services/trainingBookingQueries.service.js";
 import {
   cancelTrainingOccurrence,
   createTrainingOccurrence,
@@ -58,22 +58,8 @@ export const getMyBookings = async (req, res) => {
 
 export const getMyTrainer = async (req, res) => {
   try {
-    const { trainerId } = await resolveClientTrainer({
-      clientId: req.user.id,
-    });
-    const trainer = await User.findById(trainerId)
-      .select("_id name role")
-      .lean();
-    if (!trainer) {
-      return res.status(200).json({ success: true, data: null });
-    }
-    return res.status(200).json({
-      success: true,
-      data: {
-        _id: trainer._id,
-        name: trainer.role === "admin" ? "Hoàng Thiện" : trainer.name,
-      },
-    });
+    const trainer = await bookingTrainer(req.user.id);
+    return res.status(200).json({ success: true, data: trainer });
   } catch (error) {
     if (error.codeName === "NO_ACTIVE_ORDER") {
       return res.status(200).json({ success: true, data: null });
@@ -107,15 +93,7 @@ export const getBusyTimes = async (req, res) => {
       error.statusCode = 400;
       throw error;
     }
-    const busySchedules = await TrainingSchedule.find({
-      trainerId,
-      occurrenceDateKey,
-      status: "scheduled",
-      isActive: true,
-    })
-      .select("startTime endTime startAt endAt occurrenceDateKey")
-      .sort({ startAt: 1 })
-      .lean();
+    const busySchedules = await trainerBusyTimes(trainerId, occurrenceDateKey);
     return res.status(200).json({ success: true, data: busySchedules });
   } catch (error) {
     return sendError(res, error, "training_booking.busy_times_failed");

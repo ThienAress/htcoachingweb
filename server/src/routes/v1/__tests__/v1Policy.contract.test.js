@@ -9,12 +9,22 @@ import { protectBearer, protectCookieOrBearer } from "../../../middlewares/beare
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
+import { scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /workout-plans/me": "bearer",
+  "GET /workout-plans/:id": "bearer",
+  "GET /exercises": "bearer",
+  "GET /exercises/:id": "bearer",
+  "GET /training-bookings/me": "bearer",
+  "GET /training-bookings/busy-times": "bearer",
+  "POST /training-bookings": "bearer",
+  "PUT /training-bookings/:id": "bearer",
+  "DELETE /training-bookings/:id": "bearer",
   "GET /meal-scan-quotas/me": "bearer",
   "POST /meal-scans": "bearer",
   "GET /coach-capabilities": "bearer",
@@ -119,6 +129,9 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
+        expect(handlers).toContain(method === "GET" ? apiLimiter : scheduleMutationLimiter);
+      }
       if (route.path.startsWith("/coach-meals")) {
         const limiter = method === "GET" ? apiLimiter :
           route.path.endsWith("/read") ? notificationMutationLimiter : coachingCommentMutationLimiter;

@@ -1,7 +1,7 @@
 import Exercise, {
   deriveTechnicalDifficultyRating,
-  TECHNICAL_DIFFICULTY_CRITERIA,
 } from "../models/Exercise.js";
+import { findExercise, listExercises } from "../services/exerciseCatalog.service.js";
 import ExerciseReview from "../models/ExerciseReview.js";
 import {
   isPinnedExerciseDescriptionCohortSafe,
@@ -15,49 +15,12 @@ import { safeLog } from "../utils/safeLogger.js";
 import { scheduleNetlifyBuild } from "../utils/triggerBuild.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
 
-const COMPLETE_TECHNICAL_DIFFICULTY_QUERY = {
-  $and: TECHNICAL_DIFFICULTY_CRITERIA.map((criterion) => ({
-    [`technicalDifficulty.${criterion}`]: { $in: [0, 1, 2] },
-  })),
-};
-
-const escapeRegex = (value) =>
-  String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const TECHNICAL_DIFFICULTY_RATING_RANGES = {
-  1: [0, 1],
-  2: [2, 3],
-  3: [4, 5],
-  4: [6, 7],
-  5: [8, 10],
-};
-
 const rejectPinnedExerciseMutation = (res, code, message) =>
   res.status(409).json({
     success: false,
     message,
     details: { code },
   });
-
-const buildTechnicalDifficultyQuery = (rating) => {
-  if (!rating) return null;
-  if (rating === "unrated") {
-    return { $nor: [COMPLETE_TECHNICAL_DIFFICULTY_QUERY] };
-  }
-
-  const [minimum, maximum] = TECHNICAL_DIFFICULTY_RATING_RANGES[rating];
-  const total = {
-    $add: TECHNICAL_DIFFICULTY_CRITERIA.map(
-      (criterion) => `$technicalDifficulty.${criterion}`,
-    ),
-  };
-  return {
-    ...COMPLETE_TECHNICAL_DIFFICULTY_QUERY,
-    $expr: {
-      $and: [{ $gte: [total, minimum] }, { $lte: [total, maximum] }],
-    },
-  };
-};
 
 const serializeExercise = (exercise) => {
   const data = exercise.toObject();
@@ -77,42 +40,15 @@ const serializeExercise = (exercise) => {
 // Lấy tất cả bài tập (có phân trang, tìm kiếm)
 export const getExercises = async (req, res) => {
   try {
-    const page = req.query.page || 1;
-    const limit = req.query.limit || 50;
-    const skip = (page - 1) * limit;
-    const search = req.query.search || "";
-    const muscleGroup = req.query.muscleGroup || "";
-    const technicalDifficultyRating = req.query.technicalDifficultyRating || "";
-
-    let query = {};
-    if (search) {
-      query.name = { $regex: escapeRegex(search), $options: "i" };
-    }
-    if (muscleGroup) {
-      query.muscleGroup = muscleGroup;
-    }
-    const technicalDifficultyQuery = buildTechnicalDifficultyQuery(
-      technicalDifficultyRating,
-    );
-    if (technicalDifficultyQuery) {
-      query = { $and: [query, technicalDifficultyQuery] };
-    }
-
-    const total = await Exercise.countDocuments(query);
-    const exercises = await Exercise.find(query)
-      .sort({ name: 1 })
-      .skip(skip)
-      .limit(limit);
+    const { page, limit, search, muscleGroup, technicalDifficultyRating } = req.query;
+    const { items: exercises, ...pagination } = await listExercises({
+      page: Number(page || 1), limit: Number(limit || 50), search, muscleGroup, technicalDifficultyRating,
+    });
 
     res.json({
       success: true,
       data: exercises.map(serializeExercise),
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
+      pagination: { ...pagination, totalPages: Math.ceil(pagination.total / pagination.limit) },
     });
   } catch (err) {
     return errorHandler(err, req, res);
@@ -122,7 +58,7 @@ export const getExercises = async (req, res) => {
 // Lấy một bài tập theo ID
 export const getExerciseById = async (req, res) => {
   try {
-    const exercise = await Exercise.findById(req.params.id);
+    const exercise = await findExercise(req.params.id);
     if (!exercise) {
       return res
         .status(404)

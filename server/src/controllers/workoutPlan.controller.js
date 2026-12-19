@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { customerWorkoutFilter } from "../services/customerWorkout.service.js";
 import WorkoutPlan from "../models/WorkoutPlan.js";
 import User from "../models/User.js";
 import {
@@ -82,10 +83,7 @@ export const getMyWorkoutPlans = async (req, res) => {
       return res.status(404).json({ success: false, message: "Không tìm thấy user" });
     }
 
-    const plans = await WorkoutPlan.find({
-      clientEmail: user.email,
-      status: { $in: ["published", "completed"] },
-    })
+    const plans = await WorkoutPlan.find(customerWorkoutFilter(userId, user.email))
       .populate("trainerId", "name avatar")
       .sort({ planDate: -1 })
       .lean();

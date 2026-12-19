@@ -268,6 +268,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/me", "cookie|bearer"],
       ["delete", "/push-devices/current", "bearer"],
+      ["delete", "/training-bookings/:id", "bearer"],
       ["patch", "/coaching-comments/:commentId", "bearer"],
       ["post", "/check-ins", "bearer"],
       ["post", "/coach-meals/:journalId/comments", "bearer"],
@@ -282,6 +283,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/meal-scans", "bearer"],
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
+      ["post", "/training-bookings", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
       ["put", "/check-ins/:id", "bearer"],
@@ -291,6 +293,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/daily-journals/:dateKey/nutrition/assignment", "bearer"],
       ["put", "/notifications/preferences", "bearer"],
       ["put", "/push-devices/current", "bearer"],
+      ["put", "/training-bookings/:id", "bearer"],
       ["put", "/weekly-checkins/:weekStartDateKey", "bearer"],
     ]);
     const deletion = writes.find(({ v1Policy }) => v1Policy.path === "/me");

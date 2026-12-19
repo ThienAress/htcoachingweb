@@ -8,6 +8,14 @@ const remap = {
 };
 
 const messages = {
+  WORKOUT_PLAN_NOT_FOUND: "Không tìm thấy giáo án. Vui lòng tải lại danh sách.",
+  EXERCISE_NOT_FOUND: "Không tìm thấy bài tập. Vui lòng chọn lại.",
+  SCHEDULE_NOT_EDITABLE: "Lịch này không thể thay đổi. Vui lòng tải lại.",
+  SCHEDULE_CONFLICT: "Ngày hoặc khung giờ vừa có người đặt. Vui lòng chọn lại.",
+  CLIENT_EDIT_COOLDOWN: "Bạn có thể đổi lịch này một lần mỗi 24 giờ.",
+  NO_ACTIVE_ORDER: "Bạn cần có gói tập đã duyệt và còn buổi để đặt lịch.",
+  TRAINER_ASSIGNMENT_CHANGED: "HLV phụ trách đã thay đổi. Vui lòng tải lại lịch.",
+  COACH_ASSIGNMENT_CONFLICT: "Vui lòng liên hệ HLV để kiểm tra phân công.",
   TRAINING_CHECKIN_NOT_FOUND: "Không tìm thấy buổi tập này. Vui lòng tải lại lịch sử.",
   CHECKIN_ORDER_UNAVAILABLE: "Đơn hàng chưa được xác nhận hoặc đã hết buổi tập. Vui lòng liên hệ quản trị viên.",
   CHECKIN_ORDER_FORBIDDEN: "Bạn không phụ trách gói tập này.",
