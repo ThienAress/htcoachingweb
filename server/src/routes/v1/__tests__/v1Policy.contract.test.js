@@ -10,6 +10,9 @@ import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
 import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
+import {
+  exerciseReviewMutationLimiter, exerciseSuggestionLimiter, recipeReviewMutationLimiter,
+} from "../../../middlewares/rateLimit.js";
 import { aiChatLimiter } from "../../../middlewares/aiRateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
@@ -17,6 +20,16 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /exercises/:exerciseId/reviews": "bearer",
+  "PUT /exercises/:exerciseId/reviews/me": "bearer",
+  "DELETE /exercises/:exerciseId/reviews/me": "bearer",
+  "GET /recipes/:recipeId/reviews": "bearer",
+  "PUT /recipes/:recipeId/reviews/me": "bearer",
+  "DELETE /recipes/:recipeId/reviews/me": "bearer",
+  "GET /recipe-bookmarks": "bearer",
+  "PUT /recipe-bookmarks/:id": "bearer",
+  "DELETE /recipe-bookmarks/:id": "bearer",
+  "POST /exercise-suggestions": "bearer",
   "GET /coach-clients": "bearer",
   "GET /coach-clients/:clientId": "bearer",
   "GET /coach-clients/:clientId/photos/:photoId/url": "bearer",
@@ -150,11 +163,20 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
-      if (route.path.startsWith("/meal-plan-") || route.path.startsWith("/recipes/") ||
+      const review = route.path.includes("/reviews");
+      if (review || route.path.startsWith("/recipe-bookmarks")) {
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (review && method !== "GET") {
+          const limiter = route.path.startsWith("/recipes/") ? recipeReviewMutationLimiter : exerciseReviewMutationLimiter;
+          expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+        }
+      } else if (route.path.startsWith("/meal-plan-") || route.path.startsWith("/recipes/") ||
           route.path.startsWith("/saved-meal-plans/") || key === "POST /saved-meal-plans") {
         expect(handlers).toContain(method === "GET" ? apiLimiter : savedMealPlanMutationLimiter);
-      }
-      if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
+      } else if (key === "POST /exercise-suggestions") {
+        expect(handlers).toContain(exerciseSuggestionLimiter);
+      } else if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
         expect(handlers).toContain(method === "GET" ? apiLimiter : scheduleMutationLimiter);
       }
       if (route.path.startsWith("/coach-clients") || route.path === "/coach-schedules") {

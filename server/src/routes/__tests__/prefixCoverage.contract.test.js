@@ -53,6 +53,13 @@ describe("prefixes that other code depends on", () => {
     expect(paths).toContain("/api/v1/workout-plans/:id");
     expect(paths).toContain("/api/v1/exercises");
     expect(paths).toContain("/api/v1/exercises/:id");
+    expect(paths).toContain("/api/v1/exercises/:exerciseId/reviews");
+    expect(paths).toContain("/api/v1/exercises/:exerciseId/reviews/me");
+    expect(paths).toContain("/api/v1/recipes/:recipeId/reviews");
+    expect(paths).toContain("/api/v1/recipes/:recipeId/reviews/me");
+    expect(paths).toContain("/api/v1/recipe-bookmarks");
+    expect(paths).toContain("/api/v1/recipe-bookmarks/:id");
+    expect(paths).toContain("/api/v1/exercise-suggestions");
     expect(paths).toContain("/api/v1/training-bookings/me");
     expect(paths).toContain("/api/v1/training-bookings/busy-times");
     expect(paths).toContain("/api/v1/training-bookings");

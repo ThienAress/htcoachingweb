@@ -2,7 +2,7 @@
 import Recipe from "../models/Recipe.js";
 import { v2 as cloudinary } from "cloudinary";
 import {
-  publishedRecipeBySlug, publishedRecipes, recipeAreas, recipeCategories,
+  bookmarkedRecipeIds, publishedRecipeBySlug, publishedRecipes, recipeAreas, recipeCategories, setRecipeBookmark,
 } from "../services/recipeCatalog.service.js";
 import { safeLog } from "../utils/safeLogger.js";
 import { recordCloudinaryUsage } from "../observability/providerUsageMetrics.js";
@@ -292,21 +292,11 @@ export const toggleBookmark = async (req, res) => {
 
 export const addBookmark = async (req, res) => {
   try {
-    const recipe = await Recipe.findOne({
-      _id: req.params.recipeId,
-      isPublished: true,
-    }).select("_id");
-    if (!recipe) {
+    if (!await setRecipeBookmark(req.user.id, req.params.recipeId, true)) {
       return res
         .status(404)
         .json({ success: false, message: "Không tìm thấy công thức" });
     }
-
-    const User = (await import("../models/User.js")).default;
-    await User.updateOne(
-      { _id: req.user.id },
-      { $addToSet: { savedRecipes: recipe._id } },
-    );
     return res.json({
       success: true,
       saved: true,
@@ -319,11 +309,7 @@ export const addBookmark = async (req, res) => {
 
 export const removeBookmark = async (req, res) => {
   try {
-    const User = (await import("../models/User.js")).default;
-    await User.updateOne(
-      { _id: req.user.id },
-      { $pull: { savedRecipes: req.params.recipeId } },
-    );
+    await setRecipeBookmark(req.user.id, req.params.recipeId, false);
     return res.json({
       success: true,
       saved: false,
@@ -337,9 +323,7 @@ export const removeBookmark = async (req, res) => {
 // Lấy danh sách recipes đã bookmark – cần đăng nhập
 export const getBookmarkedRecipes = async (req, res) => {
   try {
-    const User = (await import("../models/User.js")).default;
-    const user = await User.findById(req.user.id).lean();
-    const savedIds = user.savedRecipes || [];
+    const savedIds = await bookmarkedRecipeIds(req.user.id);
 
     if (savedIds.length === 0) {
       return res.json({ success: true, data: [] });

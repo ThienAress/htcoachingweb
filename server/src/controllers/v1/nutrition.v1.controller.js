@@ -1,12 +1,12 @@
 import {
   mealSettingsResponse, mealSuggestionResponse, recipeDetailResponse, recipeFiltersResponse,
-  recipeSummary, savedPlanResponse,
+  mealRecipesResponse, recipeBookmarkResponse, recipeSourceUrl, recipeSummary, savedPlanResponse,
 } from "@htcoaching/contracts";
 import { mealSettings, saveCustomerPlan, suggestMeals } from "../../services/customerNutrition.service.js";
 import { getOwnedSavedMealPlan } from "../../services/savedMealPlan.service.js";
 import { deleteOwnMealPlanPreferences, updateOwnMealPlanPreferences } from "../../services/mealPlanPreference.service.js";
 import {
-  publishedRecipeBySlug, publishedRecipes, recipeArea, recipeAreas, recipeCategories,
+  bookmarkedRecipeIds, publishedRecipeBySlug, publishedRecipes, recipeArea, recipeAreas, recipeCategories, setRecipeBookmark,
 } from "../../services/recipeCatalog.service.js";
 import { respond } from "./respond.js";
 
@@ -45,8 +45,8 @@ function summary(recipe) {
   };
 }
 
-export async function recipeCatalog({ search, area, category, page, limit = 20, view }) {
-  const { data, pagination } = await publishedRecipes({ search, area, category, page, limit });
+export async function recipeCatalog({ search, area, category, page, limit = 20, view }, savedIds) {
+  const { data, pagination } = await publishedRecipes({ search, area, category, page, limit }, savedIds);
   return {
     page: pagination.page, limit: pagination.limit, total: pagination.total,
     items: data.map(item => ({
@@ -60,12 +60,33 @@ export const recipeFilters = respond(recipeFiltersResponse, async () => {
   return { areas, categories };
 });
 
+export const bookmarks = respond(mealRecipesResponse, async req => {
+  const ids = await bookmarkedRecipeIds(req.user.id);
+  return recipeCatalog({ ...req.query, view: "catalog" }, ids);
+});
+
+export const changeBookmark = saved => respond(recipeBookmarkResponse, async req => {
+  const applied = await setRecipeBookmark(req.user.id, req.params.id, saved);
+  if (!applied) throw Object.assign(new Error(), { code: "RECIPE_NOT_AVAILABLE", status: 404 });
+  return { saved };
+});
+
+async function memberDetails(recipe, userId) {
+  const ids = await bookmarkedRecipeIds(userId);
+  const source = recipeSourceUrl.safeParse(recipe.sourceUrl);
+  return {
+    saved: ids.some(id => String(id) === String(recipe._id)),
+    sourceUrl: source.success ? source.data : null,
+  };
+}
+
 export const recipeDetail = respond(recipeDetailResponse, async req => {
   const recipe = await publishedRecipeBySlug(req.params.slug);
   if (!recipe) throw Object.assign(new Error("Recipe unavailable"), { code: "RECIPE_NOT_AVAILABLE", statusCode: 404 });
   const { nutrition } = recipe;
   return {
     ...summary(recipe), id: String(recipe._id), name: recipe.name, nameEn: recipe.nameEn || "",
+    ...(req.query.view === "member" ? await memberDetails(recipe, req.user.id) : {}),
     ingredients: (recipe.ingredients ?? []).map(({ name, measure }) => ({ name, measure: measure || "" })),
     instructions: recipe.instructions ?? [], tags: recipe.tags ?? [],
     nutrition: nutrition.status === "available" ? {

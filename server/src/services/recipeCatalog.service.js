@@ -2,7 +2,21 @@ import Recipe from "../models/Recipe.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
 import { toPublicRecipeNutrition } from "./recipeNutrition.service.js";
 
-export async function publishedRecipes(options) {
+export async function bookmarkedRecipeIds(userId) {
+  const User = (await import("../models/User.js")).default;
+  const user = await User.findById(userId).select("savedRecipes").lean();
+  return user?.savedRecipes ?? [];
+}
+
+export async function setRecipeBookmark(userId, recipeId, saved) {
+  if (saved && !(await Recipe.exists({ _id: recipeId, isPublished: true }))) return false;
+  const User = (await import("../models/User.js")).default;
+  const change = saved ? { $addToSet: { savedRecipes: recipeId } } : { $pull: { savedRecipes: recipeId } };
+  const result = await User.updateOne({ _id: userId }, change);
+  return result.matchedCount === 1;
+}
+
+export async function publishedRecipes(options, savedIds) {
   const {
     search = "",
     category,
@@ -15,6 +29,7 @@ export async function publishedRecipes(options) {
   } = options;
 
   const query = { isPublished: true };
+  if (savedIds) query._id = { $in: savedIds };
   const prerenderView = view === "prerender";
 
   if (search) {

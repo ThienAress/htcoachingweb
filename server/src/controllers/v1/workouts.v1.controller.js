@@ -1,10 +1,12 @@
 import {
   bookingResponse, busyTimesResponse, exerciseDetailResponse, exerciseListResponse,
-  trainingWeekResponse, workoutPlanListResponse, workoutPlanResponse,
+  exerciseSuggestionResponse, trainingWeekResponse, workoutPlanListResponse, workoutPlanResponse,
 } from "@htcoaching/contracts";
 import { deriveTechnicalDifficultyRating } from "../../models/Exercise.js";
 import { customerWorkoutPlans } from "../../services/customerWorkout.service.js";
-import { exerciseMuscleGroups, findExercise, listExercises } from "../../services/exerciseCatalog.service.js";
+import {
+  exerciseMuscleGroups, findExercise, listExercises, submitExerciseSuggestion,
+} from "../../services/exerciseCatalog.service.js";
 import {
   cancelTrainingOccurrence, createTrainingOccurrence, resolveClientTrainer, rescheduleTrainingOccurrence,
 } from "../../services/trainingScheduleCommand.service.js";
@@ -40,7 +42,18 @@ export const exercises = respond(exerciseListResponse, async req => {
     }),
     exerciseMuscleGroups(),
   ]);
-  return { ...results, muscleGroups, items: results.items.map(exerciseRow) };
+  const items = results.items.map(item => ({
+    ...exerciseRow(item),
+    ...(req.query.view === "library" ? { preview: (item.description || "").trim().slice(0, 240) } : {}),
+  }));
+  return { ...results, muscleGroups, items };
+});
+
+export const suggestExercise = respond(exerciseSuggestionResponse, async (req, res) => {
+  const name = req.body.name.trim();
+  await submitExerciseSuggestion({ name, description: name }, req.user.id);
+  res.status(201);
+  return { received: true };
 });
 
 export const exercise = respond(exerciseDetailResponse, async req => {

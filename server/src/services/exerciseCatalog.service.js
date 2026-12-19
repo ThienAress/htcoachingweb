@@ -1,4 +1,11 @@
 import Exercise, { TECHNICAL_DIFFICULTY_CRITERIA } from "../models/Exercise.js";
+import ExerciseSuggestion from "../models/ExerciseSuggestion.js";
+
+export function submitExerciseSuggestion({ name, muscleGroup, description }, userId) {
+  return ExerciseSuggestion.create({
+    name, muscleGroup: muscleGroup || "", description: description || "", suggestedBy: userId || null,
+  });
+}
 
 const COMPLETE_TECHNICAL_DIFFICULTY_QUERY = {
   $and: TECHNICAL_DIFFICULTY_CRITERIA.map((criterion) => ({
@@ -80,7 +87,7 @@ export async function listExercises({
   if (difficulty) filters.push(difficulty);
   const filter = { $and: filters };
   const query = Exercise.find(filter).sort({ name: 1 }).skip((page - 1) * limit).limit(limit);
-  if (library) query.select("name muscleGroup imageUrl technicalDifficulty");
+  if (library) query.select("name muscleGroup imageUrl technicalDifficulty description");
   const [items, total] = await Promise.all([query, Exercise.countDocuments(filter)]);
   return { items, total, page, limit };
 }

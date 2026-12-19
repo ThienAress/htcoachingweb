@@ -43,6 +43,16 @@ describe("API naming", () => {
     expect(operations).toContainEqual({ method: "GET", path: "/api/workout-plans/:id" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/exercises" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/exercises/:id" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/exercises/:exerciseId/reviews" });
+    expect(operations).toContainEqual({ method: "PUT", path: "/api/exercises/:exerciseId/reviews/me" });
+    expect(operations).toContainEqual({ method: "DELETE", path: "/api/exercises/:exerciseId/reviews/me" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/recipes/:recipeId/reviews" });
+    expect(operations).toContainEqual({ method: "PUT", path: "/api/recipes/:recipeId/reviews/me" });
+    expect(operations).toContainEqual({ method: "DELETE", path: "/api/recipes/:recipeId/reviews/me" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/recipe-bookmarks" });
+    expect(operations).toContainEqual({ method: "PUT", path: "/api/recipe-bookmarks/:id" });
+    expect(operations).toContainEqual({ method: "DELETE", path: "/api/recipe-bookmarks/:id" });
+    expect(operations).toContainEqual({ method: "POST", path: "/api/exercise-suggestions" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/training-bookings/me" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/training-bookings/busy-times" });
     expect(operations).toContainEqual({ method: "POST", path: "/api/training-bookings" });

@@ -1,11 +1,15 @@
 import {
   bookingCancelRequest, bookingEditRequest, bookingRequest, busyTimesQuery,
-  exerciseQuery, trainingWeekQuery, workoutParams, workoutPlanQuery,
+  catalogReviewRequest, exerciseQuery, exerciseReviewParams, exerciseSuggestionRequest, mealPageQuery,
+  trainingWeekQuery, workoutParams, workoutPlanQuery,
 } from "@htcoaching/contracts";
 import {
-  busyTimes, cancelBooking, createBooking, editBooking, exercise, exercises, plan, plans, week,
+  busyTimes, cancelBooking, createBooking, editBooking, exercise, exercises, plan, plans, suggestExercise, week,
 } from "../../controllers/v1/workouts.v1.controller.js";
-import { apiLimiter, scheduleMutationLimiter } from "../../middlewares/rateLimit.js";
+import { exerciseReviews } from "../../controllers/v1/catalogReviews.v1.controller.js";
+import {
+  apiLimiter, exerciseReviewMutationLimiter, exerciseSuggestionLimiter, scheduleMutationLimiter,
+} from "../../middlewares/rateLimit.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
 import { validateV1 } from "./validate.js";
@@ -23,6 +27,26 @@ function customer(options) {
 }
 
 export function registerWorkoutRoutes(router) {
+  const review = { params: exerciseReviewParams, paramsError };
+  defineRoute(router, {
+    method: "get", path: "/exercises/:exerciseId/reviews", auth: "bearer", operation: "exercise_review.list",
+    limiter: apiLimiter, validate: validateV1({ ...review, query: mealPageQuery }), handler: exerciseReviews.list,
+  });
+  defineRoute(router, {
+    method: "put", path: "/exercises/:exerciseId/reviews/me", auth: "bearer", operation: "exercise_review.save",
+    limiter: apiLimiter, userLimiter: exerciseReviewMutationLimiter,
+    validate: validateV1({ ...review, body: catalogReviewRequest }), handler: exerciseReviews.save,
+  });
+  defineRoute(router, {
+    method: "delete", path: "/exercises/:exerciseId/reviews/me", auth: "bearer", operation: "exercise_review.remove",
+    limiter: apiLimiter, userLimiter: exerciseReviewMutationLimiter,
+    validate: validateV1(review), handler: exerciseReviews.remove,
+  });
+  defineRoute(router, {
+    method: "post", path: "/exercise-suggestions", auth: "bearer", operation: "exercise_suggestion.create",
+    limiter: exerciseSuggestionLimiter, validate: validateV1({ body: exerciseSuggestionRequest }),
+    handler: suggestExercise,
+  });
   defineRoute(router, {
     method: "get", path: "/workout-plans/me", auth: "bearer", operation: "workout_plan.list",
     limiter: apiLimiter, validate: customer({ query: workoutPlanQuery }),

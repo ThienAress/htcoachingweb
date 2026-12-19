@@ -22,6 +22,8 @@ const messages = {
   MEAL_PLAN_LIMIT: "Bạn đã dùng hết lượt gợi ý thực đơn. Bạn vẫn có thể tự chọn món.",
   WORKOUT_PLAN_NOT_FOUND: "Không tìm thấy giáo án. Vui lòng tải lại danh sách.",
   EXERCISE_NOT_FOUND: "Không tìm thấy bài tập. Vui lòng chọn lại.",
+  CATALOG_REVIEW_REJECTED: "Nhận xét có nội dung chưa phù hợp. Hãy chỉnh lại rồi thử gửi.",
+  CATALOG_REVIEW_NOT_FOUND: "Đánh giá của bạn đã được gỡ. Hãy tải lại danh sách.",
   SCHEDULE_NOT_EDITABLE: "Lịch này không thể thay đổi. Vui lòng tải lại.",
   SCHEDULE_CONFLICT: "Ngày hoặc khung giờ vừa có người đặt. Vui lòng chọn lại.",
   CLIENT_EDIT_COOLDOWN: "Bạn có thể đổi lịch này một lần mỗi 24 giờ.",
