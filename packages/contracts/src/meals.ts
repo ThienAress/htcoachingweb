@@ -6,7 +6,8 @@ const id = z.string().regex(/^[a-fA-F0-9]{24}$/);
 const amount = z.number().min(1).max(1000);
 const grams = z.strictObject({ foodId: id, amountGrams: amount });
 const nutrient = z.number().nonnegative();
-const totals = z.strictObject({ protein: nutrient, carb: nutrient, fat: nutrient, calories: nutrient });
+export const mealNutrients = z.strictObject({ protein: nutrient, carb: nutrient, fat: nutrient, calories: nutrient });
+const totals = mealNutrients;
 const status = z.enum(["eaten", "changed", "skipped"]);
 const entryId = z.string().regex(/^[a-f\d]{8}-[a-f\d]{4}-[1-5][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i);
 const text = (max: number) => z.string().max(max).regex(/\S/);
@@ -46,7 +47,7 @@ const mealFood = grams.extend({ label: z.string(), nutrition: totals });
 const plannedMeal = z.strictObject({
   key: z.string(), name: z.string(), foods: z.array(mealFood).max(8), totals,
 });
-const plan = planName.extend({ meals: z.array(plannedMeal), totals });
+export const plan = planName.extend({ meals: z.array(plannedMeal), totals });
 const entry = z.strictObject({
   entryId, mode: z.enum(["manual", "follow_plan", "recipe"]), status,
   label: z.string(), note: z.string(), mealName: z.string(), description: z.string(),
@@ -66,8 +67,20 @@ const list = <T extends z.ZodType>(item: T) => successEnvelope(z.strictObject({
 }));
 export const mealDayResponse = successEnvelope(mealDay);
 export const mealPlanListResponse = list(planName);
-export const mealFoodsResponse = list(z.strictObject({ id, label: z.string() }));
-export const mealRecipesResponse = list(z.strictObject({ id, name: z.string() }));
+// Chỉ thêm thông tin khi app yêu cầu rõ chế độ danh mục. Bộ chọn cũ đọc DTO ngắn.
+export const foodCatalogQuery = mealSearchQuery.extend({ view: z.literal("builder").optional() });
+export const recipeCatalogQuery = mealSearchQuery.extend({
+  view: z.literal("catalog").optional(), area: text(100).optional(), category: text(100).optional(),
+});
+export const recipeSummary = z.strictObject({
+  slug: z.string().max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  category: z.string(), area: z.string(), prepTime: z.string(),
+  thumbnail: z.string().max(2048).regex(/^https:\/\/(?:res\.cloudinary\.com|(?:www\.)?themealdb\.com|htcoachingweb\.io\.vn)\//i).nullable(),
+});
+export const mealFoodsResponse = list(z.strictObject({ id, label: z.string(), nutrients: totals.optional() }));
+export const mealRecipesResponse = list(z.strictObject({ id, name: z.string(), details: recipeSummary.optional() }));
+export type CatalogFoodItem = z.infer<typeof mealFoodsResponse>["data"]["items"][number];
+export type CatalogRecipeItem = z.infer<typeof mealRecipesResponse>["data"]["items"][number];
 
 export type MealRequest = z.infer<typeof mealRequest>;
 export type MealDay = z.infer<typeof mealDay>;

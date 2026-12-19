@@ -19,6 +19,14 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "get /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],
+    "put /meal-plan-preferences/me": ["mealPreferencesRequest", "mealSettingsResponse"],
+    "delete /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],
+    "post /meal-plan-suggestions": ["mealSuggestionRequest", "mealSuggestionResponse"],
+    "post /saved-meal-plans": ["savedPlanRequest", "savedPlanResponse"],
+    "get /saved-meal-plans/{id}": [undefined, "savedPlanResponse"],
+    "get /recipes/filters": [undefined, "recipeFiltersResponse"],
+    "get /recipes/{slug}": [undefined, "recipeDetailResponse"],
     "get /workout-plans/me": [undefined, "workoutPlanListResponse"],
     "get /workout-plans/{id}": [undefined, "workoutPlanResponse"],
     "get /exercises": [undefined, "exerciseListResponse"],

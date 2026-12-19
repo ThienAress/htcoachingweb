@@ -95,10 +95,10 @@ paths["/saved-meal-plans"] = {
   get: operation("saved_meal_plan.list", bearer, "mealPlanListResponse", null, null, contracts.mealPageQuery),
 };
 paths["/foods"] = {
-  get: operation("food.list", bearer, "mealFoodsResponse", null, null, contracts.mealSearchQuery),
+  get: operation("food.list", bearer, "mealFoodsResponse", null, null, contracts.foodCatalogQuery),
 };
 paths["/recipes"] = {
-  get: operation("recipe.public.list", bearer, "mealRecipesResponse", null, null, contracts.mealSearchQuery),
+  get: operation("recipe.public.list", bearer, "mealRecipesResponse", null, null, contracts.recipeCatalogQuery),
 };
 paths["/coaching-comments/{targetType}/{targetId}"] = {
   get: operation("coaching_comment.list", bearer, "commentThreadResponse", null, contracts.commentTargetParams, contracts.mealPageQuery),
@@ -256,6 +256,26 @@ paths["/training-bookings/{id}"] = {
   delete: operation("training_booking.cancel", bearer, "bookingResponse", "bookingCancelRequest", contracts.workoutParams),
 };
 paths["/training-bookings"].post.responses[201] = { description: "Đã tạo", content: content("bookingResponse") };
+
+paths["/meal-plan-preferences/me"] = {
+  get: operation("meal_plan.settings", bearer, "mealSettingsResponse"),
+  put: operation("meal_plan.preferences", bearer, "mealSettingsResponse", "mealPreferencesRequest"),
+  delete: operation("meal_plan.clear_preferences", bearer, "mealSettingsResponse"),
+};
+paths["/meal-plan-suggestions"] = {
+  post: operation("meal_plan.suggest", bearer, "mealSuggestionResponse", "mealSuggestionRequest"),
+};
+paths["/saved-meal-plans"].post = operation("saved_meal_plan.create", bearer, "savedPlanResponse", "savedPlanRequest");
+paths["/saved-meal-plans/{id}"] = {
+  get: operation("saved_meal_plan.detail", bearer, "savedPlanResponse", null, contracts.savedPlanParams),
+};
+paths["/recipes/filters"] = {
+  get: operation("recipe.public.filters", bearer, "recipeFiltersResponse"),
+};
+paths["/recipes/{slug}"] = {
+  get: operation("recipe.public.detail", bearer, "recipeDetailResponse", null, contracts.recipeParams),
+};
+paths["/saved-meal-plans"].post.responses[201] = { description: "Đã tạo", content: content("savedPlanResponse") };
 
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
