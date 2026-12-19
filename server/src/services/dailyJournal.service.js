@@ -313,10 +313,13 @@ const applyCommand = async ({
         return;
       }
 
-      if (setFields["nutrition.entries"]) {
+      const entriesToSync = action === "nutrition_submit"
+        ? journal.nutrition.entries
+        : setFields["nutrition.entries"];
+      if (entriesToSync) {
         removedPhotos = await syncMealPhotos({
           userId: actor.id, dateKey, before: journal?.nutrition?.entries || [],
-          after: setFields["nutrition.entries"], session,
+          after: entriesToSync, session,
         });
       }
       let updated;
