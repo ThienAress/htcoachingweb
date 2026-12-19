@@ -14,6 +14,7 @@ import { registerNutritionRoutes } from "./nutrition.v1.routes.js";
 import { registerAssistantRoutes } from "./assistant.v1.routes.js";
 import { registerCustomerRoutes } from "./customer.v1.routes.js";
 import { registerCheckinRoutes } from "./checkins.v1.routes.js";
+import { registerCoachClientRoutes } from "./coachClients.v1.routes.js";
 import { registerCoachMealRoutes } from "./coachMeals.v1.routes.js";
 import { registerAccountRoutes } from "./account.v1.routes.js";
 import { assertV1RoutePolicies, defineRoute } from "./defineRoute.js";
@@ -30,6 +31,7 @@ export const createV1Router = (options = {}) => {
   registerWorkoutRoutes(router);
   registerCheckinRoutes(router);
   registerCoachMealRoutes(router);
+  registerCoachClientRoutes(router);
   registerMealRoutes(router);
   registerJournalRoutes(router);
   registerProgressRoutes(router);

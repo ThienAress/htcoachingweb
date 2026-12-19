@@ -2,6 +2,7 @@ import {
   coachCapabilitiesResponse, checkinOptionsResponse, checkinCreateResponse,
   checkinUpdateResponse, checkinDeleteResponse, checkinHistoryResponse,
 } from "@htcoaching/contracts";
+import { isAppCoachClientsEnabled } from "../../config/appCoachClients.js";
 import { isAppCheckinEnabled } from "../../config/appCheckin.js";
 import { isAppCoachMealFeedEnabled } from "../../config/appCoachMealFeed.js";
 import { isTodayPlatformEnabled } from "../../config/todayPlatform.js";
@@ -25,6 +26,7 @@ export const capabilities = respond(coachCapabilitiesResponse, async req => {
       mealFeedEnabled: Boolean(access) && isTodayPlatformEnabled() && isAppCoachMealFeedEnabled(user),
     } : {}),
     ...(req.get("X-App-Assistant") === "1" ? { assistantEnabled: canUseAppAssistant(user) } : {}),
+    ...(req.get("X-App-Coach-Clients") === "1" ? { clientsEnabled: isAppCoachClientsEnabled(user, access) } : {}),
     canDelete: access?.isAdmin === true,
   };
 });

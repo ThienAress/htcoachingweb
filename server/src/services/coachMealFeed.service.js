@@ -19,7 +19,7 @@ const detailFields = headerFields + " nutrition.entries.description nutrition.en
 
 // Giới hạn như danh sách khách của web. Lấy lại tất cả đơn đang hiệu lực của từng
 // khách theo lô để phát hiện cả đơn xung đột nằm ngoài trang hay thuộc HLV khác.
-async function clientNames(actor, clientId) {
+export async function clientNames(actor, clientId) {
   const admin = actor.role === "admin";
   const scope = admin ? {} : await effectiveCoachOrderFilter({ trainerId: actor.id });
   const orders = await Order.find({ ...active, ...scope, ...(clientId ? { userId: clientId } : {}) })
@@ -54,10 +54,14 @@ async function auditAdmin(actor, reports) {
 const nameOf = entry => entry.mealName || entry.labelSnapshot || "Bữa ăn";
 const eaten = entry => entry.status === "eaten";
 
-function summary(report, name, notice, nutrition = toNutritionDto(report.nutrition)) {
+export function coachClientName(name) {
   const label = name?.trim();
   const hasContact = label && (label.includes("@") || label.replace(/\D/g, "").length >= 8);
-  const clientName = label && !hasContact ? label : "Khách hàng";
+  return label && !hasContact ? label : "Khách hàng";
+}
+
+function summary(report, name, notice, nutrition = toNutritionDto(report.nutrition)) {
+  const clientName = coachClientName(name);
   return {
     id: String(report._id), clientId: String(report.clientId), clientName,
     dateKey: report.dateKey, submittedAt: report.nutrition.submittedAt.toISOString(),
@@ -111,6 +115,13 @@ export async function getCoachMeal(actor, journalId) {
   if (!client) throw missing();
   await auditAdmin(actor, [report]);
   const nutrition = toNutritionDto(report.nutrition);
+  return {
+    ...summary(report, client.name, notices.get(String(report._id)), nutrition),
+    canReadComments, ...coachNutrition(nutrition),
+  };
+}
+
+export function coachNutrition(nutrition) {
   const entries = nutrition.entries.filter(eaten).map(entry => {
     const foods = entry.mode === "follow_plan" ? entry.actualFoods.map(food => ({
       label: food.labelSnapshot, amountGrams: food.actualAmountGrams, nutrition: food.nutrition,
@@ -120,10 +131,7 @@ export async function getCoachMeal(actor, journalId) {
       ...(entry.photoId ? { photoId: entry.photoId } : {}),
     };
   });
-  return {
-    ...summary(report, client.name, notices.get(String(report._id)), nutrition),
-    canReadComments, entries, dailyTotals: nutrition.dailyTotals,
-  };
+  return { entries, dailyTotals: nutrition.dailyTotals };
 }
 
 export async function markCoachMealRead(actor, journalId) {

@@ -19,6 +19,13 @@ describe("API naming", () => {
       method: method.toUpperCase(), path: "/api" + path,
     }));
     expect(operations).toContainEqual({ method: "POST", path: "/api/check-ins" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-clients" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-clients/:clientId" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-clients/:clientId/photos/:photoId/url" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-clients/:clientId/workout-plans" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-clients/:clientId/workout-plans/:planId" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-clients/:clientId/body-assessments" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/coach-schedules" });
     expect(operations).toContainEqual({ method: "POST", path: "/api/ai-conversations/:id/reports" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/ai-chat-capabilities" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/ai-conversations" });

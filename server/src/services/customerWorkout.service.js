@@ -25,10 +25,11 @@ function summary(plan) {
 }
 
 const planFields = "title planDate trainerId status";
-export async function customerWorkoutPlans(clientId, { page = 1, limit = 20 }, id) {
+export async function customerWorkoutPlans(clientId, { page = 1, limit = 20 }, id, trainerId) {
   const user = await User.findById(clientId).select("email").lean();
   if (!user) throw Object.assign(new Error(), { status: 404, code: "WORKOUT_PLAN_NOT_FOUND" });
   const filter = customerWorkoutFilter(clientId, user.email);
+  if (trainerId) filter.trainerId = trainerId;
   if (id) {
     const plan = await WorkoutPlan.findOne({ ...filter, _id: id })
       .select(planFields + " trainerNote overallAssessment sections")

@@ -17,6 +17,13 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /coach-clients": "bearer",
+  "GET /coach-clients/:clientId": "bearer",
+  "GET /coach-clients/:clientId/photos/:photoId/url": "bearer",
+  "GET /coach-clients/:clientId/workout-plans": "bearer",
+  "GET /coach-clients/:clientId/workout-plans/:planId": "bearer",
+  "GET /coach-clients/:clientId/body-assessments": "bearer",
+  "GET /coach-schedules": "bearer",
   "POST /ai-conversations/:id/reports": "bearer",
   "GET /ai-chat-capabilities": "bearer",
   "GET /ai-conversations": "bearer",
@@ -149,6 +156,11 @@ describe("chính sách route v1", () => {
       }
       if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
         expect(handlers).toContain(method === "GET" ? apiLimiter : scheduleMutationLimiter);
+      }
+      if (route.path.startsWith("/coach-clients") || route.path === "/coach-schedules") {
+        expect(method).toBe("GET");
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
       }
       if (route.path.startsWith("/coach-meals")) {
         const limiter = method === "GET" ? apiLimiter :
