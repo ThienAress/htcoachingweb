@@ -5,6 +5,7 @@ export * from "./me.js";
 export * from "./today.js";
 export * from "./training.js";
 export * from "./checkins.js";
+export * from "./coachMeals.js";
 export * from "./notifications.js";
 export * from "./pushDevices.js";
 export * from "./account.js";

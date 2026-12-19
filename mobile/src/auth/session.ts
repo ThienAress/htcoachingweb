@@ -9,6 +9,7 @@ import { ApiError, userMessage, type Client, type RequestOptions, type ResponseS
 import { createMealsApi } from "../api/meals";
 import { createMealScansApi } from "../api/mealScans";
 import { createCheckinsApi } from "../api/checkins";
+import { createCoachMealsApi } from "../api/coachMeals";
 import { createCustomerApi } from "../api/customer";
 import { createJournalApi } from "../api/journal";
 import { createProgressApi } from "../api/progress";
@@ -31,6 +32,7 @@ const sessionRejected = (error: unknown): error is ApiError =>
 
 export class Session {
   readonly checkins = createCheckinsApi(this.request.bind(this));
+  readonly coachMeals = createCoachMealsApi(this.request.bind(this));
   readonly meals = createMealsApi(this.request.bind(this));
   readonly mealScans = createMealScansApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));

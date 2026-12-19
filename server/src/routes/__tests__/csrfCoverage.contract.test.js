@@ -270,6 +270,8 @@ describe("ADR 0005 Phase 0A", () => {
       ["delete", "/push-devices/current", "bearer"],
       ["patch", "/coaching-comments/:commentId", "bearer"],
       ["post", "/check-ins", "bearer"],
+      ["post", "/coach-meals/:journalId/comments", "bearer"],
+      ["post", "/coach-meals/:journalId/read", "bearer"],
       ["post", "/coaching-comments", "bearer"],
       ["post", "/coaching-habits", "bearer"],
       ["post", "/coaching-habits/:id/status", "bearer"],

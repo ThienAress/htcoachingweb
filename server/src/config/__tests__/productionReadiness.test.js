@@ -66,6 +66,19 @@ describe("production readiness configuration", () => {
     expect(inspect({ APP_MEAL_SCAN_ENABLED: "yes" })).toEqual(["APP_MEAL_SCAN_ENABLED_INVALID"]);
   });
 
+  it("validates the coach meal feed switch and its independent trainer list", () => {
+    const inspect = values => validateProductionEnvironment({ ...validEnvironment(), ...values })
+      .errors.map(item => item.code).filter(code => code.startsWith("APP_COACH_MEAL_FEED_"));
+    expect(inspect({})).toEqual([]);
+    expect(inspect({ APP_COACH_MEAL_FEED_ENABLED: "yes" })).toEqual(["APP_COACH_MEAL_FEED_ENABLED_INVALID"]);
+    for (const list of ["*", "abcdefabcdefabcdefabcdef", ""]) {
+      expect(inspect({ APP_COACH_MEAL_FEED_ENABLED: "true", APP_COACH_MEAL_FEED_TRAINER_IDS: list })).toEqual([]);
+    }
+    for (const list of ["*,abc", "abc", "abcdefabcdefabcdefabcdef,"]) {
+      expect(inspect({ APP_COACH_MEAL_FEED_TRAINER_IDS: list })).toEqual(["APP_COACH_MEAL_FEED_TRAINER_IDS_INVALID"]);
+    }
+  });
+
   it("accepts the default off switch and explicit check-in rollouts, rejects malformed lists", () => {
     const inspect = values => validateProductionEnvironment({ ...validEnvironment(), ...values })
       .errors.map(item => item.code).filter(code => code.startsWith("APP_CHECKIN_"));

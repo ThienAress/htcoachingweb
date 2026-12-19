@@ -3,6 +3,8 @@ import {
   checkinUpdateResponse, checkinDeleteResponse, checkinHistoryResponse,
 } from "@htcoaching/contracts";
 import { isAppCheckinEnabled } from "../../config/appCheckin.js";
+import { isAppCoachMealFeedEnabled } from "../../config/appCoachMealFeed.js";
+import { isTodayPlatformEnabled } from "../../config/todayPlatform.js";
 import { canScanMeals } from "../../config/appMealScan.js";
 import { editCheckin, recordCheckin, removeCheckin } from "../../services/checkin.service.js";
 import { listCheckinOrders, listCheckins } from "../../services/checkinQueries.service.js";
@@ -19,6 +21,7 @@ export const capabilities = respond(coachCapabilitiesResponse, async req => {
     // Các bản app trước kiểm DTO strict. Chỉ gửi trường mới khi app nhận được chúng.
     ...(req.get("X-App-Meal-Features") === "1" ? {
       mealScanEnabled: canScanMeals(user),
+      mealFeedEnabled: Boolean(access) && isTodayPlatformEnabled() && isAppCoachMealFeedEnabled(user),
     } : {}),
     canDelete: access?.isAdmin === true,
   };

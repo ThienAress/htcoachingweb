@@ -14,6 +14,8 @@ type SignedIn = { profile: Me; session: Session };
 type Member = SignedIn & {
   mode: "customer" | "coach";
   canDelete: boolean;
+  checkinEnabled: boolean;
+  mealFeedEnabled: boolean;
   mealScanEnabled: boolean;
   switchMode?: () => void;
 };
@@ -104,7 +106,9 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
 
   const mode = data.coachMode && !(customer && data.customerMode) ? "coach" : "customer";
   const switchMode = data.customerMode && data.coachMode ? () => setCustomer(value => !value) : undefined;
-  if (mode === "coach" ? !data.checkinEnabled : !data.customerMode) {
+  const checkinEnabled = mode === "coach" && data.checkinEnabled;
+  const mealFeedEnabled = mode === "coach" && data.mealFeedEnabled === true;
+  if (mode === "coach" ? !checkinEnabled && !mealFeedEnabled : !data.customerMode) {
     return (
       <Page>
         <View style={styles.staff}>
@@ -121,7 +125,9 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
   const canDelete = mode === "coach" && data.canDelete;
   const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
-    <MemberContext.Provider key={mode + canDelete} value={{ profile, session, mode, canDelete, mealScanEnabled, switchMode }}>
+    <MemberContext.Provider key={mode + canDelete} value={{
+      profile, session, mode, canDelete, checkinEnabled, mealFeedEnabled, mealScanEnabled, switchMode,
+    }}>
       {children}
     </MemberContext.Provider>
   );

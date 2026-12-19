@@ -10,9 +10,12 @@ import { respond } from "./respond.js";
 // Chỉ dùng quyền khách tại đây, kể cả khi khách cũng là HLV.
 const customer = req => ({ id: req.user.id, role: "user" });
 const keyFor = (id, revision) => commentFingerprint({ id: String(id), revision });
-const commentDto = item => ({
+export const commentView = item => ({
   id: String(item._id), actorRole: item.actorRole, isMine: item.isMine, body: item.body,
   status: item.status, createdAt: item.createdAt.toISOString(), editedAt: item.editedAt?.toISOString() ?? null,
+});
+const commentDto = item => ({
+  ...commentView(item),
   ...(item.isMine && item.status === "visible" ? { editKey: keyFor(item._id, item.revision) } : {}),
 });
 

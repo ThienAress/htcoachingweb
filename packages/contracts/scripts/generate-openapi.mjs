@@ -237,6 +237,23 @@ paths["/coach-capabilities"].get.parameters = [{
   name: "X-App-Meal-Features", in: "header", required: false, schema: { type: "string", const: "1" },
   description: "Nhận các trường quyền bữa ăn bổ sung trên app.",
 }];
+paths["/coach-meals"] = {
+  get: operation("coach_meal.list", bearer, "coachMealFeedResponse", null, null, contracts.coachMealQuery),
+};
+paths["/coach-meals/{journalId}"] = {
+  get: operation("coach_meal.detail", bearer, "coachMealResponse", null, contracts.coachMealParams),
+};
+paths["/coach-meals/{journalId}/photos/{photoId}/url"] = {
+  get: operation("coach_meal.photo", bearer, "mealPhotoUrlResponse", null, contracts.coachMealPhotoParams),
+};
+paths["/coach-meals/{journalId}/read"] = {
+  post: operation("coach_meal.read", bearer, "coachMealReadResponse", null, contracts.coachMealParams),
+};
+const coachComments = paths["/coach-meals/{journalId}/comments"] = {
+  get: operation("coach_meal.comments", bearer, "commentThreadResponse", null, contracts.coachMealParams, contracts.mealPageQuery),
+  post: operation("coach_meal.comment", bearer, "commentResponse", "coachMealCommentRequest", contracts.coachMealParams),
+};
+coachComments.post.responses[201] = coachComments.post.responses[200];
 paths["/orders/checkin-options"] = {
   get: operation("order.checkin_options", bearer, "checkinOptionsResponse", null, null, contracts.checkinOptionsQuery),
 };

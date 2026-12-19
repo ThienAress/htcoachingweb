@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
+import { useMealAccessError } from "../coach/mealAccess";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
@@ -17,19 +18,22 @@ export function MealComments({ journalId }: { journalId: string }) {
   return <ReportComments targetId={journalId} />;
 }
 
-export function ReportComments({ targetId, weekly = false }: { targetId: string; weekly?: boolean }) {
-  const { session: { meals }, profile } = useMember();
+type CommentProps = { targetId: string; weekly?: boolean; coach?: boolean };
+
+export function ReportComments({ targetId, weekly = false, coach = false }: CommentProps) {
+  const { session: { meals, coachMeals }, profile } = useMember();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Edit>();
   const [body, setBody] = useState("");
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
   const target = { targetType: weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
-  const key = ["comments", profile.id, targetId, target.targetType];
+  const key = coach ? ["coach-meals", profile.id, targetId, "comments"] :
+    ["comments", profile.id, targetId, target.targetType];
   const sending = useRef(false);
   const query = useQuery({
     queryKey: [...key, page],
-    queryFn: () => meals.comments(target, page),
+    queryFn: () => coach ? coachMeals.comments(targetId, page) : meals.comments(target, page),
   });
   const mutation = useMutation({
     networkMode: "always",
@@ -39,6 +43,7 @@ export function ReportComments({ targetId, weekly = false }: { targetId: string;
       const fingerprint = JSON.stringify([edit?.item.id, edit?.item.editKey, edit?.remove, text]);
       if (request.current?.key !== fingerprint) request.current = { key: fingerprint, id: randomUUID() };
       const requestId = request.current.id;
+      if (coach) return coachMeals.comment(targetId, { requestId, body: text });
       if (!edit) return meals.comment({ ...target, requestId, body: text });
       const { id, editKey } = edit.item;
       if (!editKey) throw new ApiError();
@@ -50,7 +55,8 @@ export function ReportComments({ targetId, weekly = false }: { targetId: string;
       request.current = undefined;
       setBody("");
       setEdit(undefined);
-      setPage(1);
+      const pagination = query.data?.pagination;
+      setPage(coach && pagination ? Math.ceil((pagination.total + 1) / pagination.limit) : 1);
       await cache.invalidateQueries({ queryKey: key });
     },
     onError: error => {
@@ -60,6 +66,7 @@ export function ReportComments({ targetId, weekly = false }: { targetId: string;
       }
     },
   });
+  useMealAccessError(query.error ?? mutation.error, coach ? targetId : undefined);
   function change(next?: Edit) {
     mutation.reset();
     setEdit(next);
@@ -69,7 +76,7 @@ export function ReportComments({ targetId, weekly = false }: { targetId: string;
   return (
     <View style={layout.card}>
       <Text style={type.heading} accessibilityRole="header">
-        {weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
+        {coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
       <QueryContent query={query} loading="Đang tải nhận xét…">
         {thread => (
@@ -80,13 +87,14 @@ export function ReportComments({ targetId, weekly = false }: { targetId: string;
             {thread.items.map(item => (
               <View key={item.id} style={layout.stack}>
                 <Text style={layout.accent}>
-                  {item.isMine ? "Bạn" : item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
+                  {item.isMine ? "Bạn" : item.actorRole === "user" ? "Khách hàng" :
+                    item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
                 </Text>
                 <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
                 <Text style={type.small}>
                   {dateTime.format(new Date(item.createdAt))}{item.editedAt ? " · Đã sửa" : ""}
                 </Text>
-                {thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
+                {!coach && thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
                   <View style={layout.row}>
                     <Action label="Sửa trả lời" disabled={busy} onPress={() => change({ item, remove: false })} />
                     <Action label="Xoá trả lời" tone="danger" disabled={busy}
@@ -97,14 +105,15 @@ export function ReportComments({ targetId, weekly = false }: { targetId: string;
             ))}
             <Pager page={page} onPage={setPage} count={Math.ceil(thread.pagination.total / thread.pagination.limit)}
               disabled={busy || !!edit} />
+            {coach && !thread.canComment && <Text style={type.small}>Tạm dừng gửi nhận xét.</Text>}
             {thread.canComment && (
               <>
                 {edit?.remove ? <Text style={type.body}>Xoá câu trả lời này?</Text> : (
-                  <Field label={edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
+                  <Field label={coach ? "Viết nhận xét" : edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
                     value={body} maxLength={2000} editable={!busy} multiline onChangeText={setBody} />
                 )}
                 {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
-                <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
+                <Action label={coach ? "Gửi nhận xét" : edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
                   disabled={busy || (!edit?.remove && !body.trim())} busy={mutation.isPending}
                   tone={edit?.remove ? "danger" : "primary"} onPress={() => {
                     if (sending.current) return;

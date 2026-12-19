@@ -57,9 +57,10 @@ function tab({ name, title, Icon }: typeof account) {
 }
 
 function MemberTabs() {
-  const { mode, mealScanEnabled } = useMember();
+  const { mode, checkinEnabled, mealFeedEnabled, mealScanEnabled } = useMember();
   const { bottom } = useSafeAreaInsets();
   const customer = mode === "customer";
+  const coachHome = checkinEnabled ? "coach" : "coach-meals";
   return (
     <>
       {customer && <DeviceEvents />}
@@ -71,7 +72,7 @@ function MemberTabs() {
         tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 12 },
         tabBarStyle: { height: size.tabBar + bottom, borderTopColor: color.border, backgroundColor: color.surface },
       }}>
-        <Tabs.Protected guard={customer}>
+        <Tabs.Protected guard={customer} redirectTo={coachHome}>
           {customerTabs.map(tab)}
           <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
@@ -80,7 +81,10 @@ function MemberTabs() {
         <Tabs.Protected guard={customer && mealScanEnabled}>
           <Tabs.Screen name="meal-scan" options={{ title: "Quét món ăn", href: null }} />
         </Tabs.Protected>
-        <Tabs.Protected guard={!customer}>{coachTabs.map(tab)}</Tabs.Protected>
+        <Tabs.Protected guard={checkinEnabled}>{coachTabs.map(tab)}</Tabs.Protected>
+        <Tabs.Protected guard={mealFeedEnabled}>
+          {tab({ name: "coach-meals", title: "Bữa ăn khách", Icon: Utensils })}
+        </Tabs.Protected>
         {tab(account)}
       </Tabs>
     </>

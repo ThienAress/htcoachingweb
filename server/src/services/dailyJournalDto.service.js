@@ -18,7 +18,7 @@ const sumEatenTotals = (entries = []) =>
     ]),
   );
 
-const toNutritionDto = (nutrition) => ({
+export const toNutritionDto = (nutrition) => ({
   assignment: nutrition?.assignment
     ? {
         savedMealPlanId: id(nutrition.assignment.savedMealPlanId),

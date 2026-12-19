@@ -18,6 +18,12 @@ const expected = {
   "GET /meal-scan-quotas/me": "bearer",
   "POST /meal-scans": "bearer",
   "GET /coach-capabilities": "bearer",
+  "GET /coach-meals": "bearer",
+  "GET /coach-meals/:journalId": "bearer",
+  "GET /coach-meals/:journalId/photos/:photoId/url": "bearer",
+  "POST /coach-meals/:journalId/read": "bearer",
+  "GET /coach-meals/:journalId/comments": "bearer",
+  "POST /coach-meals/:journalId/comments": "bearer",
   "GET /orders/checkin-options": "bearer",
   "GET /check-ins": "bearer",
   "POST /check-ins": "bearer",
@@ -113,6 +119,12 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (route.path.startsWith("/coach-meals")) {
+        const limiter = method === "GET" ? apiLimiter :
+          route.path.endsWith("/read") ? notificationMutationLimiter : coachingCommentMutationLimiter;
+        expect(handlers).toContain(limiter);
+        expect(handlers.indexOf(limiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
       if (route.path === "/meal-scans" || route.path === "/meal-scan-quotas/me") {
         expect(handlers).toContain(apiLimiter);
         expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));

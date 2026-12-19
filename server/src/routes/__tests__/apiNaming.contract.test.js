@@ -19,6 +19,9 @@ describe("API naming", () => {
       method: method.toUpperCase(), path: "/api" + path,
     }));
     expect(operations).toContainEqual({ method: "POST", path: "/api/check-ins" });
+    expect(operations).toContainEqual({ method: "POST", path: "/api/meal-scans" });
+    expect(operations).toContainEqual({ method: "GET", path: "/api/meal-scan-quotas/me" });
+    expect(operations.filter(route => route.path.startsWith("/api/coach-meals"))).toHaveLength(6);
     expect(findNamingViolations(operations)).toEqual([]);
   });
 

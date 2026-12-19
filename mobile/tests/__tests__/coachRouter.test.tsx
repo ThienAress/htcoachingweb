@@ -50,6 +50,7 @@ it.each([trainer, administrator, both])("khởi động và điều hướng đ�
   }
   expect(screen.queryByLabelText("Hôm nay")).toBeNull();
   expect(screen.queryByLabelText("Bữa ăn")).toBeNull();
+  expect(screen.queryByLabelText("Bữa ăn khách")).toBeNull();
   expect(fetchImpl.mock.calls.map(call => call[0])).toEqual(["/orders/checkin-options"]);
   await testRouter.navigate("/coach-history");
   expect(await screen.findByLabelText(new RegExp("Xem check-in của " + checkin.name))).toBeVisible();
@@ -68,4 +69,22 @@ it.each([trainer, administrator, both])("khởi động và điều hướng đ�
   }
   await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
   expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
+});
+
+it.each([true, false])("mở tab bữa ăn khách độc lập với cờ check-in %s", async checkinEnabled => {
+  const { send, fetchImpl } = coachMember({ ...trainer, mealFeedEnabled: true, checkinEnabled });
+  fetchImpl.mockImplementation((path: string) => {
+    if (path === "/orders/checkin-options") return ok([order]);
+    if (path.startsWith("/coach-meals?")) return ok({ items: [], total: 0, page: 1, limit: 20 });
+    throw new Error("Yêu cầu ngoài kịch bản");
+  });
+  transport.mockImplementation((url, options) => send(String(url), options!));
+  await renderRouter(appRoutes());
+  expect(await screen.findByLabelText("Bữa ăn khách")).toBeVisible();
+  expect(!!screen.queryByLabelText("Check-in")).toBe(checkinEnabled);
+  expect(!!screen.queryByLabelText("Lịch sử")).toBe(checkinEnabled);
+  if (checkinEnabled) await testRouter.navigate("/coach-meals");
+  expect(await screen.findByText("Chưa có báo cáo bữa ăn.")).toBeVisible();
+  await testRouter.navigate("/account");
+  await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
 });
