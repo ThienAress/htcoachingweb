@@ -82,6 +82,11 @@ trang thanh toán. Quyết định này thay cả chỉ dẫn mở trang gói t�
 Chỉ cân nhắc bật sau khi duyệt quyền sử dụng theo từng kho ứng dụng trong
 [đặc tả Quét món ăn](../../specs/app-meal-scan.md).
 
+Phase 4B mở [Bữa ăn khách](../../specs/app-coach-meal-feed.md) theo từng HLV qua
+`APP_COACH_MEAL_FEED_ENABLED` và `APP_COACH_MEAL_FEED_TRAINER_IDS`, mặc định tắt.
+Ứng dụng đọc báo cáo dinh dưỡng khách đã gửi, dùng quyền HLV hiện tại để nhận xét theo
+nhật ký ngày và dùng trạng thái đã đọc của thông báo trên web.
+
 ## Alternatives Considered
 
 | Phương án | Lợi ích | Chi phí / rủi ro | Kết luận |
