@@ -85,6 +85,7 @@ export async function moderateContent(userId, text) {
     
     return {
       safe: false,
+      action: "banned",
       message: "🚫 Bạn đã vi phạm quy tắc cộng đồng nhiều lần. Tài khoản của bạn đã bị cấm sử dụng Chat AI vĩnh viễn.",
     };
   }
@@ -95,6 +96,7 @@ export async function moderateContent(userId, text) {
     await state.save();
     return {
       safe: false,
+      action: "locked",
       message: "🚫 Bạn đã vi phạm quy tắc cộng đồng lần thứ 2. Chat AI đã bị khóa trong 1 giờ.",
     };
   }

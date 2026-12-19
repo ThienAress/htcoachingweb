@@ -41,9 +41,10 @@ const prepareAppStream = (req, res, next) => {
   res.json = function (body) {
     res.json = json;
     const status = res.statusCode;
-    if (status === 400 && body?.message?.startsWith("🚫")) {
+    const action = res.locals.moderationAction;
+    if (status === 400 && (action === "locked" || action === "banned")) {
       return sendApiError(res, { status, code: "AI_CHAT_LOCKED" }, req.v1Operation, {
-        fallbackMessage: body.message.includes("1 giờ")
+        fallbackMessage: action === "locked"
           ? "Trò chuyện đã bị khóa trong 1 giờ do vi phạm quy tắc cộng đồng lần thứ hai."
           : "Tài khoản đã bị khóa tính năng trò chuyện do nhiều lần vi phạm quy tắc cộng đồng.",
       });

@@ -6,7 +6,7 @@ const supportedTools = new Set([
 ]);
 
 // Lọc trên toàn câu trả lời trước khi chia khung SSE, kể cả khi mở lại lịch sử từ web.
-const commercial = /(?:\b(?:buy|purchase|checkout|pricing|subscription|subscribe|upgrade|wallet|credits?|payment|top[ -]?up)\b|(?:mua|nạp|gia hạn|nâng cấp|thanh toán|bảng giá|số dư ví|đăng ký gói|gói trả phí|ví điện tử|ví của bạn)|\/#?wallet|\/#?pricing)/iu;
+const commercial = /(?:\b(?:buy|purchase|checkout|pricing|subscription|subscribe|upgrade|wallet|credits?|payment|top[ -]?up)\b|(?:mua(?:\s+[\p{L}\d]+){0,4}\s+(?:gói|lượt|điểm|buổi|dịch vụ|quyền|thẻ|tín dụng)|nạp(?!\s+(?:năng lượng|calo|đạm|carb|protein|nước|dinh dưỡng|tinh bột))|gia hạn|nâng cấp|thanh toán|bảng giá|số dư ví|đăng ký gói|gói trả phí|ví điện tử|ví của bạn)|\/#?wallet|\/#?pricing)/iu;
 const url = /(?:[a-z][\w+.-]{0,20}:\/\/|(?:javascript|data|mailto|tel):|www\.|(?:^|[\s(<])\/[#a-z]|[\w-]{1,64}\.[a-z]{2,24}\b|@\w)/iu;
 const hidden = "Nội dung này chưa hỗ trợ trên ứng dụng.";
 

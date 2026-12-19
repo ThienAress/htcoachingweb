@@ -174,6 +174,8 @@ it("lọc thẻ, đường dẫn và công cụ, trả chữ với loại thẻ 
   expect(allowTool("check_wallet")).toBe(false);
   expect(allowTool("unknown")).toBe(false);
   expect(text("Một câu trả lời\nMua [gói](/#pricing)\nhttps://example.com")).toBe("Một câu trả lời");
+  expect(text("Nạp năng lượng bằng chuối.\nMua rau tươi.\nNạp thêm tiền vào ví.\nMua thêm lượt."))
+    .toBe("Nạp năng lượng bằng chuối.\nMua rau tươi.");
   const card = (cardType, data) => event({ type: "ui_card", cardType, data }).card;
   expect(card("tdee", { tdee: 2100, input: { age: 18 } }).rows).toEqual([
     { label: "Tiêu hao mỗi ngày (TDEE)", detail: "2100 kcal" },

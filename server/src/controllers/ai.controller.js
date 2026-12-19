@@ -1011,6 +1011,7 @@ export const chatStream = async (req, res) => {
     if (!moderation.safe) {
       aiLogger.moderationTrigger(actorId, moderation.action || "blocked");
       await refundAiQuota(req, "moderation_rejected");
+      if (req.aiChatPresentation) res.locals.moderationAction = moderation.action;
       return res.status(400).json({ success: false, message: moderation.message });
     }
 
