@@ -56,11 +56,14 @@ export const savedPlanResponse = successEnvelope(plan.extend({
 }));
 
 export const recipeParams = recipeSummary.pick({ slug: true });
+export const recipeDetailQuery = z.strictObject({ view: z.literal("member").optional() });
+export const recipeSourceUrl = z.string().max(2048).regex(/^https:\/\/(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s\\]*$/i);
 export const recipeFiltersResponse = successEnvelope(z.strictObject({
   categories: z.array(z.string()), areas: z.array(z.string()),
 }));
 export const recipeDetailResponse = successEnvelope(recipeSummary.extend({
   id, name: z.string(), nameEn: z.string(), tags: z.array(z.string()),
+  saved: z.boolean().optional(), sourceUrl: recipeSourceUrl.nullable().optional(),
   ingredients: z.array(z.strictObject({ name: z.string(), measure: z.string() })),
   instructions: z.array(z.string()),
   nutrition: mealNutrients.extend({

@@ -273,8 +273,33 @@ paths["/recipes/filters"] = {
   get: operation("recipe.public.filters", bearer, "recipeFiltersResponse"),
 };
 paths["/recipes/{slug}"] = {
-  get: operation("recipe.public.detail", bearer, "recipeDetailResponse", null, contracts.recipeParams),
+  get: operation("recipe.public.detail", bearer, "recipeDetailResponse", null, contracts.recipeParams, contracts.recipeDetailQuery),
 };
+paths["/recipe-bookmarks"] = {
+  get: operation("recipe_bookmark.list", bearer, "mealRecipesResponse", null, null, contracts.recipeCatalogQuery),
+};
+paths["/recipe-bookmarks/{id}"] = {
+  put: operation("recipe_bookmark.save", bearer, "recipeBookmarkResponse", null, contracts.recipeBookmarkParams),
+  delete: operation("recipe_bookmark.remove", bearer, "recipeBookmarkResponse", null, contracts.recipeBookmarkParams),
+};
+paths["/exercises/{exerciseId}/reviews"] = {
+  get: operation("exercise_review.list", bearer, "catalogReviewsResponse", null, contracts.exerciseReviewParams, contracts.mealPageQuery),
+};
+paths["/exercises/{exerciseId}/reviews/me"] = {
+  put: operation("exercise_review.save", bearer, "catalogReviewResponse", "catalogReviewRequest", contracts.exerciseReviewParams),
+  delete: operation("exercise_review.remove", bearer, "catalogReviewRemovalResponse", null, contracts.exerciseReviewParams),
+};
+paths["/recipes/{recipeId}/reviews"] = {
+  get: operation("recipe_review.list", bearer, "catalogReviewsResponse", null, contracts.recipeReviewParams, contracts.mealPageQuery),
+};
+paths["/recipes/{recipeId}/reviews/me"] = {
+  put: operation("recipe_review.save", bearer, "catalogReviewResponse", "catalogReviewRequest", contracts.recipeReviewParams),
+  delete: operation("recipe_review.remove", bearer, "catalogReviewRemovalResponse", null, contracts.recipeReviewParams),
+};
+paths["/exercise-suggestions"] = {
+  post: operation("exercise_suggestion.create", bearer, "exerciseSuggestionResponse", "exerciseSuggestionRequest"),
+};
+paths["/exercise-suggestions"].post.responses[201] = { description: "Đã nhận góp ý", content: content("exerciseSuggestionResponse") };
 paths["/saved-meal-plans"].post.responses[201] = { description: "Đã tạo", content: content("savedPlanResponse") };
 
 paths["/ai-chat-capabilities"] = {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bookingCancelRequest, bookingEditRequest, bookingRequest, exerciseQuery, trainingWeekQuery,
   workoutPlanListResponse, workoutPlanResponse, workoutParams,
+  catalogReviewRequest, catalogReviewResponse, exerciseSuggestionRequest, recipeDetailQuery, recipeSourceUrl,
 } from "../src/index.js";
 
 const booking = {
@@ -9,6 +10,23 @@ const booking = {
   startTime: "23:45", endTime: "00:00",
 };
 describe("Giáo án, thư viện và lịch khách", () => {
+  it("kiểm tra đánh giá, lời góp ý và đường dẫn nguồn công thức", () => {
+    expect(catalogReviewRequest.parse({ rating: 5, comment: "Hay" })).toEqual({ rating: 5, comment: "Hay" });
+    for (const patch of [{ rating: 0 }, { rating: 1.5 }, { rating: 6 }, { comment: "x".repeat(1001) }, { userId: "x" }]) {
+      expect(catalogReviewRequest.safeParse({ rating: 3, ...patch }).success).toBe(false);
+    }
+    expect(catalogReviewResponse.safeParse({ success: true, data: { rating: 3 } }).success).toBe(false);
+    expect(exerciseSuggestionRequest.parse({ name: "  Squat " })).toEqual({ name: "Squat" });
+    for (const name of [" ", " a ", "x".repeat(161)]) {
+      expect(exerciseSuggestionRequest.safeParse({ name }).success).toBe(false);
+    }
+    expect(recipeDetailQuery.safeParse({ view: "member" }).success).toBe(true);
+    expect(recipeSourceUrl.safeParse("https://example.org/pho").success).toBe(true);
+    for (const url of ["http://example.org/a", "https://example.org@host.invalid/a", "file:///a"]) {
+      expect(recipeSourceUrl.safeParse(url).success).toBe(false);
+    }
+  });
+
   it("nhận khung giờ 15 phút và kiểm phiên bản lệnh", () => {
     expect(bookingRequest.safeParse(booking).success).toBe(true);
     for (const extra of [
