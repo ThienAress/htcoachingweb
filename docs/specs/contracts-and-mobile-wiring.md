@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 89 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 96 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -18,6 +18,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Giáo án, lịch tập và thư viện bài tập](app-workout-plans.md) | 9 | `Session.workouts` mở từ Tập luyện và Hôm nay |
 | [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 8 | Bữa ăn, điều kiện ăn, tạo và lưu, danh mục công thức |
 | [HT Assistant](app-ai-assistant.md) | 5 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE và báo cáo nội dung |
+| [Khách của tôi và lịch dạy](app-coach-clients.md) | 7 | `Session.coachClients` đọc danh sách, hồ sơ, ảnh, giáo án, số đo và lịch của HLV |
 
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
@@ -67,13 +68,15 @@ hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web v�
 Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 Khi khôi phục phiên hoặc sau đăng nhập, app lấy hồ sơ từ `GET /api/v1/me` và quyền từ
 `GET /api/v1/coach-capabilities`. App mới gửi riêng cho đường dẫn này `X-App-Meal-Features: 1`
-để nhận hai trường tùy chọn `mealScanEnabled` và `mealFeedEnabled`. Thiếu trường tương ứng
+để nhận `mealScanEnabled` và `mealFeedEnabled`, `X-App-Assistant: 1` để nhận `assistantEnabled`,
+`X-App-Coach-Clients: 1` để nhận `clientsEnabled`. Thiếu trường tương ứng
 thì app ẩn lối vào. Bản cũ dùng DTO strict tiếp tục nhận đúng các trường đã biết. Máy chủ
 kiểm quyền từ DB và cờ độc lập trên từng route nghiệp vụ.
 
 Khách dùng bốn tab và mở Quét món ăn từ Hôm nay khi được cấp quyền. HLV và quản trị viên
 có tab Tài khoản, thêm Check-in và Lịch sử khi bật `checkinEnabled`, thêm Bữa ăn khách
-khi bật `mealFeedEnabled`. Khi cả hai quyền HLV đều tắt, app hướng dẫn dùng web.
+khi bật `mealFeedEnabled`. HLV có `clientsEnabled` mở được Khách của tôi và lịch dạy.
+Khi cả ba quyền HLV đều tắt, app hướng dẫn dùng web.
 Người có cả hai quyền chuyển khu vực ở Tài khoản. Mỗi phiên có QueryClient riêng.
 [Đặc tả check-in](app-coach-checkin.md) mô tả cờ, giới hạn phiên và luồng xác thực lại khi xóa.
 
