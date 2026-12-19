@@ -10,12 +10,17 @@ import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
 import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
+import { aiChatLimiter } from "../../../middlewares/aiRateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /ai-chat-capabilities": "bearer",
+  "GET /ai-conversations": "bearer",
+  "GET /ai-conversations/:id": "bearer",
+  "POST /ai-messages": "bearer",
   "GET /meal-plan-preferences/me": "bearer",
   "PUT /meal-plan-preferences/me": "bearer",
   "DELETE /meal-plan-preferences/me": "bearer",
@@ -149,6 +154,12 @@ describe("chính sách route v1", () => {
           route.path.endsWith("/read") ? notificationMutationLimiter : coachingCommentMutationLimiter;
         expect(handlers).toContain(limiter);
         expect(handlers.indexOf(limiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
+      if (route.path.startsWith("/ai-")) {
+        expect(handlers).toContain(apiLimiter);
+        if (route.path === "/ai-messages") {
+          expect(handlers.indexOf(aiChatLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+        }
       }
       if (route.path === "/meal-scans" || route.path === "/meal-scan-quotas/me") {
         expect(handlers).toContain(apiLimiter);

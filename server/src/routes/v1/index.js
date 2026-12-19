@@ -11,6 +11,7 @@ import { registerJournalRoutes } from "./journal.v1.routes.js";
 import { registerProgressRoutes } from "./progress.v1.routes.js";
 import { registerWorkoutRoutes } from "./workouts.v1.routes.js";
 import { registerNutritionRoutes } from "./nutrition.v1.routes.js";
+import { registerAssistantRoutes } from "./assistant.v1.routes.js";
 import { registerCustomerRoutes } from "./customer.v1.routes.js";
 import { registerCheckinRoutes } from "./checkins.v1.routes.js";
 import { registerCoachMealRoutes } from "./coachMeals.v1.routes.js";
@@ -24,6 +25,7 @@ export const createV1Router = (options = {}) => {
   const router = express.Router();
   registerAuthRoutes(router, options);
   registerCustomerRoutes(router);
+  registerAssistantRoutes(router);
   registerNutritionRoutes(router);
   registerWorkoutRoutes(router);
   registerCheckinRoutes(router);
