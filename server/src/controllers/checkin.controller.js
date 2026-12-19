@@ -49,7 +49,7 @@ export const updateCheckin = async (req, res) => {
 
 export const deleteCheckin = async (req, res) => {
   try {
-    await removeCheckin(req.user, req.params.id);
+    await removeCheckin(req.user, req.params.id, { platform: "web" });
     res.json({ success: true, message: "Đã xóa và hoàn lại buổi tập" });
   } catch (err) {
     if (err.expose && err.status === 404) return res.status(404).json({ message: "Không tìm thấy checkin" });

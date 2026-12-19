@@ -16,9 +16,10 @@ type Provider = Login["provider"];
 type SignInProps = {
   onLogin: (login: Login) => Promise<void>;
   onBusyChange?: (busy: boolean) => void;
+  adminSession?: Pick<Session, "adminSessionId">;
 };
 
-export function SignInActions({ onLogin, onBusyChange }: SignInProps) {
+export function SignInActions({ onLogin, onBusyChange, adminSession }: SignInProps) {
   const apple = useAppleAvailable();
   const [busy, setBusy] = useState<Provider>();
   const [message, setMessage] = useState("");
@@ -31,12 +32,13 @@ export function SignInActions({ onLogin, onBusyChange }: SignInProps) {
     setMessage("");
     setBusy(provider);
     try {
+      const sessionId = await adminSession?.adminSessionId();
       if (provider === "google") {
         const config = Constants.expoConfig?.extra?.google ?? {};
-        const body = await googleCredentials(Platform.OS === "ios" ? "ios" : "android", config);
+        const body = await googleCredentials(Platform.OS === "ios" ? "ios" : "android", config, sessionId);
         if (body) await onLogin({ provider, body });
       } else if (apple) {
-        const body = await appleCredentials();
+        const body = await appleCredentials(sessionId);
         if (body) await onLogin({ provider, body });
       }
     } catch (error) {

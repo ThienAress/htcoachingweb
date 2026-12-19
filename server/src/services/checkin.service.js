@@ -110,10 +110,10 @@ export const editCheckin = async (actor, id, { time, muscle, note }) => {
   return updated;
 };
 
-export const removeCheckin = async (actor, id, { requireRefund = false } = {}) => {
+export const removeCheckin = async (actor, id, { platform = "web", requireRefund = false } = {}) => {
   if (actor.role !== "admin") throw failure(403, "FORBIDDEN", "Chỉ quản trị viên được xóa check-in.");
-  return mongoose.connection.transaction(async session => {
-    const checkin = await Checkin.findOneAndDelete({ _id: id }).session(session);
+  const { checkinId, orderId } = await mongoose.connection.transaction(async session => {
+    const checkin = await Checkin.findOneAndDelete({ _id: id }).select("orderId").session(session);
     if (!checkin) throw missing();
 
     const update = { $inc: { sessions: 1 } };
@@ -128,5 +128,8 @@ export const removeCheckin = async (actor, id, { requireRefund = false } = {}) =
     if (restored && isTodayPlatformEnabled()) {
       await syncDailyJournalRetentionForClient({ clientId: restored.userId, session });
     }
+    return { checkinId: checkin.id, orderId: String(checkin.orderId) };
   });
+  safeLog.security("checkin.deleted", { actorId: String(actor.id), checkinId, orderId, platform });
+  incrementMetric("checkin.deleted");
 };

@@ -109,6 +109,9 @@ Web và app gọi [service ghi](../../server/src/services/checkin.service.js) v�
   App yêu cầu hoàn thành công, trả `{ refundedSessions: 1 }`. Nếu gói không thể nhận lại buổi,
   toàn bộ giao dịch hoàn tác với 409 `CHECKIN_REFUND_UNAVAILABLE` để tránh mất bản ghi.
   Đây là điều kiện bổ sung của app. Khi bật nền tảng Hôm nay, máy chủ xóa mốc hết buổi và tính lại hạn lưu.
+- Sau khi giao dịch xóa thành công, service chung tăng bộ đếm `checkin.deleted` và ghi sự kiện bảo mật
+  cùng tên với `actorId`, `checkinId`, `orderId` và `platform` (`web` hoặc `app` do controller xác định).
+  Lần xóa thất bại hoặc giao dịch bị hoàn tác không tạo sự kiện và không tăng bộ đếm.
 
 ## Xác thực lại và thời hạn phiên
 
@@ -116,20 +119,28 @@ Máy chủ đối chiếu `auth_time` trong access đã xác minh chữ ký vớ
 Xóa được khi tuổi xác thực từ 0 đến 300.000 ms, kể cả đúng 5 phút. Làm mới access giữ nguyên mốc này.
 Quá hạn trả 403 `REAUTH_REQUIRED` để app mời đăng nhập tương tác, tránh tự xoay refresh vì lỗi 401.
 
-1. Sau khi xác nhận xóa, nếu nhận `REAUTH_REQUIRED`, app mở lại Google hoặc Apple. Google gửi
-   `provider`, `idToken`, `nonce`. Apple trên iOS gửi `provider`, `identityToken`, `rawNonce`.
-2. Máy chủ kiểm chữ ký, nhà phát hành, đối tượng nhận, hạn và nonce bằng bộ xác minh đăng nhập.
-   `iat` phải sau `auth_time`, không ở tương lai và cách hiện tại tối đa 120 giây. Google cần email
-   đã xác minh. Apple đối chiếu SHA-256 của nonce gốc. Định danh nhà cung cấp phải thuộc đúng
-   người đang đăng nhập. Liên kết Google đang chờ phải qua đối chiếu email như đăng nhập.
+1. Khi nhận `REAUTH_REQUIRED`, app dùng Bearer gọi `GET /api/v1/auth/sessions` trước khi mở Google
+   hoặc Apple. App lấy `id` của phiên duy nhất có `current: true` làm `sid`. Nếu không xác định được
+   đúng một phiên, app dừng xác thực. App tính `N = base64url(SHA-256("reauth:" + sid))` trên chuỗi
+   UTF-8, bỏ dấu đệm `=`. Google nhận `N`, app gửi `provider`, `idToken`, `nonce: N`. Với Apple trên iOS,
+   app chuyển `SHA-256(N)` dạng hex chữ thường cho SDK và gửi `provider`, `identityToken`, `rawNonce: N`.
+2. Máy chủ tự tính `N` từ phiên đã được `protectBearer` xác minh. Máy chủ so sánh timing-safe trường
+   nonce trong yêu cầu với `N` và claim nonce đã ký với giá trị tương ứng của Google hoặc Apple.
+   Bằng chứng chỉ có hiệu lực cho phiên đó, kể cả khi cùng quản trị viên có nhiều phiên.
+   Máy chủ kiểm chữ ký, nhà phát hành, đối tượng nhận và hạn. `iat` phải sau `auth_time` và nằm trong
+   khoảng từ `now - 120` đến `now + MAX_CLOCK_SKEW` (60 giây), kể cả hai biên. Google cần email
+   đã xác minh. Định danh nhà cung cấp phải thuộc đúng người đang đăng nhập. Liên kết Google đang chờ
+   phải qua đối chiếu email như đăng nhập.
 3. Trong cùng giao dịch, máy chủ thu hồi phiên cũ cùng liên kết push, kiểm lại danh tính và
    quyền quản trị, cấp một phiên mới cùng nền tảng và nhãn thiết bị. Nếu thất bại, giao dịch hoàn tác.
    Thay thế một đổi một giữ giới hạn thiết bị và tận dụng `createdAt` của phiên mới làm mốc xác thực,
    tránh thêm trường vào DB. Access và refresh của phiên cũ hết hiệu lực.
 4. App kiểm tra lại chủ tài khoản, lưu refresh vào SecureStore rồi gửi lại yêu cầu xóa đúng buổi đã xác nhận.
    Hủy đăng nhập hoặc chọn sai tài khoản giữ nguyên buổi. Nếu kết quả thay phiên về sau khi đã thoát
-   hoặc lưu thất bại, app yêu cầu thu hồi phiên vừa cấp. Mất phản hồi sau khi máy chủ đã thay phiên
-   có thể buộc người dùng đăng nhập lại.
+   hoặc lưu thất bại, app yêu cầu thu hồi phiên vừa cấp.
+
+Mỗi lần từ chối với `REAUTH_INVALID` hoặc `REAUTH_ACCOUNT_MISMATCH` tăng bộ đếm `auth.reauth_rejected`.
+Sự kiện bảo mật cùng tên chỉ ghi `provider` và `reason` là mã lỗi tương ứng.
 
 | Người dùng | Hết hạn khi không tương tác | Trần tính từ ngày tạo phiên |
 | --- | ---: | ---: |
@@ -142,6 +153,12 @@ thời hạn HLV. Máy chủ xét lại khi tạo hoặc xoay phiên app, độc
 Access tối đa 15 phút và bị chặn bởi các hạn của phiên. Chạy nền không kéo dài hạn chờ.
 Khi khách có thêm quyền HLV, lần xoay kế tiếp áp trần từ lúc tạo và kiểm tra thời gian đã chờ
 từ lần tương tác. Hết đăng ký không kéo dài trần tuyệt đối đã thu hẹp.
+
+## Rủi ro đã biết
+
+Nếu phản hồi thay phiên bị mất sau khi máy chủ đã hoàn tất giao dịch, phiên cũ đã bị thu hồi
+và quản trị viên phải đăng nhập lại. Phiên mới mồ côi chiếm một chỗ trong giới hạn thiết bị
+đến khi hết hạn do không tương tác (7 ngày với quản trị viên).
 
 ## Màn hình và trạng thái
 

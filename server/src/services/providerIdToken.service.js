@@ -1,4 +1,4 @@
-import { createHash, createPublicKey } from "node:crypto";
+import { createHash, createPublicKey, timingSafeEqual } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 import { readProviderConfig } from "../config/providerAuth.js";
@@ -82,10 +82,17 @@ const claimsFor = async (token, keyFor, issuer, audience, clockTolerance) => {
 const validEmail = (value) => typeof value === "string" && value.length <= 320 &&
   /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(value);
 
+const matchesNonce = (value, expected) => {
+  if (typeof value !== "string" || typeof expected !== "string") return false;
+  const actual = Buffer.from(value);
+  const target = Buffer.from(expected);
+  return actual.length === target.length && timingSafeEqual(actual, target);
+};
+
 const checkFreshness = ({ iat, exp }, after) => {
   if (after === undefined) return;
   const now = Math.floor(Date.now() / 1000);
-  if (!Number.isSafeInteger(iat) || iat <= after || iat > now || now - iat > 120 || exp <= now) {
+  if (!Number.isSafeInteger(iat) || iat <= after || iat > now + MAX_CLOCK_SKEW || now - iat > 120 || exp <= now) {
     throw invalid();
   }
 };
@@ -99,7 +106,7 @@ export const createProviderIdVerifier = ({ env, config = readProviderConfig(env)
       const claims = await claimsFor(token, googleKey, GOOGLE_ISSUERS, config.googleClientIds, MAX_CLOCK_SKEW);
       checkFreshness(claims, after);
       if (claims.iat === undefined || claims.email_verified !== true || !validEmail(claims.email) ||
-          (nonce !== undefined && claims.nonce !== nonce)) throw invalid();
+          (nonce !== undefined && !matchesNonce(claims.nonce, nonce))) throw invalid();
       return {
         provider: "google", subject: claims.sub, email: claims.email, emailVerified: true,
         hostedDomain: claims.hd, name: claims.name, avatar: claims.picture,
@@ -114,7 +121,7 @@ export const createProviderIdVerifier = ({ env, config = readProviderConfig(env)
       if (!config.apple || typeof rawNonce !== "string" || !rawNonce) throw invalid();
       const claims = await claimsFor(token, appleKey, APPLE_ISSUER, [config.apple.bundleId], 0);
       checkFreshness(claims, after);
-      if (claims.nonce !== createHash("sha256").update(rawNonce).digest("hex")) throw invalid();
+      if (!matchesNonce(claims.nonce, createHash("sha256").update(rawNonce).digest("hex"))) throw invalid();
       const verified = claims.email_verified === true || claims.email_verified === "true";
       if (claims.email !== undefined && (!verified || !validEmail(claims.email))) throw invalid();
       return {
@@ -124,5 +131,18 @@ export const createProviderIdVerifier = ({ env, config = readProviderConfig(env)
       throw invalid();
     }
   };
-  return { verifyGoogleIdToken, verifyAppleIdToken };
+
+  const verifyReauthentication = async ({ provider, idToken, nonce, identityToken, rawNonce }, sessionId, after) => {
+    if (!sessionId || !Number.isSafeInteger(after)) throw invalid();
+    // Chỉ phiên Bearer đã xác minh quyết định nonce dùng để kiểm tra chữ ký và claim.
+    const expected = createHash("sha256").update("reauth:" + sessionId).digest("base64url");
+    if (provider === "apple") {
+      if (!matchesNonce(rawNonce, expected)) throw invalid();
+      return verifyAppleIdToken(identityToken, expected, after);
+    }
+    if (provider !== "google" || !matchesNonce(nonce, expected)) throw invalid();
+    return verifyGoogleIdToken(idToken, expected, after);
+  };
+
+  return { verifyGoogleIdToken, verifyAppleIdToken, verifyReauthentication };
 };

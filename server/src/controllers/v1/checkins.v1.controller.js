@@ -51,6 +51,6 @@ export const history = respond(checkinHistoryResponse, async req => {
 });
 
 export const remove = respond(checkinDeleteResponse, async req => {
-  await removeCheckin(req.user, req.params.id, { requireRefund: true });
+  await removeCheckin(req.user, req.params.id, { platform: "app", requireRefund: true });
   return { refundedSessions: 1 };
 });

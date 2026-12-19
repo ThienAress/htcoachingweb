@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { authResponse, checkinDeleteResponse, errorEnvelope } from "@htcoaching/contracts";
 import jwt from "jsonwebtoken";
 import request from "supertest";
@@ -13,8 +13,10 @@ import AuthSession from "../../../models/AuthSession.js";
 import Checkin from "../../../models/Checkin.js";
 import Order from "../../../models/Order.js";
 import User from "../../../models/User.js";
+import { getMetricsSnapshot, resetMetricsForTests } from "../../../observability/metrics.js";
 import { createAuthSession } from "../../../services/authSession.service.js";
 import { createAppSession, refreshAppSession } from "../../../services/authSessionApp.service.js";
+import { safeLog } from "../../../utils/safeLogger.js";
 import { createV1Router, v1ErrorHandler } from "../index.js";
 
 const path = "/api/v1/auth/reauthentications";
@@ -24,8 +26,16 @@ const providers = createProviders();
 const app = createTestApp();
 app.use("/api/v1", createV1Router({ env: providers.env, fetchImpl: providers.fetchKeys }), v1ErrorHandler);
 const authorized = (req, data) => req.set("Authorization", "Bearer " + data.accessToken);
-const google = claims => ({ provider: "google", idToken: providers.googleToken(claims), nonce: providers.rawNonce });
-const apple = claims => ({ provider: "apple", identityToken: providers.appleToken(claims), rawNonce: providers.rawNonce });
+const nonceFor = data => createHash("sha256").update("reauth:" + jwt.decode(data.accessToken).sid).digest("base64url");
+const google = claims => {
+  const nonce = nonceFor(first);
+  return { provider: "google", idToken: providers.googleToken({ nonce, ...claims }), nonce };
+};
+const apple = claims => {
+  const rawNonce = nonceFor(first);
+  const nonce = createHash("sha256").update(rawNonce).digest("hex");
+  return { provider: "apple", identityToken: providers.appleToken({ nonce, ...claims }), rawNonce };
+};
 const reauth = (data, body = google()) => authorized(request(app).post(path), data).send(body);
 const me = data => authorized(request(app).get("/api/v1/me"), data);
 const rejected = (res, code, status = 403) => {
@@ -42,6 +52,7 @@ beforeAll(async () => {
   await Promise.all([AuthIdentity.init(), AuthSession.init(), User.init()]);
 });
 beforeEach(async () => {
+  resetMetricsForTests();
   vi.useFakeTimers({ toFake: ["Date"] });
   setAge(0);
   vi.stubEnv("APP_CHECKIN_ENABLED", "true");
@@ -127,7 +138,7 @@ it("Apple xác minh chữ ký, nonce và iat mới kể cả khi không có emai
   setAge(315000);
   for (const proof of [
     apple({ nonce: randomUUID() }), apple({ iat: undefined }), apple({ iat: now / 1000 + 5 }),
-    google({ nonce: randomUUID() }), google({ iat: now / 1000 + 1 }), google({ iat: now / 1000 + 360 }),
+    google({ nonce: randomUUID() }), google({ iat: now / 1000 + 1 }), google({ iat: now / 1000 + 376 }),
     { ...google(), idToken: providers.appleToken() },
   ]) {
     rejected(await reauth(first, proof), "REAUTH_INVALID");
@@ -137,6 +148,59 @@ it("Apple xác minh chữ ký, nonce và iat mới kể cả khi không có emai
   expect(result.status).toBe(200);
   rejected(await reauth(result.body.data, proof), "REAUTH_INVALID");
   expect((await remove(result.body.data)).status).toBe(200);
+});
+
+it.each(["google", "apple"])("%s chỉ thay phiên đã yêu cầu bằng chứng, kể cả khi cùng quản trị viên", async provider => {
+  if (provider === "apple") {
+    await AuthIdentity.create({ userId: admin.id, provider, subject: providers.claims("apple").sub });
+  }
+  const second = await start(admin);
+  setAge(310000);
+  const proof = provider === "google" ? google() : apple();
+  expect((await reauth(first, proof)).status).toBe(200);
+  rejected(await reauth(second, proof), "REAUTH_INVALID");
+  const field = provider === "google" ? "nonce" : "rawNonce";
+  rejected(await reauth(second, { ...proof, [field]: nonceFor(second) }), "REAUTH_INVALID");
+  expect((await me(second)).status).toBe(200);
+});
+
+it("từ chối claim nonce bị thiếu, nonce tự chọn và nonce gửi kèm sai", async () => {
+  setAge(310000);
+  for (const proof of [
+    google({ nonce: undefined }), apple({ nonce: undefined }),
+    { ...google(), nonce: randomUUID() }, { ...apple(), rawNonce: randomUUID() },
+    { ...google(), nonce: providers.rawNonce, idToken: providers.googleToken() },
+    { ...apple(), rawNonce: providers.rawNonce, identityToken: providers.appleToken() },
+  ]) {
+    rejected(await reauth(first, proof), "REAUTH_INVALID");
+  }
+  expect((await me(first)).status).toBe(200);
+});
+
+it.each([-120, 60])("chấp nhận iat lệch %i giây ở biên cho phép", async offset => {
+  setAge(310000);
+  const proof = google({ iat: now / 1000 + 310 + offset });
+  expect((await reauth(first, proof)).status).toBe(200);
+});
+
+it.each([-121, 61])("từ chối iat lệch %i giây ngoài biên", async offset => {
+  setAge(310000);
+  rejected(await reauth(first, google({ iat: now / 1000 + 310 + offset })), "REAUTH_INVALID");
+});
+
+it("chỉ ghi nhà cung cấp và lý do cho mỗi lần từ chối xác thực lại", async () => {
+  setAge(310000);
+  const log = vi.spyOn(safeLog, "security").mockImplementation(() => {});
+  rejected(await reauth(first, apple({ nonce: undefined })), "REAUTH_INVALID");
+  expect(getMetricsSnapshot().counters["auth.reauth_rejected"]).toBe(1);
+  rejected(await reauth(first, google({ sub: randomUUID() })), "REAUTH_ACCOUNT_MISMATCH");
+  expect(getMetricsSnapshot().counters["auth.reauth_rejected"]).toBe(2);
+  expect((await reauth(first)).status).toBe(200);
+  expect(getMetricsSnapshot().counters["auth.reauth_rejected"]).toBe(2);
+  expect(log.mock.calls).toEqual([
+    ["auth.reauth_rejected", { provider: "apple", reason: "REAUTH_INVALID" }],
+    ["auth.reauth_rejected", { provider: "google", reason: "REAUTH_ACCOUNT_MISMATCH" }],
+  ]);
 });
 
 it("đòi Bearer admin còn quyền, đúng cờ, không nhận id, nền tảng hay thông tin tùy ý", async () => {

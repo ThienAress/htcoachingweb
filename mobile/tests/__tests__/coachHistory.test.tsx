@@ -6,7 +6,7 @@ import History from "../../app/coach-history";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { googleCredentials } from "../../src/auth/providers";
 import { administrator, checkin, coachMember, credentials, history, trainer } from "../coachFixtures";
-import { fail, ok, pending } from "../fixtures";
+import { devices, fail, ok, pending } from "../fixtures";
 
 jest.mock("../../src/auth/providers", () => ({ googleCredentials: jest.fn() }));
 jest.mock("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
@@ -63,6 +63,7 @@ it("chỉ xóa sau xác nhận, cho hủy, đăng nhập đúng tài khoản r�
   await press("Xác nhận xóa");
   expect(await screen.findByText("Đăng nhập lại để xóa")).toBeVisible();
   await press("Tiếp tục với Google");
+  expect(google).toHaveBeenCalledWith(expect.any(String), expect.any(Object), devices[0]!.id);
   expect(fetchImpl).toHaveBeenCalledTimes(2);
   await press("Tiếp tục với Google");
   expect(await screen.findByText("Vui lòng dùng đúng tài khoản.")).toBeVisible();
@@ -76,6 +77,18 @@ it("chỉ xóa sau xác nhận, cho hủy, đăng nhập đúng tài khoản r�
   ]);
   expect(fetchImpl.mock.calls[4]![3].Authorization).toBe("Bearer a2");
   expect(store.save).toHaveBeenLastCalledWith("r2");
+});
+
+it("dừng trước khi mở nhà cung cấp nếu thiếu phiên hiện tại", async () => {
+  const { fetchImpl, sessions } = await open(administrator);
+  fetchImpl.mockResolvedValueOnce(fail(403, "REAUTH_REQUIRED"));
+  sessions.mockResolvedValueOnce(ok({ sessions: [devices[1]] }));
+  await press("Xóa check-in");
+  await press("Xác nhận xóa");
+  await press("Tiếp tục với Google");
+  expect(await screen.findByText(/Phiên đã hết hạn/)).toBeVisible();
+  expect(googleCredentials).not.toHaveBeenCalled();
+  expect(fetchImpl).toHaveBeenCalledTimes(2);
 });
 
 it("xác thực còn mới, chặn gửi lặp và không tự thử lại khi mất mạng", async () => {

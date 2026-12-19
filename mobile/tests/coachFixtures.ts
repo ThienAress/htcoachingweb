@@ -1,7 +1,7 @@
 import type { CheckinHistoryData, CheckinOption, CoachCapabilities, CoachCheckin, Me } from "@htcoaching/contracts";
 import { createClient } from "../src/api/client";
 import { Session } from "../src/auth/session";
-import { ok, profile, settings, tokens } from "./fixtures";
+import { devices, ok, profile, settings, tokens } from "./fixtures";
 
 export const trainer: CoachCapabilities = {
   coachMode: true, customerMode: false, canDelete: false, checkinEnabled: true,
@@ -28,17 +28,19 @@ export function credentials(role: Me["role"], version: number) {
 export function coachMember(rights = trainer) {
   const role = rights.customerMode ? "user" : rights.canDelete ? "admin" : "trainer";
   const capabilities = jest.fn(async () => ok(rights));
+  const sessions = jest.fn(async () => ok({ sessions: [...devices].reverse() }));
   const fetchImpl = jest.fn();
   const send = jest.fn(async (url: string, init: RequestInit) => {
     const path = url.split("/api/v1")[1]!;
     if (path === "/auth/refresh") return ok(credentials(role, 1));
     if (path === "/me") return ok({ ...profile, role });
     if (path === "/coach-capabilities") return capabilities();
+    if (path === "/auth/sessions") return sessions();
     return fetchImpl(path, init.method, init.body ? JSON.parse(String(init.body)) : undefined, init.headers);
   });
   const store = {
     read: jest.fn(async () => "r0"), save: jest.fn(async (_token: string) => {}), clear: jest.fn(async () => {}),
   };
   const session = new Session(createClient({ ...settings, fetchImpl: send }), store, () => "foreground");
-  return { session, fetchImpl, capabilities, store, send };
+  return { session, fetchImpl, capabilities, sessions, store, send };
 }

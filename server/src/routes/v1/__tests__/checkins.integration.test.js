@@ -11,7 +11,9 @@ import NotificationPreference from "../../../models/NotificationPreference.js";
 import Order from "../../../models/Order.js";
 import TrainerSubscription from "../../../models/TrainerSubscription.js";
 import User from "../../../models/User.js";
+import { getMetricsSnapshot, resetMetricsForTests } from "../../../observability/metrics.js";
 import { createAppSession } from "../../../services/authSessionApp.service.js";
+import { safeLog } from "../../../utils/safeLogger.js";
 import { sendCheckinMail } from "../../../utils/sendMail.js";
 import webRoutes from "../../checkin.routes.js";
 import { v1Router, v1ErrorHandler } from "../index.js";
@@ -52,6 +54,7 @@ const rights = async who => data(await who.mobile("get", "/coach-capabilities"),
 
 beforeAll(setupTestDB);
 beforeEach(async () => {
+  resetMetricsForTests();
   testNumber++;
   vi.stubEnv("APP_CHECKIN_ENABLED", "true");
   vi.stubEnv("APP_CHECKIN_TRAINER_IDS", "*");
@@ -63,6 +66,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
   await clearCollections();
 });
@@ -130,13 +134,34 @@ it("mặc định tắt, cờ không hợp lệ đóng cả quyền đã bật v
   expect((await admin.mobile("delete", history + "/" + saved.body.data.checkin.id)).status).toBe(403);
 });
 
+it.each(["web", "app"])("xóa qua %s chỉ ghi một lần các ID và kênh sau khi hoàn buổi", async platform => {
+  const admin = await actor("admin");
+  const saved = await trainer.mobile("post", history).send(command());
+  const checkinId = saved.body.data.checkin.id;
+  const log = vi.spyOn(safeLog, "security").mockImplementation(() => {});
+  const remove = () => platform === "web"
+    ? admin.web("delete", "/" + checkinId)
+    : admin.mobile("delete", history + "/" + checkinId);
+  expect((await remove()).status).toBe(200);
+  expect((await Order.findById(order.id)).sessions).toBe(2);
+  expect(getMetricsSnapshot().counters["checkin.deleted"]).toBe(1);
+  expect((await remove()).status).toBe(404);
+  expect(log.mock.calls).toEqual([
+    ["checkin.deleted", { actorId: admin.id, checkinId, orderId: order.id, platform }],
+  ]);
+  expect(getMetricsSnapshot().counters["checkin.deleted"]).toBe(1);
+});
+
 it("không xóa trên app nếu số buổi không thể hoàn về gói gốc", async () => {
   const admin = await actor("admin");
   const saved = await trainer.mobile("post", history).send(command());
   await Order.updateOne({ _id: order.id }, { sessions: 2 });
+  const log = vi.spyOn(safeLog, "security").mockImplementation(() => {});
   const result = await admin.mobile("delete", history + "/" + saved.body.data.checkin.id);
   expect(result.status).toBe(409);
   expect(result.body.code).toBe("CHECKIN_REFUND_UNAVAILABLE");
+  expect(log).not.toHaveBeenCalled();
+  expect(getMetricsSnapshot().counters["checkin.deleted"]).toBe(0);
   expect(await Checkin.countDocuments()).toBe(1);
   expect((await Order.findById(order.id)).sessions).toBe(2);
 });

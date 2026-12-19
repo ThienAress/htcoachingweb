@@ -197,6 +197,13 @@ export class Session {
     return this.send("/auth/logout", logoutResponse, { method: "POST", accessToken }).catch(() => undefined);
   }
 
+  async adminSessionId() {
+    if (this.state.phase !== "active" || this.state.profile.role !== "admin") throw expired();
+    const current = (await this.listDevices()).filter(device => device.current);
+    if (current.length !== 1) throw expired();
+    return current[0]!.id;
+  }
+
   private async verifyAdmin(login: Login) {
     const proof = login.provider === "google"
       ? { provider: login.provider, idToken: login.body.idToken, nonce: login.body.nonce }

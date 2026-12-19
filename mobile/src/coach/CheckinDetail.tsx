@@ -72,7 +72,7 @@ export function CheckinDetail({ item, close, onSaved }: Props) {
               <>
                 <Text style={type.heading}>Đăng nhập lại để xóa</Text>
                 <Text style={type.body}>Dùng đúng tài khoản quản trị để xác nhận xóa buổi tập này.</Text>
-                <SignInActions onBusyChange={setSigningIn} onLogin={async login => {
+                <SignInActions adminSession={session} onBusyChange={setSigningIn} onLogin={async login => {
                   if (!active.current) return;
                   try {
                     await session.reauthenticate(login);

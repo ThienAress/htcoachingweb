@@ -8,7 +8,7 @@ import { appleCredentials, googleCredentials } from "../providers";
 jest.mock("expo-crypto", () => ({
   getRandomBytesAsync: jest.fn(async (n: number) => new Uint8Array(n).fill(8)),
   CryptoDigestAlgorithm: { SHA256: "sha256" },
-  CryptoEncoding: { HEX: "hex" },
+  CryptoEncoding: { HEX: "hex", BASE64: "base64" },
   digestStringAsync: jest.fn(async (algorithm, text, options) =>
     jest.requireActual("node:crypto").createHash(algorithm).update(text).digest(options.encoding)),
 }));
@@ -52,6 +52,25 @@ it.each(["ios", "android"] as const)("Google %s chuyển cùng nonce cho SDK và
     webClientId: clients.webClientId, nonce: body?.nonce,
   }));
   expect(GoogleOneTapSignIn.presentExplicitSignIn).toHaveBeenCalledTimes(1);
+});
+
+it("xác thực lại gắn Google và Apple với đúng phiên quản trị", async () => {
+  const sid = "b".repeat(24);
+  const expected = createHash("sha256").update("reauth:" + sid).digest("base64url");
+  const result = { type: "success", data: { idToken: "g" } };
+  jest.mocked(GoogleOneTapSignIn.presentExplicitSignIn).mockResolvedValueOnce(
+    result as Awaited<ReturnType<typeof GoogleOneTapSignIn.presentExplicitSignIn>>,
+  );
+  jest.mocked(Apple.signInAsync).mockResolvedValueOnce({ identityToken: "a" } as Apple.AppleAuthenticationCredential);
+  const google = await googleCredentials("android", clients, sid);
+  const apple = await appleCredentials(sid);
+  expect(google?.nonce).toBe(expected);
+  expect(GoogleOneTapSignIn.configure).toHaveBeenCalledWith(expect.objectContaining({ nonce: expected }));
+  expect(apple?.rawNonce).toBe(expected);
+  expect(Apple.signInAsync).toHaveBeenCalledWith(expect.objectContaining({
+    nonce: createHash("sha256").update(expected).digest("hex"),
+  }));
+  expect(Crypto.getRandomBytesAsync).not.toHaveBeenCalled();
 });
 
 it("hủy cả hai nhà cung cấp đều trả về im lặng", async () => {
