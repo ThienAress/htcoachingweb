@@ -1,3 +1,4 @@
+import { wellnessTargetResponse } from "@htcoaching/contracts";
 import { z } from "zod";
 
 const targetNumber = ({ min, max, integer = false }) =>
@@ -28,7 +29,7 @@ export const wellnessTargetFormSchema = z.object({
   sleepHours: targetNumber({ min: 1, max: 24 }),
   waterLiters: waterLitersSchema,
   steps: targetNumber({ min: 100, max: 200000, integer: true }),
-  note: z.string().max(500),
+  note: wellnessTargetResponse.shape.data.unwrap().shape.note,
 });
 
 export const targetToFormValues = (target) => ({

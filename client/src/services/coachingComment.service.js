@@ -1,3 +1,4 @@
+import { commentCreateRequest } from "@htcoaching/contracts";
 import api from "../utils/api";
 
 export const listCoachingComments = (targetType, targetId, params) =>
@@ -10,7 +11,7 @@ export const listCoachingComments = (targetType, targetId, params) =>
   );
 
 export const createCoachingComment = (payload) =>
-  api.post("/coaching-comments", payload);
+  api.post("/coaching-comments", commentCreateRequest.parse(payload));
 
 export const editCoachingComment = (commentId, payload) =>
   api.patch(
