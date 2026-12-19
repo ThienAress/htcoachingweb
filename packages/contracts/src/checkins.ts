@@ -10,6 +10,7 @@ export const coachCapabilities = z.strictObject({
   customerMode: z.boolean(),
   checkinEnabled: z.boolean(),
   mealScanEnabled: z.boolean().optional(),
+  assistantEnabled: z.boolean().optional(),
   mealFeedEnabled: z.boolean().optional(),
   canDelete: z.boolean(),
 });

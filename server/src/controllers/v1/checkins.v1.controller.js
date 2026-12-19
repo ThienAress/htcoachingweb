@@ -5,6 +5,7 @@ import {
 import { isAppCheckinEnabled } from "../../config/appCheckin.js";
 import { isAppCoachMealFeedEnabled } from "../../config/appCoachMealFeed.js";
 import { isTodayPlatformEnabled } from "../../config/todayPlatform.js";
+import { canUseAppAssistant } from "../../config/appAiChat.js";
 import { canScanMeals } from "../../config/appMealScan.js";
 import { editCheckin, recordCheckin, removeCheckin } from "../../services/checkin.service.js";
 import { listCheckinOrders, listCheckins } from "../../services/checkinQueries.service.js";
@@ -23,6 +24,7 @@ export const capabilities = respond(coachCapabilitiesResponse, async req => {
       mealScanEnabled: canScanMeals(user),
       mealFeedEnabled: Boolean(access) && isTodayPlatformEnabled() && isAppCoachMealFeedEnabled(user),
     } : {}),
+    ...(req.get("X-App-Assistant") === "1" ? { assistantEnabled: canUseAppAssistant(user) } : {}),
     canDelete: access?.isAdmin === true,
   };
 });

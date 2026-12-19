@@ -4,6 +4,7 @@ import {
   assistantCapabilitiesResponse, assistantConversationResponse, assistantEvent, assistantListResponse, errorEnvelope,
 } from "@htcoaching/contracts";
 import { createTestUser } from "../../../__tests__/setup.js";
+import { canUseAppAssistant } from "../../../config/appAiChat.js";
 import ChatConversation from "../../../models/ChatConversation.js";
 import AiUsageRecord from "../../../models/AiUsageRecord.js";
 import ServiceUsageBucket from "../../../models/ServiceUsageBucket.js";
@@ -59,13 +60,18 @@ it("tắt mặc định, đọc vai trò từ DB, chặn cookie, trường thừ
     ["get", "/ai-conversations/" + id], ["post", "/ai-messages"],
   ]);
   expect(await caps()).toEqual({ enabled: true, cost: 1, searchExtra: 4 });
+  const access = () => f.send("get", "/coach-capabilities");
+  expect((await access()).body.data).not.toHaveProperty("assistantEnabled");
+  expect((await access().set("X-App-Assistant", "1")).body.data.assistantEnabled).toBe(true);
   for (const flag of [undefined, "1", "false", "tru"]) {
-    vi.stubEnv("APP_AI_CHAT_ENABLED", flag);
-    expect(await caps()).toEqual({ enabled: false });
-    expect((await f.send("get", "/ai-conversations")).status).toBe(403);
-    expect((await f.send("get", "/ai-conversations/" + id)).status).toBe(403);
-    expect((await chat(request())).body.code).toBe("APP_AI_CHAT_DISABLED");
+    expect(canUseAppAssistant(f.user, { APP_AI_CHAT_ENABLED: flag })).toBe(false);
   }
+  vi.stubEnv("APP_AI_CHAT_ENABLED", undefined);
+  expect(await caps()).toEqual({ enabled: false });
+  expect((await access().set("X-App-Assistant", "1")).body.data.assistantEnabled).toBe(false);
+  expect((await f.send("get", "/ai-conversations")).status).toBe(403);
+  expect((await f.send("get", "/ai-conversations/" + id)).status).toBe(403);
+  expect((await chat(request())).body.code).toBe("APP_AI_CHAT_DISABLED");
   vi.stubEnv("APP_AI_CHAT_ENABLED", "true");
   for (const extra of [{ context: {} }, { tools: [] }, { providerDataUseAccepted: false }]) {
     expect((await chat({ ...request(), ...extra })).status).toBe(400);
