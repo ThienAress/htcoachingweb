@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
 import ChatConversation from "../models/ChatConversation.js";
-import { listOwnedConversations, ownedConversation } from "../services/ai/ownedConversations.js";
+import { listOwnedConversations, ownedConversation, recordAssistantFeedback } from "../services/ai/ownedConversations.js";
 import KnowledgeEntry from "../models/KnowledgeEntry.js";
 import User from "../models/User.js";
 import { llmStream } from "../services/ai/providers/index.js";
@@ -1102,6 +1102,7 @@ export const chatStream = async (req, res) => {
     abortController.abort(new Error("AI response deadline exceeded"));
   }, CHAT_DEADLINE_MS);
   const generatedMessages = [];
+  const appMessageId = req.aiChatPresentation ? new mongoose.Types.ObjectId() : undefined;
   let responseUiCard = null;
   let retrievedKnowledgeSources = [];
   let conversationMemory = deriveConversationMemory(
@@ -1132,6 +1133,7 @@ export const chatStream = async (req, res) => {
     ? resolveDeepseekEndpoint().model
     : String(process.env.GEMINI_MODEL || "gemini-3.1-flash-lite").slice(0, 100);
   const buildDoneFrame = () => ({
+    ...(appMessageId && { messageId: String(appMessageId) }),
     type: "done",
     conversationId: conversation._id,
     meta: {
@@ -1290,6 +1292,7 @@ export const chatStream = async (req, res) => {
       );
       if (fullResponse) {
         generatedMessages.push({
+          ...(appMessageId && { _id: appMessageId }),
           role: "assistant",
           content: fullResponse,
           answerTrace: buildAnswerTrace(),
@@ -1336,6 +1339,7 @@ export const chatStream = async (req, res) => {
       writeChatEvent(req, res, { type: "ui_card", ...intake.uiCard });
       fullResponse = await deliverAssistantResponse(intake.text);
       generatedMessages.push({
+        ...(appMessageId && { _id: appMessageId }),
         role: "assistant",
         content: fullResponse,
         uiCard: intake.uiCard,
@@ -2704,6 +2708,7 @@ export const chatStream = async (req, res) => {
         writeChatEvent(req, res, { type: "ui_card", ...responseUiCard });
       }
       generatedMessages.push({
+        ...(appMessageId && { _id: appMessageId }),
         role: "assistant",
         content: fullResponse,
         uiCard: responseUiCard,
@@ -3107,26 +3112,10 @@ export const submitFeedback = async (req, res) => {
       return res.status(400).json({ success: false, message: "Thiếu messageId hoặc feedback không hợp lệ" });
     }
 
-    const feedbackReview = feedback === "down"
-      ? { status: "pending", reviewedBy: null, reviewedAt: null }
-      : { status: "none", reviewedBy: null, reviewedAt: null };
-    const result = await ChatConversation.updateOne({
-      _id: req.params.id,
-      userId: req.user.id,
-      messages: {
-        $elemMatch: { _id: messageId, role: "assistant" },
-      },
-    }, {
-      $set: {
-        "messages.$[message].feedback": feedback,
-        "messages.$[message].feedbackReview": feedbackReview,
-      },
-    }, {
-      arrayFilters: [{ "message._id": messageId, "message.role": "assistant" }],
-      runValidators: true,
+    const recorded = await recordAssistantFeedback({
+      userId: req.user.id, conversationId: req.params.id, messageId, feedback,
     });
-
-    if (result.matchedCount === 0) {
+    if (!recorded) {
       return res.status(400).json({ success: false, message: "Message không hợp lệ" });
     }
 

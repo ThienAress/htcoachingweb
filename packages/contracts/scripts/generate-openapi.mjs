@@ -294,6 +294,10 @@ const stream = paths["/ai-messages"].post.responses[200];
 stream.description = "Luồng SSE. Mỗi dòng data chứa một đối tượng JSON theo schema assistantEvent.";
 stream.content = { "text/event-stream": stream.content["application/json"] };
 
+paths["/ai-conversations/{id}/reports"] = {
+  post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
+};
+
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
 };

@@ -20,6 +20,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   }
   expect(Object.keys(api.paths["/ai-messages"].post.responses[200].content)).toEqual(["text/event-stream"]);
   expect(contracts).toEqual({
+    "post /ai-conversations/{id}/reports": ["assistantReportRequest", "assistantReportResponse"],
     "get /ai-chat-capabilities": [undefined, "assistantCapabilitiesResponse"],
     "get /ai-conversations": [undefined, "assistantListResponse"],
     "get /ai-conversations/{id}": [undefined, "assistantConversationResponse"],

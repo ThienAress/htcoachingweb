@@ -17,6 +17,7 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "POST /ai-conversations/:id/reports": "bearer",
   "GET /ai-chat-capabilities": "bearer",
   "GET /ai-conversations": "bearer",
   "GET /ai-conversations/:id": "bearer",

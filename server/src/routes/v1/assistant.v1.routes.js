@@ -1,7 +1,7 @@
-import { assistantConversationParams, assistantRequest } from "@htcoaching/contracts";
+import { assistantConversationParams, assistantReportRequest, assistantRequest } from "@htcoaching/contracts";
 import { canUseAppAssistant } from "../../config/appAiChat.js";
 import { chatStream } from "../../controllers/ai.controller.js";
-import { capabilities, detail, list } from "../../controllers/v1/assistant.v1.controller.js";
+import { capabilities, detail, list, report } from "../../controllers/v1/assistant.v1.controller.js";
 import { prepareAiChatRequest } from "../../middlewares/aiChatRequest.js";
 import { enforceAiCredits } from "../../middlewares/aiCredits.js";
 import { ensureAiActor } from "../../middlewares/aiGuestSession.js";
@@ -73,6 +73,11 @@ export function registerAssistantRoutes(router) {
       paramsError: { success: false, code: "VALIDATION_FAILED", message: "Hãy chọn lại cuộc trò chuyện." },
     }),
     afterValidate: [checkAccess], handler: detail,
+  });
+  defineRoute(router, {
+    method: "post", path: "/ai-conversations/:id/reports", operation: "ai_chat.report", auth: "bearer",
+    limiter: apiLimiter, validate: validateV1({ params: assistantConversationParams, body: assistantReportRequest }),
+    afterValidate: [checkAccess], handler: report,
   });
   defineRoute(router, {
     method: "post", path: "/ai-messages", operation: "ai_chat.send", auth: "bearer",

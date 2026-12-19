@@ -23,7 +23,11 @@ export const assistantCard = z.strictObject({
     label: title, detail: z.string().max(500),
   })).min(1).max(16),
 });
+export const assistantReportRequest = z.strictObject({ messageId: id });
+export const assistantReportResponse = successEnvelope(z.strictObject({ reported: z.literal(true) }));
 const message = z.strictObject({
+  messageId: id.optional(),
+  reported: z.boolean().optional(),
   role: z.enum(["user", "assistant"]),
   text: z.string().max(20000),
   card: assistantCard.nullable(),
@@ -46,7 +50,7 @@ export const assistantEvent = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("text"), content: z.string().min(1).max(20000) }),
   z.strictObject({ type: z.enum(["tool_start", "tool_result"]) }),
   z.strictObject({ type: z.literal("ui_card"), card: assistantCard }),
-  z.strictObject({ type: z.literal("done"), conversationId: id, duplicate: z.boolean() }),
+  z.strictObject({ type: z.literal("done"), conversationId: id, duplicate: z.boolean(), messageId: id.optional() }),
   z.strictObject({ type: z.literal("error"), conversationId: id, retryable: z.boolean() }),
 ]);
 

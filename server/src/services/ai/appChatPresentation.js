@@ -106,7 +106,11 @@ export function appChatMessages(messages) {
       // Tin tool chỉ được chuyển thẻ hiển thị, không chuyển văn bản nội bộ hay đối số.
       const text = role === "assistant" && content ? appChatText(content) || hidden : "";
       const card = uiCard ? appChatCard(uiCard) : null;
-      if (text || card) output.push({ role: "assistant", text, card });
+      if (text || card) {
+        const feedback = role === "assistant" && message._id
+          ? { messageId: String(message._id), reported: message.feedback === "down" } : {};
+        output.push({ role: "assistant", text, card, ...feedback });
+      }
     }
   }
   return output;
@@ -132,7 +136,10 @@ function publicEvent(frame) {
     case "text":
       return { type, content: frame.content };
     case "done":
-      return { type, conversationId: String(frame.conversationId), duplicate: frame.duplicate === true };
+      return {
+        type, conversationId: String(frame.conversationId), duplicate: frame.duplicate === true,
+        ...(frame.messageId && { messageId: frame.messageId }),
+      };
     case "error":
       return { type, conversationId: String(frame.conversationId), retryable: frame.retryable === true };
     default:

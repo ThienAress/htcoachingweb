@@ -115,6 +115,8 @@ it("stream tiếng Việt, trừ đúng một lượt, đo chi phí và không g
   expect(stream.find(frame => frame.type === "quota").remaining).toBe(start - 1);
   expect(stream.filter(frame => frame.type === "text").map(frame => frame.content).join("")).toContain("hoa tím");
   const { conversationId } = stream.at(-1);
+  const saved = await ChatConversation.findById(conversationId);
+  expect(stream.at(-1).messageId).toBe(saved.messages.at(-1).id);
   expect(stream.at(-1)).toMatchObject({ type: "done", duplicate: false });
   expect(frames(await chat(body)).at(-1)).toEqual({ type: "done", duplicate: true, conversationId });
   expect(await remaining()).toBe(start - 1);
