@@ -121,6 +121,45 @@ it("tự theo dõi chỉ lưu cá nhân, cập nhật nhiều lần, hủy khôi
   expect(reads.some(path => /timeline|wellness-targets|comments/.test(path))).toBe(false);
 });
 
+it("lưu thói quen không báo đã lưu hay khóa phần sức khỏe đang nhập của khách tự theo dõi", async () => {
+  const marked = { ...self, journalId: profile.id, revision: 1 };
+  const write = jest.fn()
+    .mockReturnValueOnce(ok(marked))
+    .mockReturnValueOnce(ok({ ...marked, revision: 2, wellness: { ...day.wellness, sleepHours: 7.5 } }));
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (method === "PUT") return write(input);
+    if (path === root) return ok(self);
+    if (path.startsWith("/coaching-habits")) return ok({
+      ...list, items: [{ ...dailyHabit, completion: write.mock.calls.length ? "completed" : null }],
+    });
+  });
+  await fill("Giấc ngủ (giờ)", "7,5");
+  await tap("Đã làm, Đi bộ");
+  await waitFor(() => expect(screen.getByLabelText("Đã làm, Đi bộ")).toBeChecked());
+  expect(write.mock.calls[0][0].patch).not.toHaveProperty("wellness");
+  expect(screen.queryByText("Đã lưu")).toBeNull();
+  expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
+  await waitFor(() => expect(screen.getByLabelText("Lưu sức khỏe")).toBeEnabled());
+  await tap("Lưu sức khỏe");
+  expect(await screen.findByText("Đã lưu")).toBeVisible();
+  expect(write.mock.calls[1][0]).toMatchObject({
+    expectedRevision: 1, patch: { wellness: { sleepHours: 7.5 } },
+  });
+});
+
+it("giá trị sức khỏe bằng 0 vẫn là dữ liệu đã lưu, bản đang sửa thì chưa", async () => {
+  await renderTracking(<Journal />, path => path === root ? ok({
+    ...self, journalId: profile.id, revision: 1, wellness: { ...day.wellness, steps: 0 },
+  }) : undefined);
+  expect(await screen.findByText("Đã lưu")).toBeVisible();
+  await tap("Cập nhật sức khỏe");
+  await fill("Số bước", "500");
+  expect(screen.queryByText("Đã lưu")).toBeNull();
+  await tap("Hủy cập nhật sức khỏe");
+  expect(screen.getByLabelText("Số bước")).toHaveDisplayValue("0");
+  expect(screen.getByText("Đã lưu")).toBeVisible();
+});
+
 it("đánh dấu nguyên tử, lý do sau nộp và quy tắc thói quen HLV", async () => {
   const write = jest.fn().mockReturnValue(ok({ ...submitted, revision: 2, correctionCount: 1 }));
   await renderTracking(<Journal />, (path, method, input) => {
