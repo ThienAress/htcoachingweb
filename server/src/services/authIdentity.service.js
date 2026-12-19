@@ -149,6 +149,26 @@ export const resolveProviderLogin = async (input) => {
   return withIdentityTransaction(profile.provider, (session) => login(profile, session));
 };
 
+export const resolveReauthenticationUser = async (userId, input, session) => {
+  const profile = normalizeProfile(input);
+  const mismatch = () => failure(403, "REAUTH_ACCOUNT_MISMATCH",
+    "Hãy xác thực bằng đúng tài khoản đang đăng nhập.");
+  // Chỉ cho phép định danh đã có của chính chủ. Trong cùng snapshot,
+  // login kiểm lại cả email Google đã xác minh nếu liên kết còn chờ duyệt.
+  const linked = await AuthIdentity.exists({
+    userId, provider: profile.provider, subject: profile.subject,
+  }).session(session);
+  if (!linked) throw mismatch();
+  try {
+    const { user } = await login(profile, session);
+    if (!user._id.equals(userId)) throw mismatch();
+    return user;
+  } catch (error) {
+    if (error.status === 409) throw mismatch();
+    throw error;
+  }
+};
+
 export const linkAppleIdentity = async (userId, input) => {
   const profile = normalizeProfile(input);
   if (profile.provider !== "apple") throw rejected();

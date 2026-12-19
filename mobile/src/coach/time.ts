@@ -1,0 +1,26 @@
+import { vietnamDateKey } from "../ui/dates";
+
+const clock = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+export function checkinTime(time: string) {
+  const date = new Date(time);
+  return { day: vietnamDateKey(date).split("-").reverse().join("/"), hour: clock.format(date) };
+}
+
+export function maskTime(value: string, separator: "/" | ":") {
+  const digits = value.replace(/\D/g, "").slice(0, separator === "/" ? 8 : 4);
+  const chunks = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)];
+  return chunks.filter(Boolean).join(separator);
+}
+
+export function parseTime(day: string, hour: string, original: string) {
+  const initial = checkinTime(original);
+  if (day === initial.day && hour === initial.hour) return original;
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hour)) return;
+  const key = day.split("/").reverse().join("-");
+  if (key.slice(0, 4) < vietnamDateKey().slice(0, 4)) return;
+  const date = new Date(key + "T" + hour + ":00+07:00");
+  if (Number.isFinite(date.getTime()) && vietnamDateKey(date) === key) return date.toISOString();
+}

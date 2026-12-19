@@ -9,7 +9,7 @@ import TrainerSubscription from "../models/TrainerSubscription.js";
 import TrainerTransferLock from "../models/TrainerTransferLock.js";
 import { getMaxClientsByPlan } from "../services/trainerPlanCatalog.service.js";
 import jwt from "jsonwebtoken";
-import { escapeRegex } from "../utils/escapeRegex.js";
+import { listCheckinOrders } from "../services/checkinQueries.service.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
 import { incrementMetric } from "../observability/metrics.js";
 import { safeLog } from "../utils/safeLogger.js";
@@ -28,10 +28,7 @@ import {
   createServiceEntitlementSnapshot,
 } from "../constants/serviceAccessPolicies.js";
 import { resolveDefaultAdminTrainer } from "../services/defaultAdminTrainer.service.js";
-import {
-  effectiveCoachOrderFilter,
-  resolveOrderCoach,
-} from "../services/effectiveCoach.service.js";
+import { resolveOrderCoach } from "../services/effectiveCoach.service.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
 
 const orderError = (status, code, message, data = null) =>
@@ -288,27 +285,7 @@ export const getOrders = async (req, res) => {
 
 export const getCheckinOrderOptions = async (req, res) => {
   try {
-    const search = String(req.query.search || "").trim().slice(0, 50);
-    const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 50);
-    const query = {
-      status: "approved",
-      sessions: { $gt: 0 },
-      ...(req.isAdmin
-        ? await effectiveCoachOrderFilter({ trainerId: req.user.id })
-        : { trainerId: req.user.id }),
-    };
-    if (search) {
-      const regex = new RegExp(escapeRegex(search), "i");
-      query.$and = [{ $or: [{ name: regex }, { email: regex }] }];
-    }
-
-    const orders = await trackDbQuery("order.checkin_options", () =>
-      Order.find(query)
-        .select("name email package sessions totalSessions trainerId")
-        .sort({ createdAt: -1 })
-        .limit(limit)
-        .lean(),
-    );
+    const orders = await listCheckinOrders(req.user, req.query);
     return res.json({ success: true, data: orders });
   } catch {
     return res.status(500).json({

@@ -1,15 +1,21 @@
 import type { Me } from "@htcoaching/contracts";
 import { roleLabels } from "@htcoaching/contracts";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Monitor from "lucide-react-native/icons/monitor";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { AppState, StyleSheet, Text, View } from "react-native";
+import { userMessage } from "../api/client";
 import { color, size, space, type } from "../theme";
 import { Action, Loading, Notice, Page } from "../ui/controls";
 import { LoginScreen } from "./LoginScreen";
 import type { Session } from "./session";
 
-type Member = { profile: Me; session: Session };
+type SignedIn = { profile: Me; session: Session };
+type Member = SignedIn & {
+  mode: "customer" | "coach";
+  canDelete: boolean;
+  switchMode?: () => void;
+};
 const MemberContext = createContext<Member | null>(null);
 
 export function useMember() {
@@ -18,16 +24,16 @@ export function useMember() {
   return member;
 }
 
-function Customer({ children, profile, session }: Member & { children: ReactNode }) {
+function Workspace({ children, profile, session }: SignedIn & { children: ReactNode }) {
   // Một bộ nhớ đệm riêng cho mỗi phiên, kể cả khi đăng nhập lại cùng tài khoản.
   const [client] = useState(() => new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false, gcTime: 0 } },
   }));
   useEffect(() => () => client.clear(), [client]);
   return (
-    <MemberContext.Provider value={{ profile, session }}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    </MemberContext.Provider>
+    <QueryClientProvider client={client}>
+      <Capabilities profile={profile} session={session}>{children}</Capabilities>
+    </QueryClientProvider>
   );
 }
 
@@ -66,23 +72,57 @@ export function AuthGate({ children, session }: Props) {
     );
   }
   if (state.phase !== "active") return <Page><Loading label="Đang kiểm tra phiên đăng nhập…" /></Page>;
-  const { profile } = state;
-  if (profile.role !== "user") {
+  return <Workspace key={state.profile.id} session={session} profile={state.profile}>{children}</Workspace>;
+}
+
+function Capabilities({ children, profile, session }: SignedIn & { children: ReactNode }) {
+  const [customer, setCustomer] = useState(false);
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: ["coach-capabilities", profile.id],
+    queryFn: session.checkins.capabilities,
+    networkMode: "always",
+  });
+  useEffect(() => {
+    if (!data?.coachMode) return;
+    const listener = AppState.addEventListener("change", state => {
+      if (state === "active") void refetch();
+    });
+    return () => listener.remove();
+  }, [data?.coachMode, refetch]);
+
+  if (!data) {
+    if (!error) return <Page><Loading label="Đang kiểm tra quyền truy cập…" /></Page>;
+    return (
+      <Page>
+        <Notice>{userMessage(error)}</Notice>
+        <Action label="Thử lại" tone="primary" busy={isFetching} onPress={() => refetch()} />
+        <Logout session={session} />
+      </Page>
+    );
+  }
+
+  const mode = data.coachMode && !(customer && data.customerMode) ? "coach" : "customer";
+  const switchMode = data.customerMode && data.coachMode ? () => setCustomer(value => !value) : undefined;
+  if (mode === "coach" ? !data.checkinEnabled : !data.customerMode) {
     return (
       <Page>
         <View style={styles.staff}>
           <Monitor color={color.primary} size={size.touch} />
-          <Text style={type.small}>{roleLabels[profile.role]}</Text>
+          <Text style={type.small}>{roleLabels[profile.role === "user" ? "trainer" : profile.role]}</Text>
           <Text style={type.screen} accessibilityRole="header">Tài khoản này làm việc trên web</Text>
-          <Text style={type.body}>
-            Ứng dụng dành cho khách hàng. Huấn luyện viên và quản trị viên tiếp tục dùng bản web HT Coaching trên máy tính.
-          </Text>
+          <Text style={type.body}>Check-in trên app chưa bật cho tài khoản của bạn. Hãy tiếp tục dùng bản web HT Coaching trên máy tính.</Text>
+          {switchMode && <Action label="Chuyển sang Khách" tone="primary" onPress={switchMode} />}
         </View>
         <Logout session={session} />
       </Page>
     );
   }
-  return <Customer session={session} profile={profile}>{children}</Customer>;
+  const canDelete = mode === "coach" && data.canDelete;
+  return (
+    <MemberContext.Provider key={mode + canDelete} value={{ profile, session, mode, canDelete, switchMode }}>
+      {children}
+    </MemberContext.Provider>
+  );
 }
 
 const styles = StyleSheet.create({

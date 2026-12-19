@@ -19,6 +19,12 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "get /coach-capabilities": [undefined, "coachCapabilitiesResponse"],
+    "get /orders/checkin-options": [undefined, "checkinOptionsResponse"],
+    "get /check-ins": [undefined, "checkinHistoryResponse"],
+    "post /check-ins": ["checkinCreateRequest", "checkinCreateResponse"],
+    "put /check-ins/{id}": ["checkinUpdateRequest", "checkinUpdateResponse"],
+    "delete /check-ins/{id}": [undefined, "checkinDeleteResponse"],
     "get /weekly-checkins/me": [undefined, "weeklyPeriodsResponse"],
     "get /weekly-checkins/{weekStartDateKey}": [undefined, "weeklyCheckinResponse"],
     "put /weekly-checkins/{weekStartDateKey}": ["weeklySaveRequest", "weeklyCheckinResponse"],
@@ -56,6 +62,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "post /auth/apple": ["appleLoginRequest", "authResponse"],
     "post /auth/identities/apple": ["appleLinkRequest", "appleLinkResponse"],
     "post /auth/refresh": ["refreshRequest", "authResponse"],
+    "post /auth/reauthentications": ["reauthenticationRequest", "authResponse"],
     "post /auth/logout": [undefined, "logoutResponse"],
     "get /auth/sessions": [undefined, "sessionsResponse"],
     "delete /auth/sessions/{id}": [undefined, "revokeSessionResponse"],

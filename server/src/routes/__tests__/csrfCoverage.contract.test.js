@@ -253,16 +253,23 @@ describe("CSRF policy fixtures", () => {
 });
 
 describe("ADR 0005 Phase 0A", () => {
+  it("xác thực lại trên app chỉ nhận Bearer", () => {
+    const reauth = v1Router.stack.find(({ v1Policy }) => v1Policy.path === "/auth/reauthentications");
+    expect(reauth.v1Policy).toMatchObject({ method: "post", auth: "bearer" });
+  });
+
   it("kiểm chính sách mọi thao tác ghi v1 của khách và bắt buộc CSRF khi xoá qua cookie", async () => {
     const app = express();
     app.use((req, _res, next) => { req.cookies = {}; next(); });
     const writes = v1Router.stack.filter(({ v1Policy }) =>
       v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
+      ["delete", "/check-ins/:id", "bearer"],
       ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/me", "cookie|bearer"],
       ["delete", "/push-devices/current", "bearer"],
       ["patch", "/coaching-comments/:commentId", "bearer"],
+      ["post", "/check-ins", "bearer"],
       ["post", "/coaching-comments", "bearer"],
       ["post", "/coaching-habits", "bearer"],
       ["post", "/coaching-habits/:id/status", "bearer"],
@@ -274,6 +281,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/notifications/read-all", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
+      ["put", "/check-ins/:id", "bearer"],
       ["put", "/coaching-habits/:id", "bearer"],
       ["put", "/daily-journals/:dateKey", "bearer"],
       ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],

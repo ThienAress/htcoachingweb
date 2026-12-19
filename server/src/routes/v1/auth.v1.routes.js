@@ -1,5 +1,5 @@
 import {
-  appleLinkRequest, appleLoginRequest, googleLoginRequest, refreshRequest, sessionParams,
+  appleLinkRequest, appleLoginRequest, googleLoginRequest, reauthenticationRequest, refreshRequest, sessionParams,
 } from "@htcoaching/contracts";
 import { readProviderConfig } from "../../config/providerAuth.js";
 import {
@@ -22,7 +22,7 @@ const appleDisabled = (_req, res) => res.status(503).json({
 
 export const registerAuthRoutes = (router, { env, fetchImpl } = {}) => {
   const config = readProviderConfig(env);
-  const { loginGoogle, loginApple, linkApple } = createAppAuthController({ config, fetchImpl });
+  const { loginGoogle, loginApple, linkApple, reauthenticate } = createAppAuthController({ config, fetchImpl });
   defineRoute(router, {
     method: "post", path: "/auth/google", auth: "public",
     operation: "auth.google", validate: googleLogin, handler: loginGoogle,
@@ -34,6 +34,10 @@ export const registerAuthRoutes = (router, { env, fetchImpl } = {}) => {
   defineRoute(router, {
     method: "post", path: "/auth/identities/apple", auth: "bearer",
     operation: "auth.apple.link", validate: config.apple ? appleLink : appleDisabled, handler: linkApple,
+  });
+  defineRoute(router, {
+    method: "post", path: "/auth/reauthentications", auth: "bearer",
+    operation: "auth.reauthenticate", validate: validateV1({ body: reauthenticationRequest }), handler: reauthenticate,
   });
   defineRoute(router, {
     method: "post", path: "/auth/refresh", auth: "public",

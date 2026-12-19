@@ -15,6 +15,12 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /coach-capabilities": "bearer",
+  "GET /orders/checkin-options": "bearer",
+  "GET /check-ins": "bearer",
+  "POST /check-ins": "bearer",
+  "PUT /check-ins/:id": "bearer",
+  "DELETE /check-ins/:id": "bearer",
   "GET /weekly-checkins/me": "bearer",
   "GET /weekly-checkins/:weekStartDateKey": "bearer",
   "PUT /weekly-checkins/:weekStartDateKey": "bearer",
@@ -51,6 +57,7 @@ const expected = {
   "POST /auth/google": "public",
   "POST /auth/apple": "public",
   "POST /auth/refresh": "public",
+  "POST /auth/reauthentications": "bearer",
   "POST /auth/identities/apple": "bearer",
   "POST /auth/logout": "bearer",
   "GET /me": "cookie|bearer",
@@ -104,6 +111,10 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (["/coach-capabilities", "/orders/checkin-options", "/check-ins", "/check-ins/:id"].includes(route.path)) {
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
       if (route.path.startsWith("/weekly-checkins") && method !== "GET") {
         expect(handlers).toContain(weeklyCheckinMutationLimiter);
       }

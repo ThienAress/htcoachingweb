@@ -1,5 +1,6 @@
 import { resolveGeminiMealScanDataUseMode } from "./geminiMealScanDataUse.js";
 import { isAuthCutoverMaintenanceEnabled } from "./authCutover.js";
+import { readAppCheckinConfig } from "./appCheckin.js";
 import { resolveMealScanProvider } from "./mealScanProvider.js";
 import { parseSePayCutoverAt } from "./sepay.js";
 import { getMorningHealthReminderMode } from "./backgroundJobs.js";
@@ -562,6 +563,15 @@ export const validateProductionEnvironment = (
   validateRequiredText(env, findings, "ADMIN_EMAIL", {
     minimum: 3,
   });
+  validateBooleanSetting(env, findings, "APP_CHECKIN_ENABLED");
+  if (!readAppCheckinConfig(env).validIds) {
+    addFinding(
+      findings,
+      "errors",
+      "APP_CHECKIN_TRAINER_IDS_INVALID",
+      "APP_CHECKIN_TRAINER_IDS must be empty, * or a comma-separated list of ObjectIds.",
+    );
+  }
   const defaultAdminTrainerId = String(
     env.DEFAULT_ADMIN_TRAINER_ID || "",
   ).trim();

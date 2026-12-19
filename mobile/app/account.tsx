@@ -1,7 +1,7 @@
 import { roleLabels } from "@htcoaching/contracts";
 import LogOut from "lucide-react-native/icons/log-out";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { Devices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
 import { userMessage } from "../src/api/client";
@@ -12,7 +12,7 @@ import { color, radius, size, space, type } from "../src/theme";
 import { Action, Notice, Page } from "../src/ui/controls";
 
 export default function Account() {
-  const { profile, session } = useMember();
+  const { profile, session, mode, canDelete, switchMode } = useMember();
   const apple = useAppleAvailable();
   const [busy, setBusy] = useState<"link" | "logout">();
   const [linked, setLinked] = useState(false);
@@ -45,7 +45,8 @@ export default function Account() {
     void session.logout();
   }
 
-  const name = profile.name.trim() || roleLabels[profile.role];
+  const role = mode === "coach" && profile.role === "user" ? "trainer" : profile.role;
+  const name = profile.name.trim() || roleLabels[role];
   if (deleting) return <DeleteAccount onCancel={() => setDeleting(false)} />;
   return (
     <Page tab>
@@ -57,10 +58,20 @@ export default function Account() {
         <View style={styles.profile}>
           <Text style={type.heading}>{name}</Text>
           <Text style={type.small} selectable>{profile.email || "Chưa có địa chỉ email"}</Text>
-          <Text style={styles.role}>{roleLabels[profile.role]}</Text>
+          <Text style={styles.role}>{roleLabels[role]}</Text>
         </View>
       </View>
       {message ? <Notice>{message}</Notice> : null}
+      {switchMode && (
+        <Action label={mode === "coach" ? "Chuyển sang Khách" : "Chuyển sang HLV"}
+          disabled={!!busy} onPress={switchMode} />
+      )}
+      {canDelete && (
+        <Action label="Trang quản trị trên web" disabled={!!busy} onPress={() => {
+          void Linking.openURL("https://htcoachingweb.io.vn/admin/dashboard")
+            .catch(() => setMessage("Chưa mở được trang quản trị. Vui lòng thử lại."));
+        }} />
+      )}
       {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
       {apple && !linked && (
         <Action label="Liên kết tài khoản Apple" onPress={link} busy={busy === "link"} disabled={!!busy} />

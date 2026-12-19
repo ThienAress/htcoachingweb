@@ -1,18 +1,29 @@
+import { authResponse } from "@htcoaching/contracts";
+import { isAppCheckinEnabled } from "../../config/appCheckin.js";
+import { incrementMetric } from "../../observability/metrics.js";
 import { exchangeAppleToken } from "../../services/appleToken.service.js";
 import { linkAppleIdentity, resolveProviderLogin } from "../../services/authIdentity.service.js";
 import {
-  createAppSession, logoutAppSession, refreshAppSession,
+  createAppSession, logoutAppSession, refreshAppSession, replaceAdminSession,
 } from "../../services/authSessionApp.service.js";
 import { loginWithGoogleProfile } from "../../services/googleLogin.service.js";
 import { createProviderIdVerifier } from "../../services/providerIdToken.service.js";
+import { safeLog } from "../../utils/safeLogger.js";
+import { sendApiError } from "../../utils/sendApiError.js";
 
 const sendSession = (req, res, { clientType, data }) => {
   req.authPlatform = clientType;
   return res.json({ success: true, data });
 };
 
+const reportRejection = (provider, reason) => {
+  safeLog.security("auth.reauth_rejected", { provider, reason });
+  incrementMetric("auth.reauth_rejected");
+};
+
 export const createAppAuthController = ({ config, fetchImpl }) => {
-  const { verifyGoogleIdToken, verifyAppleIdToken } = createProviderIdVerifier({ config, fetchImpl });
+  const { verifyGoogleIdToken, verifyAppleIdToken, verifyReauthentication } =
+    createProviderIdVerifier({ config, fetchImpl });
   const saveAppleCredential = (identity, { authorizationCode, rawNonce }) =>
     exchangeAppleToken(identity, authorizationCode, { config, fetchImpl, verifyAppleIdToken, rawNonce });
 
@@ -41,7 +52,37 @@ export const createAppAuthController = ({ config, fetchImpl }) => {
     return res.json({ success: true, data: { linked: true } });
   };
 
-  return { loginGoogle, loginApple, linkApple };
+  const reauthenticate = async (req, res) => {
+    const deny = (code, message) => sendApiError(res, { status: 403, code }, req.v1Operation, {
+      fallbackMessage: message,
+    });
+    if (req.user.role !== "admin") return deny("FORBIDDEN", "Chỉ quản trị viên được xóa check-in.");
+    if (!isAppCheckinEnabled(req.user)) {
+      return deny("APP_CHECKIN_DISABLED", "Check-in trên app chưa bật cho tài khoản của bạn. Hãy tiếp tục dùng bản web.");
+    }
+    const { provider } = req.body;
+    if (provider === "apple" && (req.authPlatform !== "ios" || !config.apple)) {
+      return deny("APPLE_SIGN_IN_DISABLED", "Đăng nhập bằng Apple chưa sẵn sàng. Vui lòng dùng cách đăng nhập khác.");
+    }
+    let profile;
+    try {
+      profile = await verifyReauthentication(req.body, req.authSessionId, req.authTime);
+    } catch {
+      reportRejection(provider, "REAUTH_INVALID");
+      return deny("REAUTH_INVALID", "Chưa xác thực được tài khoản. Hãy đăng nhập lại rồi thử lại.");
+    }
+    try {
+      const { data } = await replaceAdminSession({
+        userId: req.user.id, sessionId: req.authSessionId, profile,
+      });
+      return res.json(authResponse.parse({ success: true, data }));
+    } catch (error) {
+      if (error.code === "REAUTH_ACCOUNT_MISMATCH") reportRejection(provider, error.code);
+      throw error;
+    }
+  };
+
+  return { loginGoogle, loginApple, linkApple, reauthenticate };
 };
 
 export const refresh = async (req, res) => {

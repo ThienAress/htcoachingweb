@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import debt from "./apiNamingDebt.json";
 import { findNamingViolations, scanApiRoutes } from "./apiNamingScan.js";
+import { v1Router } from "../v1/index.js";
 
 // Cổng "chỉ giảm, không tăng" cho tên endpoint (quy tắc: .claude/rules/api-design.md, ADR 0002).
 // Endpoint mới phải đúng quy tắc; endpoint cũ vi phạm nằm trong apiNamingDebt.json. Đổi tên hoặc xóa xong
@@ -12,6 +13,14 @@ const check = (method, path) => findNamingViolations([{ method, path }]);
 describe("API naming", () => {
   const routes = scanApiRoutes();
   const violations = findNamingViolations(routes);
+
+  it("kiểm tra cả tên tài nguyên v1 sau tiền tố phiên bản", () => {
+    const operations = v1Router.stack.map(({ v1Policy: { method, path } }) => ({
+      method: method.toUpperCase(), path: "/api" + path,
+    }));
+    expect(operations).toContainEqual({ method: "POST", path: "/api/check-ins" });
+    expect(findNamingViolations(operations)).toEqual([]);
+  });
 
   it("reads the real route table (guards the scanner itself)", () => {
     expect(routes.length).toBeGreaterThan(300);

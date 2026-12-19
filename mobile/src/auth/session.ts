@@ -1,12 +1,13 @@
 import {
   appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, googleLoginRequest,
   deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
-  revokeOthersResponse, revokeSessionResponse,
+  reauthenticationRequest, revokeOthersResponse, revokeSessionResponse,
   sessionParams, sessionsResponse,
   type AppleLoginRequest, type AuthData, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
 import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
+import { createCheckinsApi } from "../api/checkins";
 import { createCustomerApi } from "../api/customer";
 import { createJournalApi } from "../api/journal";
 import { createProgressApi } from "../api/progress";
@@ -28,6 +29,7 @@ const sessionRejected = (error: unknown): error is ApiError =>
   error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
 
 export class Session {
+  readonly checkins = createCheckinsApi(this.request.bind(this));
   readonly meals = createMealsApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));
   readonly journal = createJournalApi(this.request.bind(this));
@@ -125,12 +127,16 @@ export class Session {
     return this.refreshing;
   }
 
-  private async request<T>(path: string, schema: ResponseSchema<T>, options: RequestOptions = {}) {
+  private async request<T>(
+    path: string, schema: ResponseSchema<T>, options: RequestOptions = {},
+    discard?: (data: T) => Promise<void>,
+  ) {
     const epoch = this.epoch;
     const original = this.access;
     if (!original && this.state.phase !== "active") throw expired();
     const attempt = async (accessToken: string) => {
       const data = await this.send(path, schema, { ...options, accessToken });
+      if (epoch !== this.epoch && discard) await discard(data);
       this.check(epoch);
       return data;
     };
@@ -191,14 +197,34 @@ export class Session {
     return this.send("/auth/logout", logoutResponse, { method: "POST", accessToken }).catch(() => undefined);
   }
 
+  async adminSessionId() {
+    if (this.state.phase !== "active" || this.state.profile.role !== "admin") throw expired();
+    const current = (await this.listDevices()).filter(device => device.current);
+    if (current.length !== 1) throw expired();
+    return current[0]!.id;
+  }
+
+  private async verifyAdmin(login: Login) {
+    const proof = login.provider === "google"
+      ? { provider: login.provider, idToken: login.body.idToken, nonce: login.body.nonce }
+      : { provider: login.provider, identityToken: login.body.identityToken, rawNonce: login.body.rawNonce };
+    const input = reauthenticationRequest.safeParse(proof);
+    if (!input.success) throw new ApiError("Hãy đăng nhập lại bằng đúng tài khoản quản trị.");
+    // Nếu đăng xuất trong lúc máy chủ thay phiên, thu hồi cả phiên vừa cấp.
+    return this.request("/auth/reauthentications", authResponse, { method: "POST", body: input.data },
+      async data => { await this.endSession(data.accessToken); });
+  }
+
   async reauthenticate(login: Login) {
-    if (this.state.phase !== "active" || this.state.profile.role !== "user") throw expired();
+    if (this.state.phase !== "active" || this.state.profile.role === "trainer") throw expired();
     const epoch = this.epoch;
-    const owner = this.state.profile.id;
-    const data = await this.authenticate(login);
-    if (epoch !== this.epoch || data.user.id !== owner || data.user.role !== "user") {
+    const { id: owner, role } = this.state.profile;
+    const admin = role === "admin";
+    const data = admin ? await this.verifyAdmin(login) : await this.authenticate(login);
+    if (epoch !== this.epoch || data.user.id !== owner || data.user.role !== role) {
       await this.endSession(data.accessToken);
       this.check(epoch);
+      if (admin) throw new ApiError("Hãy đăng nhập lại bằng đúng tài khoản quản trị.");
       throw new ApiError("Vui lòng đăng nhập lại bằng đúng tài khoản bạn muốn xoá.");
     }
 
@@ -215,6 +241,8 @@ export class Session {
     } finally {
       if (next === this.epoch) this.refreshing = undefined;
     }
+    // Với quản trị viên, máy chủ đã thay thế phiên cũ trong cùng giao dịch.
+    if (admin) return;
     if (next === this.epoch) this.device?.start(owner, this.meals);
     if (previous && previous.value !== data.accessToken) void this.endSession(previous.value);
   }

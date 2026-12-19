@@ -42,6 +42,9 @@ paths["/auth/identities/apple"] = {
   post: operation("auth.apple.link", bearer, "appleLinkResponse", "appleLinkRequest"),
 };
 paths["/auth/refresh"] = { post: operation("auth.refresh", [], "authResponse", "refreshRequest") };
+paths["/auth/reauthentications"] = {
+  post: operation("auth.reauthenticate", bearer, "authResponse", "reauthenticationRequest"),
+};
 paths["/auth/logout"] = { post: operation("auth.logout", bearer, "logoutResponse") };
 paths["/auth/sessions"] = {
   get: operation("auth.sessions.list", shared, "sessionsResponse"),
@@ -191,6 +194,24 @@ paths["/progress"] = {
 };
 paths["/body-assessments"] = {
   get: operation("body_assessment.list", bearer, "bodyAssessmentsResponse", null, null, contracts.assessmentQuery),
+};
+
+paths["/coach-capabilities"] = {
+  get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
+};
+paths["/orders/checkin-options"] = {
+  get: operation("order.checkin_options", bearer, "checkinOptionsResponse", null, null, contracts.checkinOptionsQuery),
+};
+paths["/check-ins"] = {
+  get: operation("checkin.list", bearer, "checkinHistoryResponse", null, null, contracts.checkinHistoryQuery),
+  post: operation("checkin.create", bearer, "checkinCreateResponse", "checkinCreateRequest"),
+};
+const createCheckin = paths["/check-ins"].post;
+createCheckin.responses[201] = { ...createCheckin.responses[200], description: "Đã ghi nhận buổi tập" };
+createCheckin.responses[200].description = "Buổi tập đã được ghi nhận trước đó";
+paths["/check-ins/{id}"] = {
+  put: operation("checkin.update", bearer, "checkinUpdateResponse", "checkinUpdateRequest", contracts.checkinParams),
+  delete: operation("checkin.delete", bearer, "checkinDeleteResponse", null, contracts.checkinParams),
 };
 
 const api = {
