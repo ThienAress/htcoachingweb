@@ -64,7 +64,7 @@ function MemberTabs() {
   return (
     <>
       {customer && <DeviceEvents />}
-      <Tabs screenOptions={{
+      <Tabs backBehavior="history" screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: color.primary,
         tabBarInactiveTintColor: color.secondary,
@@ -76,6 +76,11 @@ function MemberTabs() {
           {customerTabs.map(tab)}
           <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
+          <Tabs.Screen name="workout-plans" options={{ title: "Giáo án", href: null }} />
+          <Tabs.Screen name="workout-plan" options={{ title: "Chi tiết giáo án", href: null }} />
+          <Tabs.Screen name="exercises" options={{ title: "Thư viện bài tập", href: null }} />
+          <Tabs.Screen name="exercise" options={{ title: "Hướng dẫn bài tập", href: null }} />
+          <Tabs.Screen name="training-schedule" options={{ title: "Lịch tập", href: null }} />
           <Tabs.Screen name="progress" options={{ title: "Tiến trình cơ thể", href: null }} />
         </Tabs.Protected>
         <Tabs.Protected guard={customer && mealScanEnabled}>

@@ -1,0 +1,69 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+import type { ReactElement, ReactNode } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ApiError, userMessage } from "../api/client";
+import { color, space, type } from "../theme";
+import { Action, Loading, Notice } from "./controls";
+import { layout, Pager } from "./QueryContent";
+import { TrackingHeader } from "./Tracking";
+
+// Chỉ giữ bản đã xem trong RAM của phiên. Lỗi quyền hoặc nội dung bị gỡ phải ẩn bản cũ.
+export const sessionRead = { networkMode: "always", gcTime: 5 * 60_000 } as const;
+
+export function readable<T>(query: UseQueryResult<T>) {
+  if (!query.error || (query.error instanceof ApiError && query.error.status === 0)) return query.data;
+}
+
+export function ReadStatus<T>({ query, loading }: { query: UseQueryResult<T>; loading: string }) {
+  if (query.isPending) return <Loading label={loading} />;
+  if (!query.error) return null;
+  return (
+    <View style={layout.stack}>
+      <Notice>{readable(query) ? "Đang mất mạng. Bạn đang xem dữ liệu đã tải." : userMessage(query.error)}</Notice>
+      <Action label="Thử lại" busy={query.isFetching} onPress={() => query.refetch()} />
+    </View>
+  );
+}
+
+type Result<T> = { items: T[]; total: number; limit: number; page: number };
+type CatalogProps<T extends { id: string }> = {
+  title: string;
+  empty: string;
+  query: UseQueryResult<Result<T>>;
+  controls?: ReactNode;
+  renderItem: (item: T) => ReactElement;
+  onPage: (page: number) => void;
+};
+
+export function Catalog<T extends { id: string }>({ title, empty, query, controls, renderItem, onPage }: CatalogProps<T>) {
+  const data = readable(query);
+  return (
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+      <FlatList
+        data={data?.items ?? []} keyExtractor={item => item.id} renderItem={({ item }) => renderItem(item)}
+        contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+        refreshing={query.isRefetching} onRefresh={() => query.refetch()}
+        ListHeaderComponent={(
+          <View style={layout.stack}>
+            <TrackingHeader title={title} />
+            {controls}
+            <ReadStatus query={query} loading="Đang tải danh sách…" />
+            {data && <Text style={type.small} accessibilityLiveRegion="polite">
+              {data.items.length ? data.total + " kết quả" : empty}
+            </Text>}
+          </View>
+        )}
+        ListFooterComponent={data && (
+          <Pager page={data.page} count={Math.max(1, Math.ceil(data.total / data.limit))}
+            disabled={query.isFetching} onPage={onPage} />
+        )}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.bg },
+  content: { flexGrow: 1, width: "100%", alignSelf: "center", maxWidth: 620, padding: space.xl, gap: space.md },
+});

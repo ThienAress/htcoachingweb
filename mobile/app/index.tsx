@@ -76,6 +76,8 @@ function Overview({ day }: { day: Today }) {
     {
       title: "Lịch & bài tập", Icon: Dumbbell, hidden: self,
       description: "Huấn luyện, giáo án và điểm danh.",
+      label: "Mở lịch tập trong tuần",
+      open: () => router.push({ pathname: "/training-schedule", params: { dateKey: day.dateKey } }),
       detail: schedule ? schedule.startTime + " · " + schedule.exerciseType
         : training.percent === null ? "Không có nhiệm vụ" : "Tiến độ tập luyện " + training.percent + "%",
     },
@@ -130,9 +132,9 @@ function Overview({ day }: { day: Today }) {
       </View>
       <View style={layout.stack}>
         {sections.filter(section => !section.hidden).map(({ title, description, detail, Icon, open, label }) => (
-          <Pressable key={title} onPress={open} disabled={!open} accessible={!!open}
-            accessibilityRole={open ? "button" : undefined} accessibilityLabel={label}
-            style={({ pressed }) => [layout.card, styles.module, open && styles.actionable, pressed && styles.next]}>
+          <Pressable key={title} onPress={open} accessible
+            accessibilityRole="button" accessibilityLabel={label}
+            style={({ pressed }) => [layout.card, styles.module, styles.actionable, pressed && styles.next]}>
             <Icon size={22} color={color.primary} />
             <View style={layout.fill}>
               <Text style={type.heading} accessibilityRole="header">{title}</Text>

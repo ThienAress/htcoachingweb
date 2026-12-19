@@ -1,10 +1,11 @@
 import type { Training } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { type } from "../src/theme";
-import { Page } from "../src/ui/controls";
+import { Action, Page } from "../src/ui/controls";
 import { dateTime } from "../src/ui/dates";
 import { layout, Pager, QueryContent } from "../src/ui/QueryContent";
 
@@ -66,7 +67,12 @@ export default function TrainingScreen() {
       <View style={layout.stack}>
         <Text style={type.screen} accessibilityRole="header">Tập luyện</Text>
         <Text style={type.label}>Họ tên: {profile.name}</Text>
-        <Text style={type.small}>Xem lịch tập và hướng dẫn bài tập chi tiết sắp có trên app.</Text>
+        <Text style={type.small}>Xem lịch tập và hướng dẫn bài tập chi tiết.</Text>
+        <Action label="Lịch tập và đặt lịch" tone="primary" onPress={() => router.push("/training-schedule")} />
+        <View style={layout.row}>
+          <Action label="Giáo án của tôi" onPress={() => router.push("/workout-plans")} />
+          <Action label="Thư viện bài tập" onPress={() => router.push("/exercises")} />
+        </View>
       </View>
       <QueryContent query={query} loading="Đang tải lịch sử tập luyện…">
         {data => <History data={data} />}

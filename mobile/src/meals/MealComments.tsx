@@ -18,16 +18,16 @@ export function MealComments({ journalId }: { journalId: string }) {
   return <ReportComments targetId={journalId} />;
 }
 
-type CommentProps = { targetId: string; weekly?: boolean; coach?: boolean };
+type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean };
 
-export function ReportComments({ targetId, weekly = false, coach = false }: CommentProps) {
+export function ReportComments({ targetId, weekly = false, workout = false, coach = false }: CommentProps) {
   const { session: { meals, coachMeals }, profile } = useMember();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Edit>();
   const [body, setBody] = useState("");
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
-  const target = { targetType: weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
+  const target = { targetType: workout ? "workout_plan" : weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
   const key = coach ? ["coach-meals", profile.id, targetId, "comments"] :
     ["comments", profile.id, targetId, target.targetType];
   const sending = useRef(false);
@@ -76,13 +76,13 @@ export function ReportComments({ targetId, weekly = false, coach = false }: Comm
   return (
     <View style={layout.card}>
       <Text style={type.heading} accessibilityRole="header">
-        {coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
+        {workout ? "Trao đổi về giáo án" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
       <QueryContent query={query} loading="Đang tải nhận xét…">
         {thread => (
           <>
             {!thread.items.length && <Text style={type.small}>
-              {weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
+              {workout ? "Chưa có nhận xét về giáo án." : weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
             </Text>}
             {thread.items.map(item => (
               <View key={item.id} style={layout.stack}>
