@@ -2,15 +2,74 @@
 
 Ngày 19/12/2026 · Nhánh `codex/goi-15-ra-soat` · Nền `codex/goi-14-ky-thuat-pilot` tại `3107d8a6`.
 
-**Đã sửa 6 lỗi chức năng mức major và ghi nhận 10 mục minor. Phần tìm lỗ hổng chưa thực hiện.** Kết quả dưới đây chỉ xác nhận các luồng nghiệp vụ và các bộ kiểm thử đã chạy. Chưa có kết luận an toàn bảo mật để duyệt phát hành.
+**Gói 15 đã sửa 6 lỗi chức năng mức major và ghi nhận 10 mục minor. Lượt kiểm tra bổ sung đạt 629/629 ca trong 80 tệp.** Bảng dưới đây đối chiếu 10 mục bảo mật với các ca hồi quy ngoại tuyến có sẵn. Phạm vi xác nhận giới hạn ở các tình huống đã chạy.
 
 ## Phạm vi và phương pháp
 
 - Mốc so sánh `git diff 472f832a^1..codex/goi-14-ky-thuat-pilot` từ `f945af22` đến `3107d8a6` gồm 468 tệp, thêm 55.258 dòng và bỏ 2.517 dòng. Đặc tả OpenAPI có 96 thao tác.
 - Đối chiếu mã giao diện của 24 màn trong `mobile/app`, bố cục và màn đăng nhập với web, ADR 0004, 0005, 0007 và các đặc tả ứng dụng. Dùng dữ liệu giả theo vai trò khách coaching, khách tự theo dõi, HLV và quản trị. Kiểm thử điều hướng bằng Expo Router, kiểm thử dịch vụ qua API v1 và MongoDB tạm.
 - Mức major áp dụng khi luồng chính bị chặn, có thể mất dữ liệu đã nhập, đưa bữa hết hạn vào hàng đợi hoặc xác nhận tác vụ cho sai buổi. Mỗi lỗi có ca kiểm thử tái hiện thất bại trước khi sửa. Các số dòng bên dưới trỏ tới mã sau sửa ở `97e3e355`, đường dẫn tính từ gốc repo.
-- Phần tìm lỗ hổng theo checklist của Gói 15, bao gồm thử truy cập chéo tài khoản và lạm dụng phiên, chưa thực hiện. Các bộ kiểm thử hồi quy sẵn có chỉ cung cấp kết quả theo kịch bản của dự án. Chưa thử trên điện thoại thật, tài khoản thật hay nhà cung cấp bên ngoài.
+- Kiểm tra bảo mật theo các ca hồi quy có sẵn trên dữ liệu giả. Thử xâm nhập độc lập, tài khoản thật, nhà cung cấp thật và thiết bị thật nằm ngoài lượt kiểm tra này.
 - Codex thực hiện phần rà soát này trong một phiên duy nhất do thiếu công cụ gọi trực tiếp `collaboration.spawn_agent`.
+
+## Kiểm tra bảo mật bằng các bộ hồi quy ngoại tuyến
+
+Ngày 19/12/2026, kiểm tra tại `0a3774d7` trên Node 22.23.1. Cả 10 mục của Gói 15 đều có bằng chứng từ ca kiểm thử hiện có. Kết quả xác nhận các tình huống dưới đây với dữ liệu giả, thiết bị mô phỏng và MongoDB tạm. Phạm vi gồm cả các ca chức năng chạy cùng tệp.
+
+| Bộ đã chạy lại | Tệp | Ca đạt | Thời gian |
+| --- | ---: | ---: | ---: |
+| Server, nhóm v1 và các chính sách dùng chung | 30 | 257/257 | 199,42 giây |
+| Contracts, `npm --prefix packages/contracts test` | 15 | 77/77 | 5,19 giây |
+| Mobile, `npx jest --clearCache` rồi `npm test` trong `mobile` | 35 | 295/295 | 162,15 giây |
+| **Tổng lượt bổ sung** | **80** | **629/629** | |
+
+Trong 257 ca server, toàn bộ 20 tệp tại `server/src/routes/v1/__tests__/` đạt 161/161 ca. Mười tệp về định tuyến, ghi log, lượt dùng và phiên đạt 96/96 ca.
+
+Đã đối chiếu kết quả JSON của Vitest và Jest theo từng tệp. Cả 629 ca đều đạt, 0 ca bỏ qua. Các ca này thuộc bộ 6.933 ca đã chạy ở lượt trước. Từ `97e3e355` đến `0a3774d7` chỉ thay đổi báo cáo.
+
+`npm run security:data-boundaries` ghi nhận 0 vi phạm trong các tệp Git theo dõi. `node scripts/check-secrets.mjs` cũng đạt.
+
+### Bằng chứng theo 10 mục
+
+Các tên tệp `.integration.test.js` và `v1Policy.contract.test.js` viết ngắn trong bảng nằm dưới `server/src/routes/v1/__tests__/`. Các đường dẫn còn lại tính từ gốc repo. Số dòng trỏ tới ca kiểm thử hoặc điều kiện kiểm chứng.
+
+| Mục | Kết quả quan sát trong hồi quy | Bằng chứng tiêu biểu |
+| --- | --- | --- |
+| 1. Phạm vi dữ liệu theo chủ và vai trò | Các ca kiểm tra danh sách và chi tiết giáo án, gói cá nhân, lịch tập và thực đơn đều đạt. Các ca HLV kiểm tra lại phân công, quyền hiện tại và trạng thái hết buổi. | `workouts.integration.test.js:36`, `workouts.integration.test.js:114`, `customer.integration.test.js:86`, `meals.integration.test.js:120`, `coachClientsAccess.integration.test.js:77`, `coachMeals.integration.test.js:173` |
+| 2. Chính sách route, Bearer, cookie và giới hạn | Ca kiểm tra đối chiếu bảng route thực với khai báo, phương thức và middleware. Các ca phân biệt phiên web và ứng dụng, áp dụng giới hạn và kiểm tra tiền tố đều đạt. Bốn tệp v1Policy, csrfCoverage, prefixCoverage và apiNaming đạt lần lượt 4, 26, 10 và 6 ca. | `v1Policy.contract.test.js:142`, `v1Policy.contract.test.js:230`, `v1Auth.integration.test.js:120`, `server/src/routes/__tests__/prefixCoverage.contract.test.js:31` |
+| 3. Cờ tính năng | Khi thiếu cờ hoặc cấu hình sai trong các tình huống đã thử, check-in và danh sách khách HLV bị khóa. Trợ lý và quét món ăn kiểm tra điều kiện sử dụng trước các bước tính lượt hoặc xử lý ảnh. | `checkins.integration.test.js:120`, `coachClientsAccess.integration.test.js:44`, `assistant.integration.test.js:56`, `mealScans.integration.test.js:64` |
+| 4. Trừ và hoàn buổi, credit | Web và app gửi cùng một lần check-in chỉ trừ một buổi. Ca cạnh tranh buổi cuối và hoàn buổi lặp đều đạt. Sổ lượt dùng kiểm tra ghi nhận một lần và hoàn một lần. Quét món ăn và trợ lý kiểm tra hoàn lượt khi nhà cung cấp giả gặp lỗi. | `checkins.integration.test.js:257`, `checkins.integration.test.js:273`, `server/src/services/__tests__/serviceUsageLedger.test.js:166` và `:190`, `mealScans.integration.test.js:146`, `assistant.integration.test.js:159` |
+| 5. Trường dữ liệu trong DTO | Hồ sơ khách trong màn hình HLV giới hạn ở các chỉ số được công bố. Các ca về thông tin liên hệ, lịch sử, trường nội bộ và mã thiết bị đều đạt. | `packages/contracts/tests/coachClients.test.ts:4`, `packages/contracts/tests/responses.test.ts:54`, `coachMeals.integration.test.js:165`, `pushDevices.integration.test.js:66` |
+| 6. Dữ liệu ghi log | Năm ca của bộ ghi log kiểm tra việc che dữ liệu lồng nhau, số điện thoại, thông tin định danh và chuỗi truy vấn đã ký. Ca trợ lý kiểm nội dung hội thoại. Ca xác thực lại giới hạn thông tin ghi khi từ chối. | `server/src/utils/__tests__/safeLogger.test.js:6`, `:38` và `:79`, `assistant.integration.test.js:110`, `coachReauthentication.integration.test.js:191` |
+| 7. Ảnh và URL có hạn | Đã kiểm số lượng, dung lượng, định dạng thực, mã hóa lại ảnh và loại EXIF/GPS. Hợp đồng chấp nhận thời hạn 300 giây, từ chối 301 giây. Ứng dụng yêu cầu lại liên kết khi mở ảnh lỗi. | `mealPhotos.integration.test.js:70` và `:87`, `coachMeals.integration.test.js:203`, `packages/contracts/tests/mealPhotos.test.ts:12`, `mobile/tests/__tests__/meals.test.tsx:146` |
+| 8. Vòng đời phiên và xác thực lại | Các ca về thời hạn theo vai trò, hết hạn chờ, thu hồi, xử lý dùng lại mã làm mới và xác thực lại trước thao tác cần xác nhận đều đạt. Ca giao dịch thất bại kiểm việc giữ trạng thái ban đầu. | `server/src/services/__tests__/authSessionApp.service.test.js:74`, `:125` và `:134`, `v1Auth.integration.test.js:154`, `coachReauthentication.integration.test.js:88` và `:233` |
+| 9. Nội dung trả phí | Các màn chào, nhật ký, báo cáo tuần, tiến trình và quét món ăn đã qua các ca kiểm tra ẩn liên kết giá hoặc lời mời thanh toán. Phần đối chiếu màn hình bên dưới ghi riêng các chuỗi liên quan tới quyền lợi. | `mobile/tests/__tests__/journalNavigation.test.tsx:30`, `mobile/tests/__tests__/journal.test.tsx:64`, `mobile/tests/__tests__/weekly.test.tsx:142`, `mobile/tests/__tests__/progress.test.tsx:43`, `mobile/tests/__tests__/mealScan.test.tsx:150` |
+| 10. SecureStore và dữ liệu cục bộ | Các ca kiểm tra chỉ ghi mã làm mới vào SecureStore, dọn kho khi đăng xuất kể cả khi mất mạng, xóa hàng đợi bữa và đưa người dùng về màn chào. Ca ảnh kiểm tra bộ nhớ đệm trong RAM. | `mobile/src/auth/__tests__/tokenStore.test.ts:11`, `mobile/src/auth/__tests__/session.test.ts:213`, `mobile/src/meals/__tests__/queue.test.ts:166`, `mobile/tests/__tests__/router.test.tsx:35`, `mobile/tests/__tests__/meals.test.tsx:146` |
+
+### Phạm vi cần xác nhận riêng
+
+- **Quyền truy cập và dữ liệu đầu ra.** OpenAPI có 96 thao tác. Các bộ kiểm tra hợp đồng đối chiếu khai báo và việc gắn route. Kiểm tra nghiệp vụ dùng các tổ hợp vai trò và tài nguyên đã có trong bộ test. Chưa có số liệu bao phủ từng tổ hợp cho cả 96 thao tác hay toàn bộ đầu ra log khi vận hành.
+- **Ảnh.** Bằng chứng về thời hạn URL đến từ hợp đồng và dịch vụ giả. Việc dịch vụ lưu trữ thực tế từ chối liên kết sau hạn chưa được đo.
+- **Thiết bị.** Các ca Jest kiểm tra lệnh gọi SecureStore, trạng thái giao diện và hàng đợi SQLite tạm. Việc dọn mọi bộ nhớ đệm và dữ liệu trên thiết bị thật sau đăng xuất chưa được đo.
+
+### Cách chạy và đối chiếu
+
+- Dùng bản sao tạm trên ổ D từ các tệp Git theo dõi, loại tệp môi trường và thư mục riêng, đối chiếu byte với mã gốc. Dùng thư viện đã cài và MongoDB tạm. Đặt npm ở chế độ ngoại tuyến, tắt tự tải MongoDB và tắt tự nạp dotenv của Expo. `npm --prefix packages/contracts run openapi:check` đã biên dịch và đối chiếu đặc tả thành công.
+- Chạy `node server/node_modules/vitest/vitest.mjs run --root server` với thư mục `src/routes/v1/__tests__/` cùng 10 tệp sau, tính từ `server/`. Vitest và Jest xuất thêm JSON vào thư mục tạm để đếm ca theo từng tệp.
+- Lần đầu chỉ đạt 256/257 ca vì bản sao thiếu `client/src` mà `server/src/routes/__tests__/prefixCoverage.contract.test.js:108` cần để đối chiếu đường dẫn. Đã thêm 804 tệp nguồn web từ cùng commit, đối chiếu từng tệp rồi chạy lại đủ 30 tệp server. Lần sau đạt 257/257 ca với cùng điều kiện kiểm thử.
+
+```text
+src/routes/__tests__/csrfCoverage.contract.test.js
+src/routes/__tests__/prefixCoverage.contract.test.js
+src/routes/__tests__/apiNaming.contract.test.js
+src/utils/__tests__/safeLogger.test.js
+src/services/__tests__/serviceUsageLedger.test.js
+src/services/__tests__/serviceAccessPolicy.test.js
+src/controllers/__tests__/aiUsageMeter.integration.test.js
+src/controllers/__tests__/aiCredits.integration.test.js
+src/services/__tests__/trainerAppSession.test.js
+src/services/__tests__/authSessionApp.service.test.js
+```
 
 ## Phát hiện đã sửa
 
@@ -127,7 +186,7 @@ Tên màn ứng với tệp `.tsx` trong `mobile/app`. Cột web dùng đường
 
 **Nội dung trả phí.** Đã soát chuỗi hiển thị và liên kết tĩnh trong `mobile/app` và `mobile/src`. Các bước đăng ký ở `mobile/app/index.tsx:31` là mô tả trạng thái. Số dư ở `mobile/src/account/DeleteAccount.tsx:23` nằm trong thông báo quyền lợi khi xóa tài khoản. Hai chỗ mở liên kết ngoài quan sát được là trang quản trị và video bài tập. Chưa thấy nút mua, nạp, gia hạn, nâng cấp hay đường dẫn thanh toán trực tiếp trong mã màn hình đã đọc.
 
-## Kiểm chứng
+## Kiểm chứng toàn bộ Gói 15 ở lượt đầu
 
 Dùng Node 22.23.1 qua `fnm`. Lệnh chạy ở gốc trừ khi ghi rõ thư mục. Tổng cộng 6.933 ca đạt trong năm bộ contracts, ops, mobile, server và client. Các nhóm kiểm thử nêu ở từng lỗi đã tính trong số này.
 
@@ -156,7 +215,7 @@ Dùng Node 22.23.1 qua `fnm`. Lệnh chạy ở gốc trừ khi ghi rõ thư m�
 - Chốt cách xử lý biểu mẫu đặt hoặc đổi lịch khi rời màn. Bản sửa ưu tiên ngày được mở và bỏ trạng thái xác nhận cũ. Biểu mẫu đặt hoặc đổi còn dang dở cũng được khởi tạo lại khi quay về.
 - Chốt thời gian giữ mục tiêu TDEE. Bản sửa dùng bộ nhớ phiên đến khi đặt lại hoặc kết thúc phiên, phù hợp với đặc tả công cụ dinh dưỡng.
 - Chốt phạm vi sau pilot cho chỉnh hồ sơ, đổi tên hoặc sửa thực đơn, đánh giá cộng đồng và mở chi tiết từ hộp thư. Các thao tác này hiện có phạm vi khác trên web.
-- Phần rà soát bảo mật độc lập vẫn cần kết quả riêng trước quyết định phát hành. Kết quả chức năng ở đây chỉ bao phủ phạm vi đã nêu.
+- Chốt phạm vi kiểm chứng trước khi phát hành đối với quyền theo từng thao tác, log vận hành, thời hạn URL ảnh và dữ liệu trên thiết bị thật. Lượt bổ sung dùng bộ test ngoại tuyến hiện có.
 
 ## Bài học
 
@@ -165,3 +224,4 @@ Dùng Node 22.23.1 qua `fnm`. Lệnh chạy ở gốc trừ khi ghi rõ thư m�
 - Nút nộp vẫn bật qua nửa đêm · Trạng thái cho phép ghi có thể hết hạn trước lần tải lại tiếp theo · `mobile/app/meals.tsx`.
 - Ca đầu của nhật ký quá thời gian khi cache trống · Jest phải biên dịch React Native trong lần dựng đầu tiên · `mobile/tests/__tests__/journal.test.tsx`.
 - Bộ server tự nạp tệp cấu hình và bản sao ban đầu thiếu dữ liệu tĩnh · Phụ thuộc khi nhập mô-đun và các đường dẫn từ gốc repo · `server/src/config/env.js`, `server/src/services/skillRadar.service.js`.
+- Kiểm tra tiền tố thiếu dữ liệu đối chiếu · Bản sao chạy test server cần cả `client/src` của cùng commit · `server/src/routes/__tests__/prefixCoverage.contract.test.js:108`.
