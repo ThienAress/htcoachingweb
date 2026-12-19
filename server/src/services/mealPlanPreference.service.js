@@ -92,9 +92,10 @@ export const normalizeMealPlanPreferences = (input) => {
   return { allergyStatus, allergens, otherAllergenText, budgetVndPerDay };
 };
 
-export const getOwnMealPlanPreferences = async (userId) => {
+export const getOwnMealPlanPreferences = async (userId, session = null) => {
   const user = await User.findById(userId)
     .select("+mealPlanPreferences")
+    .session(session)
     .lean();
   if (!user) {
     throw preferenceError("USER_NOT_FOUND", "Không tìm thấy tài khoản", 404);

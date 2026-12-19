@@ -1,7 +1,9 @@
 // controllers/recipe.controller.js
 import Recipe from "../models/Recipe.js";
 import { v2 as cloudinary } from "cloudinary";
-import { trackDbQuery } from "../observability/queryTelemetry.js";
+import {
+  publishedRecipeBySlug, publishedRecipes, recipeAreas, recipeCategories,
+} from "../services/recipeCatalog.service.js";
 import { safeLog } from "../utils/safeLogger.js";
 import { recordCloudinaryUsage } from "../observability/providerUsageMetrics.js";
 import { triggerNetlifyBuild } from "../utils/triggerBuild.js";
@@ -9,7 +11,6 @@ import RecipeReview from "../models/RecipeReview.js";
 import {
   normalizeManualRecipeNutrition,
   normalizeStoredRecipeNutritionUnits,
-  toPublicRecipeNutrition,
 } from "../services/recipeNutrition.service.js";
 import {
   isPinnedRecipePostStateEligible,
@@ -205,121 +206,8 @@ const pickAllowedFields = (body) => {
 // Lấy danh sách recipes (phân trang, filter, search) – public
 export const getRecipes = async (req, res) => {
   try {
-    const {
-      search = "",
-      category,
-      area,
-      tag,
-      source,
-      view,
-      page: rawPage,
-      limit: rawLimit,
-    } = req.query;
-
-    const query = { isPublished: true };
-    const prerenderView = view === "prerender";
-
-    if (search) {
-      const safeSearch = search
-        .trim()
-        .slice(0, 100)
-        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      query.$or = [
-        { name: { $regex: safeSearch, $options: "i" } },
-        { nameEn: { $regex: safeSearch, $options: "i" } },
-      ];
-    }
-    if (category) query.category = String(category).trim().slice(0, 100);
-    // Gộp "Việt Nam" và "Vietnamese" khi filter
-    if (area) {
-      const normalizedArea = String(area).trim().slice(0, 100);
-      query.area =
-        normalizedArea === "Việt Nam"
-          ? { $in: ["Việt Nam", "Vietnamese"] }
-          : normalizedArea;
-    }
-    if (tag) query.tags = String(tag).trim().slice(0, 100);
-    if (["mealdb", "ai", "manual"].includes(source)) query.source = source;
-
-    const page = Math.max(parseInt(rawPage, 10) || 1, 1);
-    const limit = Math.min(
-      Math.max(parseInt(rawLimit, 10) || 12, 1),
-      50,
-    );
-    const skip = (page - 1) * limit;
-
-    // Aggregate: sort Việt Nam lên đầu
-    const pipeline = [
-      { $match: query },
-      {
-        $addFields: {
-          _vn: {
-            $cond: [
-              { $in: ["$area", ["Việt Nam", "Vietnamese"]] },
-              0,
-              1,
-            ],
-          },
-        },
-      },
-      { $sort: { _vn: 1, createdAt: -1 } },
-      { $skip: skip },
-      { $limit: limit },
-      {
-        $project: prerenderView
-          ? {
-              name: 1,
-              nameEn: 1,
-              slug: 1,
-              category: 1,
-              area: 1,
-              thumbnail: 1,
-              prepTime: 1,
-              tags: 1,
-              source: 1,
-              ingredients: 1,
-              instructions: 1,
-              nutrition: 1,
-              sourceUrl: 1,
-              updatedAt: 1,
-            }
-          : {
-              name: 1,
-              slug: 1,
-              category: 1,
-              area: 1,
-              thumbnail: 1,
-              prepTime: 1,
-              tags: 1,
-              source: 1,
-            },
-      },
-    ];
-
-    const [recipes, total] = await trackDbQuery("recipe.public.list", () =>
-      Promise.all([
-        Recipe.aggregate(pipeline),
-        Recipe.countDocuments(query),
-      ]),
-    );
-
-    const publicRecipes = prerenderView
-      ? recipes.map((recipe) => ({
-          ...recipe,
-          nutrition: toPublicRecipeNutrition(recipe.nutrition),
-        }))
-      : recipes;
-
-    res.json({
-      success: true,
-      data: publicRecipes,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    });
+    const { data, pagination } = await publishedRecipes(req.query);
+    res.json({ success: true, data, pagination });
   } catch (err) {
     return errorHandler(err, req, res);
   }
@@ -328,22 +216,13 @@ export const getRecipes = async (req, res) => {
 // Lấy chi tiết recipe theo slug – public
 export const getRecipeBySlug = async (req, res) => {
   try {
-    const recipe = await Recipe.findOne({
-      slug: String(req.params.slug || "").toLowerCase().trim().slice(0, 180),
-      isPublished: true,
-    }).select("-youtubeUrl").lean();
+    const recipe = await publishedRecipeBySlug(req.params.slug);
     if (!recipe) {
       return res
         .status(404)
         .json({ success: false, message: "Không tìm thấy công thức" });
     }
-    res.json({
-      success: true,
-      data: {
-        ...recipe,
-        nutrition: toPublicRecipeNutrition(recipe.nutrition),
-      },
-    });
+    res.json({ success: true, data: recipe });
   } catch (err) {
     return errorHandler(err, req, res);
   }
@@ -352,13 +231,7 @@ export const getRecipeBySlug = async (req, res) => {
 // Lấy danh sách categories (cho filter UI) – public
 export const getRecipeCategories = async (req, res) => {
   try {
-    const categories = await Recipe.distinct("category", {
-      isPublished: true,
-    });
-    res.json({
-      success: true,
-      data: categories.filter(Boolean).sort(),
-    });
+    res.json({ success: true, data: await recipeCategories() });
   } catch (err) {
     return errorHandler(err, req, res);
   }
@@ -367,17 +240,7 @@ export const getRecipeCategories = async (req, res) => {
 // Lấy danh sách areas/quốc gia (cho filter UI) – public
 export const getRecipeAreas = async (req, res) => {
   try {
-    let areas = await Recipe.distinct("area", { isPublished: true });
-    // Normalize: gộp "Vietnamese" → "Việt Nam"
-    areas = [...new Set(areas.map((a) => (a === "Vietnamese" ? "Việt Nam" : a)))]
-      .filter(Boolean);
-    // Sort: Việt Nam lên đầu, còn lại alphabetical
-    areas.sort((a, b) => {
-      if (a === "Việt Nam") return -1;
-      if (b === "Việt Nam") return 1;
-      return a.localeCompare(b);
-    });
-    res.json({ success: true, data: areas });
+    res.json({ success: true, data: await recipeAreas() });
   } catch (err) {
     return errorHandler(err, req, res);
   }

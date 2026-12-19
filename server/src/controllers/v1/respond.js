@@ -8,6 +8,15 @@ const remap = {
 };
 
 const messages = {
+  SAVED_MEAL_PLAN_NOT_FOUND: "Không tìm thấy thực đơn đã lưu.",
+  INVALID_SAVED_MEAL_PLAN_TITLE: "Vui lòng chọn tên thực đơn khác, dài tối đa 30 ký tự.",
+  INVALID_SAVED_MEAL_PLAN: "Vui lòng kiểm tra lại món và khối lượng trong từng bữa.",
+  MEAL_PLAN_PREFERENCES_INVALID: "Hãy kiểm tra nhóm dị ứng và ngân sách mỗi ngày.",
+  MEAL_PREFERENCES_REQUIRED: "Hãy xác nhận dị ứng và kiểm tra lại mục Khác trước khi chọn món.",
+  MEAL_PREFERENCES_CHANGED: "Điều kiện ăn hoặc số lượt đã thay đổi. Hãy tải lại trước khi tiếp tục.",
+  MEAL_FOOD_EXCLUDED: "Một món không còn phù hợp với điều kiện ăn. Hãy chọn món khác.",
+  MEAL_FOOD_COVERAGE: "Cần đủ nguồn đạm, tinh bột và chất béo để gợi ý thực đơn.",
+  MEAL_PLAN_LIMIT: "Bạn đã dùng hết lượt gợi ý thực đơn. Bạn vẫn có thể tự chọn món.",
   WORKOUT_PLAN_NOT_FOUND: "Không tìm thấy giáo án. Vui lòng tải lại danh sách.",
   EXERCISE_NOT_FOUND: "Không tìm thấy bài tập. Vui lòng chọn lại.",
   SCHEDULE_NOT_EDITABLE: "Lịch này không thể thay đổi. Vui lòng tải lại.",

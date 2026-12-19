@@ -31,6 +31,12 @@ describe("prefixes that other code depends on", () => {
   it("mounts every declared v1 operation, including coach check-ins", () => {
     const paths = v1Router.stack.map(({ v1Policy }) => "/api/v1" + v1Policy.path);
     expect(paths).toContain("/api/v1/check-ins");
+    expect(paths).toContain("/api/v1/meal-plan-preferences/me");
+    expect(paths).toContain("/api/v1/meal-plan-suggestions");
+    expect(paths).toContain("/api/v1/saved-meal-plans");
+    expect(paths).toContain("/api/v1/saved-meal-plans/:id");
+    expect(paths).toContain("/api/v1/recipes/filters");
+    expect(paths).toContain("/api/v1/recipes/:slug");
     expect(paths).toContain("/api/v1/workout-plans/me");
     expect(paths).toContain("/api/v1/workout-plans/:id");
     expect(paths).toContain("/api/v1/exercises");

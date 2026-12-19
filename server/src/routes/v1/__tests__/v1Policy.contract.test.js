@@ -9,13 +9,21 @@ import { protectBearer, protectCookieOrBearer } from "../../../middlewares/beare
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
-import { scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
+import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /meal-plan-preferences/me": "bearer",
+  "PUT /meal-plan-preferences/me": "bearer",
+  "DELETE /meal-plan-preferences/me": "bearer",
+  "POST /meal-plan-suggestions": "bearer",
+  "POST /saved-meal-plans": "bearer",
+  "GET /saved-meal-plans/:id": "bearer",
+  "GET /recipes/filters": "bearer",
+  "GET /recipes/:slug": "bearer",
   "GET /workout-plans/me": "bearer",
   "GET /workout-plans/:id": "bearer",
   "GET /exercises": "bearer",
@@ -129,6 +137,10 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (route.path.startsWith("/meal-plan-") || route.path.startsWith("/recipes/") ||
+          route.path.startsWith("/saved-meal-plans/") || key === "POST /saved-meal-plans") {
+        expect(handlers).toContain(method === "GET" ? apiLimiter : savedMealPlanMutationLimiter);
+      }
       if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
         expect(handlers).toContain(method === "GET" ? apiLimiter : scheduleMutationLimiter);
       }
