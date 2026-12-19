@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { successEnvelope } from "./common.js";
+import { coachMealPhotoParams, coachMealResponse } from "./coachMeals.js";
+import { habitCreateRequest, habitMark } from "./habits.js";
+import { journalDay, wellnessTargetResponse } from "./journal.js";
+import { progress, progressQuery } from "./progress.js";
+import { todayParams } from "./today.js";
+import { weeklyMeasurements } from "./weeklyCheckins.js";
+import { workoutParams } from "./workouts.js";
+
+const id = workoutParams.shape.id;
+const dateKey = todayParams.shape.dateKey;
+export const coachClientParams = z.strictObject({ clientId: id });
+export const coachClientPhotoParams = coachClientParams.extend(coachMealPhotoParams.shape);
+export const coachClientWorkoutParams = coachClientParams.extend({ planId: id });
+export const coachClientQuery = progressQuery.extend({ dateKey });
+const client = z.strictObject({ id, name: z.string().min(1) });
+export const coachClientsResponse = successEnvelope(z.array(client).max(1000));
+
+// Cùng tám chỉ số với phần Nhật ký của HLV trên web.
+export const coachClientJournal = z.strictObject({
+  wellness: journalDay.shape.wellness.omit({ painArea: true }),
+  sharedNote: z.string(),
+});
+const meal = coachMealResponse.shape.data.pick({ id: true, entries: true, dailyTotals: true });
+const habit = z.strictObject({
+  title: z.string(), description: z.string(), createdByRole: z.enum(["trainer", "user"]),
+  status: z.enum(["active", "paused"]), schedule: habitCreateRequest.shape.schedule,
+  currentStreak: z.int().nonnegative(), scheduledToday: z.boolean(),
+  completion: habitMark.shape.status.nullable(),
+});
+const coachingDay = z.strictObject({
+  title: z.string(), note: z.string(), completed: z.boolean(), feedback: z.string(),
+  exercises: z.array(z.strictObject({
+    name: z.string(), sets: z.number(), reps: z.string(), weight: z.string(),
+    completed: z.boolean(), feedback: z.string(),
+  })),
+});
+export const coachClientResponse = successEnvelope(z.strictObject({
+  client, dateKey,
+  journal: coachClientJournal.nullable(), nutrition: meal.nullable(),
+  target: wellnessTargetResponse.shape.data, habits: z.array(habit),
+  progress, weekly: z.strictObject({
+    weekStartDateKey: dateKey, status: z.enum(["submitted", "reviewed"]), body: weeklyMeasurements,
+  }).nullable(),
+  coachingDay: coachingDay.nullable(),
+}));
+
+const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+const lesson = z.strictObject({
+  id, client, dateKey: dateKey.nullable(), dayOfWeek: z.int().min(0).max(6),
+  startTime: time, endTime: time, exerciseType: z.string(), notes: z.string(),
+});
+export const coachSchedulesResponse = successEnvelope(z.strictObject({
+  page: z.int().positive(), limit: z.int().min(1).max(50),
+  total: z.int().nonnegative(), items: z.array(lesson).max(50),
+}));
+export type CoachClient = z.infer<typeof client>;
+export type CoachClientOverview = z.infer<typeof coachClientResponse>["data"];
+export type CoachLesson = z.infer<typeof lesson>;

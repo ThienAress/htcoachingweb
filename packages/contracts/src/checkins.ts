@@ -12,6 +12,7 @@ export const coachCapabilities = z.strictObject({
   mealScanEnabled: z.boolean().optional(),
   assistantEnabled: z.boolean().optional(),
   mealFeedEnabled: z.boolean().optional(),
+  clientsEnabled: z.boolean().optional(),
   canDelete: z.boolean(),
 });
 export const coachCapabilitiesResponse = successEnvelope(coachCapabilities);

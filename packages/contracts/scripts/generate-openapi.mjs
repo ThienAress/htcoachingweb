@@ -304,7 +304,34 @@ paths["/coach-capabilities"] = {
 paths["/coach-capabilities"].get.parameters = [{
   name: "X-App-Meal-Features", in: "header", required: false, schema: { type: "string", const: "1" },
   description: "Nhận các trường quyền bữa ăn bổ sung trên app.",
+}, {
+  name: "X-App-Assistant", in: "header", required: false, schema: { type: "string", const: "1" },
+  description: "Nhận quyền trò chuyện với HT Assistant.",
+}, {
+  name: "X-App-Coach-Clients", in: "header", required: false, schema: { type: "string", const: "1" },
+  description: "Nhận quyền xem khách và lịch dạy trên app.",
 }];
+paths["/coach-clients"] = {
+  get: operation("coach_client.list", bearer, "coachClientsResponse"),
+};
+paths["/coach-clients/{clientId}"] = {
+  get: operation("coach_client.detail", bearer, "coachClientResponse", null, contracts.coachClientParams, contracts.coachClientQuery),
+};
+paths["/coach-clients/{clientId}/journals/{journalId}/photos/{photoId}/url"] = {
+  get: operation("coach_client.photo", bearer, "mealPhotoUrlResponse", null, contracts.coachClientPhotoParams),
+};
+paths["/coach-clients/{clientId}/workout-plans"] = {
+  get: operation("coach_client.workouts", bearer, "workoutPlanListResponse", null, contracts.coachClientParams, contracts.mealPageQuery),
+};
+paths["/coach-clients/{clientId}/workout-plans/{planId}"] = {
+  get: operation("coach_client.workout", bearer, "workoutPlanResponse", null, contracts.coachClientWorkoutParams),
+};
+paths["/coach-clients/{clientId}/body-assessments"] = {
+  get: operation("coach_client.assessments", bearer, "bodyAssessmentsResponse", null, contracts.coachClientParams, contracts.assessmentQuery),
+};
+paths["/coach-schedules"] = {
+  get: operation("coach_schedule.list", bearer, "coachSchedulesResponse", null, null, contracts.mealPageQuery),
+};
 paths["/coach-meals"] = {
   get: operation("coach_meal.list", bearer, "coachMealFeedResponse", null, null, contracts.coachMealQuery),
 };

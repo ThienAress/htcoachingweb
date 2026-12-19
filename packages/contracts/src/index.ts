@@ -7,6 +7,7 @@ export * from "./training.js";
 export * from "./workouts.js";
 export * from "./checkins.js";
 export * from "./coachMeals.js";
+export * from "./coachClients.js";
 export * from "./notifications.js";
 export * from "./pushDevices.js";
 export * from "./account.js";
