@@ -34,7 +34,10 @@ export default function Tdee() {
   const target = manualTarget(amounts);
 
   function selectTarget(value: MealTotals) {
-    cache.setQueryData(targetKey(profile.id), value);
+    // Màn tạo thực đơn chỉ đọc mục tiêu sau khi tải xong điều kiện ăn.
+    const key = targetKey(profile.id);
+    cache.setQueryDefaults(key, { gcTime: Infinity });
+    cache.setQueryData(key, value);
     router.push("/meal-builder");
   }
   function change(key: keyof TdeeForm, value: string) {
