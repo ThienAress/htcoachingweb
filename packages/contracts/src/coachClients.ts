@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { successEnvelope } from "./common.js";
-import { coachMealPhotoParams, coachMealResponse } from "./coachMeals.js";
+import { coachMealResponse } from "./coachMeals.js";
+import { mealPhotoParams } from "./mealPhotos.js";
 import { habitCreateRequest, habitMark } from "./habits.js";
 import { journalDay, wellnessTargetResponse } from "./journal.js";
 import { progress, progressQuery } from "./progress.js";
@@ -11,7 +12,7 @@ import { workoutParams } from "./workouts.js";
 const id = workoutParams.shape.id;
 const dateKey = todayParams.shape.dateKey;
 export const coachClientParams = z.strictObject({ clientId: id });
-export const coachClientPhotoParams = coachClientParams.extend(coachMealPhotoParams.shape);
+export const coachClientPhotoParams = coachClientParams.extend(mealPhotoParams.shape);
 export const coachClientWorkoutParams = coachClientParams.extend({ planId: id });
 export const coachClientQuery = progressQuery.extend({ dateKey });
 const client = z.strictObject({ id, name: z.string().min(1) });

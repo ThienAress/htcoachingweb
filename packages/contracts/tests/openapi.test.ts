@@ -22,7 +22,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   expect(contracts).toEqual({
     "get /coach-clients": [undefined, "coachClientsResponse"],
     "get /coach-clients/{clientId}": [undefined, "coachClientResponse"],
-    "get /coach-clients/{clientId}/journals/{journalId}/photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
+    "get /coach-clients/{clientId}/photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
     "get /coach-clients/{clientId}/workout-plans": [undefined, "workoutPlanListResponse"],
     "get /coach-clients/{clientId}/workout-plans/{planId}": [undefined, "workoutPlanResponse"],
     "get /coach-clients/{clientId}/body-assessments": [undefined, "bodyAssessmentsResponse"],

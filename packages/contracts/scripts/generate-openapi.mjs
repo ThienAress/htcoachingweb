@@ -317,8 +317,8 @@ paths["/coach-clients"] = {
 paths["/coach-clients/{clientId}"] = {
   get: operation("coach_client.detail", bearer, "coachClientResponse", null, contracts.coachClientParams, contracts.coachClientQuery),
 };
-paths["/coach-clients/{clientId}/journals/{journalId}/photos/{photoId}/url"] = {
-  get: operation("coach_client.photo", bearer, "mealPhotoUrlResponse", null, contracts.coachClientPhotoParams),
+paths["/coach-clients/{clientId}/photos/{photoId}/url"] = {
+  get: operation("coach_client.photo", bearer, "mealPhotoUrlResponse", null, contracts.coachClientPhotoParams, contracts.coachMealParams),
 };
 paths["/coach-clients/{clientId}/workout-plans"] = {
   get: operation("coach_client.workouts", bearer, "workoutPlanListResponse", null, contracts.coachClientParams, contracts.mealPageQuery),
