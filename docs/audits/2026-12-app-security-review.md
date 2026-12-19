@@ -2,7 +2,7 @@
 
 Ngày 19/12/2026 · Nhánh `codex/goi-15-ra-soat` · Nền `codex/goi-14-ky-thuat-pilot` tại `3107d8a6`.
 
-**Gói 15 đã sửa 6 lỗi chức năng mức major và ghi nhận 10 mục minor. Lượt kiểm tra bổ sung đạt 629/629 ca trong 80 tệp.** Bảng dưới đây đối chiếu 10 mục bảo mật với các ca hồi quy ngoại tuyến có sẵn. Phạm vi xác nhận giới hạn ở các tình huống đã chạy.
+**Gói 15 đã sửa 6 lỗi chức năng mức major và ghi nhận 10 mục minor. Lượt kiểm tra bổ sung đạt 629/629 ca trong 80 tệp.** Bảng phân quyền đối chiếu đủ 96 thao tác API v1 với 132 tổ hợp thao tác và vai trò có kết quả riêng.
 
 ## Phạm vi và phương pháp
 
@@ -46,9 +46,125 @@ Các tên tệp `.integration.test.js` và `v1Policy.contract.test.js` viết ng
 | 9. Nội dung trả phí | Các màn chào, nhật ký, báo cáo tuần, tiến trình và quét món ăn đã qua các ca kiểm tra ẩn liên kết giá hoặc lời mời thanh toán. Phần đối chiếu màn hình bên dưới ghi riêng các chuỗi liên quan tới quyền lợi. | `mobile/tests/__tests__/journalNavigation.test.tsx:30`, `mobile/tests/__tests__/journal.test.tsx:64`, `mobile/tests/__tests__/weekly.test.tsx:142`, `mobile/tests/__tests__/progress.test.tsx:43`, `mobile/tests/__tests__/mealScan.test.tsx:150` |
 | 10. SecureStore và dữ liệu cục bộ | Các ca kiểm tra chỉ ghi mã làm mới vào SecureStore, dọn kho khi đăng xuất kể cả khi mất mạng, xóa hàng đợi bữa và đưa người dùng về màn chào. Ca ảnh kiểm tra bộ nhớ đệm trong RAM. | `mobile/src/auth/__tests__/tokenStore.test.ts:11`, `mobile/src/auth/__tests__/session.test.ts:213`, `mobile/src/meals/__tests__/queue.test.ts:166`, `mobile/tests/__tests__/router.test.tsx:35`, `mobile/tests/__tests__/meals.test.tsx:146` |
 
+### Độ bao phủ phân quyền của 96 thao tác API v1
+
+Đối chiếu ngày 20/12/2026 trên nhánh Gói 15 tại `20f8c819`. So với lần chạy tại `0a3774d7`, chỉ có báo cáo thay đổi. Cả **96/96 thao tác** trong [OpenAPI](../../packages/contracts/openapi/v1.json) đều có ít nhất một ca tích hợp xác nhận kết quả theo tài khoản. **132/288 tổ hợp** thao tác và vai trò có kết quả riêng. Một tổ hợp khác chỉ có kết quả chung khi chạy đồng thời. Mẫu số 288 là 96 thao tác nhân ba vai trò, gồm cả các vai trò ngoài đối tượng sử dụng của từng tính năng.
+
+| Vai trò lưu trong cơ sở dữ liệu | Chỉ thành công | Chỉ từ chối | Có cả hai | Kết quả riêng | Chỉ kiểm chung | Chưa có bằng chứng trực tiếp |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Khách hàng (`user`) | 36 | 5 | 45 | 86/96 | 0 | 10 |
+| Huấn luyện viên (`trainer`) | 6 | 9 | 17 | 32/96 | 0 | 64 |
+| Quản trị viên (`admin`) | 5 | 4 | 5 | 14/96 | 1 | 81 |
+| **Tổng** | **47** | **18** | **67** | **132/288** | **1** | **155** |
+
+- **Đ** là ca thành công. **T** là ca bị từ chối theo quyền, phạm vi dữ liệu, điều kiện gói, hạn mức, cờ tính năng hoặc yêu cầu xác thực lại. **Đ/T** có cả hai kết quả ở các điều kiện khác nhau. Mỗi ô chỉ tính một lần.
+- **Đ*/T** ở dòng 79, 86, 87 và 94 có ca thành công nhờ thuê bao HLV của tài khoản `user`. Dòng 80 có ca thuê bao hết hạn. Dòng 91 có ca quản trị được phân công làm HLV mặc định. Ở dòng 94, **G** là ca HLV và quản trị cùng ghi buổi cuối, test chỉ đối chiếu cặp mã phản hồi chung.
+- **·** là chưa tìm thấy bằng chứng trực tiếp cho ô đó. Bảng mô tả những gì bộ test xác nhận. Quyền thực tế còn phụ thuộc tài khoản, gói, phân công và dữ liệu tại thời điểm gọi.
+- Chỉ tính lệnh gọi API v1 của ứng dụng có kiểm tra phản hồi hoặc tác động. Với đăng nhập, dùng vai trò tài khoản nhận được. Với thay đổi vai trò, dùng vai trò tại lần gọi. Ca chỉ kiểm cookie web, thiếu xác thực, dữ liệu sai, xung đột phiên bản, gọi thẳng service, kiểm schema và mô phỏng ở app nằm ngoài số đếm. Chỉ tính 404 khi ca kiểm một tài nguyên đã tồn tại nhưng nằm ngoài phạm vi được xem.
+- Mỗi dòng dùng phương thức và đường dẫn dưới `/api/v1` cùng `operationId`. Cột cuối ghi tên tệp rút gọn và số dòng trong [19 tệp tích hợp](../../server/src/routes/v1/__tests__/). Liên kết mở dòng đầu tiên được dẫn. Tệp hợp đồng `v1Policy` kiểm chính sách chung của route.
+
+| STT | Phương thức và đường dẫn | operationId | Khách | HLV | Quản trị | Bằng chứng trong test |
+| ---: | --- | --- | :---: | :---: | :---: | --- |
+| 1 | `POST /auth/google` | `auth.google` | Đ | Đ | · | [appLogin:112,138](../../server/src/routes/v1/__tests__/appLogin.integration.test.js#L112) |
+| 2 | `POST /auth/apple` | `auth.apple` | Đ | · | · | [appLogin:191](../../server/src/routes/v1/__tests__/appLogin.integration.test.js#L191) |
+| 3 | `POST /auth/identities/apple` | `auth.apple.link` | Đ | · | · | [appLogin:211](../../server/src/routes/v1/__tests__/appLogin.integration.test.js#L211) |
+| 4 | `POST /auth/refresh` | `auth.refresh` | Đ | · | · | [appLogin:158](../../server/src/routes/v1/__tests__/appLogin.integration.test.js#L158) [selfDeletion:147](../../server/src/routes/v1/__tests__/selfDeletion.integration.test.js#L147) |
+| 5 | `POST /auth/reauthentications` | `auth.reauthenticate` | · | T | Đ/T | [coachReauthentication:95,215,218](../../server/src/routes/v1/__tests__/coachReauthentication.integration.test.js#L95) |
+| 6 | `POST /auth/logout` | `auth.logout` | Đ | Đ | · | [appLogin:180](../../server/src/routes/v1/__tests__/appLogin.integration.test.js#L180) [pushDevices:113](../../server/src/routes/v1/__tests__/pushDevices.integration.test.js#L113) |
+| 7 | `GET /auth/sessions` | `auth.sessions.list` | Đ | · | · | [v1Auth:156](../../server/src/routes/v1/__tests__/v1Auth.integration.test.js#L156) |
+| 8 | `DELETE /auth/sessions` | `auth.sessions.revoke_others` | Đ | · | · | [v1Auth:170](../../server/src/routes/v1/__tests__/v1Auth.integration.test.js#L170) |
+| 9 | `DELETE /auth/sessions/{id}` | `auth.sessions.revoke` | Đ/T | · | · | [v1Auth:169](../../server/src/routes/v1/__tests__/v1Auth.integration.test.js#L169) [pushDevices:105](../../server/src/routes/v1/__tests__/pushDevices.integration.test.js#L105) |
+| 10 | `GET /me` | `me.read` | Đ | Đ | Đ | [appLogin:122](../../server/src/routes/v1/__tests__/appLogin.integration.test.js#L122) [v1Auth:81](../../server/src/routes/v1/__tests__/v1Auth.integration.test.js#L81) [coachReauthentication:103](../../server/src/routes/v1/__tests__/coachReauthentication.integration.test.js#L103) |
+| 11 | `DELETE /me` | `me.delete` | Đ/T | T | T | [selfDeletion:134,151,206](../../server/src/routes/v1/__tests__/selfDeletion.integration.test.js#L134) |
+| 12 | `GET /me/deletion-preview` | `me.deletion_preview` | Đ | T | T | [selfDeletion:134,199](../../server/src/routes/v1/__tests__/selfDeletion.integration.test.js#L134) |
+| 13 | `GET /today/prompt-eligibility` | `today_dashboard.prompt_eligibility` | Đ | · | · | [customer:83](../../server/src/routes/v1/__tests__/customer.integration.test.js#L83) |
+| 14 | `GET /today/{dateKey}` | `today_dashboard.day` | Đ | · | · | [customer:69,80](../../server/src/routes/v1/__tests__/customer.integration.test.js#L69) |
+| 15 | `GET /me/training` | `checkin.me` | Đ | · | · | [customer:99](../../server/src/routes/v1/__tests__/customer.integration.test.js#L99) |
+| 16 | `GET /notifications` | `notification.list` | Đ | · | · | [customer:115,124](../../server/src/routes/v1/__tests__/customer.integration.test.js#L115) |
+| 17 | `POST /notifications/{notificationId}/read` | `notification.read` | Đ/T | · | · | [customer:119,120](../../server/src/routes/v1/__tests__/customer.integration.test.js#L119) |
+| 18 | `POST /notifications/read-all` | `notification.read_all` | Đ | · | · | [customer:121](../../server/src/routes/v1/__tests__/customer.integration.test.js#L121) |
+| 19 | `GET /notifications/preferences` | `notification.preference_read` | Đ | · | · | [customer:129](../../server/src/routes/v1/__tests__/customer.integration.test.js#L129) |
+| 20 | `PUT /notifications/preferences` | `notification.preference_update` | Đ/T | · | · | [customer:133,134](../../server/src/routes/v1/__tests__/customer.integration.test.js#L133) |
+| 21 | `GET /daily-journals/{dateKey}/nutrition` | `daily_journal.read` | Đ | · | · | [meals:83](../../server/src/routes/v1/__tests__/meals.integration.test.js#L83) |
+| 22 | `PUT /daily-journals/{dateKey}/meals/{entryId}` | `daily_journal.save` | Đ/T | · | · | [meals:85](../../server/src/routes/v1/__tests__/meals.integration.test.js#L85) [mealPhotos:122](../../server/src/routes/v1/__tests__/mealPhotos.integration.test.js#L122) |
+| 23 | `PUT /daily-journals/{dateKey}/nutrition/assignment` | `daily_journal.assign` | Đ/T | · | · | [meals:133,134](../../server/src/routes/v1/__tests__/meals.integration.test.js#L133) |
+| 24 | `POST /daily-journals/{dateKey}/nutrition/submit` | `daily_journal.nutrition_submit` | Đ | · | · | [meals:111](../../server/src/routes/v1/__tests__/meals.integration.test.js#L111) |
+| 25 | `GET /saved-meal-plans` | `saved_meal_plan.list` | Đ | · | · | [meals:130](../../server/src/routes/v1/__tests__/meals.integration.test.js#L130) [nutritionTools:118](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L118) |
+| 26 | `POST /saved-meal-plans` | `saved_meal_plan.create` | Đ | · | · | [nutritionTools:109](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L109) |
+| 27 | `GET /foods` | `food.list` | Đ | · | · | [meals:131](../../server/src/routes/v1/__tests__/meals.integration.test.js#L131) [nutritionTools:81](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L81) |
+| 28 | `GET /recipes` | `recipe.public.list` | Đ | · | · | [meals:132](../../server/src/routes/v1/__tests__/meals.integration.test.js#L132) [nutritionTools:49](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L49) |
+| 29 | `GET /coaching-comments/{targetType}/{targetId}` | `coaching_comment.list` | Đ/T | · | · | [meals:193,199](../../server/src/routes/v1/__tests__/meals.integration.test.js#L193) |
+| 30 | `POST /coaching-comments` | `coaching_comment.create` | Đ/T | · | · | [meals:194,197](../../server/src/routes/v1/__tests__/meals.integration.test.js#L194) |
+| 31 | `PATCH /coaching-comments/{commentId}` | `coaching_comment.edit` | Đ/T | · | · | [meals:206,209](../../server/src/routes/v1/__tests__/meals.integration.test.js#L206) |
+| 32 | `DELETE /coaching-comments/{commentId}` | `coaching_comment.remove` | Đ/T | · | · | [meals:207,215](../../server/src/routes/v1/__tests__/meals.integration.test.js#L207) |
+| 33 | `POST /meal-photos` | `meal_photo.upload` | Đ | · | · | [mealPhotos:89,107](../../server/src/routes/v1/__tests__/mealPhotos.integration.test.js#L89) |
+| 34 | `GET /meal-photos/{photoId}/url` | `meal_photo.read` | Đ/T | T | · | [mealPhotos:129,137](../../server/src/routes/v1/__tests__/mealPhotos.integration.test.js#L129) [coachMeals:206](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L206) |
+| 35 | `GET /meal-scan-quotas/me` | `meal_scan.quota` | Đ/T | T | · | [mealScans:76,84,106](../../server/src/routes/v1/__tests__/mealScans.integration.test.js#L76) |
+| 36 | `POST /meal-scans` | `meal_scan` | Đ/T | T | · | [mealScans:76,85,111](../../server/src/routes/v1/__tests__/mealScans.integration.test.js#L76) |
+| 37 | `PUT /push-devices/current` | `push_device.register` | Đ | Đ | · | [pushDevices:75,82](../../server/src/routes/v1/__tests__/pushDevices.integration.test.js#L75) |
+| 38 | `DELETE /push-devices/current` | `push_device.unregister` | Đ | Đ | · | [pushDevices:85](../../server/src/routes/v1/__tests__/pushDevices.integration.test.js#L85) |
+| 39 | `GET /daily-journals/{dateKey}` | `daily_journal.day` | Đ/T | · | · | [journal:52,165](../../server/src/routes/v1/__tests__/journal.integration.test.js#L52) |
+| 40 | `PUT /daily-journals/{dateKey}` | `daily_journal.update` | Đ/T | · | · | [journal:57,121,166](../../server/src/routes/v1/__tests__/journal.integration.test.js#L57) |
+| 41 | `POST /daily-journals/{dateKey}/submit` | `daily_journal.submit` | Đ/T | · | · | [journal:68,162](../../server/src/routes/v1/__tests__/journal.integration.test.js#L68) |
+| 42 | `POST /daily-journals/{dateKey}/corrections` | `daily_journal.correct` | Đ | · | · | [journal:74](../../server/src/routes/v1/__tests__/journal.integration.test.js#L74) |
+| 43 | `GET /daily-journals/{dateKey}/timeline` | `daily_journal.timeline` | Đ/T | · | · | [journal:84,163](../../server/src/routes/v1/__tests__/journal.integration.test.js#L84) |
+| 44 | `GET /wellness-targets/me` | `wellness_target.read` | Đ/T | · | · | [journal:95,163](../../server/src/routes/v1/__tests__/journal.integration.test.js#L95) |
+| 45 | `GET /coaching-habits/me` | `coaching_habit.list` | Đ/T | · | · | [journal:30,103,165](../../server/src/routes/v1/__tests__/journal.integration.test.js#L30) |
+| 46 | `POST /coaching-habits` | `coaching_habit.create` | Đ | · | · | [journal:110](../../server/src/routes/v1/__tests__/journal.integration.test.js#L110) |
+| 47 | `PUT /coaching-habits/{id}` | `coaching_habit.update` | Đ/T | · | · | [journal:117,122](../../server/src/routes/v1/__tests__/journal.integration.test.js#L117) |
+| 48 | `POST /coaching-habits/{id}/status` | `coaching_habit.status` | Đ/T | · | · | [journal:118,128](../../server/src/routes/v1/__tests__/journal.integration.test.js#L118) |
+| 49 | `GET /weekly-checkins/me` | `weekly_checkin.periods` | Đ/T | · | · | [progress:49,120](../../server/src/routes/v1/__tests__/progress.integration.test.js#L49) |
+| 50 | `GET /weekly-checkins/{weekStartDateKey}` | `weekly_checkin.read` | Đ/T | · | · | [progress:62,120](../../server/src/routes/v1/__tests__/progress.integration.test.js#L62) |
+| 51 | `PUT /weekly-checkins/{weekStartDateKey}` | `weekly_checkin.save` | Đ/T | · | · | [progress:67,126,128](../../server/src/routes/v1/__tests__/progress.integration.test.js#L67) |
+| 52 | `POST /weekly-checkins/{weekStartDateKey}/submit` | `weekly_checkin.submit` | Đ/T | · | · | [progress:73,131](../../server/src/routes/v1/__tests__/progress.integration.test.js#L73) |
+| 53 | `POST /weekly-checkins/{weekStartDateKey}/corrections` | `weekly_checkin.correct` | Đ/T | · | · | [progress:88,132](../../server/src/routes/v1/__tests__/progress.integration.test.js#L88) |
+| 54 | `GET /weekly-checkins/{weekStartDateKey}/revisions` | `weekly_checkin.revisions` | Đ/T | · | · | [progress:93,120](../../server/src/routes/v1/__tests__/progress.integration.test.js#L93) |
+| 55 | `GET /progress` | `progress.read` | Đ/T | · | · | [progress:99,120,137](../../server/src/routes/v1/__tests__/progress.integration.test.js#L99) |
+| 56 | `GET /body-assessments` | `body_assessment.list` | Đ/T | · | · | [progress:120,133,156](../../server/src/routes/v1/__tests__/progress.integration.test.js#L120) |
+| 57 | `GET /workout-plans/me` | `workout_plan.list` | Đ | T | · | [workouts:32,49](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L32) |
+| 58 | `GET /workout-plans/{id}` | `workout_plan.detail` | Đ/T | · | · | [workouts:53,57,59](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L53) |
+| 59 | `GET /exercises` | `exercise.list` | Đ | · | · | [workouts:69](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L69) |
+| 60 | `GET /exercises/{id}` | `exercise.detail` | Đ | · | · | [workouts:75](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L75) |
+| 61 | `GET /training-bookings/me` | `training_booking.week` | Đ | · | · | [workouts:89](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L89) |
+| 62 | `GET /training-bookings/busy-times` | `training_booking.busy_times` | Đ/T | · | · | [workouts:91,128](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L91) |
+| 63 | `POST /training-bookings` | `training_booking.create` | Đ/T | · | · | [workouts:84,127](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L84) |
+| 64 | `PUT /training-bookings/{id}` | `training_booking.update` | Đ/T | · | · | [workouts:95,121](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L95) |
+| 65 | `DELETE /training-bookings/{id}` | `training_booking.cancel` | Đ/T | · | · | [workouts:100,122](../../server/src/routes/v1/__tests__/workouts.integration.test.js#L100) |
+| 66 | `GET /meal-plan-preferences/me` | `meal_plan.settings` | Đ | · | · | [nutritionTools:62](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L62) |
+| 67 | `PUT /meal-plan-preferences/me` | `meal_plan.preferences` | Đ | · | · | [nutritionTools:27,67](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L27) |
+| 68 | `DELETE /meal-plan-preferences/me` | `meal_plan.clear_preferences` | Đ | · | · | [nutritionTools:72](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L72) |
+| 69 | `POST /meal-plan-suggestions` | `meal_plan.suggest` | Đ/T | · | · | [nutritionTools:86,93](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L86) |
+| 70 | `GET /saved-meal-plans/{id}` | `saved_meal_plan.detail` | Đ/T | · | · | [nutritionTools:114,117](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L114) |
+| 71 | `GET /recipes/filters` | `recipe.public.filters` | Đ | · | · | [nutritionTools:47](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L47) |
+| 72 | `GET /recipes/{slug}` | `recipe.public.detail` | Đ/T | · | · | [nutritionTools:53,57](../../server/src/routes/v1/__tests__/nutritionTools.integration.test.js#L53) |
+| 73 | `GET /ai-chat-capabilities` | `ai_chat.capabilities` | Đ | · | · | [assistant:62,70](../../server/src/routes/v1/__tests__/assistant.integration.test.js#L62) |
+| 74 | `GET /ai-conversations` | `ai_chat.list` | Đ/T | · | · | [assistant:72,95](../../server/src/routes/v1/__tests__/assistant.integration.test.js#L72) |
+| 75 | `GET /ai-conversations/{id}` | `ai_chat.detail` | Đ/T | · | · | [assistant:73,96,103](../../server/src/routes/v1/__tests__/assistant.integration.test.js#L73) |
+| 76 | `POST /ai-messages` | `ai_chat.send` | Đ/T | T | · | [assistant:80,104,114](../../server/src/routes/v1/__tests__/assistant.integration.test.js#L80) |
+| 77 | `POST /ai-conversations/{id}/reports` | `ai_chat.report` | Đ/T | · | · | [assistantReports:23,26,30](../../server/src/routes/v1/__tests__/assistantReports.integration.test.js#L23) |
+| 78 | `GET /coach-capabilities` | `coach.capabilities` | Đ | Đ | Đ | [checkins:111,112,114,179](../../server/src/routes/v1/__tests__/checkins.integration.test.js#L111) |
+| 79 | `GET /coach-clients` | `coach_client.list` | Đ*/T | Đ/T | T | [coachClientsAccess:52,56,65,72,87](../../server/src/routes/v1/__tests__/coachClientsAccess.integration.test.js#L52) |
+| 80 | `GET /coach-clients/{clientId}` | `coach_client.detail` | T | Đ/T | · | [coachClientsAccess:74,80](../../server/src/routes/v1/__tests__/coachClientsAccess.integration.test.js#L74) [coachClients:69](../../server/src/routes/v1/__tests__/coachClients.integration.test.js#L69) |
+| 81 | `GET /coach-clients/{clientId}/photos/{photoId}/url` | `coach_client.photo` | · | Đ/T | · | [coachClients:121,127,130](../../server/src/routes/v1/__tests__/coachClients.integration.test.js#L121) |
+| 82 | `GET /coach-clients/{clientId}/workout-plans` | `coach_client.workouts` | · | Đ/T | · | [coachClients:145](../../server/src/routes/v1/__tests__/coachClients.integration.test.js#L145) [coachClientsAccess:90](../../server/src/routes/v1/__tests__/coachClientsAccess.integration.test.js#L90) |
+| 83 | `GET /coach-clients/{clientId}/workout-plans/{planId}` | `coach_client.workout` | · | Đ/T | · | [coachClients:146,147](../../server/src/routes/v1/__tests__/coachClients.integration.test.js#L146) |
+| 84 | `GET /coach-clients/{clientId}/body-assessments` | `coach_client.assessments` | · | Đ/T | · | [coachClients:153](../../server/src/routes/v1/__tests__/coachClients.integration.test.js#L153) [coachClientsAccess:90](../../server/src/routes/v1/__tests__/coachClientsAccess.integration.test.js#L90) |
+| 85 | `GET /coach-schedules` | `coach_schedule.list` | · | Đ/T | · | [coachClients:170](../../server/src/routes/v1/__tests__/coachClients.integration.test.js#L170) [coachClientsAccess:59](../../server/src/routes/v1/__tests__/coachClientsAccess.integration.test.js#L59) |
+| 86 | `GET /coach-meals` | `coach_meal.list` | Đ*/T | Đ/T | Đ | [coachMeals:105,119,141,262,282](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L105) |
+| 87 | `GET /coach-meals/{journalId}` | `coach_meal.detail` | Đ*/T | Đ/T | Đ/T | [coachMeals:114,156,177,263,284,286](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L114) |
+| 88 | `GET /coach-meals/{journalId}/photos/{photoId}/url` | `coach_meal.photo` | · | Đ/T | · | [coachMeals:109,180,202](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L109) |
+| 89 | `POST /coach-meals/{journalId}/read` | `coach_meal.read` | · | Đ/T | · | [coachMeals:110,181,222](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L110) |
+| 90 | `GET /coach-meals/{journalId}/comments` | `coach_meal.comments` | · | Đ/T | T | [coachMeals:111,178,249,265](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L111) |
+| 91 | `POST /coach-meals/{journalId}/comments` | `coach_meal.comment` | · | Đ/T | Đ/T | [coachMeals:112,179,233,266,270](../../server/src/routes/v1/__tests__/coachMeals.integration.test.js#L112) |
+| 92 | `GET /orders/checkin-options` | `order.checkin_options` | T | Đ/T | Đ | [checkins:106,107,194,197](../../server/src/routes/v1/__tests__/checkins.integration.test.js#L106) |
+| 93 | `GET /check-ins` | `checkin.list` | T | Đ/T | Đ/T | [checkins:106,107,116,216,220](../../server/src/routes/v1/__tests__/checkins.integration.test.js#L106) |
+| 94 | `POST /check-ins` | `checkin.create` | Đ*/T | Đ/T | G | [checkins:106,107,181,205,208,277](../../server/src/routes/v1/__tests__/checkins.integration.test.js#L106) |
+| 95 | `PUT /check-ins/{id}` | `checkin.update` | T | Đ/T | Đ | [checkins:106,107,210,212,217](../../server/src/routes/v1/__tests__/checkins.integration.test.js#L106) |
+| 96 | `DELETE /check-ins/{id}` | `checkin.delete` | T | T | Đ/T | [checkins:106,107,145,211](../../server/src/routes/v1/__tests__/checkins.integration.test.js#L106) [coachReauthentication:91,107](../../server/src/routes/v1/__tests__/coachReauthentication.integration.test.js#L91) |
+
 ### Phạm vi cần xác nhận riêng
 
-- **Quyền truy cập và dữ liệu đầu ra.** OpenAPI có 96 thao tác. Các bộ kiểm tra hợp đồng đối chiếu khai báo và việc gắn route. Kiểm tra nghiệp vụ dùng các tổ hợp vai trò và tài nguyên đã có trong bộ test. Chưa có số liệu bao phủ từng tổ hợp cho cả 96 thao tác hay toàn bộ đầu ra log khi vận hành.
+- **Quyền truy cập và dữ liệu đầu ra.** Bảng trên ghi nhận các trường hợp đã chạy ở Gói 15. Cần xác định tổ hợp áp dụng cho từng luồng trước khi đánh giá độ bao phủ phát hành. Bằng chứng về log giới hạn ở những đầu ra mà test đã kiểm tra.
 - **Ảnh.** Bằng chứng về thời hạn URL đến từ hợp đồng và dịch vụ giả. Việc dịch vụ lưu trữ thực tế từ chối liên kết sau hạn chưa được đo.
 - **Thiết bị.** Các ca Jest kiểm tra lệnh gọi SecureStore, trạng thái giao diện và hàng đợi SQLite tạm. Việc dọn mọi bộ nhớ đệm và dữ liệu trên thiết bị thật sau đăng xuất chưa được đo.
 
@@ -215,7 +331,7 @@ Dùng Node 22.23.1 qua `fnm`. Lệnh chạy ở gốc trừ khi ghi rõ thư m�
 - Chốt cách xử lý biểu mẫu đặt hoặc đổi lịch khi rời màn. Bản sửa ưu tiên ngày được mở và bỏ trạng thái xác nhận cũ. Biểu mẫu đặt hoặc đổi còn dang dở cũng được khởi tạo lại khi quay về.
 - Chốt thời gian giữ mục tiêu TDEE. Bản sửa dùng bộ nhớ phiên đến khi đặt lại hoặc kết thúc phiên, phù hợp với đặc tả công cụ dinh dưỡng.
 - Chốt phạm vi sau pilot cho chỉnh hồ sơ, đổi tên hoặc sửa thực đơn, đánh giá cộng đồng và mở chi tiết từ hộp thư. Các thao tác này hiện có phạm vi khác trên web.
-- Chốt phạm vi kiểm chứng trước khi phát hành đối với quyền theo từng thao tác, log vận hành, thời hạn URL ảnh và dữ liệu trên thiết bị thật. Lượt bổ sung dùng bộ test ngoại tuyến hiện có.
+- Chốt các vai trò cần có kết quả riêng trên từng thao tác, dựa trên bảng 96 dòng ở trên. Chốt thêm phạm vi kiểm chứng log vận hành, thời hạn URL ảnh và dữ liệu trên thiết bị thật trước khi phát hành.
 
 ## Bài học
 
