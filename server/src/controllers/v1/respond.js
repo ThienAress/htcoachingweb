@@ -9,7 +9,6 @@ const remap = {
 
 const messages = {
   COACH_CLIENT_UNAVAILABLE: "Khách hàng không còn trong danh sách bạn phụ trách. Hãy tải lại danh sách.",
-  COACH_CLIENT_READ_FAILED: "Chưa tải được báo cáo của khách. Vui lòng thử lại.",
   AI_CONVERSATION_NOT_FOUND: "Không tìm thấy cuộc trò chuyện.",
   AI_MESSAGE_NOT_FOUND: "Không tìm thấy câu trả lời để báo cáo.",
   SAVED_MEAL_PLAN_NOT_FOUND: "Không tìm thấy thực đơn đã lưu.",

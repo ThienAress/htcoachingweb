@@ -1,5 +1,4 @@
 import { weeklyMeasurements } from "@htcoaching/contracts";
-import CoachingDay from "../models/CoachingDay.js";
 import TrainingSchedule from "../models/TrainingSchedule.js";
 import { getVietnamDateKey } from "../utils/dateKey.js";
 import { listBodyAssessments } from "./bodyAssessmentRead.service.js";
@@ -71,39 +70,35 @@ function weekView(week) {
   };
 }
 
-// Giáo án trực tuyến có phản hồi của khách theo từng bài. Chỉ lấy phần văn bản của đúng HLV.
-async function readCoachingDay(actor, clientId, dateKey) {
-  const day = await CoachingDay.findOne({ trainerId: actor.id, userId: clientId, dateString: dateKey })
-    .select("title note clientStatus clientFeedbackText exercises.name exercises.sets exercises.reps " +
-      "exercises.weight exercises.completed exercises.clientFeedbackNote").lean();
+function coachingView(day) {
   if (!day) return null;
   return {
     title: day.title, note: day.note || "", completed: day.clientStatus === "completed",
-    feedback: day.clientFeedbackText || "",
+    feedback: day.feedback,
     exercises: (day.exercises || []).map(item => ({
       name: item.name, sets: item.sets ?? 0, reps: item.reps || "", weight: item.weight || "",
-      completed: Boolean(item.completed), feedback: item.clientFeedbackNote || "",
+      completed: Boolean(item.completed), feedback: item.feedback,
     })),
   };
 }
 
 export async function readCoachClient(actor, { clientId }, { dateKey, days }) {
-  const [overview, habits, target, coachingDay] = await Promise.all([
-    getTrainerClientOverview({ actor, clientId, dateKey, days: Number(days) }),
+  const [overview, habits, target] = await Promise.all([
+    getTrainerClientOverview({ actor, clientId, dateKey, days: Number(days), includeCoachingFeedback: true }),
     listTrainerClientHabits({ actor, clientId, dateKey }),
     getCoachClientWellnessTarget({ actor, clientId }),
-    readCoachingDay(actor, clientId, dateKey),
   ]);
-  const journal = overview.today.sections.journal;
-  if (journal.status === "error") {
-    throw Object.assign(new Error(), { status: 502, code: "COACH_CLIENT_READ_FAILED" });
+  const { journal, coaching } = overview.today.sections;
+  if (journal.status === "error" || coaching.status === "error") {
+    throw Object.assign(new Error(), { status: 503, code: "COACH_CLIENT_READ_FAILED" });
   }
   return {
     client: clientView(overview.client._id, overview.client.name), dateKey,
     journal: journalView(journal.day), nutrition: nutritionView(journal.day),
     target: target && { targets: target.targets, note: target.note },
     habits: habitViews(habits.items, journal.day),
-    progress: progressView(overview.progress), weekly: weekView(overview.weeklyCheckin), coachingDay,
+    progress: progressView(overview.progress), weekly: weekView(overview.weeklyCheckin),
+    coachingDay: coachingView(coaching.day),
   };
 }
 

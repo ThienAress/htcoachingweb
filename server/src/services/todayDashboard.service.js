@@ -165,6 +165,7 @@ export const getTodayDashboard = async ({
   userId,
   dateKey,
   actorScope = "client",
+  feedbackTrainerId,
 }) => {
   incrementMetric("today_dashboard.requests");
   const startedAt = performance.now();
@@ -180,6 +181,7 @@ export const getTodayDashboard = async ({
       orderIds: eligibility.orderIds,
       range: getVietnamDayRangeUtc(dateKey),
       actorScope,
+      feedbackTrainerId: actorScope === "trainer" ? feedbackTrainerId : undefined,
       includeCoachingSources: eligibility.accessMode === "coaching",
     }));
   }

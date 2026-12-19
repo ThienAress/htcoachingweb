@@ -88,6 +88,23 @@ it("chỉ trả tám chỉ số, ghi chú chung, thói quen chia sẻ và số �
   expect(JSON.stringify(view)).not.toMatch(/Riêng tư|painArea|@/);
 });
 
+it("ẩn phản hồi của HLV trước và báo tạm lỗi khi nguồn nhật ký gián đoạn", async () => {
+  await CoachingDay.create({
+    userId: f.user.id, trainerId: other.id, dateString: dateKey, date: getVietnamDayRangeUtc(dateKey).start,
+    title: "Buổi trước", clientFeedbackText: "Riêng tư",
+  });
+  expect((await overview()).coachingDay).toBeNull();
+  const source = vi.spyOn(DailyJournal, "findOne").mockImplementationOnce(() => { throw new Error("Riêng tư"); });
+  try {
+    const response = await read(root + dayQuery);
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe("COACH_CLIENT_READ_FAILED");
+    expect(JSON.stringify(response.body)).not.toContain("Riêng tư");
+  } finally {
+    source.mockRestore();
+  }
+});
+
 it("báo cáo ăn nộp riêng dùng ảnh ký đúng khách, ngày và quyền hiện tại", async () => {
   const photo = await MealPhoto.create({
     userId: f.user.id, clientKey: randomUUID(), status: "attached", dateKey, entryId: randomUUID(),

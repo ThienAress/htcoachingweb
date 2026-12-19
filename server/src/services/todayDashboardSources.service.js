@@ -92,11 +92,12 @@ const loadSchedule = async ({ userId, dateKey, range }) => {
   }));
 };
 
-const loadCoaching = async ({ userId, dateKey }) => {
-  const day = await CoachingDay.findOne({ userId, dateString: dateKey })
-    .select(
-      "_id title note clientStatus exercises.name exercises.sets exercises.reps exercises.weight exercises.completed",
-    )
+const loadCoaching = async ({ userId, dateKey, feedbackTrainerId }) => {
+  const filter = { userId, dateString: dateKey };
+  const fields = "_id title note clientStatus exercises.name exercises.sets exercises.reps exercises.weight exercises.completed";
+  if (feedbackTrainerId) filter.trainerId = feedbackTrainerId;
+  const day = await CoachingDay.findOne(filter)
+    .select(feedbackTrainerId ? fields + " clientFeedbackText exercises.clientFeedbackNote" : fields)
     .lean();
   if (!day) return null;
   return {
@@ -104,12 +105,14 @@ const loadCoaching = async ({ userId, dateKey }) => {
     title: day.title,
     note: day.note || "",
     clientStatus: day.clientStatus,
+    ...(feedbackTrainerId && { feedback: day.clientFeedbackText || "" }),
     exercises: (day.exercises || []).map((exercise) => ({
       name: exercise.name,
       sets: exercise.sets,
       reps: exercise.reps,
       weight: exercise.weight,
       completed: Boolean(exercise.completed),
+      ...(feedbackTrainerId && { feedback: exercise.clientFeedbackNote || "" }),
     })),
   };
 };
@@ -239,12 +242,13 @@ export const loadTodaySources = ({
   orderIds,
   range,
   actorScope = "client",
+  feedbackTrainerId,
   includeCoachingSources = true,
 }) => ({
   ...(includeCoachingSources
     ? {
         schedule: loadSchedule({ userId, dateKey, range }),
-        coaching: loadCoaching({ userId, dateKey }),
+        coaching: loadCoaching({ userId, dateKey, feedbackTrainerId }),
         workout: loadWorkout({ userId, email, range }),
         attendance: loadAttendance({ orderIds, range }),
       }
