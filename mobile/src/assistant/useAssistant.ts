@@ -29,6 +29,9 @@ export function useAssistant(initial?: AssistantConversation) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<Retry>();
   const [stopped, setStopped] = useState(false);
+  const [reporting, setReporting] = useState("");
+  const [reportError, setReportError] = useState("");
+  const reportPending = useRef(false);
   const active = useRef<AbortController | null>(null);
 
   useEffect(() => () => {
@@ -44,8 +47,24 @@ export function useAssistant(initial?: AssistantConversation) {
     setStopped(true);
   }
 
+  async function report(messageId: string) {
+    if (!conversationId || active.current || reportPending.current) return;
+    reportPending.current = true;
+    setReporting(messageId);
+    setReportError("");
+    try {
+      await session.assistant.report(conversationId, messageId);
+      setMessages(items => items.map(item => item.messageId === messageId ? { ...item, reported: true } : item));
+    } catch {
+      setReportError(messageId);
+    } finally {
+      reportPending.current = false;
+      setReporting("");
+    }
+  }
+
   async function send(attempt?: Retry) {
-    if (active.current || !consent || !(attempt || draft.trim())) return;
+    if (active.current || reportPending.current || !consent || !(attempt || draft.trim())) return;
     const controller = new AbortController();
     active.current = controller;
     const current = () => active.current === controller;
@@ -90,6 +109,9 @@ export function useAssistant(initial?: AssistantConversation) {
             setError("Tin nhắn đã được nhận. Hãy mở lại lịch sử sau ít phút để xem phản hồi.");
           }
         }
+      } else if (end.messageId) {
+        setMessages(items => items.map((item, index) => index === items.length - 1 && item.role === "assistant"
+          ? { ...item, messageId: end.messageId } : item));
       }
     } catch (failure) {
       if (!current()) return;
@@ -118,6 +140,6 @@ export function useAssistant(initial?: AssistantConversation) {
 
   return {
     messages, remaining, draft, changeDraft, consent, setConsent, search, setSearch,
-    busy, tool, error, retry, stopped, send, stop,
+    busy, tool, error, retry, stopped, send, stop, report, reporting, reportError,
   };
 }

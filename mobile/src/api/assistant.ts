@@ -1,6 +1,7 @@
 import {
   assistantCapabilitiesResponse, assistantConversationParams, assistantConversationResponse,
-  assistantEvent, assistantListResponse, assistantRequest, type AssistantEvent, type AssistantRequest,
+  assistantEvent, assistantListResponse, assistantReportRequest, assistantReportResponse,
+  assistantRequest, type AssistantEvent, type AssistantRequest,
 } from "@htcoaching/contracts";
 import { ApiError, check, type Client } from "./client";
 
@@ -75,6 +76,11 @@ export function createAssistantApi(request: Client) {
     async detail(id: string) {
       check(assistantConversationParams.safeParse({ id }));
       return request("/ai-conversations/" + id, assistantConversationResponse);
+    },
+    async report(id: string, messageId: string) {
+      check(assistantConversationParams.safeParse({ id }));
+      const body = check(assistantReportRequest.safeParse({ messageId }));
+      return request("/ai-conversations/" + id + "/reports", assistantReportResponse, { method: "POST", body });
     },
     async send(input: AssistantRequest, signal: AbortSignal, receive: Receive) {
       const body = check(assistantRequest.safeParse(input));

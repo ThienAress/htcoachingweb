@@ -155,6 +155,27 @@ it("chỉ dẫn kiểm tra lịch sử khi máy chủ chưa thể xác nhận ho
   expect(screen.queryByLabelText("Gửi lại")).toBeNull();
 });
 
+it("báo cáo câu trả lời ngay trong app, thử lại bằng mã tin và không gửi kèm nội dung", async () => {
+  const messageId = "b".repeat(24);
+  const report = jest.fn().mockReturnValueOnce(fail(503, "TEMPORARY"))
+    .mockReturnValueOnce(ok({ reported: true }));
+  await renderTracking(<AssistantScreen />, (path, method, body) => {
+    if (path === "/ai-chat-capabilities") return ok(enabled);
+    if (path === "/ai-messages") return stream(start, answer, { ...done, messageId });
+    if (path === "/ai-conversations/" + id + "/reports") return report(method, body);
+  });
+  const button = "Báo cáo nội dung không phù hợp";
+  await press(consent);
+  await fill("Gợi ý bữa ăn");
+  await press("Gửi");
+  await press(button);
+  expect(await screen.findByText(/Chưa gửi được báo cáo/)).toBeVisible();
+  await press(button);
+  expect(await screen.findByText("Đã báo cáo nội dung.")).toBeVisible();
+  expect(screen.queryByLabelText(button)).toBeNull();
+  expect(report.mock.calls).toEqual([["POST", { messageId }], ["POST", { messageId }]]);
+});
+
 it("dừng phản hồi và bỏ qua tin đến muộn", async () => {
   const late = pending<Response>();
   const fetchImpl = await renderTracking(<AssistantScreen />, path =>

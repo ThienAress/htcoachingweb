@@ -39,13 +39,28 @@ function Card({ card }: { card: AssistantCard }) {
   );
 }
 
-function Bubble({ message }: { message: Message }) {
+type ReportActions = Pick<ReturnType<typeof useAssistant>, "report" | "reporting" | "reportError" | "busy">;
+
+function Bubble({ message, actions, offline }: { message: Message; actions: ReportActions; offline: boolean }) {
   const mine = message.role === "user";
+  const { messageId } = message;
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.answer]}>
       <Text style={type.caption}>{mine ? "Bạn" : "HT Assistant"}</Text>
       {!!message.text && <Text selectable style={[type.body, styles.text]}>{message.text}</Text>}
       {message.card && <Card card={message.card} />}
+      {!mine && messageId && (
+        message.reported ? <Text style={type.small}>Đã báo cáo nội dung.</Text> : (
+          <>
+            {actions.reportError === messageId && <Notice>Chưa gửi được báo cáo. Hãy thử lại.</Notice>}
+            <Action
+              label={actions.reporting === messageId ? "Đang báo cáo…" : "Báo cáo nội dung không phù hợp"}
+              disabled={offline || actions.busy || !!actions.reporting}
+              onPress={() => { void actions.report(messageId); }}
+            />
+          </>
+        )
+      )}
     </View>
   );
 }
@@ -84,7 +99,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
   const offline = useOffline();
   const list = useRef<FlatList<Message>>(null);
   const cost = costs.cost + (chat.search ? costs.searchExtra : 0);
-  const blocked = !chat.consent || chat.busy || offline;
+  const blocked = !chat.consent || chat.busy || !!chat.reporting || offline;
   const scroll = () => list.current?.scrollToEnd({ animated: false });
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -97,7 +112,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
         <FlatList
           ref={list} style={layout.fill} contentContainerStyle={styles.messages}
           data={chat.messages} keyExtractor={(_, index) => String(index)}
-          renderItem={({ item }) => <Bubble message={item} />}
+          renderItem={({ item }) => <Bubble message={item} actions={chat} offline={offline} />}
           onContentSizeChange={scroll} onLayout={scroll} keyboardShouldPersistTaps="handled"
           ListHeaderComponent={initial ? <Text style={type.heading}>{initial.title}</Text> : undefined}
           ListEmptyComponent={(
