@@ -11,6 +11,7 @@ export * from "./notifications.js";
 export * from "./pushDevices.js";
 export * from "./account.js";
 export * from "./meals.js";
+export * from "./tdee.js";
 export * from "./mealPhotos.js";
 export * from "./mealScans.js";
 export * from "./comments.js";
