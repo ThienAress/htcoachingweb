@@ -88,3 +88,21 @@ it.each([true, false])("mở tab bữa ăn khách độc lập với cờ check-
   await testRouter.navigate("/account");
   await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
 });
+
+it.each([false, true])("mở Khách của tôi riêng hoặc cùng bốn tab còn lại · %s", async full => {
+  const { send, fetchImpl } = coachMember({ ...trainer, clientsEnabled: true, checkinEnabled: full, mealFeedEnabled: full });
+  fetchImpl.mockImplementation((path: string) => {
+    if (path === "/orders/checkin-options") return ok([order]);
+    if (path === "/coach-clients") return ok([]);
+    if (path === "/auth/logout") return ok({ loggedOut: true });
+    throw new Error("Yêu cầu ngoài kịch bản");
+  });
+  transport.mockImplementation((url, options) => send(String(url), options!));
+  await renderRouter(appRoutes());
+  expect(await screen.findByLabelText("Khách của tôi")).toBeVisible();
+  expect(!!screen.queryByLabelText("Check-in")).toBe(full);
+  if (full) await testRouter.navigate("/coach-clients");
+  expect(await screen.findByText("Chưa có khách đang phụ trách.")).toBeVisible();
+  await testRouter.navigate("/account");
+  await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
+});

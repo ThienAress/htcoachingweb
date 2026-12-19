@@ -11,6 +11,7 @@ import CheckCircle from "lucide-react-native/icons/circle-check";
 import History from "lucide-react-native/icons/history";
 import CircleUserRound from "lucide-react-native/icons/circle-user-round";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
+import Users from "lucide-react-native/icons/users";
 import Utensils from "lucide-react-native/icons/utensils";
 import { AppState } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,10 +45,11 @@ const coachTabs = [
 ];
 const account = { name: "account", title: "Tài khoản", Icon: CircleUserRound };
 
-function tab({ name, title, Icon }: typeof account) {
+function tab({ name, title, Icon, short }: typeof account & { short?: string }) {
   return (
     <Tabs.Screen key={name} name={name} options={{
       title,
+      tabBarLabel: short ?? title,
       tabBarAccessibilityLabel: title,
       tabBarIcon: ({ color: tint, focused }) => (
         <Icon color={tint} size={size.icon} strokeWidth={focused ? 2.5 : 1.8} />
@@ -57,10 +59,11 @@ function tab({ name, title, Icon }: typeof account) {
 }
 
 function MemberTabs() {
-  const { mode, checkinEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
+  const { mode, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
   const { bottom } = useSafeAreaInsets();
   const customer = mode === "customer";
-  const coachHome = checkinEnabled ? "coach" : "coach-meals";
+  const fullCoachBar = clientsEnabled && checkinEnabled && mealFeedEnabled;
+  const coachHome = checkinEnabled ? "coach" : mealFeedEnabled ? "coach-meals" : "coach-clients";
   return (
     <>
       {customer && <DeviceEvents />}
@@ -96,8 +99,11 @@ function MemberTabs() {
           <Tabs.Screen name="meal-scan" options={{ title: "Quét món ăn", href: null }} />
         </Tabs.Protected>
         <Tabs.Protected guard={checkinEnabled}>{coachTabs.map(tab)}</Tabs.Protected>
+        <Tabs.Protected guard={clientsEnabled}>
+          {tab({ name: "coach-clients", title: "Khách của tôi", short: fullCoachBar ? "Khách" : undefined, Icon: Users })}
+        </Tabs.Protected>
         <Tabs.Protected guard={mealFeedEnabled}>
-          {tab({ name: "coach-meals", title: "Bữa ăn khách", Icon: Utensils })}
+          {tab({ name: "coach-meals", title: "Bữa ăn khách", short: fullCoachBar ? "Bữa ăn" : undefined, Icon: Utensils })}
         </Tabs.Protected>
         {tab(account)}
       </Tabs>

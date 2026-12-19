@@ -16,13 +16,15 @@ import { useMealAccessError } from "./mealAccess";
 type Props = { journalId: string; close: () => void; byClient: (id: string) => void };
 const grams = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 
-function Meals({ detail }: { detail: CoachMeal }) {
+type MealsProps = { detail: Pick<CoachMeal, "id" | "entries" | "dailyTotals">; clientId?: string };
+
+export function Meals({ detail, clientId }: MealsProps) {
   return (
     <>
       {detail.entries.map((entry, index) => (
         <View key={index} style={layout.card}>
           <Text style={type.heading} accessibilityRole="header">{entry.name}</Text>
-          {entry.photoId && <MealPhoto coachJournalId={detail.id} id={entry.photoId} label={entry.name} />}
+          {entry.photoId && <MealPhoto coachJournalId={detail.id} coachClientId={clientId} id={entry.photoId} label={entry.name} />}
           {entry.description && entry.description !== entry.name ? <Text style={type.body}>{entry.description}</Text> : null}
           {entry.foods.map((food, position) => (
             <View key={position}>

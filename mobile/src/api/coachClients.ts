@@ -1,0 +1,47 @@
+import {
+  assessmentQuery, bodyAssessmentsResponse, coachClientParams, coachClientPhotoParams, coachClientQuery,
+  coachClientResponse, coachClientsResponse, coachClientWorkoutParams, coachMealParams, coachSchedulesResponse,
+  mealPageQuery, mealPhotoUrlResponse, workoutPlanListResponse, workoutPlanResponse,
+} from "@htcoaching/contracts";
+import { check, type Client } from "./client";
+
+const root = "/coach-clients";
+function clientPath(clientId: string) {
+  check(coachClientParams.safeParse({ clientId }));
+  return root + "/" + clientId;
+}
+
+function pagination(page: number, schema: typeof mealPageQuery | typeof assessmentQuery = mealPageQuery) {
+  const query = { page: String(page), limit: "20" };
+  check(schema.safeParse(query));
+  return "?" + new URLSearchParams(query);
+}
+
+export function createCoachClientsApi(request: Client) {
+  return {
+    list: () => request(root, coachClientsResponse),
+    async detail(clientId: string, dateKey: string, days: number) {
+      const query = { dateKey, days: String(days) };
+      check(coachClientQuery.safeParse(query));
+      return request(clientPath(clientId) + "?" + new URLSearchParams(query), coachClientResponse);
+    },
+    async link(clientId: string, journalId: string, photoId: string) {
+      check(coachClientPhotoParams.safeParse({ clientId, photoId }));
+      check(coachMealParams.safeParse({ journalId }));
+      return request(clientPath(clientId) + "/photos/" + photoId + "/url?journalId=" + journalId, mealPhotoUrlResponse);
+    },
+    async plans(clientId: string, page: number) {
+      return request(clientPath(clientId) + "/workout-plans" + pagination(page), workoutPlanListResponse);
+    },
+    async plan(clientId: string, planId: string) {
+      check(coachClientWorkoutParams.safeParse({ clientId, planId }));
+      return request(clientPath(clientId) + "/workout-plans/" + planId, workoutPlanResponse);
+    },
+    async assessments(clientId: string, page: number) {
+      return request(clientPath(clientId) + "/body-assessments" + pagination(page, assessmentQuery), bodyAssessmentsResponse);
+    },
+    async schedules(page: number) {
+      return request("/coach-schedules" + pagination(page), coachSchedulesResponse);
+    },
+  };
+}

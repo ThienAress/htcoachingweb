@@ -16,6 +16,7 @@ type Member = SignedIn & {
   canDelete: boolean;
   checkinEnabled: boolean;
   mealFeedEnabled: boolean;
+  clientsEnabled: boolean;
   mealScanEnabled: boolean;
   assistantEnabled: boolean;
   switchMode?: () => void;
@@ -94,7 +95,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     return () => listener.remove();
   }, [data, refetch]);
 
-  if (!data) {
+  if (!data || (error && data.clientsEnabled && !customer && !data.checkinEnabled && !data.mealFeedEnabled)) {
     if (!error) return <Page><Loading label="Đang kiểm tra quyền truy cập…" /></Page>;
     return (
       <Page>
@@ -109,7 +110,8 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
   const switchMode = data.customerMode && data.coachMode ? () => setCustomer(value => !value) : undefined;
   const checkinEnabled = mode === "coach" && data.checkinEnabled;
   const mealFeedEnabled = mode === "coach" && data.mealFeedEnabled === true;
-  if (mode === "coach" ? !checkinEnabled && !mealFeedEnabled : !data.customerMode) {
+  const clientsEnabled = mode === "coach" && !error && data.clientsEnabled === true;
+  if (mode === "coach" ? !checkinEnabled && !mealFeedEnabled && !clientsEnabled : !data.customerMode) {
     return (
       <Page>
         <View style={styles.staff}>
@@ -128,7 +130,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
   const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
     <MemberContext.Provider key={mode + canDelete} value={{
-      profile, session, mode, canDelete, checkinEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
+      profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
     }}>
       {children}
     </MemberContext.Provider>
