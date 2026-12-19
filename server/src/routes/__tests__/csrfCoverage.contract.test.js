@@ -277,6 +277,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/daily-journals/:dateKey/nutrition/submit", "bearer"],
       ["post", "/daily-journals/:dateKey/submit", "bearer"],
       ["post", "/meal-photos", "bearer"],
+      ["post", "/meal-scans", "bearer"],
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],

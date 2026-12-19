@@ -564,6 +564,7 @@ export const validateProductionEnvironment = (
     minimum: 3,
   });
   validateBooleanSetting(env, findings, "APP_CHECKIN_ENABLED");
+  validateBooleanSetting(env, findings, "APP_MEAL_SCAN_ENABLED");
   if (!readAppCheckinConfig(env).validIds) {
     addFinding(
       findings,

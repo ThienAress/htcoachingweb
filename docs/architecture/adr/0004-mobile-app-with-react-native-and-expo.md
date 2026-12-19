@@ -73,6 +73,15 @@ Ràng buộc đã xác minh:
 6. **Capacitor bọc trang web làm riêng cho điện thoại** là phương án dự phòng nếu spike Expo thất bại; trang này chưa có (đã bỏ lát cắt mobile web)
    nên phải dựng thêm. Flutter và native không được chọn.
 
+## Sửa đổi 19/12/2026
+
+Chủ dự án yêu cầu “trên web có tính năng mealScan bạn có thể xem và đưa vào plan cho codex làm”.
+Điều chỉnh mục 5 để khách đăng nhập có thể quét món ăn bằng quyền, lượt thử và hạn mức credit AI
+đã có, sau cờ `APP_MEAL_SCAN_ENABLED` mặc định tắt. App tiếp tục cấm mua, nạp, gia hạn và dẫn tới
+trang thanh toán. Quyết định này thay cả chỉ dẫn mở trang gói từ Hôm nay, nhật ký và tiến trình.
+Chỉ cân nhắc bật sau khi duyệt quyền sử dụng theo từng kho ứng dụng trong
+[đặc tả Quét món ăn](../../specs/app-meal-scan.md).
+
 ## Alternatives Considered
 
 | Phương án | Lợi ích | Chi phí / rủi ro | Kết luận |

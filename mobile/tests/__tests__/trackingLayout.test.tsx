@@ -51,6 +51,7 @@ it("làm mới lỗi mạng giữ bản nháp, thu hồi quyền thì ẩn dữ 
   expect(await screen.findByText("Chưa tải được nhật ký.")).toBeVisible();
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
   await fireEvent.press(screen.getByLabelText("Thử lại"));
-  await waitFor(() => expect(screen.getByText("Xem gói huấn luyện")).toBeVisible());
+  await waitFor(() => expect(screen.getByText("Cần gói tập để xem nhật ký.")).toBeVisible());
+  expect(screen.queryByText("Xem gói huấn luyện")).toBeNull();
   expect(screen.queryByLabelText("Giấc ngủ (giờ)")).toBeNull();
 });

@@ -5,6 +5,7 @@ import { sendApiError } from "../../utils/sendApiError.js";
 import { registerAuthRoutes } from "./auth.v1.routes.js";
 import { registerPushDeviceRoutes } from "./pushDevices.v1.routes.js";
 import { registerMealPhotoRoutes } from "./mealPhotos.v1.routes.js";
+import { registerMealScanRoutes } from "./mealScans.v1.routes.js";
 import { registerMealRoutes } from "./meals.v1.routes.js";
 import { registerJournalRoutes } from "./journal.v1.routes.js";
 import { registerProgressRoutes } from "./progress.v1.routes.js";
@@ -25,6 +26,7 @@ export const createV1Router = (options = {}) => {
   registerJournalRoutes(router);
   registerProgressRoutes(router);
   registerMealPhotoRoutes(router);
+  registerMealScanRoutes(router);
   registerPushDeviceRoutes(router);
   registerAccountRoutes(router, options);
   defineRoute(router, {

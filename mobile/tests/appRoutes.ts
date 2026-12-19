@@ -4,6 +4,7 @@ export function appRoutes() {
     _layout: jest.requireActual("../app/_layout").default,
     index: jest.requireActual("../app/index").default,
     meals: jest.requireActual("../app/meals").default,
+    "meal-scan": jest.requireActual("../app/meal-scan").default,
     training: jest.requireActual("../app/training").default,
     account: jest.requireActual("../app/account").default,
     coach: jest.requireActual("../app/coach").default,

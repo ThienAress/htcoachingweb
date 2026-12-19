@@ -3,17 +3,23 @@ import {
   checkinUpdateResponse, checkinDeleteResponse, checkinHistoryResponse,
 } from "@htcoaching/contracts";
 import { isAppCheckinEnabled } from "../../config/appCheckin.js";
+import { canScanMeals } from "../../config/appMealScan.js";
 import { editCheckin, recordCheckin, removeCheckin } from "../../services/checkin.service.js";
 import { listCheckinOrders, listCheckins } from "../../services/checkinQueries.service.js";
 import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
 import { respond } from "./respond.js";
 
-export const capabilities = respond(coachCapabilitiesResponse, async ({ user }) => {
+export const capabilities = respond(coachCapabilitiesResponse, async req => {
+  const { user } = req;
   const access = await resolveTrainerAccess(user);
   return {
     coachMode: Boolean(access),
     customerMode: user.role === "user",
     checkinEnabled: Boolean(access) && isAppCheckinEnabled(user),
+    // Các bản app trước kiểm DTO strict. Chỉ gửi trường mới khi app nhận được chúng.
+    ...(req.get("X-App-Meal-Features") === "1" ? {
+      mealScanEnabled: canScanMeals(user),
+    } : {}),
     canDelete: access?.isAdmin === true,
   };
 });

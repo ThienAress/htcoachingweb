@@ -15,6 +15,8 @@ import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /meal-scan-quotas/me": "bearer",
+  "POST /meal-scans": "bearer",
   "GET /coach-capabilities": "bearer",
   "GET /orders/checkin-options": "bearer",
   "GET /check-ins": "bearer",
@@ -111,6 +113,10 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      if (route.path === "/meal-scans" || route.path === "/meal-scan-quotas/me") {
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
       if (["/coach-capabilities", "/orders/checkin-options", "/check-ins", "/check-ins/:id"].includes(route.path)) {
         expect(handlers).toContain(apiLimiter);
         expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));

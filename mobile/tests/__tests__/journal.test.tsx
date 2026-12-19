@@ -34,10 +34,11 @@ it("đang tải, lỗi và thử lại, mục tiêu trống, thói quen trống,
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toBeDisabled();
 });
 
-it("thiếu gói có đường dẫn xem gói và không tải dữ liệu riêng", async () => {
+it("thiếu gói hiện thông báo, không dẫn ra trang giá hay tải dữ liệu riêng", async () => {
   const request = await renderTracking(<Journal />, () =>
     fail(403, "JOURNAL_ENTITLEMENT_REQUIRED", "Cần gói tập để xem nhật ký."));
-  expect(await screen.findByText("Xem gói huấn luyện")).toBeVisible();
+  expect(await screen.findByText("Cần gói tập để xem nhật ký.")).toBeVisible();
+  expect(screen.queryByText("Xem gói huấn luyện")).toBeNull();
   expect(request).toHaveBeenCalledTimes(3);
 });
 

@@ -57,7 +57,7 @@ function tab({ name, title, Icon }: typeof account) {
 }
 
 function MemberTabs() {
-  const { mode } = useMember();
+  const { mode, mealScanEnabled } = useMember();
   const { bottom } = useSafeAreaInsets();
   const customer = mode === "customer";
   return (
@@ -76,6 +76,9 @@ function MemberTabs() {
           <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
           <Tabs.Screen name="progress" options={{ title: "Tiến trình cơ thể", href: null }} />
+        </Tabs.Protected>
+        <Tabs.Protected guard={customer && mealScanEnabled}>
+          <Tabs.Screen name="meal-scan" options={{ title: "Quét món ăn", href: null }} />
         </Tabs.Protected>
         <Tabs.Protected guard={!customer}>{coachTabs.map(tab)}</Tabs.Protected>
         {tab(account)}

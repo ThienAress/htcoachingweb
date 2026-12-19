@@ -13,7 +13,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   for (const [path, methods] of Object.entries<Record<string, any>>(api.paths)) {
     for (const [method, operation] of Object.entries(methods)) {
       const ref = (value: typeof operation) => value?.content["application/json"].schema.$ref.split("/").pop();
-      const multipart = path === "/meal-photos" && method === "post";
+      const multipart = ["/meal-photos", "/meal-scans"].includes(path) && method === "post";
       contracts[method + " " + path] = [multipart ? undefined : ref(operation.requestBody), ref(operation.responses[200])];
       expect(ref(operation.responses.default)).toBe("errorEnvelope");
     }
@@ -46,6 +46,8 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "put /push-devices/current": ["pushDeviceRequest", "pushDeviceResponse"],
     "delete /push-devices/current": [undefined, "pushDeviceResponse"],
     "post /meal-photos": [undefined, "mealPhotoResponse"],
+    "post /meal-scans": [undefined, "mealScanResponse"],
+    "get /meal-scan-quotas/me": [undefined, "mealScanQuotaResponse"],
     "get /meal-photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
     "get /daily-journals/{dateKey}/nutrition": [undefined, "mealDayResponse"],
     "put /daily-journals/{dateKey}/meals/{entryId}": ["mealRequest", "mealDayResponse"],
@@ -86,6 +88,14 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     expect(definition).toEqual(expected);
   }
   const upload = api.paths["/meal-photos"].post;
+  const scan = api.paths["/meal-scans"].post;
+  expect(scan.security).toEqual([{ bearerAuth: [] }]);
+  expect(scan.parameters[0]).toMatchObject({ name: "Idempotency-Key", in: "header", required: true });
+  const form = scan.requestBody.content["multipart/form-data"].schema;
+  expect(form.required).toEqual(["photo", "providerDataUseAccepted"]);
+  expect(form.properties.photo.format).toBe("binary");
+  expect(form.properties.declaredIngredients.maxItems).toBe(8);
+  expect(form.properties.providerDataUseAccepted.const).toBe(true);
   expect(upload.requestBody.content["multipart/form-data"].schema.properties.photo.format).toBe("binary");
   expect(upload.parameters[0]).toMatchObject({ name: "Idempotency-Key", in: "header", required: true });
   expect(schemasInFile.appleLoginRequest.properties.fullName.maxLength).toBe(150);

@@ -136,6 +136,40 @@ uploadPhoto.requestBody = {
   },
 };
 
+paths["/meal-scan-quotas/me"] = {
+  get: operation("meal_scan.quota", bearer, "mealScanQuotaResponse"),
+};
+const scan = operation("meal_scan", bearer, "mealScanResponse");
+const { $schema: _scanKey, ...scanKey } = z.toJSONSchema(contracts.mealScanKey);
+const { $schema: _scanMeta, ...scanFields } = z.toJSONSchema(contracts.mealScanRequest);
+scan.parameters = [{ name: "Idempotency-Key", in: "header", required: true, schema: scanKey }];
+scan.requestBody = {
+  required: true,
+  content: {
+    "multipart/form-data": {
+      schema: {
+        ...scanFields,
+        required: ["photo", ...scanFields.required],
+        properties: {
+          photo: { type: "string", format: "binary", description: "JPEG, PNG hoặc WebP, tối đa 300 KB." },
+          ...scanFields.properties,
+        },
+      },
+      encoding: { declaredIngredients: { contentType: "application/json" } },
+    },
+  },
+};
+content("mealScanLimitError");
+for (const status of [409, 429]) {
+  scan.responses[status] = {
+    description: status === 409 ? "Yêu cầu đã xử lý" : "Đã chạm hạn mức",
+    content: { "application/json": { schema: { oneOf: [
+      { $ref: "#/components/schemas/errorEnvelope" }, { $ref: "#/components/schemas/mealScanLimitError" },
+    ] } } },
+  };
+}
+paths["/meal-scans"] = { post: scan };
+
 paths["/push-devices/current"] = {
   put: operation("push_device.register", bearer, "pushDeviceResponse", "pushDeviceRequest"),
   delete: operation("push_device.unregister", bearer, "pushDeviceResponse"),
@@ -199,6 +233,10 @@ paths["/body-assessments"] = {
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
 };
+paths["/coach-capabilities"].get.parameters = [{
+  name: "X-App-Meal-Features", in: "header", required: false, schema: { type: "string", const: "1" },
+  description: "Nhận các trường quyền bữa ăn bổ sung trên app.",
+}];
 paths["/orders/checkin-options"] = {
   get: operation("order.checkin_options", bearer, "checkinOptionsResponse", null, null, contracts.checkinOptionsQuery),
 };

@@ -1,4 +1,4 @@
-import { errorEnvelope } from "@htcoaching/contracts";
+import { errorEnvelope, mealScanLimitError, type MealScanRequest } from "@htcoaching/contracts";
 
 export const genericError = "Chưa nhận được thông tin hợp lệ. Vui lòng thử lại.";
 const connectionError = "Chưa kết nối được. Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại.";
@@ -36,7 +36,7 @@ export type ResponseSchema<T> = {
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: object;
-  photo?: { uri: string; clientKey: string };
+  photo?: { uri: string; clientKey: string; scan?: MealScanRequest };
   accessToken?: string;
 };
 
@@ -55,11 +55,15 @@ function apiRoot({ baseUrl, development }: Config) {
   return url.origin + "/api/v1";
 }
 
-async function parse<T>(response: Response, schema: ResponseSchema<T>): Promise<T> {
+async function parse<T>(response: Response, schema: ResponseSchema<T>, scan: boolean): Promise<T> {
   const value: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const result = errorEnvelope.safeParse(value);
     if (result.success) throw new ApiError(result.data.message, response.status, result.data.code);
+    if (scan && (response.status === 409 || response.status === 429)) {
+      const limit = mealScanLimitError.safeParse(value);
+      if (limit.success) throw new ApiError(limit.data.message, response.status, limit.data.code);
+    }
     throw new ApiError(genericError, response.status);
   }
   const result = schema.safeParse(value);
@@ -76,6 +80,7 @@ export function createClient(config: Config) {
   ): Promise<T> {
     const url = apiRoot(config) + path;
     const headers: Record<string, string> = { Accept: "application/json", "x-app-version": config.version };
+    if (path === "/coach-capabilities") headers["X-App-Meal-Features"] = "1";
     let payload: FormData | string | undefined;
     if (photo) {
       headers["Idempotency-Key"] = photo.clientKey;
@@ -83,6 +88,10 @@ export function createClient(config: Config) {
       const file = { uri: photo.uri, name: "meal.jpg", type: "image/jpeg" };
       const form = new FormData() as FormData & { append(key: string, part: typeof file): void };
       form.append("photo", file);
+      if (photo.scan) {
+        form.append("providerDataUseAccepted", String(photo.scan.providerDataUseAccepted));
+        form.append("declaredIngredients", JSON.stringify(photo.scan.declaredIngredients ?? []));
+      }
       payload = form;
     } else if (body) {
       headers["Content-Type"] = "application/json";
@@ -91,7 +100,7 @@ export function createClient(config: Config) {
     if (accessToken) headers.Authorization = "Bearer " + accessToken;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15_000);
+    const timeout = setTimeout(() => controller.abort(), photo?.scan ? 75_000 : 15_000);
     try {
       const response = await send(url, {
         method,
@@ -101,7 +110,7 @@ export function createClient(config: Config) {
         redirect: "error",
         signal: controller.signal,
       });
-      return await parse(response, schema);
+      return await parse(response, schema, !!photo?.scan);
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError(connectionError);

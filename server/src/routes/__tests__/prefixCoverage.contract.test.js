@@ -31,6 +31,8 @@ describe("prefixes that other code depends on", () => {
   it("mounts every declared v1 operation, including coach check-ins", () => {
     const paths = v1Router.stack.map(({ v1Policy }) => "/api/v1" + v1Policy.path);
     expect(paths).toContain("/api/v1/check-ins");
+    expect(paths).toContain("/api/v1/meal-scans");
+    expect(paths).toContain("/api/v1/meal-scan-quotas/me");
     expect(unmountedPaths(paths, mountPrefixes)).toEqual([]);
   });
 

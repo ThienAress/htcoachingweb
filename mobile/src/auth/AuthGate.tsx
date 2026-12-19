@@ -14,6 +14,7 @@ type SignedIn = { profile: Me; session: Session };
 type Member = SignedIn & {
   mode: "customer" | "coach";
   canDelete: boolean;
+  mealScanEnabled: boolean;
   switchMode?: () => void;
 };
 const MemberContext = createContext<Member | null>(null);
@@ -83,12 +84,12 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     networkMode: "always",
   });
   useEffect(() => {
-    if (!data?.coachMode) return;
+    if (!data) return;
     const listener = AppState.addEventListener("change", state => {
       if (state === "active") void refetch();
     });
     return () => listener.remove();
-  }, [data?.coachMode, refetch]);
+  }, [data, refetch]);
 
   if (!data) {
     if (!error) return <Page><Loading label="Đang kiểm tra quyền truy cập…" /></Page>;
@@ -118,8 +119,9 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     );
   }
   const canDelete = mode === "coach" && data.canDelete;
+  const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
-    <MemberContext.Provider key={mode + canDelete} value={{ profile, session, mode, canDelete, switchMode }}>
+    <MemberContext.Provider key={mode + canDelete} value={{ profile, session, mode, canDelete, mealScanEnabled, switchMode }}>
       {children}
     </MemberContext.Provider>
   );

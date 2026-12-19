@@ -4,6 +4,7 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import Utensils from "lucide-react-native/icons/utensils";
+import ScanLine from "lucide-react-native/icons/scan-line";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -14,14 +15,14 @@ import { Action, Notice, Page } from "../src/ui/controls";
 import { fullDate, shiftDateKey } from "../src/ui/dates";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 import { layout, QueryContent } from "../src/ui/QueryContent";
-import { FitnessWelcome, PlanLink } from "../src/ui/Tracking";
+import { FitnessWelcome } from "../src/ui/Tracking";
 
 const onboarding = {
   never_coached: {
     badge: "Chưa đăng ký",
     title: "Bắt đầu hành trình với Huấn Luyện Viên",
     description: "Bạn chưa có gói huấn luyện. Khi gói được kích hoạt, kế hoạch tập luyện và dinh dưỡng mỗi ngày sẽ xuất hiện tại đây.",
-    steps: ["Chọn gói huấn luyện phù hợp", "Được phân công HLV cá nhân", "Mở bảng theo dõi"],
+    steps: [],
   },
   pending: {
     badge: "Đang xử lý",
@@ -51,7 +52,6 @@ function Onboarding({ status }: Today["eligibility"]) {
       <Text style={type.title} accessibilityRole="header">{info.title}</Text>
       <Text style={type.body}>{info.description}</Text>
       {info.steps.map((step, index) => <Text key={step} style={type.small}>{index + 1}. {step}</Text>)}
-      {(status === "never_coached" || status === "inactive") && <PlanLink />}
     </View>
   );
 }
@@ -148,7 +148,7 @@ function Overview({ day }: { day: Today }) {
 }
 
 export default function TodayScreen() {
-  const { session, profile } = useMember();
+  const { session, profile, mealScanEnabled } = useMember();
   const today = useVietnamToday();
   const [selection, setSelection] = useState<string>();
   const key = selection ?? today;
@@ -177,6 +177,8 @@ export default function TodayScreen() {
           <Action label="Sau" accessibilityLabel="Ngày tiếp theo" onPress={() => changeDay(1)} />
         </View>
       </View>
+      {mealScanEnabled && <Action label="Quét món ăn" icon={<ScanLine color={color.primary} size={20} />}
+        onPress={() => router.push("/meal-scan")} />}
       <QueryContent query={query} loading="Đang tải kế hoạch trong ngày…">
         {day => <Overview day={day} />}
       </QueryContent>
