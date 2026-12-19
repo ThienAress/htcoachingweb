@@ -59,22 +59,23 @@ async function refresh() {
 it.each([360, 390, 420])("danh sách, ảnh riêng tư và khẩu phần ở %i px", async width => {
   Dimensions.set({ window: { ...original, width }, screen: { ...originalScreen, width } });
   const { fetchImpl } = await mount();
-  const card = await screen.findByLabelText(label);
+  // Khi cache Jest trống, React Native nạp thêm module ở lần mở danh sách và ảnh đầu tiên.
+  const card = await waitFor(() => screen.getByLabelText(label), { timeout: 10_000 });
   expect(card).toHaveStyle({ minHeight: size.touch });
   expect(screen.getByText("18/12/2026")).toBeVisible();
   expect(screen.getByText(/Chưa xem/)).toBeVisible();
   await fireEvent.press(card);
-  const photo = await screen.findByLabelText("Xem ảnh Bún riêu");
+  const photo = await waitFor(() => screen.getByLabelText("Xem ảnh Bún riêu"), { timeout: 10_000 });
   expect(screen.getByText("Thêm rau")).toBeVisible();
   expect(screen.getByText(/120 g Cá kho/)).toBeVisible();
   expect(screen.getAllByText("390 kcal")).toHaveLength(2);
-  expect(screen.getByLabelText("Gửi nhận xét")).toBeDisabled();
+  expect(await screen.findByLabelText("Gửi nhận xét")).toBeDisabled();
   await fireEvent.press(photo);
   await fireEvent.press(await screen.findByLabelText("Đóng ảnh"));
   await fireEvent.press(screen.getByLabelText("Quay lại danh sách bữa ăn"));
   expect(await screen.findByLabelText(label)).toBeVisible();
   expect(fetchImpl.mock.calls.some(([path]) => path.startsWith("/meal-photos/"))).toBe(false);
-});
+}, 30_000);
 
 it("chờ tải, thử lại, trang trống, kéo làm mới và lọc theo ngày, khách", async () => {
   const first = pending<Response>();
