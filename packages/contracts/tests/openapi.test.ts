@@ -19,6 +19,15 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     }
   }
   expect(contracts).toEqual({
+    "get /workout-plans/me": [undefined, "workoutPlanListResponse"],
+    "get /workout-plans/{id}": [undefined, "workoutPlanResponse"],
+    "get /exercises": [undefined, "exerciseListResponse"],
+    "get /exercises/{id}": [undefined, "exerciseDetailResponse"],
+    "get /training-bookings/me": [undefined, "trainingWeekResponse"],
+    "get /training-bookings/busy-times": [undefined, "busyTimesResponse"],
+    "post /training-bookings": ["bookingRequest", "bookingResponse"],
+    "put /training-bookings/{id}": ["bookingEditRequest", "bookingResponse"],
+    "delete /training-bookings/{id}": ["bookingCancelRequest", "bookingResponse"],
     "get /coach-capabilities": [undefined, "coachCapabilitiesResponse"],
     "get /coach-meals": [undefined, "coachMealFeedResponse"],
     "get /coach-meals/{journalId}": [undefined, "coachMealResponse"],

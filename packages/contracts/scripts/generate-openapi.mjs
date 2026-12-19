@@ -230,6 +230,33 @@ paths["/body-assessments"] = {
   get: operation("body_assessment.list", bearer, "bodyAssessmentsResponse", null, null, contracts.assessmentQuery),
 };
 
+paths["/workout-plans/me"] = {
+  get: operation("workout_plan.list", bearer, "workoutPlanListResponse", null, null, contracts.workoutPlanQuery),
+};
+paths["/workout-plans/{id}"] = {
+  get: operation("workout_plan.detail", bearer, "workoutPlanResponse", null, contracts.workoutParams),
+};
+paths["/exercises"] = {
+  get: operation("exercise.list", bearer, "exerciseListResponse", null, null, contracts.exerciseQuery),
+};
+paths["/exercises/{id}"] = {
+  get: operation("exercise.detail", bearer, "exerciseDetailResponse", null, contracts.workoutParams),
+};
+paths["/training-bookings/me"] = {
+  get: operation("training_booking.week", bearer, "trainingWeekResponse", null, null, contracts.trainingWeekQuery),
+};
+paths["/training-bookings/busy-times"] = {
+  get: operation("training_booking.busy_times", bearer, "busyTimesResponse", null, null, contracts.busyTimesQuery),
+};
+paths["/training-bookings"] = {
+  post: operation("training_booking.create", bearer, "bookingResponse", "bookingRequest"),
+};
+paths["/training-bookings/{id}"] = {
+  put: operation("training_booking.update", bearer, "bookingResponse", "bookingEditRequest", contracts.workoutParams),
+  delete: operation("training_booking.cancel", bearer, "bookingResponse", "bookingCancelRequest", contracts.workoutParams),
+};
+paths["/training-bookings"].post.responses[201] = { description: "Đã tạo", content: content("bookingResponse") };
+
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
 };
