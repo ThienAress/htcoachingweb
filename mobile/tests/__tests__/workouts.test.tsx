@@ -13,6 +13,7 @@ import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
 
 jest.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: () => ({ id: "a".repeat(24) }), router: { push: jest.fn() },
 }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));

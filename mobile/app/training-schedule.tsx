@@ -1,7 +1,7 @@
 import { todayParams, type TrainingBooking } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { useLocalSearchParams } from "expo-router";
+import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { ApiError, userMessage } from "../src/api/client";
@@ -22,12 +22,19 @@ const weekdays = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sá
 const monday = (day: string) => shiftDateKey(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
 
 export default function TrainingSchedule() {
-  const { profile, session: { workouts } } = useMember();
+  const focused = useIsFocused();
   const params = useLocalSearchParams<{ dateKey?: string }>();
-  const today = useVietnamToday();
   const preset = todayParams.safeParse({ dateKey: params.dateKey });
+  const dateKey = preset.success ? preset.data.dateKey : undefined;
+  // Tab ẩn vẫn được giữ khi rời lịch. Mỗi lần mở phải bắt đầu từ ngày được chọn.
+  return focused ? <ScheduleWeek key={dateKey ?? "today"} dateKey={dateKey} /> : null;
+}
+
+function ScheduleWeek({ dateKey }: { dateKey?: string }) {
+  const { profile, session: { workouts } } = useMember();
+  const today = useVietnamToday();
   const [selected, setSelected] = useState<string>();
-  const start = monday(selected ?? (preset.success ? preset.data.dateKey : today));
+  const start = monday(selected ?? dateKey ?? today);
   const [choice, setChoice] = useState<Selection>();
   const [message, setMessage] = useState("");
   const offline = useOffline();
