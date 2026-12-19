@@ -8,6 +8,7 @@
       "expo-apple-authentication",
       "expo-sqlite",
       "expo-image",
+      "expo-sharing",
       ["expo-notifications", { "defaultChannel": "htcoaching" }],
       ["expo-image-picker", {
         "cameraPermission": "Cho phép HT Coaching chụp ảnh để bạn ghi lại bữa ăn trong ngày.",
