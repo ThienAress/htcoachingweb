@@ -57,7 +57,7 @@ function tab({ name, title, Icon }: typeof account) {
 }
 
 function MemberTabs() {
-  const { mode, checkinEnabled, mealFeedEnabled, mealScanEnabled } = useMember();
+  const { mode, checkinEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
   const { bottom } = useSafeAreaInsets();
   const customer = mode === "customer";
   const coachHome = checkinEnabled ? "coach" : "coach-meals";
@@ -88,6 +88,9 @@ function MemberTabs() {
           <Tabs.Screen name="recipes" options={{ title: "Công thức nấu ăn", href: null }} />
           <Tabs.Screen name="recipe" options={{ title: "Cách chế biến", href: null }} />
           <Tabs.Screen name="progress" options={{ title: "Tiến trình cơ thể", href: null }} />
+        </Tabs.Protected>
+        <Tabs.Protected guard={customer && assistantEnabled}>
+          <Tabs.Screen name="assistant" options={{ title: "HT Assistant", href: null, tabBarHideOnKeyboard: true }} />
         </Tabs.Protected>
         <Tabs.Protected guard={customer && mealScanEnabled}>
           <Tabs.Screen name="meal-scan" options={{ title: "Quét món ăn", href: null }} />

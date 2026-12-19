@@ -27,7 +27,11 @@ type Config = {
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
 };
 
-export type ResponseSchema<T> = {
+type StreamReader<T> = {
+  readStream(response: Response, signal: AbortSignal): Promise<T>;
+};
+
+export type ResponseSchema<T> = StreamReader<T> | {
   safeParse: (value: unknown) =>
     | { success: true; data: { success: true; data: T } }
     | { success: false };
@@ -38,6 +42,7 @@ export type RequestOptions = {
   body?: object;
   photo?: { uri: string; clientKey: string; scan?: MealScanRequest };
   accessToken?: string;
+  signal?: AbortSignal;
 };
 
 function apiRoot({ baseUrl, development }: Config) {
@@ -66,6 +71,7 @@ async function parse<T>(response: Response, schema: ResponseSchema<T>, scan: boo
     }
     throw new ApiError(genericError, response.status);
   }
+  if ("readStream" in schema) throw new ApiError();
   const result = schema.safeParse(value);
   if (!result.success) throw new ApiError(genericError, response.status);
   return result.data.data;
@@ -76,11 +82,16 @@ export function createClient(config: Config) {
   return async function request<T>(
     path: string,
     schema: ResponseSchema<T>,
-    { method = "GET", body, accessToken, photo }: RequestOptions = {},
+    { method = "GET", body, accessToken, photo, signal }: RequestOptions = {},
   ): Promise<T> {
+    const streaming = "readStream" in schema;
+    if (signal?.aborted) throw new ApiError("Đã dừng yêu cầu.");
     const url = apiRoot(config) + path;
-    const headers: Record<string, string> = { Accept: "application/json", "x-app-version": config.version };
-    if (path === "/coach-capabilities") headers["X-App-Meal-Features"] = "1";
+    const headers: Record<string, string> = { Accept: streaming ? "text/event-stream" : "application/json", "x-app-version": config.version };
+    if (path === "/coach-capabilities") {
+      headers["X-App-Meal-Features"] = "1";
+      headers["X-App-Assistant"] = "1";
+    }
     let payload: FormData | string | undefined;
     if (photo) {
       headers["Idempotency-Key"] = photo.clientKey;
@@ -100,9 +111,13 @@ export function createClient(config: Config) {
     if (accessToken) headers.Authorization = "Bearer " + accessToken;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), photo?.scan ? 75_000 : 15_000);
+    const abort = () => controller.abort();
+    signal?.addEventListener("abort", abort);
+    const timeout = setTimeout(abort, streaming ? 90_000 : photo?.scan ? 75_000 : 15_000);
     try {
-      const response = await send(url, {
+      const transport = streaming && !config.fetchImpl ? (await import("expo/fetch")).fetch : send;
+      if (controller.signal.aborted) throw new ApiError("Đã dừng yêu cầu.");
+      const response = await transport(url, {
         method,
         headers,
         body: payload,
@@ -110,11 +125,13 @@ export function createClient(config: Config) {
         redirect: "error",
         signal: controller.signal,
       });
+      if (streaming && response.ok) return await schema.readStream(response, controller.signal);
       return await parse(response, schema, !!photo?.scan);
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError(connectionError);
     } finally {
+      signal?.removeEventListener("abort", abort);
       clearTimeout(timeout);
     }
   };

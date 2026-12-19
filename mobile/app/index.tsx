@@ -150,7 +150,7 @@ function Overview({ day }: { day: Today }) {
 }
 
 export default function TodayScreen() {
-  const { session, profile, mealScanEnabled } = useMember();
+  const { session, profile, mealScanEnabled, assistantEnabled } = useMember();
   const today = useVietnamToday();
   const [selection, setSelection] = useState<string>();
   const key = selection ?? today;
@@ -170,6 +170,9 @@ export default function TodayScreen() {
           <Text style={[type.screen, layout.fill]} accessibilityRole="header">Tổng quan hôm nay</Text>
           <NotificationBell />
         </View>
+        {assistantEnabled && (
+          <Action label="Trò chuyện với HT Assistant" onPress={() => router.push("/assistant")} />
+        )}
         <Text style={type.label} accessibilityLiveRegion="polite">{fullDate.format(new Date(key + "T12:00:00+07:00"))}</Text>
         <Text style={type.small}>Xem lịch hoạt động hằng ngày theo giờ Việt Nam.</Text>
         <View style={layout.row}>

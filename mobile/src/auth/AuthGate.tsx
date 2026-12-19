@@ -17,6 +17,7 @@ type Member = SignedIn & {
   checkinEnabled: boolean;
   mealFeedEnabled: boolean;
   mealScanEnabled: boolean;
+  assistantEnabled: boolean;
   switchMode?: () => void;
 };
 const MemberContext = createContext<Member | null>(null);
@@ -123,10 +124,11 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     );
   }
   const canDelete = mode === "coach" && data.canDelete;
+  const assistantEnabled = mode === "customer" && !error && data.assistantEnabled === true;
   const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
     <MemberContext.Provider key={mode + canDelete} value={{
-      profile, session, mode, canDelete, checkinEnabled, mealFeedEnabled, mealScanEnabled, switchMode,
+      profile, session, mode, canDelete, checkinEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
     }}>
       {children}
     </MemberContext.Provider>
