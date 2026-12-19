@@ -105,6 +105,30 @@ it("nháp ngoại tuyến vẫn đọc được nhưng không thể đưa vào h
   }
 });
 
+it("ngày tải thành công hết hạn lúc nửa đêm thì không thể xác nhận nộp bằng dữ liệu cũ", async () => {
+  const clock = jest.spyOn(calendar, "useVietnamToday").mockReturnValue("2026-12-24");
+  try {
+    const { show, session, fetchImpl, device } = setup();
+    fetchImpl.mockResolvedValue(ok({ ...emptyDay, entries: [{ ...logged, photoId: undefined }] }));
+    await show();
+    expect(await screen.findByLabelText("Thêm bữa ăn")).toBeEnabled();
+    clock.mockReturnValue("2026-12-25");
+    await screen.rerender(<AuthGate session={session}><DeviceEvents /><Meals /></AuthGate>);
+    expect(screen.getByLabelText("Thêm bữa ăn")).toBeEnabled();
+    await fireEvent.press(await screen.findByLabelText("Nộp dinh dưỡng"));
+    expect(screen.getByLabelText("Xác nhận nộp")).toBeEnabled();
+    clock.mockReturnValue("2026-12-26");
+    await screen.rerender(<AuthGate session={session}><DeviceEvents /><Meals /></AuthGate>);
+    expect(screen.queryByLabelText("Xác nhận nộp")).toBeNull();
+    expect(screen.queryByLabelText("Thêm bữa ăn")).toBeNull();
+    expect(screen.getByText(logged.description)).toBeVisible();
+    expect(screen.getByText(/hôm nay và 7 ngày trước/)).toBeVisible();
+    expect(device.queue.snapshot()).toHaveLength(0);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("thực đơn, tổng, ảnh chỉ trong bộ nhớ, xem lớn và nhận xét dưới ngày", async () => {
   const { fetchImpl, show } = setup();
   let links = 0;

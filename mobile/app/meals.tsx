@@ -20,6 +20,7 @@ import { useVietnamToday } from "../src/ui/useVietnamToday";
 
 function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string }) {
   const today = useVietnamToday();
+  const [openedOn] = useState(today);
   const { session, profile } = useMember();
   const cache = useQueryClient();
   const [editor, setEditor] = useState<(Editor & { dateKey: string })>();
@@ -39,7 +40,8 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
   });
   const day = query.data;
   const offline = query.error instanceof ApiError && query.error.status === 0;
-  const dateError = offline && (dateKey > today || dateKey < shiftDateKey(today, -7))
+  // Qua nửa đêm, quyền ghi trả về khi mở ngày có thể đã hết hạn.
+  const dateError = (offline || openedOn !== today) && (dateKey > today || dateKey < shiftDateKey(today, -7))
     ? "Chỉ có thể ghi bữa ăn cho hôm nay và 7 ngày trước đó." : undefined;
   const editable = (day?.canEdit ?? offline) && !dateError && !submitting && !queue.error;
   const entries = day?.entries.filter(entry => !local.some(row => row.id === entry.entryId)) ?? [];
