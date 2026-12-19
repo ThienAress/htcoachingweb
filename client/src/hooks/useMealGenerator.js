@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { generateMealPlan } from "../../../packages/contracts/src/mealGenerator.ts";
+import { generateMealPlan } from "@htcoaching/contracts";
 import { getUserErrorMessage } from "../utils/errorMessages";
 
 export const useMealGenerator = ({

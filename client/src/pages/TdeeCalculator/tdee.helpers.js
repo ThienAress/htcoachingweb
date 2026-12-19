@@ -1,1 +1,19 @@
-export * from "../../../../packages/contracts/src/tdee.ts";
+export {
+  TDEE_INPUT_LIMITS,
+  isTdeeInputWithinLimits,
+  ACTIVITY_BANDS,
+  normalizeTrainingEvidence,
+  updateTrainingEvidence,
+  recommendActivityBand,
+  calculateTdeeEstimate,
+  createDefaultTdeeForm,
+  normalizeStoredTdeeForm,
+  calculateBmrMifflin,
+  calculateBmrKatchMcArdle,
+  calculateBmr,
+  calculateTdee,
+  calculateAdjustedCalories,
+  calculateMacroSet,
+  calculateCaloriesFromMacros,
+  getDefaultCalorieAdjustment,
+} from "@htcoaching/contracts";

@@ -1,1 +1,4 @@
-export * from "../../../packages/contracts/src/mealPlanAllergenInput.ts";
+export {
+  normalizeFoodCatalogLabel,
+  analyzeOtherAllergenText,
+} from "@htcoaching/contracts";

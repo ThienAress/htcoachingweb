@@ -1,1 +1,6 @@
-export * from "../../../packages/contracts/src/foodCategory.ts";
+export {
+  inferCategory,
+  getFoodPriority,
+  enrichFoodDatabase,
+  isSampleMenuExcluded,
+} from "@htcoaching/contracts";
