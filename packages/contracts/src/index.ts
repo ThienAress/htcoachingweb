@@ -19,6 +19,7 @@ export * from "./foodCategory.js";
 export * from "./mealGenerator.js";
 export * from "./mealPhotos.js";
 export * from "./mealScans.js";
+export * from "./assistant.js";
 export * from "./comments.js";
 export * from "./habits.js";
 export * from "./journal.js";

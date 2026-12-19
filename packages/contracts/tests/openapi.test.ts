@@ -12,13 +12,18 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   const contracts: Record<string, (string | undefined)[]> = {};
   for (const [path, methods] of Object.entries<Record<string, any>>(api.paths)) {
     for (const [method, operation] of Object.entries(methods)) {
-      const ref = (value: typeof operation) => value?.content["application/json"].schema.$ref.split("/").pop();
+      const ref = (value: typeof operation) => (value?.content["application/json"] ?? value?.content["text/event-stream"])?.schema.$ref.split("/").pop();
       const multipart = ["/meal-photos", "/meal-scans"].includes(path) && method === "post";
       contracts[method + " " + path] = [multipart ? undefined : ref(operation.requestBody), ref(operation.responses[200])];
       expect(ref(operation.responses.default)).toBe("errorEnvelope");
     }
   }
+  expect(Object.keys(api.paths["/ai-messages"].post.responses[200].content)).toEqual(["text/event-stream"]);
   expect(contracts).toEqual({
+    "get /ai-chat-capabilities": [undefined, "assistantCapabilitiesResponse"],
+    "get /ai-conversations": [undefined, "assistantListResponse"],
+    "get /ai-conversations/{id}": [undefined, "assistantConversationResponse"],
+    "post /ai-messages": ["assistantRequest", "assistantEvent"],
     "get /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],
     "put /meal-plan-preferences/me": ["mealPreferencesRequest", "mealSettingsResponse"],
     "delete /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],

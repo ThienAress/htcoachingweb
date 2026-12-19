@@ -277,6 +277,23 @@ paths["/recipes/{slug}"] = {
 };
 paths["/saved-meal-plans"].post.responses[201] = { description: "Đã tạo", content: content("savedPlanResponse") };
 
+paths["/ai-chat-capabilities"] = {
+  get: operation("ai_chat.capabilities", bearer, "assistantCapabilitiesResponse"),
+};
+paths["/ai-conversations"] = {
+  get: operation("ai_chat.list", bearer, "assistantListResponse"),
+};
+paths["/ai-conversations/{id}"] = {
+  get: operation("ai_chat.detail", bearer, "assistantConversationResponse", null, contracts.assistantConversationParams),
+};
+paths["/ai-messages"] = {
+  post: operation("ai_chat.send", bearer, "assistantEvent", "assistantRequest"),
+};
+
+const stream = paths["/ai-messages"].post.responses[200];
+stream.description = "Luồng SSE. Mỗi dòng data chứa một đối tượng JSON theo schema assistantEvent.";
+stream.content = { "text/event-stream": stream.content["application/json"] };
+
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
 };
