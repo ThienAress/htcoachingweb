@@ -55,7 +55,7 @@ it.each([
   await click("Thử lại");
   expect(await screen.findByText(empty)).toBeVisible();
   if (Screen === Schedule) expect(screen.getByLabelText("Đặt lịch tập")).toBeDisabled();
-});
+}, 30_000); // Lần đầu hiển thị danh sách khi bộ nhớ đệm Jest trống, như coachMeals.
 
 it("mở giáo án từ danh sách theo đúng mã", async () => {
   await renderTracking(<Plans />, () => ok({ ...list, total: 1, items: [summary] }));

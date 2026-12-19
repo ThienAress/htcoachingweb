@@ -73,6 +73,11 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
       <View style={layout.stack}>
         <Text style={type.screen} accessibilityRole="header">Bữa ăn</Text>
         <Text style={type.small}>Chọn ngày để ghi lại bữa ăn và xem nhận xét của huấn luyện viên.</Text>
+        <View style={layout.row}>
+          <Action label="Thực đơn" onPress={() => router.push("/meal-plans")} />
+          <Action label="Tính TDEE" onPress={() => router.push("/tdee")} />
+          <Action label="Công thức nấu ăn" onPress={() => router.push("/recipes")} />
+        </View>
         <Text style={type.label} accessibilityLiveRegion="polite">
           {fullDate.format(new Date(dateKey + "T12:00:00+07:00"))}
         </Text>

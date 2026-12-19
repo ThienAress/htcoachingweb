@@ -81,6 +81,12 @@ function MemberTabs() {
           <Tabs.Screen name="exercises" options={{ title: "Thư viện bài tập", href: null }} />
           <Tabs.Screen name="exercise" options={{ title: "Hướng dẫn bài tập", href: null }} />
           <Tabs.Screen name="training-schedule" options={{ title: "Lịch tập", href: null }} />
+          <Tabs.Screen name="meal-plans" options={{ title: "Thực đơn", href: null }} />
+          <Tabs.Screen name="saved-plan" options={{ title: "Thực đơn đã lưu", href: null }} />
+          <Tabs.Screen name="meal-builder" options={{ title: "Tạo thực đơn", href: null }} />
+          <Tabs.Screen name="tdee" options={{ title: "Nhu cầu năng lượng", href: null }} />
+          <Tabs.Screen name="recipes" options={{ title: "Công thức nấu ăn", href: null }} />
+          <Tabs.Screen name="recipe" options={{ title: "Cách chế biến", href: null }} />
           <Tabs.Screen name="progress" options={{ title: "Tiến trình cơ thể", href: null }} />
         </Tabs.Protected>
         <Tabs.Protected guard={customer && mealScanEnabled}>
