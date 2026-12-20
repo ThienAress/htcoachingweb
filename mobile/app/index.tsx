@@ -145,6 +145,7 @@ function Overview({ day }: { day: Today }) {
           </Pressable>
         ))}
       </View>
+      {!self && <Text style={type.small}>Ghi kết quả từng bài trong giáo án sắp có trên app.</Text>}
     </>
   );
 }
