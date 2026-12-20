@@ -10,6 +10,7 @@ import { appleCredentials } from "../src/auth/providers";
 import { useAppleAvailable } from "../src/auth/useAppleAvailable";
 import { color, radius, size, space, type } from "../src/theme";
 import { Action, Notice, Page } from "../src/ui/controls";
+import { LibraryShortcuts } from "../src/ui/LibraryShortcuts";
 
 export default function Account() {
   const { profile, session, mode, canDelete, switchMode } = useMember();
@@ -61,6 +62,7 @@ export default function Account() {
           <Text style={styles.role}>{roleLabels[role]}</Text>
         </View>
       </View>
+      {mode === "coach" && <LibraryShortcuts />}
       {message ? <Notice>{message}</Notice> : null}
       {switchMode && (
         <Action label={mode === "coach" ? "Chuyển sang Khách" : "Chuyển sang HLV"}

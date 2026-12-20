@@ -16,6 +16,7 @@ import { fullDate, shiftDateKey } from "../src/ui/dates";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 import { layout, QueryContent } from "../src/ui/QueryContent";
 import { FitnessWelcome } from "../src/ui/Tracking";
+import { LibraryShortcuts } from "../src/ui/LibraryShortcuts";
 
 const onboarding = {
   never_coached: {
@@ -144,7 +145,6 @@ function Overview({ day }: { day: Today }) {
           </Pressable>
         ))}
       </View>
-      {!self && <Text style={type.small}>Cập nhật bài tập sắp có trên app.</Text>}
     </>
   );
 }
@@ -170,6 +170,7 @@ export default function TodayScreen() {
           <Text style={[type.screen, layout.fill]} accessibilityRole="header">Tổng quan hôm nay</Text>
           <NotificationBell />
         </View>
+        <LibraryShortcuts />
         {assistantEnabled && (
           <Action label="Trò chuyện với HT Assistant" onPress={() => router.push("/assistant")} />
         )}
