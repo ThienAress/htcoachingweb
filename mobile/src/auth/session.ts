@@ -12,6 +12,7 @@ import { createCheckinsApi } from "../api/checkins";
 import { createCoachClientsApi } from "../api/coachClients";
 import { createCoachMealsApi } from "../api/coachMeals";
 import { createWorkoutsApi } from "../api/workouts";
+import { createCatalogReviewsApi } from "../api/catalogReviews";
 import { createNutritionApi } from "../api/nutrition";
 import { createAssistantApi } from "../api/assistant";
 import { createCustomerApi } from "../api/customer";
@@ -41,6 +42,7 @@ export class Session {
   readonly meals = createMealsApi(this.request.bind(this));
   readonly mealScans = createMealScansApi(this.request.bind(this));
   readonly workouts = createWorkoutsApi(this.request.bind(this));
+  readonly reviews = createCatalogReviewsApi(this.request.bind(this));
   readonly nutrition = createNutritionApi(this.request.bind(this));
   readonly assistant = createAssistantApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));

@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { ReactElement, ReactNode } from "react";
+import { useRef, type ReactElement, type ReactNode } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
@@ -32,15 +32,22 @@ type CatalogProps<T extends { id: string }> = {
   empty: string;
   query: UseQueryResult<Result<T>>;
   controls?: ReactNode;
+  footer?: ReactNode;
   renderItem: (item: T) => ReactElement;
   onPage: (page: number) => void;
 };
 
-export function Catalog<T extends { id: string }>({ title, empty, query, controls, renderItem, onPage }: CatalogProps<T>) {
+export function Catalog<T extends { id: string }>({ title, empty, query, controls, footer, renderItem, onPage }: CatalogProps<T>) {
   const data = readable(query);
+  const list = useRef<FlatList<T>>(null);
+  function changePage(page: number) {
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+    onPage(page);
+  }
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
       <FlatList
+        ref={list}
         data={data?.items ?? []} keyExtractor={item => item.id} renderItem={({ item }) => renderItem(item)}
         contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
         refreshing={query.isRefetching} onRefresh={() => query.refetch()}
@@ -55,8 +62,11 @@ export function Catalog<T extends { id: string }>({ title, empty, query, control
           </View>
         )}
         ListFooterComponent={data && (
-          <Pager page={data.page} count={Math.max(1, Math.ceil(data.total / data.limit))}
-            disabled={query.isFetching} onPage={onPage} />
+          <View style={layout.stack}>
+            <Pager page={data.page} count={Math.max(1, Math.ceil(data.total / data.limit))}
+              disabled={query.isFetching} onPage={changePage} />
+            {footer}
+          </View>
         )}
       />
     </SafeAreaView>
