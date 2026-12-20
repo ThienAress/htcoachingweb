@@ -10,6 +10,7 @@ export function appRoutes() {
     "workout-plan": jest.requireActual("../app/workout-plan").default,
     "exercises": jest.requireActual("../app/exercises").default,
     "exercise": jest.requireActual("../app/exercise").default,
+    "workout-planner": jest.requireActual("../app/workout-planner").default,
     "training-schedule": jest.requireActual("../app/training-schedule").default,
     "meal-plans": jest.requireActual("../app/meal-plans").default,
     "saved-plan": jest.requireActual("../app/saved-plan").default,

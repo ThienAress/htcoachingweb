@@ -10,6 +10,7 @@ import { radius, size, type } from "../src/theme";
 import { Catalog, readable, sessionRead } from "../src/ui/Catalog";
 import { Action } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
+import { ExerciseSuggestion } from "../src/workouts/ExerciseSuggestion";
 import { muscleLabel } from "../src/workouts/labels";
 
 const equipment = {
@@ -19,7 +20,7 @@ const equipment = {
 const levels = ["1", "2", "3", "4", "5", "unrated"] as const;
 
 export default function ExerciseLibrary() {
-  const { session, profile } = useMember();
+  const { session, profile, mode } = useMember();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<ExerciseQuery>({});
   const [draft, setDraft] = useState<ExerciseQuery>({});
@@ -84,7 +85,20 @@ export default function ExerciseLibrary() {
     </View>
   );
   return (
-    <Catalog title="Thư viện bài tập" empty="Chưa tìm thấy bài tập phù hợp." query={query} controls={controls}
+    <Catalog title="Hệ thống bài tập" empty="Chưa tìm thấy bài tập phù hợp." query={query} controls={(
+      <>
+        <Action label="Tạo lịch tập PDF" tone="primary" onPress={() => router.push("/workout-planner")} />
+        <Text style={type.heading} accessibilityRole="header">Thư viện bài tập</Text>
+        {controls}
+      </>
+    )}
+      footer={(
+        <View style={layout.stack}>
+          <ExerciseSuggestion />
+          {mode === "customer" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
+          <Action label="Công thức nấu ăn" onPress={() => router.navigate("/recipes")} />
+        </View>
+      )}
       onPage={setPage} renderItem={item => (
         <Pressable accessibilityRole="button" accessibilityLabel={"Xem bài " + item.name} style={[layout.card, layout.row]}
           onPress={() => router.push({ pathname: "/exercise", params: { id: item.id } })}>
@@ -92,6 +106,7 @@ export default function ExerciseLibrary() {
           <View style={layout.fill}>
             <Text style={type.heading}>{item.name}</Text>
             <Text style={type.body}>{muscleLabel(item.muscleGroup)}</Text>
+            {!!item.preview && <Text style={type.small} numberOfLines={3}>{item.preview}</Text>}
             {item.technicalDifficultyRating !== null &&
               <Text style={type.small}>Độ phức tạp · {item.technicalDifficultyRating}/5</Text>}
           </View>

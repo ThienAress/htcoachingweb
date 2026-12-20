@@ -81,15 +81,11 @@ function MemberTabs() {
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
           <Tabs.Screen name="workout-plans" options={{ title: "Giáo án", href: null }} />
           <Tabs.Screen name="workout-plan" options={{ title: "Chi tiết giáo án", href: null }} />
-          <Tabs.Screen name="exercises" options={{ title: "Thư viện bài tập", href: null }} />
-          <Tabs.Screen name="exercise" options={{ title: "Hướng dẫn bài tập", href: null }} />
           <Tabs.Screen name="training-schedule" options={{ title: "Lịch tập", href: null }} />
           <Tabs.Screen name="meal-plans" options={{ title: "Thực đơn", href: null }} />
           <Tabs.Screen name="saved-plan" options={{ title: "Thực đơn đã lưu", href: null }} />
           <Tabs.Screen name="meal-builder" options={{ title: "Tạo thực đơn", href: null }} />
           <Tabs.Screen name="tdee" options={{ title: "Nhu cầu năng lượng", href: null }} />
-          <Tabs.Screen name="recipes" options={{ title: "Công thức nấu ăn", href: null }} />
-          <Tabs.Screen name="recipe" options={{ title: "Cách chế biến", href: null }} />
           <Tabs.Screen name="progress" options={{ title: "Tiến trình cơ thể", href: null }} />
         </Tabs.Protected>
         <Tabs.Protected guard={customer && assistantEnabled}>
@@ -106,6 +102,11 @@ function MemberTabs() {
           {tab({ name: "coach-meals", title: "Bữa ăn khách", short: fullCoachBar ? "Bữa ăn" : undefined, Icon: Utensils })}
         </Tabs.Protected>
         {tab(account)}
+        <Tabs.Screen name="exercises" options={{ title: "Hệ thống bài tập", href: null }} />
+        <Tabs.Screen name="exercise" options={{ title: "Hướng dẫn bài tập", href: null }} />
+        <Tabs.Screen name="workout-planner" options={{ title: "Tạo lịch tập PDF", href: null }} />
+        <Tabs.Screen name="recipes" options={{ title: "Công thức nấu ăn", href: null }} />
+        <Tabs.Screen name="recipe" options={{ title: "Cách chế biến", href: null }} />
       </Tabs>
     </>
   );
