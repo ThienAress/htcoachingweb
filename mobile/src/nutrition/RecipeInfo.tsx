@@ -13,6 +13,10 @@ const translations: Record<string, string> = {
   Thai: "Thái Lan", Indian: "Ấn Độ", Italian: "Ý", Mexican: "Mexico", Spanish: "Tây Ban Nha", Korean: "Hàn Quốc",
   Canadian: "Canada", Malaysian: "Malaysia", Greek: "Hy Lạp", Turkish: "Thổ Nhĩ Kỳ", Moroccan: "Ma-rốc",
   Polish: "Ba Lan", Dutch: "Hà Lan", Egyptian: "Ai Cập", Russian: "Nga", Unknown: "Chưa phân loại",
+  Filipino: "Philippines", Ukrainian: "Ukraina", Irish: "Ai-len", Jamaican: "Jamaica", Kenyan: "Kenya",
+  Portuguese: "Bồ Đào Nha", "Saudi Arabian": "Ả Rập Xê Út", Croatian: "Croatia", Tunisian: "Tunisia",
+  Norwegian: "Na Uy", Australian: "Úc", Argentine: "Argentina", Algerian: "Algeria", Venezuelan: "Venezuela",
+  Uruguayan: "Uruguay", Syrian: "Syria", Slovakian: "Slovakia",
 };
 export const recipeLabel = (text: string) => Object.hasOwn(translations, text) ? translations[text] ?? text : text;
 
@@ -40,6 +44,7 @@ export function RecipeNutrition({ value }: { value: RecipeDetail["nutrition"] })
           {value.additional.map(({ label, unit, value: amount }) => (
             <Text key={label} style={type.small}>{label} · {format.format(amount)} {unit === "mcg" ? "µg" : unit}</Text>
           ))}
+          <Text style={type.small}>Số liệu cho toàn bộ công thức. Giá trị thực tế có thể thay đổi theo nguyên liệu và cách chế biến.</Text>
         </>
       ) : <Text style={type.small}>Chưa có thông tin dinh dưỡng cho công thức này.</Text>}
     </View>
