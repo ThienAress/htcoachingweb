@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   exerciseListResponse,
   exerciseSuggestionResponse, mealRecipesResponse, recipeBookmarkResponse, recipeDetailResponse,
 } from "@htcoaching/contracts";
+import { exerciseSuggestionLimiter } from "../../../middlewares/rateLimit.js";
 import Exercise from "../../../models/Exercise.js";
 import ExerciseSuggestion from "../../../models/ExerciseSuggestion.js";
 import Recipe from "../../../models/Recipe.js";
@@ -12,6 +13,7 @@ import { customerFixture, data } from "./customerFixture.js";
 
 describe("Thư viện bài tập và công thức nấu ăn", () => {
   const f = customerFixture();
+  afterEach(() => exerciseSuggestionLimiter.resetKey("127.0.0.1"));
   const recipe = () => Recipe.create({
     name: "Phở gà", nameEn: "Chicken noodles", slug: "pho-ga", isPublished: true,
     category: "Món nước", area: "Vietnamese", sourceUrl: "https://example.org/pho",
@@ -59,6 +61,14 @@ describe("Thư viện bài tập và công thức nấu ăn", () => {
     expect(data(await trainer("get", root), mealRecipesResponse).total).toBe(0);
     for (let i = 0; i < 2; i++) expect(data(await f.send("delete", path), recipeBookmarkResponse).saved).toBe(false);
     expect(data(await f.send("get", root), mealRecipesResponse).total).toBe(0);
+  });
+
+  it("trả cùng xác nhận khi app gửi lại góp ý và chỉ tạo một bản chờ duyệt", async () => {
+    for (const name of ["  Goblet Squat  ", "GOBLET   squat"]) {
+      const response = await f.send("post", "/exercise-suggestions").send({ name });
+      expect(data(response, exerciseSuggestionResponse, 201)).toEqual({ received: true });
+    }
+    expect(await ExerciseSuggestion.countDocuments({ suggestedBy: f.user.id })).toBe(1);
   });
 
   it("chỉ hiện mô tả thu gọn khi app yêu cầu và gửi góp ý vào danh sách duyệt của web", async () => {

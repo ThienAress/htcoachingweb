@@ -1,7 +1,23 @@
 import Exercise, { TECHNICAL_DIFFICULTY_CRITERIA } from "../models/Exercise.js";
 import ExerciseSuggestion from "../models/ExerciseSuggestion.js";
 
-export function submitExerciseSuggestion({ name, muscleGroup, description }, userId) {
+const SUGGESTION_RETRY_WINDOW_MS = 10 * 60 * 1000;
+
+export async function submitExerciseSuggestion({ name, muscleGroup, description }, userId) {
+  if (userId) {
+    // Tên đã lưu có thể chứa nhiều khoảng trắng, kể cả dấu cách không ngắt dòng.
+    const pattern = escapeRegex(name.trim())
+      .replaceAll("\0", "\\x00")
+      .replace(/\s+/g, "[\\s\\p{Z}\uFEFF]+");
+    const pending = await ExerciseSuggestion.findOne({
+      suggestedBy: userId,
+      status: "pending",
+      createdAt: { $gte: new Date(Date.now() - SUGGESTION_RETRY_WINDOW_MS) },
+      name: { $regex: "^" + pattern + "$", $options: "i" },
+    }).select("-adminNote").lean();
+    if (pending) return { ...pending, adminNote: "" };
+  }
+
   return ExerciseSuggestion.create({
     name, muscleGroup: muscleGroup || "", description: description || "", suggestedBy: userId || null,
   });
