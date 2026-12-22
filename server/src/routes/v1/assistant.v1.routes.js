@@ -7,7 +7,7 @@ import { enforceAiCredits } from "../../middlewares/aiCredits.js";
 import { ensureAiActor } from "../../middlewares/aiGuestSession.js";
 import { aiChatLimiter } from "../../middlewares/aiRateLimit.js";
 import { meterAiUsage } from "../../middlewares/aiUsageMeter.js";
-import { apiLimiter } from "../../middlewares/rateLimit.js";
+import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { resolveServiceAccessTierMiddleware } from "../../middlewares/resolveServiceAccessTier.js";
 import { appChatPresentation } from "../../services/ai/appChatPresentation.js";
 import { sendApiError } from "../../utils/sendApiError.js";
@@ -60,15 +60,18 @@ const prepareAppStream = (req, res, next) => {
 export function registerAssistantRoutes(router) {
   defineRoute(router, {
     method: "get", path: "/ai-chat-capabilities", operation: "ai_chat.capabilities", auth: "bearer",
-    limiter: apiLimiter, validate: validateV1(), handler: capabilities,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1(), handler: capabilities,
   });
   defineRoute(router, {
     method: "get", path: "/ai-conversations", operation: "ai_chat.list", auth: "bearer",
-    limiter: apiLimiter, validate: validateV1(), afterValidate: [checkAccess], handler: list,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1(), afterValidate: [checkAccess], handler: list,
   });
   defineRoute(router, {
     method: "get", path: "/ai-conversations/:id", operation: "ai_chat.detail", auth: "bearer",
-    limiter: apiLimiter, validate: validateV1({
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1({
       params: assistantConversationParams,
       paramsError: { success: false, code: "VALIDATION_FAILED", message: "Hãy chọn lại cuộc trò chuyện." },
     }),
@@ -76,12 +79,14 @@ export function registerAssistantRoutes(router) {
   });
   defineRoute(router, {
     method: "post", path: "/ai-conversations/:id/reports", operation: "ai_chat.report", auth: "bearer",
-    limiter: apiLimiter, validate: validateV1({ params: assistantConversationParams, body: assistantReportRequest }),
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1({ params: assistantConversationParams, body: assistantReportRequest }),
     afterValidate: [checkAccess], handler: report,
   });
   defineRoute(router, {
     method: "post", path: "/ai-messages", operation: "ai_chat.send", auth: "bearer",
-    limiter: apiLimiter, validate: validateV1({ body: assistantRequest }),
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1({ body: assistantRequest }),
     afterValidate: [
       checkAccess, prepareAppStream, ensureAiActor, prepareAiChatRequest, resolveServiceAccessTierMiddleware,
       aiChatLimiter, enforceAiCredits("chat"), meterAiUsage("ai_chat"),

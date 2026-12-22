@@ -5,7 +5,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { protect } from "../../../middlewares/auth.middleware.js";
-import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
+import { checkV1Credentials, protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
@@ -13,8 +13,11 @@ import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../
 import {
   exerciseReviewMutationLimiter, exerciseSuggestionLimiter, recipeReviewMutationLimiter,
 } from "../../../middlewares/rateLimit.js";
-import { aiChatLimiter } from "../../../middlewares/aiRateLimit.js";
-import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
+import { aiChatLimiter, mealScanLimiter } from "../../../middlewares/aiRateLimit.js";
+import {
+  apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter,
+  v1IpLimiter, v1ReadLimiter, v1WriteLimiter,
+} from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
@@ -136,6 +139,11 @@ describe("chính sách route v1", () => {
     for (const auth of [undefined, "session", "cookie+bearer"]) {
       expect(() => defineRoute(router, { method: "post", path: "/items", auth, handler, validate })).toThrow();
     }
+    const route = { method: "post", path: "/items", auth: "bearer", handler, validate };
+    for (const userLimiter of [[], null, [v1WriteLimiter, null]]) {
+      expect(() => defineRoute(router, { ...route, userLimiter })).toThrow();
+    }
+    expect(() => defineRoute(router, { ...route, auth: "public", userLimiter: [v1WriteLimiter] })).toThrow();
     expect(router.stack).toHaveLength(0);
     defineRoute(router, { method: "post", path: "/items", auth: "cookie", handler, validate });
     expect(() => assertV1RoutePolicies(router)).not.toThrow();
@@ -163,46 +171,61 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      expect(handlers, key).not.toContain(apiLimiter);
+      if (handlers.includes(v1IpLimiter)) {
+        const accountLimiter = method === "GET" ? v1ReadLimiter : v1WriteLimiter;
+        expect(v1Policy.auth, key).toBe("bearer");
+        expect(handlers.indexOf(v1IpLimiter), key).toBeLessThan(handlers.indexOf(checkV1Credentials));
+        expect(handlers.indexOf(checkV1Credentials), key).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers.indexOf(accountLimiter), key).toBeGreaterThan(handlers.indexOf(protectBearer));
+        expect(handlers.filter(step => step === v1ReadLimiter || step === v1WriteLimiter), key)
+          .toEqual([accountLimiter]);
+      }
       const review = route.path.includes("/reviews");
       if (review || route.path.startsWith("/recipe-bookmarks")) {
-        expect(handlers).toContain(apiLimiter);
-        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers).toContain(v1IpLimiter);
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
         if (review && method !== "GET") {
           const limiter = route.path.startsWith("/recipes/") ? recipeReviewMutationLimiter : exerciseReviewMutationLimiter;
           expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+          expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
         }
       } else if (route.path.startsWith("/meal-plan-") || route.path.startsWith("/recipes/") ||
           route.path.startsWith("/saved-meal-plans/") || key === "POST /saved-meal-plans") {
-        expect(handlers).toContain(method === "GET" ? apiLimiter : savedMealPlanMutationLimiter);
+        expect(handlers).toContain(method === "GET" ? v1IpLimiter : savedMealPlanMutationLimiter);
       } else if (key === "POST /exercise-suggestions") {
         expect(handlers).toContain(exerciseSuggestionLimiter);
       } else if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
-        expect(handlers).toContain(method === "GET" ? apiLimiter : scheduleMutationLimiter);
+        expect(handlers).toContain(method === "GET" ? v1IpLimiter : scheduleMutationLimiter);
       }
       if (route.path.startsWith("/coach-clients") || route.path === "/coach-schedules") {
         expect(method).toBe("GET");
-        expect(handlers).toContain(apiLimiter);
-        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers).toContain(v1IpLimiter);
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
       }
       if (route.path.startsWith("/coach-meals")) {
-        const limiter = method === "GET" ? apiLimiter :
+        const limiter = method === "GET" ? v1IpLimiter :
           route.path.endsWith("/read") ? notificationMutationLimiter : coachingCommentMutationLimiter;
         expect(handlers).toContain(limiter);
         expect(handlers.indexOf(limiter)).toBeLessThan(handlers.indexOf(protectBearer));
       }
       if (route.path.startsWith("/ai-")) {
-        expect(handlers).toContain(apiLimiter);
+        expect(handlers).toContain(v1IpLimiter);
         if (route.path === "/ai-messages") {
           expect(handlers.indexOf(aiChatLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+          expect(handlers.indexOf(aiChatLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
         }
       }
       if (route.path === "/meal-scans" || route.path === "/meal-scan-quotas/me") {
-        expect(handlers).toContain(apiLimiter);
-        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers).toContain(v1IpLimiter);
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (route.path === "/meal-scans") {
+          expect(handlers.indexOf(mealScanLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
+        }
       }
       if (["/coach-capabilities", "/orders/checkin-options", "/check-ins", "/check-ins/:id"].includes(route.path)) {
-        expect(handlers).toContain(apiLimiter);
-        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers).toContain(v1IpLimiter);
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
       }
       if (route.path.startsWith("/weekly-checkins") && method !== "GET") {
         expect(handlers).toContain(weeklyCheckinMutationLimiter);
@@ -224,7 +247,7 @@ describe("chính sách route v1", () => {
         expect(handlers).toContain(coachingCommentMutationLimiter);
       }
       if (route.path.startsWith("/today/")) expect(handlers).toContain(todayDashboardReadLimiter);
-      if (route.path === "/me/training") expect(handlers).toContain(apiLimiter);
+      if (route.path === "/me/training") expect(handlers).toContain(v1IpLimiter);
       if (route.path.startsWith("/notifications") && method !== "GET") {
         expect(handlers).toContain(notificationMutationLimiter);
       }

@@ -103,6 +103,24 @@ export const createV1UserLimiter = (max, windowMs, message) => rateLimit({
   message: { success: false, code: "RATE_LIMITED", message },
 });
 
+const v1WindowMs = 15 * 60 * 1000;
+
+export const v1IpLimiter = rateLimit({
+  windowMs: v1WindowMs,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: limitMessage("Bạn đã gửi nhiều yêu cầu. Vui lòng thử lại sau 15 phút."),
+});
+
+export const v1ReadLimiter = createV1UserLimiter(
+  120, v1WindowMs, "Bạn đã tải dữ liệu nhiều lần. Vui lòng thử lại sau 15 phút.",
+);
+
+export const v1WriteLimiter = createV1UserLimiter(
+  50, v1WindowMs, "Bạn đã gửi nhiều thay đổi. Vui lòng thử lại sau 15 phút.",
+);
+
 export const deletionPreviewLimiter = createV1UserLimiter(
   20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
 );

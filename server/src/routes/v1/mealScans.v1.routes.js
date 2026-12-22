@@ -7,7 +7,7 @@ import { enforceAiCredits, enforceMealScanTrial } from "../../middlewares/aiCred
 import { mealScanLimiter } from "../../middlewares/aiRateLimit.js";
 import { meterAiUsage } from "../../middlewares/aiUsageMeter.js";
 import { MAX_MEAL_SCAN_IMAGE_BYTES, validateMealScanImage } from "../../middlewares/mealScanImage.js";
-import { apiLimiter } from "../../middlewares/rateLimit.js";
+import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { resolveServiceAccessTierMiddleware } from "../../middlewares/resolveServiceAccessTier.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
@@ -92,11 +92,13 @@ const parseScan = (req, res, next) => checkAccess(req, res, () => {
 export const registerMealScanRoutes = router => {
   defineRoute(router, {
     method: "get", path: "/meal-scan-quotas/me", operation: "meal_scan.quota", auth: "bearer",
-    limiter: apiLimiter, validate: checkAccess, handler: readQuota,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: checkAccess, handler: readQuota,
   });
   defineRoute(router, {
     method: "post", path: "/meal-scans", operation: "meal_scan", auth: "bearer",
-    limiter: apiLimiter, validate: parseScan,
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: parseScan,
     afterValidate: [
       resolveServiceAccessTierMiddleware, mealScanLimiter, enforceMealScanTrial,
       enforceAiCredits("meal_scan"), meterAiUsage("meal_scan"),

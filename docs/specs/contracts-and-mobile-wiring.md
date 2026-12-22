@@ -61,6 +61,12 @@ Máy chủ kiểm ảnh trước khi giữ hạn mức. Lỗi hạn mức quét 
 Giới hạn chuỗi đếm điểm mã Unicode theo JSON Schema.
 Route Apple kiểm cấu hình trước khi xác thực body. Middleware xác thực, CSRF và giới hạn tần suất do server quản lý.
 
+Các route Bearer dùng giới hạn chung của v1 có hai lớp trong mỗi 15 phút. Trước khi kiểm tra
+token, `v1IpLimiter` tính tối đa 300 yêu cầu mỗi IP, kể cả khi thiếu hoặc sai token. Sau xác thực,
+mỗi tài khoản có 120 lượt đọc và 50 lượt ghi với hai bộ đếm riêng. Hai đường web `/api/orders`
+và `/api/check-ins` dùng chung 50 lượt mỗi IP. Trên production, `globalLimiter` vẫn đặt trần
+300 yêu cầu mỗi IP trong 15 phút cho cả mạng dùng chung web và app.
+
 Ứng dụng gửi `credentials: "omit"` và `x-app-version`, thêm Bearer cho thao tác cần phiên.
 Client kiểm cả envelope thành công lẫn lỗi. Lỗi máy chủ dùng thông báo tiếng Việt từ v1. Dữ liệu sai
 hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web vẫn qua kiểm tra CSRF khi ghi.
