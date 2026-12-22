@@ -3,7 +3,10 @@ import {
 } from "@htcoaching/contracts";
 import { isAppCoachMealFeedEnabled } from "../../config/appCoachMealFeed.js";
 import { addComment, comments, detail, feed, markRead, photo } from "../../controllers/v1/coachMeals.v1.controller.js";
-import { apiLimiter, coachingCommentMutationLimiter, notificationMutationLimiter } from "../../middlewares/rateLimit.js";
+import {
+  v1IpLimiter, v1ReadLimiter,
+  coachingCommentMutationLimiter, notificationMutationLimiter,
+} from "../../middlewares/rateLimit.js";
 import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
@@ -31,15 +34,18 @@ const input = schemas => {
 export const registerCoachMealRoutes = router => {
   defineRoute(router, {
     method: "get", path: "/coach-meals", auth: "bearer", operation: "coach_meal.list",
-    limiter: apiLimiter, validate: input({ query: coachMealQuery }), handler: feed,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: input({ query: coachMealQuery }), handler: feed,
   });
   defineRoute(router, {
     method: "get", path: "/coach-meals/:journalId", auth: "bearer", operation: "coach_meal.detail",
-    limiter: apiLimiter, validate: input({ params: coachMealParams }), handler: detail,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: input({ params: coachMealParams }), handler: detail,
   });
   defineRoute(router, {
     method: "get", path: "/coach-meals/:journalId/photos/:photoId/url", auth: "bearer", operation: "coach_meal.photo",
-    limiter: apiLimiter, validate: input({ params: coachMealPhotoParams }), handler: photo,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: input({ params: coachMealPhotoParams }), handler: photo,
   });
   defineRoute(router, {
     method: "post", path: "/coach-meals/:journalId/read", auth: "bearer", operation: "coach_meal.read",
@@ -47,7 +53,8 @@ export const registerCoachMealRoutes = router => {
   });
   defineRoute(router, {
     method: "get", path: "/coach-meals/:journalId/comments", auth: "bearer", operation: "coach_meal.comments",
-    limiter: apiLimiter, validate: input({ params: coachMealParams, query: mealPageQuery }), handler: comments,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: input({ params: coachMealParams, query: mealPageQuery }), handler: comments,
   });
   defineRoute(router, {
     method: "post", path: "/coach-meals/:journalId/comments", auth: "bearer", operation: "coach_meal.comment",

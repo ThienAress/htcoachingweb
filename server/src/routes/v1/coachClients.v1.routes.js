@@ -5,7 +5,7 @@ import { isAppCoachClientsEnabled } from "../../config/appCoachClients.js";
 import {
   assessments, detail, list, photo, schedules, workout, workouts,
 } from "../../controllers/v1/coachClients.v1.controller.js";
-import { apiLimiter } from "../../middlewares/rateLimit.js";
+import { v1IpLimiter, v1ReadLimiter } from "../../middlewares/rateLimit.js";
 import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
@@ -31,37 +31,37 @@ function input(schemas) {
 export function registerCoachClientRoutes(router) {
   defineRoute(router, {
     method: "get", path: "/coach-clients", auth: "bearer",
-    operation: "coach_client.list", limiter: apiLimiter,
+    operation: "coach_client.list", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input(), handler: list,
   });
   defineRoute(router, {
     method: "get", path: "/coach-clients/:clientId", auth: "bearer",
-    operation: "coach_client.detail", limiter: apiLimiter,
+    operation: "coach_client.detail", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: coachClientParams, query: coachClientQuery }), handler: detail,
   });
   defineRoute(router, {
     method: "get", path: "/coach-clients/:clientId/photos/:photoId/url", auth: "bearer",
-    operation: "coach_client.photo", limiter: apiLimiter,
+    operation: "coach_client.photo", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: coachClientPhotoParams, query: coachMealParams }), handler: photo,
   });
   defineRoute(router, {
     method: "get", path: "/coach-clients/:clientId/workout-plans", auth: "bearer",
-    operation: "coach_client.workouts", limiter: apiLimiter,
+    operation: "coach_client.workouts", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: coachClientParams, query: mealPageQuery }), handler: workouts,
   });
   defineRoute(router, {
     method: "get", path: "/coach-clients/:clientId/workout-plans/:planId", auth: "bearer",
-    operation: "coach_client.workout", limiter: apiLimiter,
+    operation: "coach_client.workout", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: coachClientWorkoutParams }), handler: workout,
   });
   defineRoute(router, {
     method: "get", path: "/coach-clients/:clientId/body-assessments", auth: "bearer",
-    operation: "coach_client.assessments", limiter: apiLimiter,
+    operation: "coach_client.assessments", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: coachClientParams, query: assessmentQuery }), handler: assessments,
   });
   defineRoute(router, {
     method: "get", path: "/coach-schedules", auth: "bearer",
-    operation: "coach_schedule.list", limiter: apiLimiter,
+    operation: "coach_schedule.list", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ query: mealPageQuery }), handler: schedules,
   });
 }

@@ -3,6 +3,7 @@ import {
   checkV1Credentials, protectBearer, protectCookieOrBearer,
 } from "../../middlewares/bearerAuth.js";
 import { csrfProtection, ensureCsrfCookie } from "../../middlewares/csrf.js";
+import { v1IpLimiter } from "../../middlewares/rateLimit.js";
 
 const policies = new Set(["public", "cookie", "bearer", "cookie|bearer"]);
 const methods = new Set(["get", "post", "patch", "put", "delete"]);
@@ -54,17 +55,23 @@ export const defineRoute = (router, {
   method, path, auth, operation, validate, afterValidate = [], handler, limiter, userLimiter,
 }) => {
   const verb = method?.toLowerCase();
+  const userLimiters = userLimiter === undefined ? [] : [userLimiter].flat();
   if (!methods.has(verb) || !policies.has(auth) || typeof path !== "string" || !path.startsWith("/") ||
       typeof validate !== "function" || typeof handler !== "function" ||
       !Array.isArray(afterValidate) || afterValidate.some(step => typeof step !== "function") ||
       (limiter !== undefined && typeof limiter !== "function") ||
-      (userLimiter !== undefined && (auth === "public" || typeof userLimiter !== "function"))) {
+      (userLimiter !== undefined && (auth === "public" || userLimiters.length === 0 ||
+        userLimiters.some(step => typeof step !== "function")))) {
     throw new Error("Invalid v1 route declaration");
   }
   const policy = Object.freeze({ method: verb, path, auth, operation: operation ?? verb + " " + path });
+  // Bộ đếm IP của v1 phải tính cả yêu cầu bị từ chối vì sai định dạng Bearer.
+  const beforeAuth = [checkV1Credentials];
+  if (limiter === v1IpLimiter) beforeAuth.unshift(limiter);
+  else if (limiter) beforeAuth.push(limiter);
   const chain = [
-    contextFor(policy), checkV1Credentials, ...(limiter ? [limiter] : []),
-    ...authentication(policy), ...(userLimiter ? [userLimiter] : []), validate, ...afterValidate, handler,
+    contextFor(policy), ...beforeAuth, ...authentication(policy), ...userLimiters,
+    validate, ...afterValidate, handler,
   ];
   router[verb](path, ...chain);
   const layer = router.stack.at(-1);

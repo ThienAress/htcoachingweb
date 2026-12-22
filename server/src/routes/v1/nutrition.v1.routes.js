@@ -6,7 +6,10 @@ import {
   bookmarks, changeBookmark, settings, setPreferences, clearPreferences, suggest, savePlan, planDetail, recipeFilters, recipeDetail,
 } from "../../controllers/v1/nutrition.v1.controller.js";
 import { recipeReviews } from "../../controllers/v1/catalogReviews.v1.controller.js";
-import { apiLimiter, recipeReviewMutationLimiter, savedMealPlanMutationLimiter } from "../../middlewares/rateLimit.js";
+import {
+  v1IpLimiter, v1ReadLimiter, v1WriteLimiter,
+  recipeReviewMutationLimiter, savedMealPlanMutationLimiter,
+} from "../../middlewares/rateLimit.js";
 import { defineRoute } from "./defineRoute.js";
 import { platformInput } from "./validate.js";
 
@@ -17,21 +20,22 @@ const input = options => platformInput({
 export const registerNutritionRoutes = router => {
   defineRoute(router, {
     method: "get", path: "/recipes/:recipeId/reviews", auth: "bearer", operation: "recipe_review.list",
-    limiter: apiLimiter, validate: input({ params: recipeReviewParams, query: mealPageQuery }), handler: recipeReviews.list,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: input({ params: recipeReviewParams, query: mealPageQuery }), handler: recipeReviews.list,
   });
   defineRoute(router, {
     method: "put", path: "/recipes/:recipeId/reviews/me", auth: "bearer", operation: "recipe_review.save",
-    limiter: apiLimiter, userLimiter: recipeReviewMutationLimiter,
+    limiter: v1IpLimiter, userLimiter: [v1WriteLimiter, recipeReviewMutationLimiter],
     validate: input({ params: recipeReviewParams, body: catalogReviewRequest }), handler: recipeReviews.save,
   });
   defineRoute(router, {
     method: "delete", path: "/recipes/:recipeId/reviews/me", auth: "bearer", operation: "recipe_review.remove",
-    limiter: apiLimiter, userLimiter: recipeReviewMutationLimiter,
+    limiter: v1IpLimiter, userLimiter: [v1WriteLimiter, recipeReviewMutationLimiter],
     validate: input({ params: recipeReviewParams }), handler: recipeReviews.remove,
   });
   defineRoute(router, {
     method: "get", path: "/meal-plan-preferences/me", auth: "bearer",
-    operation: "meal_plan.settings", limiter: apiLimiter,
+    operation: "meal_plan.settings", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({}), handler: settings,
   });
   defineRoute(router, {
@@ -56,32 +60,32 @@ export const registerNutritionRoutes = router => {
   });
   defineRoute(router, {
     method: "get", path: "/saved-meal-plans/:id", auth: "bearer",
-    operation: "saved_meal_plan.detail", limiter: apiLimiter,
+    operation: "saved_meal_plan.detail", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: savedPlanParams }), handler: planDetail,
   });
   defineRoute(router, {
     method: "get", path: "/recipes/filters", auth: "bearer",
-    operation: "recipe.public.filters", limiter: apiLimiter,
+    operation: "recipe.public.filters", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({}), handler: recipeFilters,
   });
   defineRoute(router, {
     method: "get", path: "/recipes/:slug", auth: "bearer",
-    operation: "recipe.public.detail", limiter: apiLimiter,
+    operation: "recipe.public.detail", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: recipeParams, query: recipeDetailQuery }), handler: recipeDetail,
   });
   defineRoute(router, {
     method: "get", path: "/recipe-bookmarks", auth: "bearer",
-    operation: "recipe_bookmark.list", limiter: apiLimiter,
+    operation: "recipe_bookmark.list", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ query: recipeCatalogQuery }), handler: bookmarks,
   });
   defineRoute(router, {
     method: "put", path: "/recipe-bookmarks/:id", auth: "bearer",
-    operation: "recipe_bookmark.save", limiter: apiLimiter,
+    operation: "recipe_bookmark.save", limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
     validate: input({ params: recipeBookmarkParams }), handler: changeBookmark(true),
   });
   defineRoute(router, {
     method: "delete", path: "/recipe-bookmarks/:id", auth: "bearer",
-    operation: "recipe_bookmark.remove", limiter: apiLimiter,
+    operation: "recipe_bookmark.remove", limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
     validate: input({ params: recipeBookmarkParams }), handler: changeBookmark(false),
   });
 };
