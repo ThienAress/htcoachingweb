@@ -41,6 +41,7 @@ describe("xác minh đăng nhập native", () => {
   });
 
   it.each(["google", "apple"])("từ chối chữ ký và các claim sai của %s", async (provider) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const id = verifier();
     const { rawNonce, claims, google, apple } = fixtures;
     const isGoogle = provider === "google";

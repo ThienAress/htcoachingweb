@@ -106,6 +106,8 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
         policy,
         actor,
         operationKey: operationKey ? `${operationKey}${suffix}` : undefined,
+        // Khách dùng chung ngân sách theo IP, nhưng mỗi phiên sở hữu các lượt chat riêng.
+        operationScope: operation === "chat" ? req.aiActor?.guestKey : undefined,
         cost,
       });
     const refundReservation = async (key) => {
@@ -153,7 +155,10 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
     if (base.consumed) reservations.base = base.reservation;
     let quota = base.quota;
 
-    if (charge.surcharge > 0) {
+    // Khoá đã trừ chỉ được xem lại hội thoại. Lượt khác có thể đang giữ và sắp hoàn khoản đó.
+    if (operation === "chat" && !base.consumed) {
+      req.aiCreditReplay = true;
+    } else if (charge.surcharge > 0) {
       const surcharge = await consume(charge.surcharge, ":web");
       if (!surcharge.allowed) {
         const refunded = await refundReservation("base");
@@ -162,8 +167,13 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
           required: charge.base + charge.surcharge,
         });
       }
-      if (surcharge.consumed) reservations.surcharge = surcharge.reservation;
-      quota = surcharge.quota;
+      if (surcharge.consumed) {
+        reservations.surcharge = surcharge.reservation;
+        quota = surcharge.quota;
+      } else {
+        req.aiCreditReplay = true;
+        quota = await refundReservation("base");
+      }
     }
 
     const setQuota = (next) => {

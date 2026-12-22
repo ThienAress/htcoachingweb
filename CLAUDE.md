@@ -31,7 +31,7 @@ Nền tảng coaching thể hình: website public (SEO), workspace HLV/admin, c�
   và axios instance `client/src/utils/api.js`.
 - Đặt tên endpoint: `.claude/rules/api-design.md` (ADR 0002); cổng `server/src/routes/__tests__/apiNaming.contract.test.js`.
 - HT Assistant nằm ở `server/src/services/ai/` (provider deepseek/gemini/mock) và `client/src/components/ChatWidget/`.
-- Deploy: frontend Netlify, backend Render (Docker, `server/Dockerfile`). Node version lấy từ `.node-version`.
+- Deploy: frontend Netlify, backend Render chạy Node trực tiếp theo [runbook](docs/operations/runbooks/render-native-runtime.md) và `.node-version`. `server/Dockerfile` chỉ dùng cho CI và pilot.
 - Từ vựng nghiệp vụ canonical: `CONTEXT.md` (User vs Coaching Customer, Trainer, Effective Coach,
   HT Fitness+ Member...). Đọc khi chạm role, quyền, entitlement hoặc dữ liệu coaching.
 - Quyết định kiến trúc bền: `docs/architecture/adr/`. Chỉ viết ADR khi quyết định khó đảo ngược, sẽ gây bất ngờ

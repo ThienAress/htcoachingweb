@@ -646,6 +646,7 @@ async function acquireConversation({
   retryOfMessageId,
   requestKey,
   requestLookupKeys,
+  replayOnly,
   message,
   image,
   structuredAction,
@@ -657,6 +658,7 @@ async function acquireConversation({
     recentRequestIds: { $in: requestLookupKeys },
   }).select("_id");
   if (duplicate) return { conversation: duplicate, duplicate: true };
+  if (replayOnly) return { replayed: true };
 
   const timestamp = new Date();
   const summary = buildChatSummary(message, timestamp);
@@ -1025,12 +1027,21 @@ export const chatStream = async (req, res) => {
       retryOfMessageId,
       requestKey: requestKeyContract.writeKey,
       requestLookupKeys: requestKeyContract.lookupKeys,
+      replayOnly: req.aiCreditReplay,
       message,
       image,
       structuredAction,
       context: canonicalContext,
       streamId,
     });
+    if (acquired.replayed) {
+      return res.status(409).json({
+        success: false,
+        code: "SERVICE_USAGE_REQUEST_REPLAYED",
+        message: "Yêu cầu này đã được xử lý. Vui lòng gửi câu hỏi mới.",
+        meta: { quota: serializeRequestQuota(req, AI_QUOTA_SERVICE_KEY) },
+      });
+    }
     conversation = acquired.conversation;
 
     if (clientDisconnected) {
@@ -1054,12 +1065,13 @@ export const chatStream = async (req, res) => {
     }
 
     if (acquired.duplicate) {
+      // The conversation can outlive the ledger entry. Refund only this request's reservations.
+      const quota = await refundAiQuota(req, "duplicate");
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", req.aiChatPresentation ? "private, no-store" : "no-cache");
       res.setHeader("X-Accel-Buffering", "no");
       res.setHeader("X-AI-Conversation-Id", String(conversation._id));
       res.flushHeaders();
-      const quota = serializeRequestQuota(req, AI_QUOTA_SERVICE_KEY);
       if (quota) {
         writeChatEvent(req, res, { type: "quota", quota });
       }

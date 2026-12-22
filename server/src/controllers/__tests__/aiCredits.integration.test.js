@@ -2,6 +2,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import request from "supertest";
 import { clearCollections, createTestApp, createTestUser, setupTestDB,
   teardownTestDB, withAuth } from "../../__tests__/setup.js";
+import { getServiceAccessPolicy } from "../../constants/serviceAccessPolicies.js";
+import ChatConversation from "../../models/ChatConversation.js";
+import ServiceUsageBucket from "../../models/ServiceUsageBucket.js";
+import { consumeServiceUsage } from "../../services/serviceUsageLedger.service.js";
 
 vi.mock("../../utils/safeLogger.js", () => ({ safeLog: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
@@ -57,6 +61,29 @@ const lastQuota = (response) => frames(response).filter((frame) => frame.type ==
 const spendable = (quota) => Math.min(...quota.windows.map((window) => window.remaining));
 
 let app;
+const chat = (accessToken, body) =>
+  withAuth(request(app).post("/api/ai/chat"), accessToken).send(body);
+const guestChat = (session, body) => request(app).post("/api/ai/chat")
+  .set("Cookie", ["csrfToken=test-csrf-token", `htAiGuest=${session}`])
+  .set("X-CSRF-Token", "test-csrf-token")
+  .send(body);
+const remainingCredits = async (accessToken) => {
+  const read = request(app).get("/api/ai/credits");
+  const response = await (accessToken ? withAuth(read, accessToken) : read);
+  expect(response.status).toBe(200);
+  return spendable(response.body.data.quota);
+};
+const expectReplay = (response, remaining) => {
+  expect(response.status).toBe(409);
+  expect(response.body).toMatchObject({
+    success: false,
+    code: "SERVICE_USAGE_REQUEST_REPLAYED",
+    message: "Yêu cầu này đã được xử lý. Vui lòng gửi câu hỏi mới.",
+    meta: { quota: { serviceKey: "ai_credits", remaining } },
+  });
+  expect(fetch).not.toHaveBeenCalled();
+};
+
 beforeAll(async () => {
   await setupTestDB();
   configure();
@@ -161,5 +188,133 @@ describe("AI credits", () => {
     const quota = lastQuota(response);
     expect(quota).toMatchObject({ serviceKey: "ai_credits", tier: "guest", limit: 5 });
     expect(spendable(quota)).toBe(4);
+  });
+});
+
+describe("Chat credit replays", () => {
+  const requestId = "ec178da1-cc84-4eff-9c73-1dcbbd865e98";
+  const plain = { message: "Chào bạn", requestId, webSearch: false };
+  const search = { message: webPrompt, requestId, webSearch: true };
+  const session = "0cdd19c5-bf62-4e8c-9794-e35ae250601b";
+
+  it.each([
+    { label: "base", first: plain, next: { ...plain, message: "Bài tập chân" }, remaining: 19 },
+    { label: "base and web", first: search, next: { ...search, message: webPrompt + " Cảm ơn!" }, remaining: 15 },
+    { label: "refunded web surcharge", first: { ...plain, webSearch: true }, next: search, remaining: 19 },
+  ])("keeps the $label charge and rejects reuse after deletion", async ({ first, next, remaining }) => {
+    stubProviders();
+    const { accessToken } = await createTestUser();
+    const original = await chat(accessToken, first);
+    const { conversationId } = frames(original).at(-1);
+    expect(conversationId).toBeTruthy();
+    expect(fetch).toHaveBeenCalled();
+    expect(await remainingCredits(accessToken)).toBe(remaining);
+    fetch.mockClear();
+
+    const duplicate = await chat(accessToken, next);
+    expect(duplicate.status).toBe(200);
+    expect(frames(duplicate).at(-1)).toEqual({ type: "done", conversationId, duplicate: true });
+    expect(spendable(lastQuota(duplicate))).toBe(remaining);
+    expect(fetch).not.toHaveBeenCalled();
+
+    const deleted = await withAuth(request(app).delete(`/api/ai/conversations/${conversationId}`), accessToken);
+    expect(deleted.status).toBe(200);
+    expectReplay(await chat(accessToken, next), remaining);
+    expect(await ChatConversation.countDocuments()).toBe(0);
+    expect(await remainingCredits(accessToken)).toBe(remaining);
+  });
+
+  it("returns new reservations if the conversation outlives its original ledger entry", async () => {
+    stubProviders();
+    const { user, accessToken } = await createTestUser();
+    const conversation = await ChatConversation.create({
+      userId: user._id, title: "Câu hỏi trước", recentRequestIds: [requestId],
+    });
+    const duplicate = await chat(accessToken, search);
+    expect(frames(duplicate).at(-1)).toMatchObject({ duplicate: true, conversationId: String(conversation._id) });
+    expect(spendable(lastQuota(duplicate))).toBe(20);
+    expect(await remainingCredits(accessToken)).toBe(20);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("returns only the new base reservation if the web key was already charged", async () => {
+    stubProviders();
+    const { user, accessToken } = await createTestUser();
+    await consumeServiceUsage({
+      serviceKey: "ai_credits", tier: "user", policy: getServiceAccessPolicy("ai_credits", "user"),
+      actor: { kind: "user", userId: user._id }, operationKey: `${requestId}:web`, cost: 4,
+    });
+    expectReplay(await chat(accessToken, search), 16);
+    expect(await remainingCredits(accessToken)).toBe(16);
+    expect(await ChatConversation.countDocuments()).toBe(0);
+  });
+
+  it("charges each guest session on one IP and blocks a replay after its conversation expires", async () => {
+    stubProviders();
+    const first = await guestChat(session, plain);
+    const { conversationId } = frames(first).at(-1);
+    const other = await guestChat("d72d18c7-c40b-472e-80e4-97497e664319", plain);
+    expect(other.status).toBe(200);
+    expect(frames(other).at(-1).conversationId).not.toBe(conversationId);
+    expect(await remainingCredits()).toBe(3);
+    fetch.mockClear();
+    const duplicate = await guestChat(session, plain);
+    expect(frames(duplicate).at(-1)).toMatchObject({ duplicate: true, conversationId });
+    await ChatConversation.deleteOne({ _id: conversationId });
+    expectReplay(await guestChat(session, { ...plain, message: "Bài tập lưng" }), 3);
+    expect(await ChatConversation.countDocuments()).toBe(1);
+    expect(await remainingCredits()).toBe(3);
+  });
+
+  it("recognizes a guest charge recorded before keys were scoped to sessions", async () => {
+    stubProviders();
+    await guestChat(session, { message: "Chào bạn" });
+    const { guestKey } = await ServiceUsageBucket.findOne({ actorKind: "guest" }).select("+guestKey");
+    await consumeServiceUsage({
+      serviceKey: "ai_credits", tier: "guest", policy: getServiceAccessPolicy("ai_credits", "guest"),
+      actor: { kind: "guest", guestKey }, operationKey: requestId,
+    });
+    fetch.mockClear();
+    expectReplay(await guestChat(session, plain), 3);
+    expect(await remainingCredits()).toBe(3);
+    expect(await ChatConversation.countDocuments()).toBe(1);
+  });
+
+  it("charges a retry with the same ID after a failed provider stream was refunded", async () => {
+    stubProviders();
+    const { accessToken } = await createTestUser();
+    fetch.mockResolvedValueOnce(new Response('data: {"choices":[{"delta":{"content":"Dở dang"}}]}\n\n', {
+      headers: { "Content-Type": "text/event-stream" },
+    }));
+    const failed = await chat(accessToken, plain);
+    expect(frames(failed).at(-1)).toMatchObject({ type: "error", retryable: true });
+    expect(await remainingCredits(accessToken)).toBe(20);
+    fetch.mockClear();
+    const retried = await chat(accessToken, plain);
+    expect(frames(retried).at(-1).type).toBe("done");
+    expect(fetch).toHaveBeenCalled();
+    expect(await remainingCredits(accessToken)).toBe(19);
+  });
+
+  it("cannot run a concurrent search on a missing conversation's refundable credits", async () => {
+    stubProviders();
+    const { accessToken } = await createTestUser();
+    const collection = ChatConversation.collection;
+    const update = collection.findOneAndUpdate.bind(collection);
+    let concurrent;
+    // Hold the first request after both reservations, before its missing conversation triggers a refund.
+    const lookup = vi.spyOn(collection, "findOneAndUpdate").mockImplementationOnce(async (...args) => {
+      concurrent = await chat(accessToken, search);
+      return update(...args);
+    });
+    try {
+      const missing = await chat(accessToken, { ...search, conversationId: "6612a0072d3eae8bcffd0012" });
+      expect(missing.status).toBe(404);
+      expectReplay(concurrent, 15);
+      expect(await remainingCredits(accessToken)).toBe(20);
+      expect(await ChatConversation.countDocuments()).toBe(0);
+    } finally {
+      lookup.mockRestore();
+    }
   });
 });
