@@ -347,10 +347,10 @@ export default function SetupProfileModal({ trainers, initialTrainerId, onClose 
                   {form.images.map((imgUrl, index) => (
                     <div key={index} className="relative h-40 w-32 shrink-0 overflow-hidden rounded-2xl bg-slate-100 shadow-inner group">
                       <img src={getImageUrl(imgUrl)} alt="Preview" className="h-full w-full object-cover" />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <label className="cursor-pointer rounded-lg bg-white/20 p-2 text-white hover:bg-white/40 transition-colors backdrop-blur-sm">
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <label className="cursor-pointer rounded-lg bg-white/20 p-2 text-white hover:bg-white/40 focus-within:ring-2 focus-within:ring-white transition-colors backdrop-blur-sm">
                           <Upload size={16} />
-                          <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, index)} className="hidden" />
+                          <input type="file" aria-label={`Đổi ảnh ${index + 1}`} accept="image/*" onChange={(e) => handleImageUpload(e, index)} className="sr-only" />
                         </label>
                         {index > 0 && (
                           <button aria-label="Xóa ảnh" type="button" onClick={() => removeImage(index)} className="rounded-lg bg-red-500/80 p-2 text-white hover:bg-red-600 transition-colors backdrop-blur-sm">
@@ -365,7 +365,7 @@ export default function SetupProfileModal({ trainers, initialTrainerId, onClose 
                   ))}
                   
                   {form.images.length < 3 && (
-                    <label className={`flex h-40 w-32 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 transition-colors ${isUploadingMultiple ? 'opacity-50 pointer-events-none' : 'hover:bg-slate-100'}`}>
+                    <label className={`flex h-40 w-32 cursor-pointer focus-within:ring-2 focus-within:ring-primary flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 transition-colors ${isUploadingMultiple ? 'opacity-50 pointer-events-none' : 'hover:bg-slate-100'}`}>
                       {isUploadingMultiple ? (
                         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent mb-2"></div>
                       ) : (
@@ -374,7 +374,7 @@ export default function SetupProfileModal({ trainers, initialTrainerId, onClose 
                       <span className="text-xs font-semibold text-slate-500 text-center px-2">
                         {isUploadingMultiple ? "Đang tải..." : "Thêm ảnh"}
                       </span>
-                      <input type="file" accept="image/*" multiple onChange={handleAddImage} className="hidden" disabled={isUploadingMultiple} />
+                      <input type="file" accept="image/*" multiple onChange={handleAddImage} className="sr-only" disabled={isUploadingMultiple} />
                     </label>
                   )}
                 </div>

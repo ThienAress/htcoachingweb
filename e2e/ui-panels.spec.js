@@ -219,6 +219,34 @@ test("Blog subcategories are reachable at both ends of the category strip", asyn
   }
 });
 
+test("trainer icons and F1 rule help work without a mouse on a landscape tablet", async ({ page }) => {
+  await asRole(page, "admin");
+  await resizePage(page, VIEWPORTS.find(({ width }) => width === 1180));
+  await page.goto("/trainer/workout-plans");
+  await page.getByRole("button", { name: "Tạo giáo án", exact: true }).tap();
+  const icons = page.getByRole("button", { name: "Chọn biểu tượng WARM UP" });
+  await icons.tap();
+  const icon = page.getByRole("button", { name: "⚡", exact: true });
+  await icon.tap();
+  await expect(icons).toHaveText("⚡");
+  await icons.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "🔥", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(icons).toBeFocused();
+
+  await page.goto("/admin/f1-ai-rules");
+  await page.getByRole("button", { name: "Thêm quy tắc mới" }).tap();
+  const help = page.getByRole("button", { name: "Ví dụ điều kiện kích hoạt" });
+  await help.tap();
+  const example = page.getByText(/flags\.lifestyleFlags/);
+  await expectPanel(example, "F1 conditions");
+  await page.keyboard.press("Escape");
+  await expect(help).toBeFocused();
+  await help.press("Enter");
+  await expect(example).toBeVisible();
+});
+
 for (const modal of [false, true]) {
   test("option list in " + (modal ? "schedule modal" : "contact form"), async ({ page }) => {
     if (modal) await asRole(page, "admin");

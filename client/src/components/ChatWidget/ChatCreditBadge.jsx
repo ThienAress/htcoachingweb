@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
+import { useAnchoredPanel } from "../../hooks/useDisclosure";
 
 import {
   formatChatQuotaReset,
@@ -34,6 +35,8 @@ export default function ChatCreditBadge({ quota, costs }) {
   const popoverId = useId();
   const presentation = getChatQuotaPresentation(quota);
   const open = pinned || hovered;
+  const triggerRef = useRef(null);
+  const position = useAnchoredPanel(open, triggerRef, "end");
 
   const showDetails = () => {
     window.clearTimeout(leaveTimerRef.current);
@@ -84,6 +87,7 @@ export default function ChatCreditBadge({ quota, costs }) {
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setPinned((value) => !value)}
         aria-expanded={open}
@@ -100,7 +104,8 @@ export default function ChatCreditBadge({ quota, costs }) {
           id={popoverId}
           role="dialog"
           aria-label="Chi tiết credit AI"
-          className="absolute right-0 top-12 z-20 w-72 rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow-xl dark:border-white/10 dark:bg-[#1f1f1f] dark:text-gray-200"
+          {...position}
+          className="fixed inset-auto z-20 m-0 w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow-xl dark:border-white/10 dark:bg-[#1f1f1f] dark:text-gray-200"
         >
           <p className={`text-base font-semibold ${TONE_CLASSES[presentation.tone]}`}>
             {presentation.label}

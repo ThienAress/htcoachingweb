@@ -241,7 +241,7 @@ export default function CustomMealBuilder({
             <div key={foodIndex} className={`relative bg-gray-800/80 border border-gray-700 rounded-xl p-3 shadow-inner group ${colorClass}`}>
               <button
                 onClick={() => handleRemoveFood(mealIndex, type, foodIndex)}
-                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
+                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shadow-lg z-10"
                 title={t("builder.remove_food")}
               >
                 <X className="w-3 h-3" />

@@ -115,7 +115,7 @@ const storyToForm = (story) => ({
   beforeImg: Array.isArray(story.beforeImg) ? story.beforeImg : (story.beforeImg ? [story.beforeImg] : []),
   afterImg: Array.isArray(story.afterImg) ? story.afterImg : (story.afterImg ? [story.afterImg] : []),
   heroImage: story.heroImage || "",
-  heroPosition: Number(story.heroPosition) || 50,
+  heroPosition: Number(story.heroPosition ?? 50),
   milestones: Array.isArray(story.milestones) ? story.milestones.map(m => ({
     ...m,
     _id: m._id || Math.random().toString(36).substr(2, 9),
@@ -169,7 +169,7 @@ const buildPayload = (form) => {
     beforeImg: Array.isArray(form.beforeImg) ? form.beforeImg.filter(Boolean) : [],
     afterImg: Array.isArray(form.afterImg) ? form.afterImg.filter(Boolean) : [],
     heroImage: form.heroImage,
-    heroPosition: Number(form.heroPosition) || 50,
+    heroPosition: Number(form.heroPosition ?? 50),
     milestones,
     status: form.status,
     featured: form.featured,
@@ -1145,12 +1145,33 @@ const CustomerStoryManagement = () => {
                 {form.heroImage && (
                   <Field label="Kéo ảnh để chọn vị trí hiển thị">
                     <div
-                      className="group relative h-44 w-full cursor-grab overflow-hidden rounded-lg border border-slate-200 bg-slate-100 active:cursor-grabbing"
+                      role="slider"
+                      aria-label="Vị trí ảnh nền"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={form.heroPosition ?? 50}
+                      aria-orientation="vertical"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        const current = Number(form.heroPosition ?? 50);
+                        const positions = {
+                          ArrowUp: current + 1,
+                          ArrowDown: current - 1,
+                          ArrowRight: current + 1,
+                          ArrowLeft: current - 1,
+                          Home: 0,
+                          End: 100,
+                        };
+                        if (!Object.hasOwn(positions, event.key)) return;
+                        event.preventDefault();
+                        updateForm("heroPosition", Math.min(100, Math.max(0, positions[event.key])));
+                      }}
+                      className="group relative h-44 w-full cursor-grab overflow-hidden rounded-lg border border-slate-200 bg-slate-100 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         const container = e.currentTarget;
                         const startY = e.clientY;
-                        const startPos = Number(form.heroPosition) || 50;
+                        const startPos = Number(form.heroPosition ?? 50);
                         const onMove = (moveEvent) => {
                           const delta = moveEvent.clientY - startY;
                           const pct = Math.max(0, Math.min(100, startPos + (delta / container.offsetHeight) * 100));
@@ -1166,7 +1187,7 @@ const CustomerStoryManagement = () => {
                       onTouchStart={(e) => {
                         const container = e.currentTarget;
                         const startY = e.touches[0].clientY;
-                        const startPos = Number(form.heroPosition) || 50;
+                        const startPos = Number(form.heroPosition ?? 50);
                         const onMove = (moveEvent) => {
                           const delta = moveEvent.touches[0].clientY - startY;
                           const pct = Math.max(0, Math.min(100, startPos + (delta / container.offsetHeight) * 100));
@@ -1184,10 +1205,10 @@ const CustomerStoryManagement = () => {
                         src={getPreviewImageUrl(form.heroImage)}
                         alt="Hero preview"
                         className="pointer-events-none absolute inset-x-0 h-[200%] w-full object-cover"
-                        style={{ top: `${-((Number(form.heroPosition) || 50) / 100) * 100}%` }}
+                        style={{ top: `${-((Number(form.heroPosition ?? 50)) / 100) * 100}%` }}
                         draggable={false}
                       />
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100">
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
                         <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
                           ↕ Kéo để điều chỉnh vị trí
                         </span>
