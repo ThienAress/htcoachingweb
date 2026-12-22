@@ -408,6 +408,7 @@ const handleApi = (req, res, path) => {
           accessMode: eligible ? "coaching" : "blocked",
           hasActiveCustomerPlan: actor.role === "user",
           hasCoaching: actor.role === "user",
+          hasSelfAssessmentHistory: Boolean(selfAssessmentLatest),
         } })
       : sendJson(
           res,
