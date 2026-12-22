@@ -1,6 +1,8 @@
 const timeZone = "Asia/Ho_Chi_Minh";
 const dateParts = { year: "numeric", month: "2-digit", day: "2-digit", timeZone } as const;
 const keyFormat = new Intl.DateTimeFormat("en-CA", dateParts);
+export const hour = new Intl.DateTimeFormat("vi-VN", { timeZone, hour: "2-digit", minute: "2-digit" });
+export const dayTitle = new Intl.DateTimeFormat("vi-VN", { timeZone, weekday: "long", day: "numeric", month: "long" });
 export const shortDate = new Intl.DateTimeFormat("vi-VN", dateParts);
 export const dateTime = new Intl.DateTimeFormat("vi-VN", {
   ...dateParts, hour: "2-digit", minute: "2-digit",

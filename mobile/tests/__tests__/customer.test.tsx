@@ -37,18 +37,18 @@ it("Hôm nay tải lại sau lỗi, đúng thứ tự, xem ngày kế và ngày 
   expect(screen.getByText(/Một phần dữ liệu/)).toBeVisible();
   expect(screen.getByText(/75%/)).toBeVisible();
   expect(screen.getByText("Đang thực hiện")).toBeVisible();
-  expect(screen.getAllByText(/^(Lịch & bài tập|Dinh dưỡng|Nhật ký & thói quen|Tiến trình cơ thể)$/)
-    .map(node => node.props.children)).toEqual(["Lịch & bài tập", "Dinh dưỡng", "Nhật ký & thói quen", "Tiến trình cơ thể"]);
+  expect(screen.getAllByText(/^(Tập luyện|Bữa ăn|Nhật ký|Tiến trình)$/)
+    .map(node => node.props.children)).toEqual(["Tập luyện", "Bữa ăn", "Nhật ký", "Tiến trình"]);
   expect(screen.getByText("Chưa có thực đơn áp dụng")).toBeVisible();
   expect(screen.getByText(/sắp có trên app/)).toBeVisible();
   await fireEvent.press(screen.getByLabelText("Thông báo, 1 chưa đọc"));
   expect(router.push).toHaveBeenCalledWith("/notifications");
   await fireEvent.press(screen.getByLabelText("Ngày tiếp theo"));
   expect(await screen.findByText("Hoàn thiện nhật ký trong ngày")).toBeVisible();
-  expect(screen.queryByText("Lịch & bài tập")).toBeNull();
+  expect(screen.queryByText("Tập luyện")).toBeNull();
   await fireEvent.press(screen.getByText("Về hôm nay"));
   expect(await screen.findByText("Chưa đăng ký")).toBeVisible();
-  expect(screen.queryByText("Việc tiếp theo")).toBeNull();
+  expect(screen.queryByText("Buổi tiếp theo")).toBeNull();
   expect(read).toHaveBeenLastCalledWith(expect.stringContaining("/today/" + vietnamDateKey()));
 });
 
@@ -112,7 +112,7 @@ it("đọc từng thông báo rồi đọc tất cả cập nhật chuông và k
     .mockResolvedValueOnce(ok({ ...inbox, items: [{ ...item, readAt: item.createdAt }], unreadCount: 0 }));
   await render(<AuthGate session={session}><NotificationBell /><Notifications /></AuthGate>);
   expect(await screen.findByLabelText("Thông báo, 2 chưa đọc")).toBeVisible();
-  await fireEvent.press(screen.getByText("Đánh dấu đã đọc"));
+  await fireEvent.press(screen.getByLabelText("Đánh dấu đã đọc, Nhật ký ngày"));
   await waitFor(() => expect(screen.getByRole("button", { name: "Đọc tất cả" })).toBeDisabled());
   marked.resolve(ok({ ...item, readAt: item.createdAt }));
   expect(await screen.findByLabelText("Thông báo, 1 chưa đọc")).toBeVisible();

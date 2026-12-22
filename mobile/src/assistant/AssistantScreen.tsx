@@ -1,17 +1,22 @@
 import type { AssistantCapabilities, AssistantCard, AssistantConversation } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
+import HistoryIcon from "lucide-react-native/icons/history";
+import SquarePen from "lucide-react-native/icons/square-pen";
+import Send from "lucide-react-native/icons/send";
+import Flag from "lucide-react-native/icons/flag";
 import { useRef, useState } from "react";
 import {
-  FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, TextInput, View,
+  FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
-import { color, radius, size, space, type } from "../theme";
+import { font, size, type, useTheme } from "../theme";
+import { Header, IconButton, Sheet } from "../ui/Surfaces";
+import { shortDate } from "../ui/dates";
 import { ReadStatus } from "../ui/Catalog";
 import { Action, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
-import { TrackingHeader } from "../ui/Tracking";
 import { useOffline } from "../ui/useOffline";
 import { useAssistant } from "./useAssistant";
 
@@ -20,14 +25,15 @@ type Costs = Extract<AssistantCapabilities, { enabled: true }>;
 const noNetwork = "Đang mất mạng. Hãy kết nối lại để trò chuyện.";
 
 function Card({ card }: { card: AssistantCard }) {
+  const c = useTheme();
   if (card.kind === "text") {
     return <Text style={type.body}>{card.rows.map(row => row.label + " " + row.detail).join("\n")}</Text>;
   }
   return (
-    <View style={layout.stack}>
-      <Text style={layout.accent} accessibilityRole="header">{card.title}</Text>
+    <Sheet style={styles.intro}>
+      <Text style={type.heading} accessibilityRole="header">{card.title}</Text>
       {card.rows.map(({ label, detail }, index) => (
-        <View key={index} style={styles.cardRow}>
+        <View key={index} style={[styles.cardRow, { borderTopColor: c.border }]}>
           <Text style={type.label}>{label}</Text>
           {!!detail && <Text style={type.body}>{detail}</Text>}
         </View>
@@ -35,29 +41,31 @@ function Card({ card }: { card: AssistantCard }) {
       {card.kind === "tdeeForm" && (
         <Action label="Mở máy tính năng lượng" onPress={() => router.push("/tdee")} />
       )}
-    </View>
+    </Sheet>
   );
 }
 
 type ReportActions = Pick<ReturnType<typeof useAssistant>, "report" | "reporting" | "reportError" | "busy">;
 
 function Bubble({ message, actions, offline }: { message: Message; actions: ReportActions; offline: boolean }) {
+  const c = useTheme();
   const mine = message.role === "user";
   const { messageId } = message;
   return (
-    <View style={[styles.bubble, mine ? styles.mine : styles.answer]}>
-      <Text style={type.caption}>{mine ? "Bạn" : "HT Assistant"}</Text>
-      {!!message.text && <Text selectable style={[type.body, styles.text]}>{message.text}</Text>}
+    <View style={mine ? [styles.mine, { backgroundColor: c.ink }] : styles.answer}>
+      {!!message.text && <Text selectable style={[type.body, styles.text, mine && { color: c.white, lineHeight: 24 }]}>
+        {message.text}
+      </Text>}
       {message.card && <Card card={message.card} />}
       {!mine && messageId && (
         message.reported ? <Text style={type.small}>Đã báo cáo nội dung.</Text> : (
           <>
             {actions.reportError === messageId && <Notice>Chưa gửi được báo cáo. Hãy thử lại.</Notice>}
-            <Action
-              label={actions.reporting === messageId ? "Đang báo cáo…" : "Báo cáo nội dung không phù hợp"}
-              disabled={offline || actions.busy || !!actions.reporting}
-              onPress={() => { void actions.report(messageId); }}
-            />
+            <IconButton label="Báo cáo nội dung không phù hợp" busy={actions.reporting === messageId}
+              disabled={offline || actions.busy || !!actions.reporting} style={{ backgroundColor: "transparent" }}
+              onPress={() => { void actions.report(messageId); }}>
+              <Flag size={18} color={c.secondary} />
+            </IconButton>
           </>
         )
       )}
@@ -65,14 +73,14 @@ function Bubble({ message, actions, offline }: { message: Message; actions: Repo
   );
 }
 
-function History({ choose }: { choose: (id?: string) => void }) {
+function History({ choose, back }: { choose: (id?: string) => void; back: () => void }) {
   const { session, profile } = useMember();
   const history = useQuery({
     queryKey: ["assistant-history", profile.id], queryFn: session.assistant.list, networkMode: "always",
   });
   return (
     <Page tab refreshing={history.isRefetching} onRefresh={() => { void history.refetch(); }}>
-      <TrackingHeader title="Lịch sử trò chuyện" />
+      <Header title="Lịch sử trò chuyện" onBack={back} style={{ paddingHorizontal: 0, paddingTop: 0 }} />
       <Action label="Cuộc trò chuyện mới" tone="primary" onPress={() => choose()} />
       <ReadStatus query={history} loading="Đang tải lịch sử…" />
       {history.isSuccess && history.data.length === 0 && <Text style={type.body}>Bạn chưa có cuộc trò chuyện nào.</Text>}
@@ -80,7 +88,7 @@ function History({ choose }: { choose: (id?: string) => void }) {
         <Pressable key={item.id} style={layout.card} accessibilityRole="button"
           accessibilityLabel={"Mở cuộc trò chuyện " + item.title} onPress={() => choose(item.id)}>
           <Text style={type.heading}>{item.title}</Text>
-          <Text style={type.small}>{new Date(item.updatedAt).toLocaleDateString("vi-VN")}</Text>
+          <Text style={type.small}>{shortDate.format(new Date(item.updatedAt))}</Text>
         </Pressable>
       ))}
     </Page>
@@ -96,30 +104,41 @@ type ThreadProps = {
 
 function Thread({ costs, initial, history, start }: ThreadProps) {
   const chat = useAssistant(initial);
+  const c = useTheme();
   const offline = useOffline();
   const list = useRef<FlatList<Message>>(null);
   const cost = costs.cost + (chat.search ? costs.searchExtra : 0);
   const blocked = !chat.consent || chat.busy || !!chat.reporting || offline;
   const scroll = () => list.current?.scrollToEnd({ animated: false });
+  const prompts = chat.messages.length
+    ? ["Thay bằng cá được không?", "Đau vai thì tập gì?"]
+    : ["Ăn gì trước buổi tập?", "Khởi động thế nào?"];
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.bg }]}>
       <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <TrackingHeader title="HT Assistant" />
-        <View style={layout.row}>
-          <Action label="Lịch sử" disabled={chat.busy} onPress={history} />
-          <Action label="Trò chuyện mới" disabled={chat.busy || (!initial && !chat.messages.length)} onPress={start} />
-        </View>
+        <Header title="HT Assistant" actions={
+          <View style={styles.tools}>
+            {(initial || chat.messages.length > 0) && (
+              <IconButton label="Trò chuyện mới" disabled={chat.busy} onPress={start}>
+                <SquarePen color={c.text} size={22} />
+              </IconButton>
+            )}
+            <IconButton label="Lịch sử" disabled={chat.busy} onPress={history}>
+              <HistoryIcon color={c.text} size={22} />
+            </IconButton>
+          </View>
+        } />
         <FlatList
           ref={list} style={layout.fill} contentContainerStyle={styles.messages}
           data={chat.messages} keyExtractor={(_, index) => String(index)}
           renderItem={({ item }) => <Bubble message={item} actions={chat} offline={offline} />}
-          onContentSizeChange={scroll} onLayout={scroll} keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={initial ? <Text style={type.heading}>{initial.title}</Text> : undefined}
+          onContentSizeChange={chat.messages.length ? scroll : undefined}
+          onLayout={chat.messages.length ? scroll : undefined} keyboardShouldPersistTaps="handled"
           ListEmptyComponent={(
-            <View style={layout.stack}>
+            <Sheet style={styles.intro}>
               <Text style={type.title}>Bạn muốn hỏi gì?</Text>
               <Text style={type.body}>Hỏi về bài tập, lịch tập hoặc bữa ăn. Gợi ý của AI chỉ mang tính tham khảo.</Text>
-            </View>
+            </Sheet>
           )}
           ListFooterComponent={(
             <View style={layout.stack}>
@@ -129,36 +148,54 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
               {chat.stopped && <Text style={type.small}>Đã dừng phản hồi.</Text>}
               {!!chat.error && <Notice>{chat.error}</Notice>}
               {chat.retry && <Action label="Gửi lại" disabled={blocked} onPress={() => { void chat.send(chat.retry); }} />}
-              {!chat.consent && <Text style={type.small}>
-                Tin nhắn, ngữ cảnh hội thoại và dữ liệu tập luyện liên quan có thể được gửi cho nhà cung cấp AI.
-                Tìm kiếm thông minh có thể gửi câu hỏi đã lọc tới dịch vụ tra cứu.
-              </Text>}
+              {offline && <Notice>{noNetwork}</Notice>}
+              {!chat.consent ? (
+                <Text style={type.small}>
+                  Tin nhắn, ngữ cảnh hội thoại và dữ liệu tập luyện liên quan có thể được gửi cho nhà cung cấp AI.
+                  Tìm kiếm thông minh có thể gửi câu hỏi đã lọc tới dịch vụ tra cứu.
+                </Text>
+              ) : (
+                <View style={[layout.row, styles.search]}>
+                  <View style={layout.fill}>
+                    <Text style={type.body}>Tìm kiếm thông minh</Text>
+                    <Text style={type.small}>
+                      {cost} lượt mỗi câu hỏi{chat.remaining === undefined ? "" : " · Còn " + chat.remaining + " lượt"}
+                    </Text>
+                  </View>
+                  <Switch accessibilityLabel="Tìm kiếm thông minh" hitSlop={10} value={chat.search}
+                    disabled={chat.busy} onValueChange={chat.setSearch} />
+                </View>
+              )}
             </View>
           )}
         />
         <View style={styles.composer}>
-          {offline && <Notice>{noNetwork}</Notice>}
           {!chat.consent ? (
             <Action label="Đồng ý xử lý dữ liệu và trò chuyện" tone="primary" onPress={() => chat.setConsent(true)} />
           ) : (
             <>
-              <View style={[layout.row, styles.search]}>
-                <Text style={[type.small, layout.fill]}>Tìm kiếm thông minh</Text>
-                <Switch accessibilityLabel="Tìm kiếm thông minh" hitSlop={10} value={chat.search}
-                  disabled={chat.busy} onValueChange={chat.setSearch} />
+              {!chat.draft && !chat.busy && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.prompts} style={{ flexGrow: 0, marginHorizontal: -16 }}>
+                  {prompts.map(prompt => (
+                    <Pressable accessibilityRole="button" accessibilityLabel={prompt} key={prompt}
+                      style={[styles.prompt, { backgroundColor: c.surface }]} onPress={() => chat.changeDraft(prompt)}>
+                      <Text style={[type.label, { fontSize: 14 }]}>{prompt}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
+              <View style={[styles.inputRow, { backgroundColor: c.surface, borderColor: c.strongBorder }]}>
+                <TextInput accessibilityLabel="Tin nhắn cho trợ lý" placeholder="Hỏi về ăn uống, tập luyện"
+                  multiline numberOfLines={1} maxLength={8000} placeholderTextColor={c.secondary} style={[styles.input, { color: c.text }]}
+                  editable={!chat.busy} value={chat.draft} onChangeText={chat.changeDraft} />
+                {chat.busy ? <Action label="Dừng" small tone="danger" onPress={chat.stop} />
+                  : <IconButton label="Gửi" disabled={blocked || !chat.draft.trim()}
+                      style={{ backgroundColor: c.primary }} onPress={() => { void chat.send(); }}>
+                      <Send color={c.onPrimary} size={20} />
+                    </IconButton>}
               </View>
-              <Text style={type.caption}>
-                {cost} lượt mỗi câu hỏi{chat.remaining === undefined ? "" : " · Còn " + chat.remaining + " lượt"}
-              </Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  accessibilityLabel="Tin nhắn cho trợ lý" placeholder="Nhập câu hỏi…" multiline maxLength={8000}
-                  placeholderTextColor={color.secondary} style={styles.input} editable={!chat.busy}
-                  value={chat.draft} onChangeText={chat.changeDraft}
-                />
-                {chat.busy ? <Action label="Dừng" tone="danger" onPress={chat.stop} />
-                  : <Action label="Gửi" tone="primary" disabled={blocked || !chat.draft.trim()} onPress={() => { void chat.send(); }} />}
-              </View>
+              <Text style={[type.small, { textAlign: "center" }]}>Trợ lý có thể sai. Đau hoặc bệnh thì hỏi HLV, bác sĩ.</Text>
             </>
           )}
         </View>
@@ -186,15 +223,15 @@ export function AssistantScreen() {
   }
   if (!access.isSuccess || !access.data.enabled) return (
     <Page tab>
-      <TrackingHeader title="HT Assistant" />
+      <Header title="HT Assistant" style={{ paddingHorizontal: 0, paddingTop: 0 }} />
       <ReadStatus query={access} loading="Đang kiểm tra quyền trò chuyện…" />
       {access.isSuccess && <Notice>Trợ lý AI chưa bật cho tài khoản của bạn.</Notice>}
     </Page>
   );
-  if (showHistory) return <History choose={choose} />;
+  if (showHistory) return <History choose={choose} back={() => setShowHistory(false)} />;
   if (id && !detail.isSuccess) return (
     <Page tab>
-      <TrackingHeader title="HT Assistant" />
+      <Header title="HT Assistant" style={{ paddingHorizontal: 0, paddingTop: 0 }} />
       <Action label="Lịch sử" onPress={() => setShowHistory(true)} />
       <ReadStatus query={detail} loading="Đang mở cuộc trò chuyện…" />
     </Page>
@@ -204,19 +241,21 @@ export function AssistantScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg },
-  content: { flex: 1, width: "100%", maxWidth: 620, alignSelf: "center", padding: space.md, gap: space.sm },
-  messages: { gap: space.md, paddingVertical: space.md },
-  bubble: { padding: space.md, gap: space.sm, borderRadius: radius.lg, maxWidth: "95%" },
-  mine: { alignSelf: "flex-end", backgroundColor: color.subtle, borderBottomRightRadius: space.xs },
-  answer: { alignSelf: "flex-start", backgroundColor: color.surface, borderBottomLeftRadius: space.xs },
-  text: { color: color.text },
-  cardRow: { borderTopColor: color.border, borderTopWidth: 1, paddingTop: space.sm, gap: space.xs },
-  composer: { gap: space.xs, borderTopColor: color.border, borderTopWidth: 1, paddingTop: space.sm },
+  screen: { flex: 1 },
+  content: { flex: 1, width: "100%", maxWidth: size.content, alignSelf: "center" },
+  tools: { flexDirection: "row", gap: 8 },
+  intro: { gap: 12, padding: 20 },
+  messages: { gap: 16, paddingVertical: 12, paddingHorizontal: 16 },
+  mine: { alignSelf: "flex-end", maxWidth: "80%", paddingHorizontal: 16, paddingVertical: 12,
+    borderRadius: 20, borderBottomRightRadius: 6 },
+  answer: { alignSelf: "flex-start", maxWidth: "91%", gap: 12 },
+  text: { fontSize: 16, lineHeight: 25 },
+  cardRow: { borderTopWidth: 1, paddingTop: 8, gap: 4 },
+  composer: { gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 26 },
+  prompts: { paddingHorizontal: 16, gap: 8 },
+  prompt: { minHeight: size.touch, justifyContent: "center", paddingHorizontal: 16, borderRadius: 24 },
   search: { minHeight: size.touch },
-  inputRow: { flexDirection: "row", gap: space.sm, alignItems: "flex-end" },
-  input: {
-    ...type.body, color: color.text, flex: 1, minHeight: size.button, maxHeight: 110, padding: space.md,
-    borderWidth: 1, borderColor: color.strongBorder, backgroundColor: color.surface, borderRadius: radius.md,
-  },
+  inputRow: { flexDirection: "row", gap: 8, alignItems: "center", paddingRight: 2, paddingLeft: 16,
+    borderWidth: 1.5, borderRadius: 26, minHeight: 52 },
+  input: { fontFamily: font.regular, fontSize: 16, flex: 1, minWidth: 0, minHeight: 48, maxHeight: 110, paddingVertical: 10 },
 });
