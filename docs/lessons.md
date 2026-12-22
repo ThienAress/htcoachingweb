@@ -5,6 +5,18 @@ phát thì nâng chỗ chặn lên bậc cao hơn.
 
 Lần chạy gần nhất: 472f832 · 18/12/2026 (từ 4fa6c88: 48 commit ngày 16–18/12, 10 task ht-bridge, 5 câu hỏi của Codex)
 
+## Render thiếu bản build của gói contracts
+Triệu chứng: API production ngừng hoạt động từ đêm 18/12 đến 22/12/2026. Giám sát ghi nhận lần chạy tốt cuối
+lúc 21:04 ngày 18/12 giờ Việt Nam. Chủ dự án không check-in được. Ngày 22/12 staging vẫn trả HTTP 200 sau
+khoảng 38 giây khởi động lại vì ngủ đông, do còn chạy bản 14/12 chưa nhập gói contracts.
+Gốc rễ: PR #385 thêm import từ `@htcoaching/contracts` trỏ tới `dist/index.js`. CI kiểm tra khởi động qua Docker
+đã build gói này. Render chạy thẳng `node server.js` sau `npm ci`, bỏ qua `prestart` nên thiếu tệp đã biên dịch.
+Bằng chứng: ở `e0f581b2`, chạy `npm ci` trong `server` trên bản sao sạch với `NODE_ENV=production` rồi
+`node src/routes/v1/index.js` báo `ERR_MODULE_NOT_FOUND` cho `@htcoaching/contracts/dist/index.js`.
+Chặn bằng: CI — bước `Verify native Render build` của job `server` trong `.github/workflows/ci.yml` chạy trên
+bản sao sạch. Test — `scripts/native-server-build.test.mjs` trong `test:ops`. Vận hành theo
+[runbook Render](./operations/runbooks/render-native-runtime.md).
+
 ## PR song song và xếp chồng kẹt merge
 Triệu chứng: chủ dự án không merge được #381 và #382 vì conflict; Claude phải merge `main` vào nhánh 6 lần; #382 phải
 đóng vì #383 xếp chồng lên nó được merge trước; Codex hỏi `needs_human` xin merge nhánh nền 2 lần; bridge chặn duyệt

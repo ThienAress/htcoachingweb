@@ -8,6 +8,7 @@
     "node": "22.23.1"
   },
   "scripts": {
+    "build:render": "npm --prefix ../packages/contracts ci --include=dev && npm --prefix ../packages/contracts run build",
     "test": "node ../scripts/run-server-test-batches.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
