@@ -1,7 +1,10 @@
-import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState, type ReactNode, type Ref, type ComponentRef } from "react";
+import {
+  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { color, radius, size, space, type } from "../theme";
+import { font, radius, size, space, type, useTheme } from "../theme";
+import { useContentBottom } from "./insets";
 
 type ActionProps = {
   label: string;
@@ -9,16 +12,23 @@ type ActionProps = {
   onPress: () => void;
   disabled?: boolean;
   busy?: boolean;
-  tone?: "primary" | "secondary" | "danger";
+  tone?: "primary" | "secondary" | "danger" | "ink" | "tint" | "link";
   icon?: ReactNode;
+  small?: boolean;
+  big?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function Action({
-  label, accessibilityLabel, onPress, disabled, busy, icon, tone = "secondary",
+  label, accessibilityLabel, onPress, disabled, busy, icon, tone = "secondary", small, big, style,
 }: ActionProps) {
   const [focused, setFocused] = useState(false);
+  const c = useTheme();
   const blocked = !!(busy || disabled);
-  const foreground = tone === "primary" ? color.surface : tone === "danger" ? color.danger : color.text;
+  const [backgroundColor, foreground] = {
+    primary: [c.primary, c.onPrimary], secondary: [c.muted, c.text], danger: [c.dangerBg, c.danger],
+    ink: [c.ink, c.white], tint: [c.tint, c.onTint], link: ["transparent", c.primary],
+  }[tone];
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,15 +39,16 @@ export function Action({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={({ pressed }) => [
-        styles.button,
-        tone === "primary" && styles.primary,
-        pressed && { backgroundColor: tone === "primary" ? color.pressed : color.muted },
-        focused && styles.focus,
-        blocked && styles.disabled,
+        styles.button, { backgroundColor }, small && styles.small, big && styles.big,
+        tone === "link" && { paddingHorizontal: 0 }, style,
+        pressed && { opacity: 0.8 },
+        focused && { outlineWidth: 2, outlineColor: c.primary, outlineOffset: 2 },
+        blocked && { backgroundColor: c.muted },
       ]}
     >
-      {busy ? <ActivityIndicator color={foreground} /> : icon}
-      <Text style={[type.label, styles.buttonLabel, { color: foreground }]}>{label}</Text>
+      {busy ? <ActivityIndicator color={c.secondary} /> : icon}
+      <Text style={[type.label, styles.buttonLabel, small && { fontSize: 14 },
+        { color: blocked ? c.secondary : foreground }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -48,62 +59,73 @@ type PageProps = {
   refreshing?: boolean;
   onRefresh?: () => void;
   keyboardAvoided?: boolean;
+  edge?: boolean;
+  topInk?: boolean;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  contentStyle?: StyleProp<ViewStyle>;
 };
 
-export function Page({ children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false }: PageProps) {
+export function Page({
+  children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false,
+  edge, topInk, scrollRef, contentStyle,
+}: PageProps) {
+  const c = useTheme();
+  const bottom = useContentBottom();
   return (
-    <SafeAreaView style={styles.page} edges={tab ? ["left", "right", "top"] : undefined}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets={!keyboardAvoided}
+    <SafeAreaView style={{ flex: 1, backgroundColor: topInk ? c.ink : c.bg }}
+      edges={tab ? ["left", "right", "top"] : undefined}>
+      <ScrollView ref={scrollRef} style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={!keyboardAvoided}
         refreshControl={onRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />
         ) : undefined}>
-        <View style={styles.content}>{children}</View>
+        <View style={[styles.content, !edge && styles.pad, tab && { paddingBottom: bottom }, contentStyle]}>
+          {children}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 export function Notice({ children, success = false }: { children: string; success?: boolean }) {
+  const c = useTheme();
   return (
-    <Text
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={[type.small, styles.notice, success && styles.success]}
-    >
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[type.small, styles.notice,
+      { color: success ? c.success : c.danger, backgroundColor: success ? c.successBg : c.dangerBg }]}>
       {children}
     </Text>
   );
 }
 
+export function Skeleton({ height, width = "100%" }: { height: number; width?: ViewStyle["width"] }) {
+  const c = useTheme();
+  return <View style={{ height, width, borderRadius: 14, backgroundColor: c.muted }} />;
+}
+
 export function Loading({ label }: { label: string }) {
+  const c = useTheme();
   return (
-    <View accessibilityState={{ busy: true }} style={styles.loading}>
-      <ActivityIndicator color={color.primary} />
+    <View accessibilityState={{ busy: true }} style={[styles.loading, { backgroundColor: c.surface }]}>
+      <Skeleton height={20} width="62%" />
+      <Skeleton height={14} />
+      <Skeleton height={14} width="82%" />
       <Text style={type.small} accessibilityLiveRegion="polite">{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.bg },
   scroll: { flexGrow: 1, alignItems: "center" },
-  content: {
-    flexGrow: 1, maxWidth: 620, width: "100%", padding: space.xl, gap: space.xl,
-  },
+  content: { flexGrow: 1, maxWidth: size.content, width: "100%" },
+  pad: { padding: space.xl, gap: space.xl },
   button: {
     minHeight: size.button, minWidth: size.touch, maxWidth: "100%",
     justifyContent: "center", alignItems: "center", flexDirection: "row",
-    gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.lg, borderWidth: 1,
-    borderColor: color.strongBorder, borderRadius: radius.md, backgroundColor: color.surface,
+    gap: space.sm, paddingVertical: 10, paddingHorizontal: space.xl, borderRadius: 14,
   },
-  primary: { backgroundColor: color.primary, borderColor: color.primary },
-  disabled: { opacity: 0.6 },
-  focus: { outlineWidth: 2, outlineColor: color.primary, outlineOffset: 2 },
-  buttonLabel: { flexShrink: 1, textAlign: "center" },
-  notice: {
-    color: color.danger, backgroundColor: color.dangerBg, padding: space.lg, borderRadius: radius.md,
-  },
-  success: { backgroundColor: color.successBg, color: color.success },
-  loading: { alignItems: "center", justifyContent: "center", flexGrow: 1, gap: space.md, padding: space.xl },
+  small: { minHeight: size.touch, paddingHorizontal: space.lg, borderRadius: radius.md },
+  big: { minHeight: 56, borderRadius: 18, width: "100%" },
+  buttonLabel: { fontFamily: font.bold, flexShrink: 1, textAlign: "center" },
+  notice: { padding: space.lg, borderRadius: radius.md },
+  loading: { gap: space.md, padding: space.xl, borderRadius: 20 },
 });

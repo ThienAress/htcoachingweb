@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { MealCapture, type Editor } from "../src/meals/MealCapture";
+import { useMealLaunch } from "../src/meals/MealLaunch";
 import { MealComments } from "../src/meals/MealComments";
 import { MealList, Totals } from "../src/meals/MealList";
 import { MealPlan } from "../src/meals/MealPlan";
@@ -51,11 +52,20 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
     !entries.some(entry => entry.plannedMealKey === meal.key) &&
     !local.some(job => job.body.mode === "follow_plan" && job.body.plannedMealKey === meal.key)) ?? [];
 
+  const launch = useMealLaunch();
+  const request = launch?.request;
+  const quick = request && request.kind !== "scan" && (request.dateKey || today) === dateKey;
+  const capture = editor ?? (quick && editable && !full ? { dateKey, camera: request.kind === "camera" } : undefined);
+  function closeEditor() {
+    if (quick) launch?.clear();
+    setEditor(undefined);
+  }
+
   function change(next: string) {
     router.setParams({ dateKey: next === today ? "" : next });
     setConfirm(false);
     setProblem("");
-    setEditor(undefined);
+    closeEditor();
   }
   function reload() {
     void query.refetch();
@@ -148,8 +158,8 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
       {day?.journalId && day.accessMode === "coaching" && (
         <MealComments key={day.journalId} journalId={day.journalId} />
       )}
-      {editor && <MealCapture {...editor} queue={queue} available={available} dateError={dateError}
-        close={() => setEditor(undefined)} />}
+      {capture && <MealCapture {...capture} queue={queue} available={available} dateError={dateError}
+        close={closeEditor} />}
     </Page>
   );
 }

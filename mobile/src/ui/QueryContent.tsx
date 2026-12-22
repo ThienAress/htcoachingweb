@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { userMessage } from "../api/client";
-import { color, radius, space, type } from "../theme";
+import { color, space, type } from "../theme";
 import { Action, Loading, Notice } from "./controls";
 
 type ResultProps<T> = {
@@ -49,8 +49,7 @@ export const layout = StyleSheet.create({
     flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, justifyContent: "space-between",
   },
   card: {
-    gap: space.sm, padding: space.lg, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
+    gap: space.sm, padding: space.lg, borderRadius: 20, backgroundColor: color.surface,
   },
   stack: { gap: space.md },
   accent: { ...type.label, color: color.primary },

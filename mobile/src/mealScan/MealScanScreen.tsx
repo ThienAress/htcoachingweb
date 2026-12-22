@@ -3,10 +3,11 @@ import NetInfo from "@react-native-community/netinfo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
+import { useMealLaunch } from "../meals/MealLaunch";
 import { Choice, Field } from "../meals/fields";
 import { pickPhoto, removeTemporary } from "../meals/pickPhoto";
 import { color, radius, space, type } from "../theme";
@@ -67,6 +68,15 @@ function Capture({ quota, refresh, onResult, onFailure }: {
     return () => { mounted.current = false; unsubscribe(); };
   }, []);
   useEffect(() => () => removeTemporary(photo?.uri), [photo]);
+
+  const launch = useMealLaunch();
+  const openCamera = useEffectEvent(() => {
+    launch?.clear();
+    void choose("camera");
+  });
+  useEffect(() => {
+    if (launch?.request?.kind === "scan") openCamera();
+  }, [launch?.request]);
 
   function clearPhoto() {
     setPhoto(undefined);

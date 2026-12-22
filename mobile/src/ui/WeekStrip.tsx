@@ -1,0 +1,84 @@
+import { useEffect, useRef, type ComponentRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Rect } from "react-native-svg";
+import { font, size, type, useTheme } from "../theme";
+import { fullDate, shiftDateKey } from "./dates";
+import { Action } from "./controls";
+
+const labels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+function DayProgress({ count, ink }: { count?: number; ink: boolean }) {
+  const c = useTheme();
+  const inactive = ink ? c.rail : c.silver;
+  return (
+    <Svg width={22} height={18} viewBox="0 0 22 18" accessible={false}>
+      <Rect x={0} y={8} width={22} height={2} rx={1} fill={count ? c.brand : inactive} />
+      {[16, 12, 8].map((height, i) => (
+        <Rect key={height} x={3 + i * 6} y={9 - height / 2} width={4} height={height} rx={1.5}
+          fill={i < (count ?? 0) ? c.brand : inactive} />
+      ))}
+    </Svg>
+  );
+}
+
+type DaysProps = {
+  dateKey: string; today: string; onChange: (day: string) => void;
+};
+
+export function WeekStrip({ dateKey, today, onChange, ink = false, counts }: DaysProps & {
+  ink?: boolean; counts?: Record<string, number | undefined>;
+}) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const index = (new Date(dateKey + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const first = shiftDateKey(dateKey, -index);
+  const cell = Math.max(size.touch, Math.ceil(fontScale * 28));
+  useEffect(() => {
+    scroll.current?.scrollTo({ x: Math.max(0, (cell + 2) * (index + 0.5) - Math.min(size.content, width) / 2),
+      animated: false });
+  }, [index, width, cell]);
+  return (
+    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Chọn ngày trong tuần"
+      style={styles.strip} contentContainerStyle={styles.days}>
+      {labels.map((label, i) => {
+        const day = shiftDateKey(first, i);
+        const selected = i === index;
+        const onInk = selected ? !ink : ink;
+        const muted = !selected && day > today;
+        const color = onInk ? (muted ? c.onInk : c.white) : (muted ? c.secondary : c.ink);
+        const count = counts?.[day];
+        const date = fullDate.format(new Date(day + "T12:00:00+07:00"));
+        return (
+          <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected }}
+            accessibilityLabel={date + (count === undefined ? "" : ", đã xong " + count + " trên 3 việc")}
+            style={[styles.day, { minWidth: cell }, selected && { backgroundColor: onInk ? c.ink : c.white }]}
+            onPress={() => onChange(day)}>
+            <Text style={[type.small, { lineHeight: 18, color }]}>{label}</Text>
+            <Text style={[styles.date, { color }]}>{Number(day.slice(-2))}</Text>
+            <DayProgress ink={onInk} count={count} />
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+export function DayControls({ dateKey, today, onChange }: DaysProps) {
+  return (
+    <View style={styles.nav}>
+      <Action label="Trước" small accessibilityLabel="Ngày trước" onPress={() => onChange(shiftDateKey(dateKey, -1))} />
+      {dateKey === today ? <Text style={type.label}>Hôm nay</Text>
+        : <Action small tone="link" label="Về hôm nay" onPress={() => onChange(today)} />}
+      <Action label="Sau" small accessibilityLabel="Ngày tiếp theo" onPress={() => onChange(shiftDateKey(dateKey, 1))} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  strip: { flexGrow: 0 },
+  days: { flexGrow: 1, alignItems: "stretch", gap: 2, paddingHorizontal: 12 },
+  day: { flex: 1, gap: 6, paddingTop: 8, paddingBottom: 10, borderRadius: 14, alignItems: "center" },
+  date: { fontFamily: font.display, fontSize: 18, lineHeight: 24 },
+  nav: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, justifyContent: "space-between" },
+});

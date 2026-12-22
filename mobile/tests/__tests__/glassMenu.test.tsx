@@ -1,0 +1,102 @@
+import "../mealDevice";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { router } from "expo-router";
+import { AccessibilityInfo, Animated, DeviceEventEmitter, Platform } from "react-native";
+import { MemberContext } from "../../src/auth/member";
+import { MealLaunchProvider } from "../../src/meals/MealLaunch";
+import { GlassMenu } from "../../src/ui/GlassMenu";
+import { member } from "../customerFixtures";
+import { profile } from "../fixtures";
+import { restoreViewport, screenWidths, setViewport } from "../viewports";
+
+jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), push: jest.fn() } }));
+
+const navigateToTab = jest.fn();
+const emit = jest.fn((event: { type: string; target: string }) => ({
+  ...event, defaultPrevented: false, preventDefault: jest.fn(),
+}));
+const { session } = member();
+function menu(active = "index", scan = true, coach = false) {
+  const routes = (coach ? ["coach", "coach-history", "account"]
+    : ["index", "meals", "training", "account", "notifications", "meal-plans"]).map(name => ({ name, key: name }));
+  const props = {
+    state: { index: routes.findIndex(item => item.name === active), routes },
+    descriptors: {}, emitter: { emit }, navigateToTab, insets: { top: 0, left: 0, bottom: 34, right: 0 },
+  } as BottomTabBarProps;
+  return (
+    <MemberContext.Provider value={{
+      session, profile, mode: coach ? "coach" : "customer", canDelete: false, checkinEnabled: coach,
+      clientsEnabled: false, mealFeedEnabled: false, assistantEnabled: false, mealScanEnabled: scan,
+    }}>
+      <MealLaunchProvider><GlassMenu {...props} targets={{}} /></MealLaunchProvider>
+    </MemberContext.Provider>
+  );
+}
+
+afterEach(restoreViewport);
+
+it.each(screenWidths)("menu có lựa chọn và nút ghi đủ lớn ở %i px", async width => {
+  setViewport(width, 1.3);
+  const view = await render(menu());
+  expect(screen.getByRole("tab", { name: "Hôm nay", selected: true })).toBeVisible();
+  const meals = screen.getByRole("tab", { name: "Bữa ăn", selected: false });
+  expect(meals).toHaveStyle({ minWidth: 48, height: 52 });
+  expect(screen.getByRole("button", { name: "Ghi" })).toHaveStyle({ width: 70, borderWidth: 5 });
+  await fireEvent.press(meals);
+  expect(emit).toHaveBeenCalledWith({ type: "tabPress", target: "meals", canPreventDefault: true });
+  expect(navigateToTab).toHaveBeenCalledWith("meals");
+  await view.rerender(menu("meal-plans"));
+  expect(screen.getByRole("tab", { name: "Bữa ăn", selected: true })).toBeVisible();
+  await view.rerender(menu("notifications"));
+  expect(screen.queryByRole("tab")).toBeNull();
+});
+
+it("mở và đóng Ghi nhanh bằng nút giữa hoặc nền mờ, chuyển sang quét", async () => {
+  await render(menu());
+  for (const close of ["Đóng Ghi nhanh", "Đóng bảng Ghi nhanh"]) {
+    await fireEvent.press(screen.getByRole("button", { name: "Ghi" }));
+    for (const name of ["Chụp bữa ăn", "Quét món ăn", "Ghi bằng chữ", "Nhật ký hôm nay"]) {
+      expect(screen.getByRole("button", { name })).toBeVisible();
+    }
+    await fireEvent.press(screen.getByRole("button", { name: close }));
+    expect(screen.queryByLabelText("Chụp bữa ăn")).toBeNull();
+  }
+  await fireEvent.press(screen.getByLabelText("Ghi"));
+  await fireEvent.press(screen.getByLabelText("Quét món ăn"));
+  expect(router.push).toHaveBeenCalledWith("/meal-scan");
+  expect(screen.queryByLabelText("Quét món ăn")).toBeNull();
+});
+
+it("không mở quét khi cờ tắt, HLV chỉ có các tab được cấp", async () => {
+  const view = await render(menu("index", false));
+  await fireEvent.press(screen.getByLabelText("Ghi"));
+  expect(screen.queryByLabelText("Quét món ăn")).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Ghi bằng chữ"));
+  expect(router.navigate).toHaveBeenCalledWith({ pathname: "/meals", params: { dateKey: "" } });
+  await view.rerender(menu("coach", false, true));
+  expect(screen.getByRole("tab", { name: "Check-in", selected: true })).toBeVisible();
+  expect(screen.queryByLabelText("Ghi")).toBeNull();
+  expect(screen.queryByLabelText("Bữa ăn khách")).toBeNull();
+  expect(screen.queryByLabelText("Khách của tôi")).toBeNull();
+});
+
+it("giảm chuyển động đổi lựa chọn và mở bảng ngay, không chạy hoạt ảnh", async () => {
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+  const view = await render(menu());
+  await view.rerender(menu("meals"));
+  await fireEvent.press(screen.getByLabelText("Ghi"));
+  expect(screen.getByLabelText("Đóng Ghi nhanh")).toBeVisible();
+  expect(screen.getByRole("tab", { name: "Bữa ăn", selected: true })).toBeVisible();
+  expect(Animated.timing).not.toHaveBeenCalled();
+});
+
+it("ẩn khi bàn phím hiện và tự đóng Ghi nhanh", async () => {
+  await render(menu());
+  await fireEvent.press(screen.getByLabelText("Ghi"));
+  await act(() => { DeviceEventEmitter.emit(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow"); });
+  expect(screen.queryByLabelText("Bữa ăn")).toBeNull();
+  await act(() => { DeviceEventEmitter.emit("keyboardDidHide"); });
+  expect(screen.getByLabelText("Ghi")).toBeVisible();
+  expect(screen.queryByLabelText("Ghi bằng chữ")).toBeNull();
+});

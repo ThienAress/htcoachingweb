@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
 import { color, space, type } from "../theme";
 import { Action, Loading, Notice } from "./controls";
+import { useContentBottom } from "./insets";
 import { layout, Pager } from "./QueryContent";
 import { TrackingHeader } from "./Tracking";
 
@@ -54,6 +55,7 @@ export function Catalog<T extends { id: string }>({
   title, empty, query, controls, footer, renderItem, onPage, onRefresh,
 }: CatalogProps<T>) {
   const data = readable(query);
+  const paddingBottom = useContentBottom();
   const list = useRef<FlatList<T>>(null);
   function changePage(page: number) {
     list.current?.scrollToOffset({ offset: 0, animated: false });
@@ -64,7 +66,7 @@ export function Catalog<T extends { id: string }>({
       <FlatList
         ref={list}
         data={data?.items ?? []} keyExtractor={item => item.id} renderItem={({ item }) => renderItem(item)}
-        contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        contentContainerStyle={[styles.content, { paddingBottom }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         refreshing={query.isRefetching} onRefresh={onRefresh ?? (() => query.refetch())}
         ListHeaderComponent={(
           <View style={layout.stack}>

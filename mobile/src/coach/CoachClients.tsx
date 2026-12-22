@@ -7,6 +7,7 @@ import { Field } from "../meals/fields";
 import { color, space, type } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
+import { useContentBottom } from "../ui/insets";
 import { useOffline } from "../ui/useOffline";
 import { displayDay, exerciseType } from "../workouts/labels";
 import { ClientProfile } from "./ClientProfile";
@@ -61,11 +62,12 @@ type DirectoryProps = { search: string; setSearch: (text: string) => void; open:
 function Directory({ search, setSearch, open, schedule }: DirectoryProps) {
   const { session } = useMember();
   const query = useClientRead(["list"], session.coachClients.list);
+  const paddingBottom = useContentBottom();
   const key = searchKey(search);
   const results = query.isSuccess ? query.data.filter(item => searchKey(item.name).includes(key)) : [];
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-      <FlatList data={results} keyExtractor={item => item.id} contentContainerStyle={styles.content}
+      <FlatList data={results} keyExtractor={item => item.id} contentContainerStyle={[styles.content, { paddingBottom }]}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}
         ListHeaderComponent={(

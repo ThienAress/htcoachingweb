@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import Camera from "lucide-react-native/icons/camera";
 import ImageIcon from "lucide-react-native/icons/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { userMessage } from "../api/client";
 import { color, radius, space, type } from "../theme";
@@ -12,13 +12,14 @@ import { pickPhoto, removeTemporary } from "./pickPhoto";
 
 export type SelectedPhoto = { source?: string; removed?: boolean; picking?: boolean };
 type Props = {
+  camera?: boolean;
   photo: SelectedPhoto;
   change: (next: SelectedPhoto) => void;
   storedId?: string;
   local?: string;
 };
 
-export function PhotoPicker({ photo, change, storedId, local }: Props) {
+export function PhotoPicker({ camera, photo, change, storedId, local }: Props) {
   const [error, setError] = useState("");
   const mounted = useRef(true);
   const active = useRef(false);
@@ -29,6 +30,11 @@ export function PhotoPicker({ photo, change, storedId, local }: Props) {
     return () => { mounted.current = false; };
   }, []);
   useEffect(() => () => removeTemporary(photo.source), [photo.source]);
+
+  const openCamera = useEffectEvent(() => { void choose("camera"); });
+  useEffect(() => {
+    if (camera) openCamera();
+  }, [camera]);
 
   async function choose(source: "camera" | "library") {
     if (active.current) return;

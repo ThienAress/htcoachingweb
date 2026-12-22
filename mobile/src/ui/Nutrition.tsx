@@ -1,0 +1,109 @@
+import type { MealTotals } from "@htcoaching/contracts";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Circle } from "react-native-svg";
+import { dark, font, type, useTheme } from "../theme";
+import { Sheet } from "./Surfaces";
+
+const formatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+export const amount = (value: number) => formatter.format(value);
+
+const macros = [
+  ["protein", "Đạm", "brand", 4], ["carb", "Tinh bột", "carb", 4], ["fat", "Chất béo", "fat", 9],
+] as const;
+
+type Nutrients = Pick<MealTotals, "protein" | "carb" | "fat">;
+
+export function MacroBar({ value, ink, height = 12 }: { value: Nutrients; ink?: boolean; height?: number }) {
+  const theme = useTheme();
+  const c = ink ? dark : theme;
+  return (
+    <View accessible accessibilityRole="image" style={{ flexDirection: "row", gap: 4, height }}
+      accessibilityLabel={macros.map(([key, label]) => label + " " + amount(value[key]) + " g").join(", ")}>
+      {macros.map(([key, , color, factor]) => value[key] > 0 && (
+        <View key={key} style={{ flex: value[key] * factor, borderRadius: 4, backgroundColor: c[color] }} />
+      ))}
+    </View>
+  );
+}
+
+export function MacroLabels({ value, ink }: { value: Nutrients; ink?: boolean }) {
+  const c = useTheme();
+  return (
+    <View style={styles.labels}>
+      {macros.map(([key, name]) => (
+        <Text key={key} style={[type.small, { fontSize: 14, color: ink ? c.white : c.text }]}>
+          {key === "fat" ? "Béo" : name} {amount(value[key])} g
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+function Ring({ eaten, target }: { eaten: number; target: number }) {
+  const c = useTheme();
+  const over = eaten > target;
+  const kcal = amount(Math.abs(target - eaten));
+  const length = Math.PI * 115;
+  return (
+    <View style={styles.ring} accessible accessibilityRole="image"
+      accessibilityLabel={(over ? "Vượt " : "Còn ") + kcal + " kcal"}>
+      <Svg width={128} height={128} style={StyleSheet.absoluteFill} viewBox="0 0 128 128">
+        <Circle cx={64} cy={64} r={57.5} stroke={c.muted} strokeWidth={13} fill="none" />
+        {eaten > 0 && <Circle cx={64} cy={64} r={57.5} stroke={over ? c.danger : c.brand} strokeWidth={13}
+          fill="none" strokeLinecap="round" strokeDasharray={[length, length]}
+          strokeDashoffset={length * (1 - Math.min(1, eaten / target))} rotation={-90} origin="64,64" />}
+      </Svg>
+      <Text allowFontScaling={false} adjustsFontSizeToFit numberOfLines={1}
+        style={[styles.number, { color: over ? c.danger : c.text }]}>{kcal}</Text>
+      <Text allowFontScaling={false} style={type.small}>{over ? "kcal vượt" : "kcal còn lại"}</Text>
+    </View>
+  );
+}
+
+export function NutritionSummary({ value, target }: { value: MealTotals; target?: MealTotals | null }) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const goal = target && target.calories > 0 ? target : undefined;
+  const stacked = width < 380 || fontScale > 1.1;
+  return (
+    <Sheet style={[styles.summary, !stacked && { flexDirection: "row", alignItems: "center" }]}>
+      {goal && <Ring eaten={value.calories} target={goal.calories} />}
+      <View style={[{ gap: 12 }, !stacked && { flex: 1 }]}>
+        <View>
+          {goal && <Text style={type.small}>Đã ăn</Text>}
+          <Text style={[type.label, { fontSize: 17 }]}>
+            {goal ? amount(value.calories) + " / " + amount(goal.calories) + " kcal"
+              : "Đã ăn " + amount(value.calories) + " kcal"}
+          </Text>
+          {goal && value.calories > goal.calories &&
+            <Text style={[type.caption, { color: c.danger }]}>Vượt {amount(value.calories - goal.calories)} kcal</Text>}
+        </View>
+        {macros.map(([key, label, color]) => {
+          const limit = goal?.[key];
+          return (
+            <View style={{ gap: 4 }} key={key}>
+              <View style={styles.labels}>
+                <Text style={[type.caption, { color: c.text }]}>{label}</Text>
+                <Text style={type.small}>{amount(value[key])}{limit ? " / " + amount(limit) : ""} g</Text>
+              </View>
+              {!!limit && (
+                <View style={[styles.track, { backgroundColor: c.muted }]}>
+                  <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, value[key] / limit * 100)}%`,
+                    backgroundColor: c[color] }} />
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  ring: { width: 128, height: 128, alignSelf: "center", alignItems: "center", justifyContent: "center" },
+  number: { fontFamily: font.display, fontSize: 32, lineHeight: 38, maxWidth: 92 },
+  summary: { borderRadius: 24, padding: 20, gap: 20 },
+  track: { height: 8, borderRadius: 4, overflow: "hidden" },
+  labels: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: 4 },
+});

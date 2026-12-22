@@ -1,38 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import Check from "lucide-react-native/icons/check";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Text, View } from "react-native";
 import { useMember } from "../auth/member";
-import { color, radius, size, space, type } from "../theme";
+import { type } from "../theme";
 import { Action } from "../ui/controls";
+import { Chip, Input as Field } from "../ui/Inputs";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
-  return (
-    <View style={styles.field}>
-      <Text style={type.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor={color.secondary}
-        style={[styles.input, props.multiline && styles.multi]} {...props} />
-    </View>
-  );
-}
+export { Field };
 
 type ChoiceProps = {
   label: string; selected: boolean; onPress: () => void; pair?: boolean;
   disabled?: boolean; multiple?: boolean; accessibilityLabel?: string;
 };
 
-export function Choice({ label, selected, onPress, pair, disabled, multiple, accessibilityLabel }: ChoiceProps) {
-  return (
-    <Pressable accessibilityRole={multiple ? "checkbox" : "radio"}
-      disabled={disabled} accessibilityState={{ checked: selected, disabled: !!disabled }}
-      accessibilityLabel={accessibilityLabel ?? label} onPress={onPress}
-      style={({ pressed }) => [styles.option, pair && styles.pair, selected && styles.checked,
-        pressed && styles.pressed, disabled && !selected && styles.inactive]}>
-      {selected && <Check size={18} color={color.primary} />}
-      <Text style={[styles.label, selected && styles.activeLabel]}>{label}</Text>
-    </Pressable>
-  );
+export function Choice({ pair, ...props }: ChoiceProps) {
+  return <Chip {...props} style={{ alignSelf: "stretch", flexGrow: 1, flexBasis: pair ? "42%" : "28%" }} />;
 }
 
 type Catalog = "plans" | "recipes" | "foods";
@@ -85,24 +68,3 @@ export function CatalogPicker({ kind, onSelect, disabled }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: space.xs },
-  input: {
-    ...type.body, color: color.text, minHeight: size.touch, backgroundColor: color.surface,
-    borderWidth: 1, borderColor: color.strongBorder, borderRadius: radius.md, padding: space.md,
-  },
-  multi: { minHeight: 100, textAlignVertical: "top" },
-  option: {
-    alignSelf: "stretch",
-    minHeight: size.touch, flexGrow: 1, flexBasis: "28%", justifyContent: "center", padding: space.sm,
-    borderRadius: radius.md, borderColor: color.border,
-    backgroundColor: color.surface, borderWidth: 1, flexDirection: "row", gap: space.xs, alignItems: "center",
-  },
-  pair: { flexBasis: "42%" },
-  label: { ...type.small, fontFamily: type.label.fontFamily, color: color.text, flexShrink: 1, textAlign: "center" },
-  activeLabel: { color: color.primary },
-  checked: { backgroundColor: color.subtle, borderColor: color.primary },
-  pressed: { backgroundColor: color.muted },
-  inactive: { backgroundColor: color.muted, opacity: 0.7 },
-});

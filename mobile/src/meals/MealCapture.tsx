@@ -18,7 +18,7 @@ const modes = [
   ["manual", "Ghi nhanh"], ["follow_plan", "Theo thực đơn"], ["recipe", "Công thức"],
 ] as const;
 
-export type Editor = { entry?: MealEntry; pending?: MealJob; planned?: PlannedMeal };
+export type Editor = { camera?: boolean; entry?: MealEntry; pending?: MealJob; planned?: PlannedMeal };
 type Props = Editor & {
   queue: MealQueue;
   dateKey: string;
@@ -35,7 +35,7 @@ function initialAmounts(meal?: PlannedMeal, entry?: MealEntry, body?: MealReques
   }));
 }
 
-export function MealCapture({ queue, dateKey, dateError, available, entry, pending, planned, close }: Props) {
+export function MealCapture({ camera, queue, dateKey, dateError, available, entry, pending, planned, close }: Props) {
   const original = pending?.body ?? entry;
   const [mode, setMode] = useState<MealRequest["mode"]>(original?.mode ?? (planned ? "follow_plan" : "manual"));
   const [meal, setMeal] = useState(planned ?? available[0]);
@@ -168,7 +168,7 @@ export function MealCapture({ queue, dateKey, dateError, available, entry, pendi
             ))}
           </View>
         )}
-        <PhotoPicker photo={photo} change={setPhoto} local={pending ? queue.photo(pending) : undefined}
+        <PhotoPicker camera={camera} photo={photo} change={setPhoto} local={pending ? queue.photo(pending) : undefined}
           storedId={original?.photoId ?? undefined} />
         <Field label="Ghi chú" value={note} maxLength={240} multiline onChangeText={setNote}
           placeholder="Thêm thông tin nếu cần" />
