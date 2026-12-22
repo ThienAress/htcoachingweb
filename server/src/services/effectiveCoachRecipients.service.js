@@ -33,6 +33,7 @@ const skipReason = (error) => {
 // coaching ownership in bounded recipient batches, without one lookup per client.
 export const resolveEffectiveCoachRecipients = async ({
   recipientIds,
+  trainerId = null,
   session = null,
   env = process.env,
 }) => {
@@ -92,6 +93,10 @@ export const resolveEffectiveCoachRecipients = async ({
         );
         if (new Set(coaches.map((coach) => String(coach.trainerId))).size !== 1) {
           excluded.set(recipientId, "assignment_conflict");
+          continue;
+        }
+        if (trainerId != null && String(coaches[0].trainerId) !== String(trainerId)) {
+          excluded.set(recipientId, "different_coach");
           continue;
         }
         eligibleRecipientIds.add(recipientId);

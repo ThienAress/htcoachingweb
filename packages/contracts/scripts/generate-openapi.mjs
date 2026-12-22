@@ -95,10 +95,10 @@ paths["/saved-meal-plans"] = {
   get: operation("saved_meal_plan.list", bearer, "mealPlanListResponse", null, null, contracts.mealPageQuery),
 };
 paths["/foods"] = {
-  get: operation("food.list", bearer, "mealFoodsResponse", null, null, contracts.mealSearchQuery),
+  get: operation("food.list", bearer, "mealFoodsResponse", null, null, contracts.foodCatalogQuery),
 };
 paths["/recipes"] = {
-  get: operation("recipe.public.list", bearer, "mealRecipesResponse", null, null, contracts.mealSearchQuery),
+  get: operation("recipe.public.list", bearer, "mealRecipesResponse", null, null, contracts.recipeCatalogQuery),
 };
 paths["/coaching-comments/{targetType}/{targetId}"] = {
   get: operation("coaching_comment.list", bearer, "commentThreadResponse", null, contracts.commentTargetParams, contracts.mealPageQuery),
@@ -135,6 +135,40 @@ uploadPhoto.requestBody = {
     },
   },
 };
+
+paths["/meal-scan-quotas/me"] = {
+  get: operation("meal_scan.quota", bearer, "mealScanQuotaResponse"),
+};
+const scan = operation("meal_scan", bearer, "mealScanResponse");
+const { $schema: _scanKey, ...scanKey } = z.toJSONSchema(contracts.mealScanKey);
+const { $schema: _scanMeta, ...scanFields } = z.toJSONSchema(contracts.mealScanRequest);
+scan.parameters = [{ name: "Idempotency-Key", in: "header", required: true, schema: scanKey }];
+scan.requestBody = {
+  required: true,
+  content: {
+    "multipart/form-data": {
+      schema: {
+        ...scanFields,
+        required: ["photo", ...scanFields.required],
+        properties: {
+          photo: { type: "string", format: "binary", description: "JPEG, PNG hoặc WebP, tối đa 300 KB." },
+          ...scanFields.properties,
+        },
+      },
+      encoding: { declaredIngredients: { contentType: "application/json" } },
+    },
+  },
+};
+content("mealScanLimitError");
+for (const status of [409, 429]) {
+  scan.responses[status] = {
+    description: status === 409 ? "Yêu cầu đã xử lý" : "Đã chạm hạn mức",
+    content: { "application/json": { schema: { oneOf: [
+      { $ref: "#/components/schemas/errorEnvelope" }, { $ref: "#/components/schemas/mealScanLimitError" },
+    ] } } },
+  };
+}
+paths["/meal-scans"] = { post: scan };
 
 paths["/push-devices/current"] = {
   put: operation("push_device.register", bearer, "pushDeviceResponse", "pushDeviceRequest"),
@@ -196,9 +230,150 @@ paths["/body-assessments"] = {
   get: operation("body_assessment.list", bearer, "bodyAssessmentsResponse", null, null, contracts.assessmentQuery),
 };
 
+paths["/workout-plans/me"] = {
+  get: operation("workout_plan.list", bearer, "workoutPlanListResponse", null, null, contracts.workoutPlanQuery),
+};
+paths["/workout-plans/{id}"] = {
+  get: operation("workout_plan.detail", bearer, "workoutPlanResponse", null, contracts.workoutParams),
+};
+paths["/exercises"] = {
+  get: operation("exercise.list", bearer, "exerciseListResponse", null, null, contracts.exerciseQuery),
+};
+paths["/exercises/{id}"] = {
+  get: operation("exercise.detail", bearer, "exerciseDetailResponse", null, contracts.workoutParams),
+};
+paths["/training-bookings/me"] = {
+  get: operation("training_booking.week", bearer, "trainingWeekResponse", null, null, contracts.trainingWeekQuery),
+};
+paths["/training-bookings/busy-times"] = {
+  get: operation("training_booking.busy_times", bearer, "busyTimesResponse", null, null, contracts.busyTimesQuery),
+};
+paths["/training-bookings"] = {
+  post: operation("training_booking.create", bearer, "bookingResponse", "bookingRequest"),
+};
+paths["/training-bookings/{id}"] = {
+  put: operation("training_booking.update", bearer, "bookingResponse", "bookingEditRequest", contracts.workoutParams),
+  delete: operation("training_booking.cancel", bearer, "bookingResponse", "bookingCancelRequest", contracts.workoutParams),
+};
+paths["/training-bookings"].post.responses[201] = { description: "Đã tạo", content: content("bookingResponse") };
+
+paths["/meal-plan-preferences/me"] = {
+  get: operation("meal_plan.settings", bearer, "mealSettingsResponse"),
+  put: operation("meal_plan.preferences", bearer, "mealSettingsResponse", "mealPreferencesRequest"),
+  delete: operation("meal_plan.clear_preferences", bearer, "mealSettingsResponse"),
+};
+paths["/meal-plan-suggestions"] = {
+  post: operation("meal_plan.suggest", bearer, "mealSuggestionResponse", "mealSuggestionRequest"),
+};
+paths["/saved-meal-plans"].post = operation("saved_meal_plan.create", bearer, "savedPlanResponse", "savedPlanRequest");
+paths["/saved-meal-plans/{id}"] = {
+  get: operation("saved_meal_plan.detail", bearer, "savedPlanResponse", null, contracts.savedPlanParams),
+};
+paths["/recipes/filters"] = {
+  get: operation("recipe.public.filters", bearer, "recipeFiltersResponse"),
+};
+paths["/recipes/{slug}"] = {
+  get: operation("recipe.public.detail", bearer, "recipeDetailResponse", null, contracts.recipeParams, contracts.recipeDetailQuery),
+};
+paths["/recipe-bookmarks"] = {
+  get: operation("recipe_bookmark.list", bearer, "mealRecipesResponse", null, null, contracts.recipeCatalogQuery),
+};
+paths["/recipe-bookmarks/{id}"] = {
+  put: operation("recipe_bookmark.save", bearer, "recipeBookmarkResponse", null, contracts.recipeBookmarkParams),
+  delete: operation("recipe_bookmark.remove", bearer, "recipeBookmarkResponse", null, contracts.recipeBookmarkParams),
+};
+paths["/exercises/{exerciseId}/reviews"] = {
+  get: operation("exercise_review.list", bearer, "catalogReviewsResponse", null, contracts.exerciseReviewParams, contracts.mealPageQuery),
+};
+paths["/exercises/{exerciseId}/reviews/me"] = {
+  put: operation("exercise_review.save", bearer, "catalogReviewResponse", "catalogReviewRequest", contracts.exerciseReviewParams),
+  delete: operation("exercise_review.remove", bearer, "catalogReviewRemovalResponse", null, contracts.exerciseReviewParams),
+};
+paths["/recipes/{recipeId}/reviews"] = {
+  get: operation("recipe_review.list", bearer, "catalogReviewsResponse", null, contracts.recipeReviewParams, contracts.mealPageQuery),
+};
+paths["/recipes/{recipeId}/reviews/me"] = {
+  put: operation("recipe_review.save", bearer, "catalogReviewResponse", "catalogReviewRequest", contracts.recipeReviewParams),
+  delete: operation("recipe_review.remove", bearer, "catalogReviewRemovalResponse", null, contracts.recipeReviewParams),
+};
+paths["/exercise-suggestions"] = {
+  post: operation("exercise_suggestion.create", bearer, "exerciseSuggestionResponse", "exerciseSuggestionRequest"),
+};
+paths["/exercise-suggestions"].post.responses[201] = { description: "Đã nhận góp ý", content: content("exerciseSuggestionResponse") };
+paths["/saved-meal-plans"].post.responses[201] = { description: "Đã tạo", content: content("savedPlanResponse") };
+
+paths["/ai-chat-capabilities"] = {
+  get: operation("ai_chat.capabilities", bearer, "assistantCapabilitiesResponse"),
+};
+paths["/ai-conversations"] = {
+  get: operation("ai_chat.list", bearer, "assistantListResponse"),
+};
+paths["/ai-conversations/{id}"] = {
+  get: operation("ai_chat.detail", bearer, "assistantConversationResponse", null, contracts.assistantConversationParams),
+};
+paths["/ai-messages"] = {
+  post: operation("ai_chat.send", bearer, "assistantEvent", "assistantRequest"),
+};
+
+const stream = paths["/ai-messages"].post.responses[200];
+stream.description = "Luồng SSE. Mỗi dòng data chứa một đối tượng JSON theo schema assistantEvent.";
+stream.content = { "text/event-stream": stream.content["application/json"] };
+
+paths["/ai-conversations/{id}/reports"] = {
+  post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
+};
+
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
 };
+paths["/coach-capabilities"].get.parameters = [{
+  name: "X-App-Meal-Features", in: "header", required: false, schema: { type: "string", const: "1" },
+  description: "Nhận các trường quyền bữa ăn bổ sung trên app.",
+}, {
+  name: "X-App-Assistant", in: "header", required: false, schema: { type: "string", const: "1" },
+  description: "Nhận quyền trò chuyện với HT Assistant.",
+}, {
+  name: "X-App-Coach-Clients", in: "header", required: false, schema: { type: "string", const: "1" },
+  description: "Nhận quyền xem khách và lịch dạy trên app.",
+}];
+paths["/coach-clients"] = {
+  get: operation("coach_client.list", bearer, "coachClientsResponse"),
+};
+paths["/coach-clients/{clientId}"] = {
+  get: operation("coach_client.detail", bearer, "coachClientResponse", null, contracts.coachClientParams, contracts.coachClientQuery),
+};
+paths["/coach-clients/{clientId}/photos/{photoId}/url"] = {
+  get: operation("coach_client.photo", bearer, "mealPhotoUrlResponse", null, contracts.coachClientPhotoParams, contracts.coachMealParams),
+};
+paths["/coach-clients/{clientId}/workout-plans"] = {
+  get: operation("coach_client.workouts", bearer, "workoutPlanListResponse", null, contracts.coachClientParams, contracts.mealPageQuery),
+};
+paths["/coach-clients/{clientId}/workout-plans/{planId}"] = {
+  get: operation("coach_client.workout", bearer, "workoutPlanResponse", null, contracts.coachClientWorkoutParams),
+};
+paths["/coach-clients/{clientId}/body-assessments"] = {
+  get: operation("coach_client.assessments", bearer, "bodyAssessmentsResponse", null, contracts.coachClientParams, contracts.assessmentQuery),
+};
+paths["/coach-schedules"] = {
+  get: operation("coach_schedule.list", bearer, "coachSchedulesResponse", null, null, contracts.mealPageQuery),
+};
+paths["/coach-meals"] = {
+  get: operation("coach_meal.list", bearer, "coachMealFeedResponse", null, null, contracts.coachMealQuery),
+};
+paths["/coach-meals/{journalId}"] = {
+  get: operation("coach_meal.detail", bearer, "coachMealResponse", null, contracts.coachMealParams),
+};
+paths["/coach-meals/{journalId}/photos/{photoId}/url"] = {
+  get: operation("coach_meal.photo", bearer, "mealPhotoUrlResponse", null, contracts.coachMealPhotoParams),
+};
+paths["/coach-meals/{journalId}/read"] = {
+  post: operation("coach_meal.read", bearer, "coachMealReadResponse", null, contracts.coachMealParams),
+};
+const coachComments = paths["/coach-meals/{journalId}/comments"] = {
+  get: operation("coach_meal.comments", bearer, "commentThreadResponse", null, contracts.coachMealParams, contracts.mealPageQuery),
+  post: operation("coach_meal.comment", bearer, "commentResponse", "coachMealCommentRequest", contracts.coachMealParams),
+};
+coachComments.post.responses[201] = coachComments.post.responses[200];
 paths["/orders/checkin-options"] = {
   get: operation("order.checkin_options", bearer, "checkinOptionsResponse", null, null, contracts.checkinOptionsQuery),
 };

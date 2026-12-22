@@ -7,7 +7,14 @@ import {
 } from "@htcoaching/contracts";
 import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
+import { createMealScansApi } from "../api/mealScans";
 import { createCheckinsApi } from "../api/checkins";
+import { createCoachClientsApi } from "../api/coachClients";
+import { createCoachMealsApi } from "../api/coachMeals";
+import { createWorkoutsApi } from "../api/workouts";
+import { createCatalogReviewsApi } from "../api/catalogReviews";
+import { createNutritionApi } from "../api/nutrition";
+import { createAssistantApi } from "../api/assistant";
 import { createCustomerApi } from "../api/customer";
 import { createJournalApi } from "../api/journal";
 import { createProgressApi } from "../api/progress";
@@ -30,7 +37,14 @@ const sessionRejected = (error: unknown): error is ApiError =>
 
 export class Session {
   readonly checkins = createCheckinsApi(this.request.bind(this));
+  readonly coachClients = createCoachClientsApi(this.request.bind(this));
+  readonly coachMeals = createCoachMealsApi(this.request.bind(this));
   readonly meals = createMealsApi(this.request.bind(this));
+  readonly mealScans = createMealScansApi(this.request.bind(this));
+  readonly workouts = createWorkoutsApi(this.request.bind(this));
+  readonly reviews = createCatalogReviewsApi(this.request.bind(this));
+  readonly nutrition = createNutritionApi(this.request.bind(this));
+  readonly assistant = createAssistantApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));
   readonly journal = createJournalApi(this.request.bind(this));
   readonly progress = createProgressApi(this.request.bind(this));

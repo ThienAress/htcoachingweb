@@ -22,6 +22,7 @@ export type Editor = { entry?: MealEntry; pending?: MealJob; planned?: PlannedMe
 type Props = Editor & {
   queue: MealQueue;
   dateKey: string;
+  dateError?: string;
   available: PlannedMeal[];
   close: () => void;
 };
@@ -34,7 +35,7 @@ function initialAmounts(meal?: PlannedMeal, entry?: MealEntry, body?: MealReques
   }));
 }
 
-export function MealCapture({ queue, dateKey, available, entry, pending, planned, close }: Props) {
+export function MealCapture({ queue, dateKey, dateError, available, entry, pending, planned, close }: Props) {
   const original = pending?.body ?? entry;
   const [mode, setMode] = useState<MealRequest["mode"]>(original?.mode ?? (planned ? "follow_plan" : "manual"));
   const [meal, setMeal] = useState(planned ?? available[0]);
@@ -48,6 +49,7 @@ export function MealCapture({ queue, dateKey, available, entry, pending, planned
   const [note, setNote] = useState(original?.note ?? "");
   const [photo, setPhoto] = useState<SelectedPhoto>({});
   const [message, setMessage] = useState("");
+  const problem = dateError ?? message;
   const saving = useRef(false);
 
   function details(): { body: MealRequest; label: string } {
@@ -78,7 +80,7 @@ export function MealCapture({ queue, dateKey, available, entry, pending, planned
   }
 
   function save() {
-    if (saving.current || photo.picking) return;
+    if (saving.current || photo.picking || dateError) return;
     saving.current = true;
     try {
       const { body, label } = details();
@@ -170,8 +172,8 @@ export function MealCapture({ queue, dateKey, available, entry, pending, planned
           storedId={original?.photoId ?? undefined} />
         <Field label="Ghi chú" value={note} maxLength={240} multiline onChangeText={setNote}
           placeholder="Thêm thông tin nếu cần" />
-        {message ? <Notice>{message}</Notice> : null}
-        <Action label="Lưu bữa ăn" onPress={save} tone="primary" disabled={photo.picking} />
+        {problem ? <Notice>{problem}</Notice> : null}
+        <Action label="Lưu bữa ăn" onPress={save} tone="primary" disabled={photo.picking || !!dateError} />
       </Page>
     </Modal>
   );

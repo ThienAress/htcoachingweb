@@ -90,7 +90,7 @@ export const enforceSharedServiceUsage = (serviceKey, options = {}) => async (re
       return next();
     }
 
-    const limited = limitedResponse(serviceKey, {
+    const limited = options.limitedResponse ?? limitedResponse(serviceKey, {
       authenticated: Boolean(req.user?.id),
       tier,
     });

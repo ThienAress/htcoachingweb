@@ -1,28 +1,17 @@
-import type { Me } from "@htcoaching/contracts";
 import { roleLabels } from "@htcoaching/contracts";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Monitor from "lucide-react-native/icons/monitor";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
 import { userMessage } from "../api/client";
 import { color, size, space, type } from "../theme";
+import { CatalogContext } from "../ui/CatalogAccess";
 import { Action, Loading, Notice, Page } from "../ui/controls";
 import { LoginScreen } from "./LoginScreen";
+import { MemberContext, type SignedIn } from "./member";
 import type { Session } from "./session";
 
-type SignedIn = { profile: Me; session: Session };
-type Member = SignedIn & {
-  mode: "customer" | "coach";
-  canDelete: boolean;
-  switchMode?: () => void;
-};
-const MemberContext = createContext<Member | null>(null);
-
-export function useMember() {
-  const member = useContext(MemberContext);
-  if (!member) throw new Error("Cần đăng nhập để xem tài khoản.");
-  return member;
-}
+export { useMember } from "./member";
 
 function Workspace({ children, profile, session }: SignedIn & { children: ReactNode }) {
   // Một bộ nhớ đệm riêng cho mỗi phiên, kể cả khi đăng nhập lại cùng tài khoản.
@@ -83,14 +72,14 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     networkMode: "always",
   });
   useEffect(() => {
-    if (!data?.coachMode) return;
+    if (!data) return;
     const listener = AppState.addEventListener("change", state => {
       if (state === "active") void refetch();
     });
     return () => listener.remove();
-  }, [data?.coachMode, refetch]);
+  }, [data, refetch]);
 
-  if (!data) {
+  if (!data || (error && data.clientsEnabled && !customer && !data.checkinEnabled && !data.mealFeedEnabled)) {
     if (!error) return <Page><Loading label="Đang kiểm tra quyền truy cập…" /></Page>;
     return (
       <Page>
@@ -103,7 +92,10 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
 
   const mode = data.coachMode && !(customer && data.customerMode) ? "coach" : "customer";
   const switchMode = data.customerMode && data.coachMode ? () => setCustomer(value => !value) : undefined;
-  if (mode === "coach" ? !data.checkinEnabled : !data.customerMode) {
+  const checkinEnabled = mode === "coach" && data.checkinEnabled;
+  const mealFeedEnabled = mode === "coach" && data.mealFeedEnabled === true;
+  const clientsEnabled = mode === "coach" && !error && data.clientsEnabled === true;
+  if (mode === "coach" ? !checkinEnabled && !mealFeedEnabled && !clientsEnabled : !data.customerMode) {
     return (
       <Page>
         <View style={styles.staff}>
@@ -118,9 +110,15 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     );
   }
   const canDelete = mode === "coach" && data.canDelete;
+  const assistantEnabled = mode === "customer" && !error && data.assistantEnabled === true;
+  const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
-    <MemberContext.Provider key={mode + canDelete} value={{ profile, session, mode, canDelete, switchMode }}>
-      {children}
+    <MemberContext.Provider key={mode + canDelete} value={{
+      profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
+    }}>
+      <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
+        {children}
+      </CatalogContext.Provider>
     </MemberContext.Provider>
   );
 }

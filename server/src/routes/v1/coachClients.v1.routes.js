@@ -1,0 +1,67 @@
+import {
+  assessmentQuery, coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientWorkoutParams, coachMealParams, mealPageQuery,
+} from "@htcoaching/contracts";
+import { isAppCoachClientsEnabled } from "../../config/appCoachClients.js";
+import {
+  assessments, detail, list, photo, schedules, workout, workouts,
+} from "../../controllers/v1/coachClients.v1.controller.js";
+import { apiLimiter } from "../../middlewares/rateLimit.js";
+import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
+import { sendApiError } from "../../utils/sendApiError.js";
+import { defineRoute } from "./defineRoute.js";
+import { validateV1 } from "./validate.js";
+
+function input(schemas) {
+  const validate = validateV1({
+    ...schemas,
+    paramsError: { success: false, code: "VALIDATION_FAILED", message: "Hãy chọn lại khách và nội dung cần xem." },
+  });
+  return async (req, res, next) => {
+    const access = await resolveTrainerAccess(req.user);
+    if (!isAppCoachClientsEnabled(req.user, access)) {
+      return sendApiError(res, { status: 403, code: "APP_COACH_CLIENTS_DISABLED" }, req.v1Operation, {
+        fallbackMessage: "Danh sách khách chưa bật cho tài khoản của bạn.",
+      });
+    }
+    req.coach = { id: req.user.id, role: "trainer" };
+    return validate(req, res, next);
+  };
+}
+
+export function registerCoachClientRoutes(router) {
+  defineRoute(router, {
+    method: "get", path: "/coach-clients", auth: "bearer",
+    operation: "coach_client.list", limiter: apiLimiter,
+    validate: input(), handler: list,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-clients/:clientId", auth: "bearer",
+    operation: "coach_client.detail", limiter: apiLimiter,
+    validate: input({ params: coachClientParams, query: coachClientQuery }), handler: detail,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-clients/:clientId/photos/:photoId/url", auth: "bearer",
+    operation: "coach_client.photo", limiter: apiLimiter,
+    validate: input({ params: coachClientPhotoParams, query: coachMealParams }), handler: photo,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-clients/:clientId/workout-plans", auth: "bearer",
+    operation: "coach_client.workouts", limiter: apiLimiter,
+    validate: input({ params: coachClientParams, query: mealPageQuery }), handler: workouts,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-clients/:clientId/workout-plans/:planId", auth: "bearer",
+    operation: "coach_client.workout", limiter: apiLimiter,
+    validate: input({ params: coachClientWorkoutParams }), handler: workout,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-clients/:clientId/body-assessments", auth: "bearer",
+    operation: "coach_client.assessments", limiter: apiLimiter,
+    validate: input({ params: coachClientParams, query: assessmentQuery }), handler: assessments,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-schedules", auth: "bearer",
+    operation: "coach_schedule.list", limiter: apiLimiter,
+    validate: input({ query: mealPageQuery }), handler: schedules,
+  });
+}

@@ -1,7 +1,8 @@
+import { todayParams } from "@htcoaching/contracts";
 import api from "../utils/api";
 
 export const getMyWellnessTarget = (dateKey) =>
-  api.get("/wellness-targets/me", { params: { dateKey } });
+  api.get("/wellness-targets/me", { params: todayParams.parse({ dateKey }) });
 
 export const getTrainerClientWellnessTarget = (clientId) =>
   api.get(

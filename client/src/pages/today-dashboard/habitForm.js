@@ -2,21 +2,16 @@ import {
   addDaysToDateKey,
   getAppDayOfWeek,
 } from "../../utils/vietnamDate";
+import { habitCreateRequest } from "@htcoaching/contracts";
 import { z } from "zod";
 
 export const HABIT_DAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 export const habitFormSchema = z.object({
-  title: z.string().trim().min(1).max(100),
-  description: z.string().trim().max(500),
-  category: z.enum([
-    "nutrition",
-    "movement",
-    "recovery",
-    "mindset",
-    "other",
-  ]),
-  daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+  title: z.string().trim().pipe(habitCreateRequest.shape.title),
+  description: z.string().trim().pipe(habitCreateRequest.shape.description.unwrap()),
+  category: habitCreateRequest.shape.category,
+  daysOfWeek: habitCreateRequest.shape.schedule.shape.daysOfWeek,
   shared: z.boolean(),
 });
 

@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
+import { resolveContracts } from "./contracts.resolve.js";
 
 export default defineConfig({
+  resolve: resolveContracts,
   plugins: [],
   test: {
     environment: "node",

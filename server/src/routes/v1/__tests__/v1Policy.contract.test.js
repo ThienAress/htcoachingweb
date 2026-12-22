@@ -9,13 +9,65 @@ import { protectBearer, protectCookieOrBearer } from "../../../middlewares/beare
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
+import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
+import {
+  exerciseReviewMutationLimiter, exerciseSuggestionLimiter, recipeReviewMutationLimiter,
+} from "../../../middlewares/rateLimit.js";
+import { aiChatLimiter } from "../../../middlewares/aiRateLimit.js";
 import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
 import { v1Router, assertV1RoutePolicies } from "../index.js";
 
 const expected = {
+  "GET /exercises/:exerciseId/reviews": "bearer",
+  "PUT /exercises/:exerciseId/reviews/me": "bearer",
+  "DELETE /exercises/:exerciseId/reviews/me": "bearer",
+  "GET /recipes/:recipeId/reviews": "bearer",
+  "PUT /recipes/:recipeId/reviews/me": "bearer",
+  "DELETE /recipes/:recipeId/reviews/me": "bearer",
+  "GET /recipe-bookmarks": "bearer",
+  "PUT /recipe-bookmarks/:id": "bearer",
+  "DELETE /recipe-bookmarks/:id": "bearer",
+  "POST /exercise-suggestions": "bearer",
+  "GET /coach-clients": "bearer",
+  "GET /coach-clients/:clientId": "bearer",
+  "GET /coach-clients/:clientId/photos/:photoId/url": "bearer",
+  "GET /coach-clients/:clientId/workout-plans": "bearer",
+  "GET /coach-clients/:clientId/workout-plans/:planId": "bearer",
+  "GET /coach-clients/:clientId/body-assessments": "bearer",
+  "GET /coach-schedules": "bearer",
+  "POST /ai-conversations/:id/reports": "bearer",
+  "GET /ai-chat-capabilities": "bearer",
+  "GET /ai-conversations": "bearer",
+  "GET /ai-conversations/:id": "bearer",
+  "POST /ai-messages": "bearer",
+  "GET /meal-plan-preferences/me": "bearer",
+  "PUT /meal-plan-preferences/me": "bearer",
+  "DELETE /meal-plan-preferences/me": "bearer",
+  "POST /meal-plan-suggestions": "bearer",
+  "POST /saved-meal-plans": "bearer",
+  "GET /saved-meal-plans/:id": "bearer",
+  "GET /recipes/filters": "bearer",
+  "GET /recipes/:slug": "bearer",
+  "GET /workout-plans/me": "bearer",
+  "GET /workout-plans/:id": "bearer",
+  "GET /exercises": "bearer",
+  "GET /exercises/:id": "bearer",
+  "GET /training-bookings/me": "bearer",
+  "GET /training-bookings/busy-times": "bearer",
+  "POST /training-bookings": "bearer",
+  "PUT /training-bookings/:id": "bearer",
+  "DELETE /training-bookings/:id": "bearer",
+  "GET /meal-scan-quotas/me": "bearer",
+  "POST /meal-scans": "bearer",
   "GET /coach-capabilities": "bearer",
+  "GET /coach-meals": "bearer",
+  "GET /coach-meals/:journalId": "bearer",
+  "GET /coach-meals/:journalId/photos/:photoId/url": "bearer",
+  "POST /coach-meals/:journalId/read": "bearer",
+  "GET /coach-meals/:journalId/comments": "bearer",
+  "POST /coach-meals/:journalId/comments": "bearer",
   "GET /orders/checkin-options": "bearer",
   "GET /check-ins": "bearer",
   "POST /check-ins": "bearer",
@@ -111,6 +163,43 @@ describe("chính sách route v1", () => {
       const key = method + " " + route.path;
       const handlers = route.stack.map((step) => step.handle);
       actual[key] = v1Policy.auth;
+      const review = route.path.includes("/reviews");
+      if (review || route.path.startsWith("/recipe-bookmarks")) {
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (review && method !== "GET") {
+          const limiter = route.path.startsWith("/recipes/") ? recipeReviewMutationLimiter : exerciseReviewMutationLimiter;
+          expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+        }
+      } else if (route.path.startsWith("/meal-plan-") || route.path.startsWith("/recipes/") ||
+          route.path.startsWith("/saved-meal-plans/") || key === "POST /saved-meal-plans") {
+        expect(handlers).toContain(method === "GET" ? apiLimiter : savedMealPlanMutationLimiter);
+      } else if (key === "POST /exercise-suggestions") {
+        expect(handlers).toContain(exerciseSuggestionLimiter);
+      } else if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
+        expect(handlers).toContain(method === "GET" ? apiLimiter : scheduleMutationLimiter);
+      }
+      if (route.path.startsWith("/coach-clients") || route.path === "/coach-schedules") {
+        expect(method).toBe("GET");
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
+      if (route.path.startsWith("/coach-meals")) {
+        const limiter = method === "GET" ? apiLimiter :
+          route.path.endsWith("/read") ? notificationMutationLimiter : coachingCommentMutationLimiter;
+        expect(handlers).toContain(limiter);
+        expect(handlers.indexOf(limiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
+      if (route.path.startsWith("/ai-")) {
+        expect(handlers).toContain(apiLimiter);
+        if (route.path === "/ai-messages") {
+          expect(handlers.indexOf(aiChatLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+        }
+      }
+      if (route.path === "/meal-scans" || route.path === "/meal-scan-quotas/me") {
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
       if (["/coach-capabilities", "/orders/checkin-options", "/check-ins", "/check-ins/:id"].includes(route.path)) {
         expect(handlers).toContain(apiLimiter);
         expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));

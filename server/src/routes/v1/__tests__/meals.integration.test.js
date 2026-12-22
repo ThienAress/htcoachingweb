@@ -154,6 +154,38 @@ it("chỉ đọc thực đơn của mình, dùng dữ liệu chuẩn và công t
   expect(recipeDay.entries[1].recipeId).toBe(recipe.id);
 });
 
+it("nộp đúng bữa đã ghi sau khi gỡ thực đơn khỏi ngày", async () => {
+  const food = await Food.create({ label: "Gà", protein: 20, carb: 0, fat: 5, calories: 125 });
+  const { data: plan } = await createSavedMealPlan({
+    actor: member.user,
+    input: {
+      requestId: randomUUID(), title: "Thực đơn",
+      meals: [{ key: "meal-1", name: "Sáng", type: "breakfast", foods: [{ foodId: food.id, amountGrams: 200 }] }],
+    },
+  });
+  read(await send("put", assign).send({ ...command(0), savedMealPlanId: plan._id }));
+  const saved = read(await send("put", meal()).send({
+    mode: "follow_plan", status: "eaten", plannedMealKey: "meal-1",
+    adjustments: [{ foodId: food.id, amountGrams: 150 }],
+  }));
+  const detached = read(await send("put", assign).send({ ...command(saved.revision), savedMealPlanId: null }));
+  expect(detached.assignment).toBeNull();
+  const submitted = read(await send("post", submit).send(command(detached.revision)));
+  expect(submitted.submittedAt).toBeTruthy();
+  expect(submitted.entries).toEqual(saved.entries);
+  expect(submitted.dailyTotals.calories).toBe(187.5);
+});
+
+it("nộp báo cáo giữ nguyên tên món đã ăn khi công thức ngừng công bố", async () => {
+  const recipe = await Recipe.create({ name: "Cháo gà", slug: "chao-ga", isPublished: true });
+  const saved = read(await send("put", meal()).send({ mode: "recipe", status: "eaten", recipeId: recipe.id }));
+  await Recipe.updateOne({ _id: recipe.id }, { isPublished: false });
+  const submitted = read(await send("post", submit).send(command(saved.revision)));
+  expect(submitted.submittedAt).toBeTruthy();
+  expect(submitted.entries).toEqual(saved.entries);
+  expect(submitted.entries[0].label).toBe("Cháo gà");
+});
+
 it("nhận xét đúng chủ, tạo, sửa, gỡ và chặn thay đổi cũ", async () => {
   const targetId = read(await send("put", meal()).send(manual)).journalId;
   const other = await DailyJournal.create({ clientId: trainer.id, dateKey: day });

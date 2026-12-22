@@ -126,9 +126,12 @@ export const syncMealPhotos = async ({ userId, dateKey, before, after, session }
   return removeMealPhotos({ userId, dateKey, _id: { $in: [...removed] } }, session);
 };
 
-export const getMealPhotoUrl = async ({ actor, photoId, web = false }) => {
+export const getMealPhotoUrl = async ({ actor, photoId, web = false, coachReport = null }) => {
   const filter = { _id: photoId, readyAt: { $ne: null } };
-  if (!web) filter.userId = actor.id;
+  if (coachReport) {
+    if (String(coachReport.clientId) === String(actor.id)) throw missing();
+    filter.userId = coachReport.clientId;
+  } else if (!web) filter.userId = actor.id;
   const photo = await MealPhoto.findOne(filter).select("+storageKey").lean();
   if (!photo) throw missing();
   if (String(photo.userId) !== String(actor.id)) {
@@ -141,7 +144,10 @@ export const getMealPhotoUrl = async ({ actor, photoId, web = false }) => {
     }
     const journal = await DailyJournal.exists({
       clientId: photo.userId, dateKey: photo.dateKey,
-      "nutrition.entries": { $elemMatch: { entryId: photo.entryId, photoId } },
+      ...(coachReport ? { _id: coachReport._id, "nutrition.submittedAt": { $type: "date" } } : {}),
+      "nutrition.entries": { $elemMatch: {
+        entryId: photo.entryId, photoId, ...(coachReport ? { status: "eaten" } : {}),
+      } },
     });
     if (!journal) throw missing();
     if (actor.role === "admin") {

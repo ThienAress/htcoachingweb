@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
 import ChatConversation from "../models/ChatConversation.js";
+import { listOwnedConversations, ownedConversation, recordAssistantFeedback } from "../services/ai/ownedConversations.js";
 import KnowledgeEntry from "../models/KnowledgeEntry.js";
 import User from "../models/User.js";
 import { llmStream } from "../services/ai/providers/index.js";
@@ -400,13 +401,18 @@ const refundAiQuota = async (req, stage) => {
   }
 };
 
+const writeChatEvent = (req, res, event) => {
+  const frame = req.aiChatPresentation ? req.aiChatPresentation.event(event) : event;
+  if (frame) res.write(`data: ${JSON.stringify(frame)}\n\n`);
+};
+
 // Bật Tìm kiếm thông minh nhưng lượt này không tra web: trả lại phụ phí và báo quota mới.
 const refundUnusedSmartSearch = async (req, res) => {
   if (!req.refundAiCreditSurcharge) return;
   try {
     const quota = await req.refundAiCreditSurcharge();
     if (quota && !res.writableEnded) {
-      res.write(`data: ${JSON.stringify({ type: "quota", quota })}\n\n`);
+      writeChatEvent(req, res, { type: "quota", quota });
     }
   } catch (error) {
     safeLog.error("ai.smart_search_refund_failed", error);
@@ -1007,6 +1013,7 @@ export const chatStream = async (req, res) => {
     if (!moderation.safe) {
       aiLogger.moderationTrigger(actorId, moderation.action || "blocked");
       await refundAiQuota(req, "moderation_rejected");
+      if (req.aiChatPresentation) res.locals.moderationAction = moderation.action;
       return res.status(400).json({ success: false, message: moderation.message });
     }
 
@@ -1061,20 +1068,18 @@ export const chatStream = async (req, res) => {
       // The conversation can outlive the ledger entry. Refund only this request's reservations.
       const quota = await refundAiQuota(req, "duplicate");
       res.setHeader("Content-Type", "text/event-stream");
-      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Cache-Control", req.aiChatPresentation ? "private, no-store" : "no-cache");
       res.setHeader("X-Accel-Buffering", "no");
       res.setHeader("X-AI-Conversation-Id", String(conversation._id));
       res.flushHeaders();
       if (quota) {
-        res.write(`data: ${JSON.stringify({ type: "quota", quota })}\n\n`);
+        writeChatEvent(req, res, { type: "quota", quota });
       }
-      res.write(
-        `data: ${JSON.stringify({
-          type: "done",
-          conversationId: conversation._id,
-          duplicate: true,
-        })}\n\n`,
-      );
+      writeChatEvent(req, res, {
+        type: "done",
+        conversationId: conversation._id,
+        duplicate: true,
+      });
       if (req.stagingAiAcceptance) req.stagingAiAcceptanceOutcome = "duplicate";
       return res.end();
     }
@@ -1094,14 +1099,14 @@ export const chatStream = async (req, res) => {
   }
 
   res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Cache-Control", req.aiChatPresentation ? "private, no-store" : "no-cache");
   res.setHeader("Connection", "keep-alive");
   res.setHeader("X-Accel-Buffering", "no");
   res.setHeader("X-AI-Conversation-Id", String(conversation._id));
   res.flushHeaders();
   const quota = serializeRequestQuota(req, AI_QUOTA_SERVICE_KEY);
   if (quota) {
-    res.write(`data: ${JSON.stringify({ type: "quota", quota })}\n\n`);
+    writeChatEvent(req, res, { type: "quota", quota });
   }
 
   const deadlineTimer = setTimeout(() => {
@@ -1109,6 +1114,7 @@ export const chatStream = async (req, res) => {
     abortController.abort(new Error("AI response deadline exceeded"));
   }, CHAT_DEADLINE_MS);
   const generatedMessages = [];
+  const appMessageId = req.aiChatPresentation ? new mongoose.Types.ObjectId() : undefined;
   let responseUiCard = null;
   let retrievedKnowledgeSources = [];
   let conversationMemory = deriveConversationMemory(
@@ -1139,6 +1145,7 @@ export const chatStream = async (req, res) => {
     ? resolveDeepseekEndpoint().model
     : String(process.env.GEMINI_MODEL || "gemini-3.1-flash-lite").slice(0, 100);
   const buildDoneFrame = () => ({
+    ...(appMessageId && { messageId: String(appMessageId) }),
     type: "done",
     conversationId: conversation._id,
     meta: {
@@ -1174,14 +1181,12 @@ export const chatStream = async (req, res) => {
           })
         : undefined,
       write: (frame) => {
-        res.write(
-          `data: ${JSON.stringify({ type: "text", content: frame })}\n\n`,
-        );
+        writeChatEvent(req, res, { type: "text", content: frame });
       },
     });
   const deliverAssistantResponse = async (content) => {
     const boundedContent = truncateAssistantText(
-      content,
+      req.aiChatPresentation ? req.aiChatPresentation.text(content) : content,
       MAX_ASSISTANT_RESPONSE_CHARACTERS,
     );
     const streamed = await writeAssistantResponse(boundedContent);
@@ -1249,12 +1254,10 @@ export const chatStream = async (req, res) => {
   };
   try {
     const chatStartTime = Date.now();
-    res.write(
-      `data: ${JSON.stringify({
-        type: "conversation",
-        conversationId: conversation._id,
-      })}\n\n`,
-    );
+    writeChatEvent(req, res, {
+      type: "conversation",
+      conversationId: conversation._id,
+    });
 
     const priorMessages = conversation.messages.slice(0, -1);
     const retrievalQuery = buildStandaloneRetrievalQuery(
@@ -1301,6 +1304,7 @@ export const chatStream = async (req, res) => {
       );
       if (fullResponse) {
         generatedMessages.push({
+          ...(appMessageId && { _id: appMessageId }),
           role: "assistant",
           content: fullResponse,
           answerTrace: buildAnswerTrace(),
@@ -1330,9 +1334,7 @@ export const chatStream = async (req, res) => {
         kbHits: 0,
       });
       if (!abortController.signal.aborted) {
-        res.write(
-          `data: ${JSON.stringify(buildDoneFrame())}\n\n`,
-        );
+        writeChatEvent(req, res, buildDoneFrame());
         res.end();
       }
       return;
@@ -1346,11 +1348,10 @@ export const chatStream = async (req, res) => {
       incrementMetric("provider.gemini_chat_not_required");
       responseModel = "server_tdee_intake_v1";
       aiLogger.chatStart(actorId, conversation._id);
-      res.write(
-        `data: ${JSON.stringify({ type: "ui_card", ...intake.uiCard })}\n\n`,
-      );
+      writeChatEvent(req, res, { type: "ui_card", ...intake.uiCard });
       fullResponse = await deliverAssistantResponse(intake.text);
       generatedMessages.push({
+        ...(appMessageId && { _id: appMessageId }),
         role: "assistant",
         content: fullResponse,
         uiCard: intake.uiCard,
@@ -1377,9 +1378,7 @@ export const chatStream = async (req, res) => {
         kbHits: 0,
       });
       if (!abortController.signal.aborted) {
-        res.write(
-          `data: ${JSON.stringify(buildDoneFrame())}\n\n`,
-        );
+        writeChatEvent(req, res, buildDoneFrame());
         res.end();
       }
       return;
@@ -1655,7 +1654,8 @@ export const chatStream = async (req, res) => {
       routingDecision,
     ).filter(
       (toolName) =>
-        toolName !== "search_knowledge" || externalKnowledgeQuery.eligible,
+        (!req.aiChatPresentation || req.aiChatPresentation.allowTool(toolName)) &&
+        (toolName !== "search_knowledge" || externalKnowledgeQuery.eligible),
     );
     const routeAllowedToolNameSet = new Set(routeAllowedToolNames);
     const routedTools = availableTools.filter((tool) =>
@@ -1760,7 +1760,7 @@ export const chatStream = async (req, res) => {
         name: toolName,
         args,
       };
-      res.write(`data: ${JSON.stringify({ type: "tool_start" })}\n\n`);
+      writeChatEvent(req, res, { type: "tool_start" });
       const startedAt = Date.now();
       let toolResult = await executeTool(toolName, args, {
         userId,
@@ -1799,11 +1799,9 @@ export const chatStream = async (req, res) => {
           };
         }
       }
-      res.write(`data: ${JSON.stringify({ type: "tool_result" })}\n\n`);
+      writeChatEvent(req, res, { type: "tool_result" });
       if (toolResult.uiCard) {
-        res.write(
-          `data: ${JSON.stringify({ type: "ui_card", ...toolResult.uiCard })}\n\n`,
-        );
+        writeChatEvent(req, res, { type: "ui_card", ...toolResult.uiCard });
       }
       generatedMessages.push(
         {
@@ -2181,9 +2179,7 @@ export const chatStream = async (req, res) => {
                   );
                 },
                 onStart: (call) => {
-                  res.write(
-                    `data: ${JSON.stringify({ type: "tool_start" })}\n\n`,
-                  );
+                  writeChatEvent(req, res, { type: "tool_start" });
                 },
               },
             );
@@ -2280,11 +2276,11 @@ export const chatStream = async (req, res) => {
               }
 
               // FE chỉ cần biết tool đã hoàn tất; tên/nội dung tool là protocol nội bộ.
-              res.write(`data: ${JSON.stringify({ type: "tool_result" })}\n\n`);
+              writeChatEvent(req, res, { type: "tool_result" });
 
               // Nếu có UI card → gửi cho FE render
               if (toolResult.uiCard) {
-                res.write(`data: ${JSON.stringify({ type: "ui_card", ...toolResult.uiCard })}\n\n`);
+                writeChatEvent(req, res, { type: "ui_card", ...toolResult.uiCard });
               }
 
               // Thêm tool result vào messages cho LLM iteration tiếp.
@@ -2324,7 +2320,7 @@ export const chatStream = async (req, res) => {
             break;
 
           case "ui_card":
-            res.write(`data: ${JSON.stringify({ type: "ui_card", cardType: chunk.cardType, data: chunk.data })}\n\n`);
+            writeChatEvent(req, res, { type: "ui_card", cardType: chunk.cardType, data: chunk.data });
             break;
         }
       }
@@ -2407,9 +2403,7 @@ export const chatStream = async (req, res) => {
           responseModel = "server_tool_missing_v1";
           const missing = requiredToolMissingResponse(iterationRequiredToolName);
           if (missing.uiCard) {
-            res.write(
-              `data: ${JSON.stringify({ type: "ui_card", ...missing.uiCard })}\n\n`,
-            );
+            writeChatEvent(req, res, { type: "ui_card", ...missing.uiCard });
             responseUiCard = missing.uiCard;
           }
           fullResponse = await deliverAssistantResponse(
@@ -2447,9 +2441,7 @@ export const chatStream = async (req, res) => {
         responseModel = "server_tool_missing_v1";
         const missing = requiredToolMissingResponse(iterationRequiredToolName);
         if (missing.uiCard) {
-          res.write(
-            `data: ${JSON.stringify({ type: "ui_card", ...missing.uiCard })}\n\n`,
-          );
+          writeChatEvent(req, res, { type: "ui_card", ...missing.uiCard });
           responseUiCard = missing.uiCard;
         }
         fullResponse = await deliverAssistantResponse(
@@ -2725,9 +2717,10 @@ export const chatStream = async (req, res) => {
     }
     if (fullResponse) {
       if (responseUiCard?.cardType === "webSources" && !abortController.signal.aborted) {
-        res.write(`data: ${JSON.stringify({ type: "ui_card", ...responseUiCard })}\n\n`);
+        writeChatEvent(req, res, { type: "ui_card", ...responseUiCard });
       }
       generatedMessages.push({
+        ...(appMessageId && { _id: appMessageId }),
         role: "assistant",
         content: fullResponse,
         uiCard: responseUiCard,
@@ -2782,7 +2775,7 @@ export const chatStream = async (req, res) => {
       kbHits: kbEntryIds.length,
     });
     if (!abortController.signal.aborted) {
-      res.write(`data: ${JSON.stringify(buildDoneFrame())}\n\n`);
+      writeChatEvent(req, res, buildDoneFrame());
       res.end();
       if (req.stagingAiAcceptance) req.stagingAiAcceptanceOutcome = "completed";
     } else if (req.stagingAiAcceptance) {
@@ -2843,16 +2836,14 @@ export const chatStream = async (req, res) => {
           "Dịch vụ AI đang tạm gián đoạn. Bạn vui lòng thử lại sau.";
       }
       if (refundedQuota) {
-        res.write(
-          `data: ${JSON.stringify({ type: "quota", quota: refundedQuota })}\n\n`,
-        );
+        writeChatEvent(req, res, { type: "quota", quota: refundedQuota });
       }
-      res.write(`data: ${JSON.stringify({
+      writeChatEvent(req, res, {
         type: "error",
         message: errorMessage,
         retryable: rollbackSucceeded,
         conversationId: conversation._id,
-      })}\n\n`);
+      });
       res.end();
     }
   } finally {
@@ -2909,11 +2900,7 @@ export const chatStream = async (req, res) => {
 // GET /api/ai/conversations — Danh sách tất cả conversations của user
 export const getConversations = async (req, res) => {
   try {
-    const conversations = await ChatConversation.find({ userId: req.user.id })
-      .sort({ updatedAt: -1 })
-      .limit(30)
-      .select("_id title updatedAt lastMessageAt lastMessagePreview messageCount")
-      .lean();
+    const conversations = await listOwnedConversations(req.user.id);
 
     const list = conversations.map((c) => ({
       _id: c._id,
@@ -2939,10 +2926,7 @@ export const getConversationById = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Mã cuộc trò chuyện không hợp lệ" });
     }
-    const conversation = await ChatConversation.findOne({
-      _id: req.params.id,
-      userId: req.user.id,
-    });
+    const conversation = await ownedConversation(req.user.id, req.params.id);
 
     if (!conversation) {
       return res.status(404).json({ success: false, message: "Không tìm thấy cuộc trò chuyện" });
@@ -3140,26 +3124,10 @@ export const submitFeedback = async (req, res) => {
       return res.status(400).json({ success: false, message: "Thiếu messageId hoặc feedback không hợp lệ" });
     }
 
-    const feedbackReview = feedback === "down"
-      ? { status: "pending", reviewedBy: null, reviewedAt: null }
-      : { status: "none", reviewedBy: null, reviewedAt: null };
-    const result = await ChatConversation.updateOne({
-      _id: req.params.id,
-      userId: req.user.id,
-      messages: {
-        $elemMatch: { _id: messageId, role: "assistant" },
-      },
-    }, {
-      $set: {
-        "messages.$[message].feedback": feedback,
-        "messages.$[message].feedbackReview": feedbackReview,
-      },
-    }, {
-      arrayFilters: [{ "message._id": messageId, "message.role": "assistant" }],
-      runValidators: true,
+    const recorded = await recordAssistantFeedback({
+      userId: req.user.id, conversationId: req.params.id, messageId, feedback,
     });
-
-    if (result.matchedCount === 0) {
+    if (!recorded) {
       return res.status(400).json({ success: false, message: "Message không hợp lệ" });
     }
 

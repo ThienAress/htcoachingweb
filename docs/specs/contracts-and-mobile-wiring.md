@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 59 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 96 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -8,11 +8,17 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | Xác thực, quản lý phiên và đọc hồ sơ | 9 | `Session`, `/auth` và `GET /me` |
 | [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md) | 10 | `Session.customer`, `Session.reauthenticate`, `Session.deleteAccount` |
 | [Bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md) | 15 | `Session.meals` và `MobileDevice` |
+| [Hạn mức và phân tích ảnh món ăn](app-meal-scan.md) | 2 | `Session.mealScans` gọi `quota`, `analyze` |
 | [Nhật ký ngày và mục tiêu](app-journal-progress.md) | 6 | `Session.journal` gọi `day`, `save`, `submit`, `correct`, `timeline`, `target` |
 | [Thói quen](app-journal-progress.md) | 4 | `Session.journal` gọi `habits`, `createHabit`, `updateHabit`, `changeStatus` |
 | [Báo cáo tuần và số đo tuần](app-journal-progress.md) | 6 | `Session.progress` gọi `periods`, `week`, `save`, `submit`, `correct`, `history` |
 | [Tiến trình và đánh giá đã công bố](app-journal-progress.md) | 2 | `Session.progress` gọi `summary`, `assessments` |
 | [Quyền HLV, chọn gói, tạo, xem, sửa, xóa check-in và xác thực lại](app-coach-checkin.md) | 7 | `Session.checkins` và `Session.reauthenticate` cho quản trị viên |
+| [Bữa ăn khách trong chế độ HLV](app-coach-meal-feed.md) | 6 | `Session.coachMeals` gọi `feed`, `detail`, `link`, `comments`, `comment`, `markRead` |
+| [Giáo án, lịch tập và thư viện bài tập](app-workout-plans.md) | 9 | `Session.workouts` mở từ Tập luyện và Hôm nay |
+| [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 8 | Bữa ăn, điều kiện ăn, tạo và lưu, danh mục công thức |
+| [HT Assistant](app-ai-assistant.md) | 5 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE và báo cáo nội dung |
+| [Khách của tôi và lịch dạy](app-coach-clients.md) | 7 | `Session.coachClients` đọc danh sách, hồ sơ, ảnh, giáo án, số đo và lịch của HLV |
 
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
@@ -48,7 +54,9 @@ Thư mục `dist/` được sinh cục bộ. Khi chỉnh schema, build lại gó
 `SESSION_ID_INVALID`. Các route ngày và thông báo có mã lỗi tham số riêng. Body hoặc query sai
 trả 400 `VALIDATION_FAILED`. Chỉ thao tác khai báo schema truy vấn mới nhận các tham số tương ứng.
 Khi body vắng, adapter kiểm object rỗng. Các schema chỉ nhận trường đã khai báo.
-Riêng tải ảnh dùng `multipart/form-data` với một tệp `photo` và `Idempotency-Key` là UUID.
+Tải ảnh bữa ăn và quét món ăn dùng `multipart/form-data` với một tệp `photo` và `Idempotency-Key` là UUID.
+Quét món ăn nhận thêm `providerDataUseAccepted=true` và `declaredIngredients` dạng chuỗi JSON tùy chọn.
+Máy chủ kiểm ảnh trước khi giữ hạn mức. Lỗi hạn mức quét có thể kèm `meta` theo `mealScanLimitError`.
 Ứng dụng để thư viện mạng tự tạo ranh giới multipart, máy chủ kiểm header trước khi đọc tệp.
 Giới hạn chuỗi đếm điểm mã Unicode theo JSON Schema.
 Route Apple kiểm cấu hình trước khi xác thực body. Middleware xác thực, CSRF và giới hạn tần suất do server quản lý.
@@ -59,8 +67,16 @@ hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web v�
 
 Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 Khi khôi phục phiên hoặc sau đăng nhập, app lấy hồ sơ từ `GET /api/v1/me` và quyền từ
-`GET /api/v1/coach-capabilities`. Khách dùng bốn tab. HLV và quản trị viên đã bật check-in
-dùng ba tab Check-in, Lịch sử, Tài khoản. Khi chưa bật, app hướng dẫn dùng web.
+`GET /api/v1/coach-capabilities`. App mới gửi riêng cho đường dẫn này `X-App-Meal-Features: 1`
+để nhận `mealScanEnabled` và `mealFeedEnabled`, `X-App-Assistant: 1` để nhận `assistantEnabled`,
+`X-App-Coach-Clients: 1` để nhận `clientsEnabled`. Thiếu trường tương ứng
+thì app ẩn lối vào. Bản cũ dùng DTO strict tiếp tục nhận đúng các trường đã biết. Máy chủ
+kiểm quyền từ DB và cờ độc lập trên từng route nghiệp vụ.
+
+Khách dùng bốn tab và mở Quét món ăn từ Hôm nay khi được cấp quyền. HLV và quản trị viên
+có tab Tài khoản, thêm Check-in và Lịch sử khi bật `checkinEnabled`, thêm Bữa ăn khách
+khi bật `mealFeedEnabled`. HLV có `clientsEnabled` mở được Khách của tôi và lịch dạy.
+Khi cả ba quyền HLV đều tắt, app hướng dẫn dùng web.
 Người có cả hai quyền chuyển khu vực ở Tài khoản. Mỗi phiên có QueryClient riêng.
 [Đặc tả check-in](app-coach-checkin.md) mô tả cờ, giới hạn phiên và luồng xác thực lại khi xóa.
 
@@ -73,6 +89,15 @@ Web dùng axios và cookie để xem trước, tự xoá và lấy liên kết �
 thông báo đẩy với hồ sơ khách. Nếu phiên hết hạn, ứng dụng dừng gửi và giữ bữa đang chờ
 cho đến khi khách đăng nhập lại. Đăng xuất chủ động, tự xoá và đổi tài khoản sẽ dọn hàng cũ.
 `app.config.ts` kết hợp cấu hình động với các plugin native và câu xin quyền trong `app.json`.
+
+`Session.mealScans` gửi ảnh trực tuyến sau khi khách đồng ý. Kết quả chỉ hiện trên màn quét.
+`Session.coachMeals` lấy báo cáo dinh dưỡng đã gửi và dùng chung luồng nhận xét `daily_journal`
+với khách. Ảnh của HLV cần cả ID nhật ký và ID ảnh. Trạng thái đã xem thuộc về thông báo
+`nutrition_submitted` của người đang đăng nhập.
+
+Theo [sửa đổi ADR 0004 ngày 19/12/2026](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
+khi thiếu quyền hoặc hết hạn mức app chỉ hiển thị trạng thái. Quyết định này thay hướng dẫn
+mở trang gói tập trong đặc tả nhật ký và tiến trình trước đây. Hai cờ mới mặc định tắt.
 
 `Session.journal` và `Session.progress` dùng cùng phiên Bearer và kiểm DTO trước khi đưa dữ liệu
 vào TanStack Query. Hai màn `/journal` và `/progress` mở từ Hôm nay hoặc từ thông báo đẩy.

@@ -139,9 +139,10 @@ it("Số đo tuần của HT Fitness+ chỉ lưu cá nhân và cho cập nhật"
   expect(paths.some(path => path.includes("coaching-comments"))).toBe(false);
 });
 
-it("khi hết gói, báo cáo tuần dẫn đến trang gói", async () => {
+it("khi hết gói, báo cáo tuần giải thích quyền và ẩn liên kết mua", async () => {
   await renderTracking(<Journal />, path => path === "/weekly-checkins/me"
     ? fail(403, "WEEKLY_CHECKIN_ENTITLEMENT_REQUIRED", "Bạn cần có gói còn hiệu lực.") : undefined);
-  expect(await screen.findByText("Xem gói huấn luyện")).toBeVisible();
+  expect(await screen.findByText("Bạn cần có gói còn hiệu lực.")).toBeVisible();
+  expect(screen.queryByText("Xem gói huấn luyện")).toBeNull();
   expect(screen.queryByLabelText("Cân nặng (kg)")).toBeNull();
 });

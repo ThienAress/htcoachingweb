@@ -34,7 +34,7 @@ const dateAndWeek = (record: BodyAssessment) =>
 
 type CompareProps = { items: BodyAssessment[]; more: boolean };
 
-function Published({ items, more }: CompareProps) {
+export function Published({ items, more }: CompareProps) {
   const [key, setKey] = useState("");
   const [compare, setCompare] = useState("previous");
   const [picker, setPicker] = useState<"date" | "compare" | null>(null);

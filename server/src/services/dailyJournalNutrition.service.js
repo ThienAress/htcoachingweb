@@ -276,10 +276,8 @@ export const buildNutritionSubmissionFields = ({ journal, now }) => {
       "NUTRITION_EATEN_MEAL_REQUIRED",
     );
   }
-  return {
-    "nutrition.entries": entries.map(storedEntryCommand),
-    "nutrition.submittedAt": now,
-  };
+  // Mỗi bữa đã có dữ liệu chuẩn tại lúc ghi. Thực đơn hoặc công thức có thể đã đổi trước khi nộp.
+  return { "nutrition.submittedAt": now };
 };
 
 export const canonicalizeNutritionFields = async ({

@@ -42,7 +42,7 @@ Nếu log có `ERR_MODULE_NOT_FOUND` trỏ đến `@htcoaching/contracts/dist/in
 Root Directory, liên kết tới thư mục contracts, phiên bản mã và bước biên dịch. Nếu lỗi
 nhắc `zod`, kiểm tra bước cài phụ thuộc của chính contracts và việc giữ thư mục này
 trong môi trường chạy. Có thể kiểm tra trên bản sao sạch từ `server` bằng Build Command
-ở trên rồi chạy `node src/routes/v1/index.js` với `NODE_ENV=production`.
+ở trên rồi chạy `node src/routes/v1/index.js` với `NODE_ENV=production` và `AI_PROVIDER=mock`.
 
 Khi build lỗi, tiến trình khởi động lại liên tục hoặc một trong hai kiểm tra sức khỏe
 không đạt, dừng triển khai tiếp. Trên dịch vụ bị ảnh hưởng, dùng ID đã ghi để quay về

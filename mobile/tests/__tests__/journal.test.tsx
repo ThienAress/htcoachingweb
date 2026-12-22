@@ -17,6 +17,33 @@ const list = { items: [dailyHabit], dateKey: day.dateKey };
 const tap = async (name: string) => fireEvent.press(await screen.findByLabelText(name));
 const fill = async (name: string, value: string) => fireEvent.changeText(await screen.findByLabelText(name), value);
 
+// Lần dựng màn đầu tiên có thể phải biên dịch React Native khi bộ nhớ đệm Jest trống.
+it("lưu thói quen không báo đã lưu hay khóa phần sức khỏe đang nhập của khách tự theo dõi", async () => {
+  const marked = { ...self, journalId: profile.id, revision: 1 };
+  const write = jest.fn()
+    .mockReturnValueOnce(ok(marked))
+    .mockReturnValueOnce(ok({ ...marked, revision: 2, wellness: { ...day.wellness, sleepHours: 7.5 } }));
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (method === "PUT") return write(input);
+    if (path === root) return ok(self);
+    if (path.startsWith("/coaching-habits")) return ok({
+      ...list, items: [{ ...dailyHabit, completion: write.mock.calls.length ? "completed" : null }],
+    });
+  });
+  await fill("Giấc ngủ (giờ)", "7,5");
+  await tap("Đã làm, Đi bộ");
+  await waitFor(() => expect(screen.getByLabelText("Đã làm, Đi bộ")).toBeChecked());
+  expect(write.mock.calls[0][0].patch).not.toHaveProperty("wellness");
+  expect(screen.queryByText("Đã lưu")).toBeNull();
+  expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
+  await waitFor(() => expect(screen.getByLabelText("Lưu sức khỏe")).toBeEnabled());
+  await tap("Lưu sức khỏe");
+  expect(await screen.findByText("Đã lưu")).toBeVisible();
+  expect(write.mock.calls[1][0]).toMatchObject({
+    expectedRevision: 1, patch: { wellness: { sleepHours: 7.5 } },
+  });
+}, 30_000);
+
 it("đang tải, lỗi và thử lại, mục tiêu trống, thói quen trống, nhật ký đã khóa", async () => {
   const first = pending<Response>();
   const read = jest.fn().mockReturnValueOnce(first.promise).mockReturnValue(ok({
@@ -34,10 +61,11 @@ it("đang tải, lỗi và thử lại, mục tiêu trống, thói quen trống,
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toBeDisabled();
 });
 
-it("thiếu gói có đường dẫn xem gói và không tải dữ liệu riêng", async () => {
+it("thiếu gói hiện thông báo, không dẫn ra trang giá hay tải dữ liệu riêng", async () => {
   const request = await renderTracking(<Journal />, () =>
     fail(403, "JOURNAL_ENTITLEMENT_REQUIRED", "Cần gói tập để xem nhật ký."));
-  expect(await screen.findByText("Xem gói huấn luyện")).toBeVisible();
+  expect(await screen.findByText("Cần gói tập để xem nhật ký.")).toBeVisible();
+  expect(screen.queryByText("Xem gói huấn luyện")).toBeNull();
   expect(request).toHaveBeenCalledTimes(3);
 });
 
@@ -118,6 +146,19 @@ it("tự theo dõi chỉ lưu cá nhân, cập nhật nhiều lần, hủy khôi
   expect(screen.queryByLabelText("Ghi chú cho HLV")).toBeNull();
   expect(screen.queryByLabelText("Gửi nhật ký ngày")).toBeNull();
   expect(reads.some(path => /timeline|wellness-targets|comments/.test(path))).toBe(false);
+});
+
+it("giá trị sức khỏe bằng 0 vẫn là dữ liệu đã lưu, bản đang sửa thì chưa", async () => {
+  await renderTracking(<Journal />, path => path === root ? ok({
+    ...self, journalId: profile.id, revision: 1, wellness: { ...day.wellness, steps: 0 },
+  }) : undefined);
+  expect(await screen.findByText("Đã lưu")).toBeVisible();
+  await tap("Cập nhật sức khỏe");
+  await fill("Số bước", "500");
+  expect(screen.queryByText("Đã lưu")).toBeNull();
+  await tap("Hủy cập nhật sức khỏe");
+  expect(screen.getByLabelText("Số bước")).toHaveDisplayValue("0");
+  expect(screen.getByText("Đã lưu")).toBeVisible();
 });
 
 it("đánh dấu nguyên tử, lý do sau nộp và quy tắc thói quen HLV", async () => {

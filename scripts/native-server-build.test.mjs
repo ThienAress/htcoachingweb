@@ -21,6 +21,8 @@ test("CI loads the native v1 router from an isolated production install", async 
   assert.ok(step, "Missing native Render check");
   assert.doesNotMatch(step, /continue-on-error:|^\s*if:/m);
   assert.match(step, /^          NODE_ENV: production$/m);
+  // Router v1 nạp HT Assistant; ở production server từ chối khởi động khi chưa chọn nhà cung cấp AI.
+  assert.match(step, /^          AI_PROVIDER: mock$/m);
   const commands = step.split("        run: |\n")[1]?.trim().split(/\n\s*/);
   assert.deepEqual(commands, [
     'mkdir "$RUNNER_TEMP/render"',

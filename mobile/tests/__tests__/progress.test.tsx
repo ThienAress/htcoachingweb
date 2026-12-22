@@ -40,15 +40,15 @@ it("tiến trình tải, lỗi, thử lại, trống chỉ số và trống kế
   expect(await screen.findByText("Chưa có kết quả đo được gửi.")).toBeVisible();
 });
 
-it("thiếu quyền hiện thông báo và liên kết gói như web, không tải đánh giá", async () => {
+it("thiếu quyền hiện thông báo, không mở trang giá hay tải đánh giá", async () => {
   mockParams.section = "composition";
   const link = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   const request = await renderTracking(<Progress />, () =>
     fail(403, "PROGRESS_ENTITLEMENT_REQUIRED", "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem tiến trình."));
   expect(await screen.findByText("Chưa có gói huấn luyện")).toBeVisible();
   expect(screen.getByText(/Bạn cần có gói coaching/)).toBeVisible();
-  await tap("Xem gói huấn luyện");
-  expect(link).toHaveBeenCalledWith("https://htcoachingweb.io.vn/#pricing");
+  expect(screen.queryByText("Xem gói huấn luyện")).toBeNull();
+  expect(link).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledTimes(3);
 });
 

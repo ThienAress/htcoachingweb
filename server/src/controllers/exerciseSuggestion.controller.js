@@ -1,4 +1,5 @@
 import ExerciseSuggestion from "../models/ExerciseSuggestion.js";
+import { submitExerciseSuggestion } from "../services/exerciseCatalog.service.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
 
@@ -11,12 +12,7 @@ export const createSuggestion = async (req, res) => {
         .status(400)
         .json({ success: false, message: "Tên bài tập không được để trống" });
     }
-    const suggestion = await ExerciseSuggestion.create({
-      name,
-      muscleGroup: muscleGroup || "",
-      description: description || "",
-      suggestedBy: req.user?.id || null,
-    });
+    const suggestion = await submitExerciseSuggestion({ name, muscleGroup, description }, req.user?.id);
     res.status(201).json({
       success: true,
       data: suggestion,

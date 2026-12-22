@@ -9,6 +9,7 @@ import { AuthGate } from "../../src/auth/AuthGate";
 import { MobileDevice } from "../../src/device";
 import { PushRegistration } from "../../src/push/registerPush";
 import { DeviceEvents } from "../../src/push/DeviceEvents";
+import * as calendar from "../../src/ui/useVietnamToday";
 import { member, today, inbox } from "../customerFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { comment, emptyDay, logged, mealDay, thread } from "../mealFixtures";
@@ -59,6 +60,73 @@ it("chờ dữ liệu, tải lại sau lỗi, trạng thái trống rồi chụp
   await fireEvent.press(screen.getByText("Nộp dinh dưỡng"));
   await fireEvent.press(screen.getByText("Xác nhận nộp"));
   expect(device.queue.snapshot().map(row => row.kind)).toEqual(["meal", "submit"]);
+});
+
+it.each([
+  ["2026-12-17", false],
+  ["2026-12-18", true],
+  ["2026-12-25", true],
+  ["2026-12-26", false],
+])("mất mạng khi mở 18/12 lần đầu, giới hạn ghi theo ngày Việt Nam %s", async (current, canAdd) => {
+  const clock = jest.spyOn(calendar, "useVietnamToday").mockReturnValue(current);
+  try {
+    const { show, fetchImpl } = setup();
+    fetchImpl.mockRejectedValue(new Error("offline"));
+    await show();
+    expect(await screen.findByLabelText("Thử lại")).toBeVisible();
+    if (canAdd) {
+      expect(screen.getByLabelText("Thêm bữa ăn")).toBeEnabled();
+    } else {
+      expect(screen.queryByLabelText("Thêm bữa ăn")).toBeNull();
+      expect(screen.getByText(/hôm nay và 7 ngày trước/)).toBeVisible();
+    }
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("nháp ngoại tuyến vẫn đọc được nhưng không thể đưa vào hàng đợi sau khi qua hạn lúc nửa đêm", async () => {
+  const clock = jest.spyOn(calendar, "useVietnamToday").mockReturnValue("2026-12-25");
+  try {
+    const { show, session, fetchImpl, device } = setup();
+    fetchImpl.mockRejectedValue(new Error("offline"));
+    await show();
+    await fireEvent.press(await screen.findByLabelText("Thêm bữa ăn"));
+    await fireEvent.changeText(screen.getByLabelText("Tên bữa ăn"), "Bữa sáng");
+    await fireEvent.changeText(screen.getByLabelText("Món đã ăn"), "Bánh mì");
+    clock.mockReturnValue("2026-12-26");
+    await screen.rerender(<AuthGate session={session}><DeviceEvents /><Meals /></AuthGate>);
+    expect(screen.getByLabelText("Món đã ăn")).toHaveDisplayValue("Bánh mì");
+    expect(screen.getByText(/hôm nay và 7 ngày trước/)).toBeVisible();
+    expect(screen.getByLabelText("Lưu bữa ăn")).toBeDisabled();
+    expect(device.queue.snapshot()).toHaveLength(0);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("ngày tải thành công hết hạn lúc nửa đêm thì không thể xác nhận nộp bằng dữ liệu cũ", async () => {
+  const clock = jest.spyOn(calendar, "useVietnamToday").mockReturnValue("2026-12-24");
+  try {
+    const { show, session, fetchImpl, device } = setup();
+    fetchImpl.mockResolvedValue(ok({ ...emptyDay, entries: [{ ...logged, photoId: undefined }] }));
+    await show();
+    expect(await screen.findByLabelText("Thêm bữa ăn")).toBeEnabled();
+    clock.mockReturnValue("2026-12-25");
+    await screen.rerender(<AuthGate session={session}><DeviceEvents /><Meals /></AuthGate>);
+    expect(screen.getByLabelText("Thêm bữa ăn")).toBeEnabled();
+    await fireEvent.press(await screen.findByLabelText("Nộp dinh dưỡng"));
+    expect(screen.getByLabelText("Xác nhận nộp")).toBeEnabled();
+    clock.mockReturnValue("2026-12-26");
+    await screen.rerender(<AuthGate session={session}><DeviceEvents /><Meals /></AuthGate>);
+    expect(screen.queryByLabelText("Xác nhận nộp")).toBeNull();
+    expect(screen.queryByLabelText("Thêm bữa ăn")).toBeNull();
+    expect(screen.getByText(logged.description)).toBeVisible();
+    expect(screen.getByText(/hôm nay và 7 ngày trước/)).toBeVisible();
+    expect(device.queue.snapshot()).toHaveLength(0);
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it("thực đơn, tổng, ảnh chỉ trong bộ nhớ, xem lớn và nhận xét dưới ngày", async () => {

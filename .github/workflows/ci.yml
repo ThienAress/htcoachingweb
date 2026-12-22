@@ -112,6 +112,7 @@ jobs:
       - name: Verify native Render build
         env:
           NODE_ENV: production
+          AI_PROVIDER: mock
         run: |
           mkdir "$RUNNER_TEMP/render"
           git archive HEAD server packages/contracts | tar -x -C "$RUNNER_TEMP/render"

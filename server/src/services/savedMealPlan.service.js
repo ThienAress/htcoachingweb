@@ -22,7 +22,7 @@ import {
   prepareSavedMealPlanContentCommand,
 } from "./savedMealPlanCommand.service.js";
 
-export const createSavedMealPlan = async ({ actor, input }) => {
+export const createSavedMealPlan = async ({ actor, input, validateFoods }) => {
   assertSavedMealPlanWritesEnabled();
   const prepared = prepareSavedMealPlanContentCommand({
     input,
@@ -53,6 +53,7 @@ export const createSavedMealPlan = async ({ actor, input }) => {
         idempotentReplay = true;
         return;
       }
+      if (validateFoods) await validateFoods(prepared.normalized.meals, session);
       const assignment = await resolveSavedMealPlanTrainerMetadata({
         ownerId: actor.id,
         session,

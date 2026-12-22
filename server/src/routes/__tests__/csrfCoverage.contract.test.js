@@ -258,6 +258,13 @@ describe("ADR 0005 Phase 0A", () => {
     expect(reauth.v1Policy).toMatchObject({ method: "post", auth: "bearer" });
   });
 
+  it("mục xem khách và lịch dạy chỉ có thao tác đọc Bearer", () => {
+    const reads = v1Router.stack.map(layer => layer.v1Policy).filter(policy =>
+      policy.path.startsWith("/coach-clients") || policy.path === "/coach-schedules");
+    expect(reads).toHaveLength(7);
+    for (const route of reads) expect(route).toMatchObject({ method: "get", auth: "bearer" });
+  });
+
   it("kiểm chính sách mọi thao tác ghi v1 của khách và bắt buộc CSRF khi xoá qua cookie", async () => {
     const app = express();
     app.use((req, _res, next) => { req.cookies = {}; next(); });
@@ -266,19 +273,33 @@ describe("ADR 0005 Phase 0A", () => {
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
       ["delete", "/check-ins/:id", "bearer"],
       ["delete", "/coaching-comments/:commentId", "bearer"],
+      ["delete", "/exercises/:exerciseId/reviews/me", "bearer"],
       ["delete", "/me", "cookie|bearer"],
+      ["delete", "/meal-plan-preferences/me", "bearer"],
       ["delete", "/push-devices/current", "bearer"],
+      ["delete", "/recipe-bookmarks/:id", "bearer"],
+      ["delete", "/recipes/:recipeId/reviews/me", "bearer"],
+      ["delete", "/training-bookings/:id", "bearer"],
       ["patch", "/coaching-comments/:commentId", "bearer"],
+      ["post", "/ai-conversations/:id/reports", "bearer"],
+      ["post", "/ai-messages", "bearer"],
       ["post", "/check-ins", "bearer"],
+      ["post", "/coach-meals/:journalId/comments", "bearer"],
+      ["post", "/coach-meals/:journalId/read", "bearer"],
       ["post", "/coaching-comments", "bearer"],
       ["post", "/coaching-habits", "bearer"],
       ["post", "/coaching-habits/:id/status", "bearer"],
       ["post", "/daily-journals/:dateKey/corrections", "bearer"],
       ["post", "/daily-journals/:dateKey/nutrition/submit", "bearer"],
       ["post", "/daily-journals/:dateKey/submit", "bearer"],
+      ["post", "/exercise-suggestions", "bearer"],
       ["post", "/meal-photos", "bearer"],
+      ["post", "/meal-plan-suggestions", "bearer"],
+      ["post", "/meal-scans", "bearer"],
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
+      ["post", "/saved-meal-plans", "bearer"],
+      ["post", "/training-bookings", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
       ["put", "/check-ins/:id", "bearer"],
@@ -286,8 +307,13 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/daily-journals/:dateKey", "bearer"],
       ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],
       ["put", "/daily-journals/:dateKey/nutrition/assignment", "bearer"],
+      ["put", "/exercises/:exerciseId/reviews/me", "bearer"],
+      ["put", "/meal-plan-preferences/me", "bearer"],
       ["put", "/notifications/preferences", "bearer"],
       ["put", "/push-devices/current", "bearer"],
+      ["put", "/recipe-bookmarks/:id", "bearer"],
+      ["put", "/recipes/:recipeId/reviews/me", "bearer"],
+      ["put", "/training-bookings/:id", "bearer"],
       ["put", "/weekly-checkins/:weekStartDateKey", "bearer"],
     ]);
     const deletion = writes.find(({ v1Policy }) => v1Policy.path === "/me");

@@ -5,22 +5,32 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "../api/client";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
+import { useMealAccessError } from "../coach/mealAccess";
 import { color, radius, size, space, type } from "../theme";
 import { Action, Loading } from "../ui/controls";
 
-export function MealPhoto({ id, label }: { id: string; label: string }) {
+type PhotoProps = { id: string; label: string; coachJournalId?: string; coachClientId?: string };
+
+export function MealPhoto({ id, label, coachJournalId, coachClientId }: PhotoProps) {
   const { session, profile } = useMember();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retried, setRetried] = useState(false);
+  function loadPhoto() {
+    if (!coachJournalId) return session.meals.link(id);
+    if (coachClientId) return session.coachClients.link(coachClientId, coachJournalId, id);
+    return session.coachMeals.link(coachJournalId, id);
+  }
   const link = useQuery({
-    queryKey: ["meal-photo", profile.id, id],
-    queryFn: () => session.meals.link(id),
+    queryKey: coachClientId ? ["coach-clients", profile.id, coachClientId, "photo", coachJournalId, id]
+      : coachJournalId ? ["coach-meals", profile.id, coachJournalId, "photo", id] : ["meal-photo", profile.id, id],
+    queryFn: loadPhoto,
     staleTime: 270_000,
     gcTime: 0,
     refetchInterval: open ? 270_000 : false,
   });
+  useMealAccessError(link.error, coachClientId ? undefined : coachJournalId, coachClientId);
   function renew() {
     if (link.isFetching) return;
     if (retried) setFailed(true);
@@ -36,7 +46,9 @@ export function MealPhoto({ id, label }: { id: string; label: string }) {
   }
   function photo(large: boolean) {
     if (link.isFetching || link.isPending) return <Loading label="Đang tải ảnh…" />;
-    if (link.error instanceof ApiError && link.error.status === 404) return <Text style={type.small}>Ảnh đã bị xoá</Text>;
+    if (link.error instanceof ApiError && link.error.status === 404) {
+      return <Text style={type.small}>{coachJournalId ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
+    }
     if (link.isError || failed) return (
       <View style={styles.problem}>
         <Text style={type.small}>Không tải được ảnh</Text>

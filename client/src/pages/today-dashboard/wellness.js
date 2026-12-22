@@ -1,3 +1,4 @@
+import { journalDay } from "@htcoaching/contracts";
 import { z } from "zod";
 import {
   WELLNESS_SEMANTIC_OPTIONS,
@@ -27,30 +28,28 @@ export const getMissingWellnessFields = (values = {}) =>
     ({ key }) => !hasSubmittedValue(values[key]),
   );
 
-const optionalNumber = ({ min, max, integer = false }) =>
+const wellness = journalDay.shape.wellness.shape;
+const optionalNumber = (field) =>
   z.preprocess(
     (value) => {
       if (value === "" || value === null || value === undefined) return null;
       const number = typeof value === "number" ? value : Number(value);
       return Number.isNaN(number) ? value : number;
     },
-    (integer ? z.number().int() : z.number())
-      .min(min)
-      .max(max)
-      .nullable(),
+    field,
   );
 
 export const wellnessFormSchema = z.object({
-  sleepHours: optionalNumber({ min: 0, max: 24 }),
-  waterMl: optionalNumber({ min: 0, max: 20000, integer: true }),
-  steps: optionalNumber({ min: 0, max: 200000, integer: true }),
-  energy: optionalNumber({ min: 1, max: 10, integer: true }),
-  hunger: optionalNumber({ min: 1, max: 10, integer: true }),
-  stress: optionalNumber({ min: 1, max: 10, integer: true }),
-  soreness: optionalNumber({ min: 1, max: 10, integer: true }),
-  pain: optionalNumber({ min: 0, max: 10, integer: true }),
-  painArea: z.string().max(120),
-  sharedNote: z.string().max(2000),
+  sleepHours: optionalNumber(wellness.sleepHours),
+  waterMl: optionalNumber(wellness.waterMl),
+  steps: optionalNumber(wellness.steps),
+  energy: optionalNumber(wellness.energy),
+  hunger: optionalNumber(wellness.hunger),
+  stress: optionalNumber(wellness.stress),
+  soreness: optionalNumber(wellness.soreness),
+  pain: optionalNumber(wellness.pain),
+  painArea: wellness.painArea,
+  sharedNote: journalDay.shape.sharedNote.unwrap(),
 });
 
 export const journalToWellnessValues = (journal) => ({

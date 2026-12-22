@@ -12,14 +12,60 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   const contracts: Record<string, (string | undefined)[]> = {};
   for (const [path, methods] of Object.entries<Record<string, any>>(api.paths)) {
     for (const [method, operation] of Object.entries(methods)) {
-      const ref = (value: typeof operation) => value?.content["application/json"].schema.$ref.split("/").pop();
-      const multipart = path === "/meal-photos" && method === "post";
+      const ref = (value: typeof operation) => (value?.content["application/json"] ?? value?.content["text/event-stream"])?.schema.$ref.split("/").pop();
+      const multipart = ["/meal-photos", "/meal-scans"].includes(path) && method === "post";
       contracts[method + " " + path] = [multipart ? undefined : ref(operation.requestBody), ref(operation.responses[200])];
       expect(ref(operation.responses.default)).toBe("errorEnvelope");
     }
   }
+  expect(Object.keys(api.paths["/ai-messages"].post.responses[200].content)).toEqual(["text/event-stream"]);
   expect(contracts).toEqual({
+    "get /coach-clients": [undefined, "coachClientsResponse"],
+    "get /coach-clients/{clientId}": [undefined, "coachClientResponse"],
+    "get /coach-clients/{clientId}/photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
+    "get /coach-clients/{clientId}/workout-plans": [undefined, "workoutPlanListResponse"],
+    "get /coach-clients/{clientId}/workout-plans/{planId}": [undefined, "workoutPlanResponse"],
+    "get /coach-clients/{clientId}/body-assessments": [undefined, "bodyAssessmentsResponse"],
+    "get /coach-schedules": [undefined, "coachSchedulesResponse"],
+    "post /ai-conversations/{id}/reports": ["assistantReportRequest", "assistantReportResponse"],
+    "get /ai-chat-capabilities": [undefined, "assistantCapabilitiesResponse"],
+    "get /ai-conversations": [undefined, "assistantListResponse"],
+    "get /ai-conversations/{id}": [undefined, "assistantConversationResponse"],
+    "post /ai-messages": ["assistantRequest", "assistantEvent"],
+    "get /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],
+    "put /meal-plan-preferences/me": ["mealPreferencesRequest", "mealSettingsResponse"],
+    "delete /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],
+    "post /meal-plan-suggestions": ["mealSuggestionRequest", "mealSuggestionResponse"],
+    "post /saved-meal-plans": ["savedPlanRequest", "savedPlanResponse"],
+    "get /saved-meal-plans/{id}": [undefined, "savedPlanResponse"],
+    "get /recipes/filters": [undefined, "recipeFiltersResponse"],
+    "get /recipes/{slug}": [undefined, "recipeDetailResponse"],
+    "get /recipe-bookmarks": [undefined, "mealRecipesResponse"],
+    "put /recipe-bookmarks/{id}": [undefined, "recipeBookmarkResponse"],
+    "delete /recipe-bookmarks/{id}": [undefined, "recipeBookmarkResponse"],
+    "get /exercises/{exerciseId}/reviews": [undefined, "catalogReviewsResponse"],
+    "put /exercises/{exerciseId}/reviews/me": ["catalogReviewRequest", "catalogReviewResponse"],
+    "delete /exercises/{exerciseId}/reviews/me": [undefined, "catalogReviewRemovalResponse"],
+    "get /recipes/{recipeId}/reviews": [undefined, "catalogReviewsResponse"],
+    "put /recipes/{recipeId}/reviews/me": ["catalogReviewRequest", "catalogReviewResponse"],
+    "delete /recipes/{recipeId}/reviews/me": [undefined, "catalogReviewRemovalResponse"],
+    "post /exercise-suggestions": ["exerciseSuggestionRequest", "exerciseSuggestionResponse"],
+    "get /workout-plans/me": [undefined, "workoutPlanListResponse"],
+    "get /workout-plans/{id}": [undefined, "workoutPlanResponse"],
+    "get /exercises": [undefined, "exerciseListResponse"],
+    "get /exercises/{id}": [undefined, "exerciseDetailResponse"],
+    "get /training-bookings/me": [undefined, "trainingWeekResponse"],
+    "get /training-bookings/busy-times": [undefined, "busyTimesResponse"],
+    "post /training-bookings": ["bookingRequest", "bookingResponse"],
+    "put /training-bookings/{id}": ["bookingEditRequest", "bookingResponse"],
+    "delete /training-bookings/{id}": ["bookingCancelRequest", "bookingResponse"],
     "get /coach-capabilities": [undefined, "coachCapabilitiesResponse"],
+    "get /coach-meals": [undefined, "coachMealFeedResponse"],
+    "get /coach-meals/{journalId}": [undefined, "coachMealResponse"],
+    "get /coach-meals/{journalId}/photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
+    "post /coach-meals/{journalId}/read": [undefined, "coachMealReadResponse"],
+    "get /coach-meals/{journalId}/comments": [undefined, "commentThreadResponse"],
+    "post /coach-meals/{journalId}/comments": ["coachMealCommentRequest", "commentResponse"],
     "get /orders/checkin-options": [undefined, "checkinOptionsResponse"],
     "get /check-ins": [undefined, "checkinHistoryResponse"],
     "post /check-ins": ["checkinCreateRequest", "checkinCreateResponse"],
@@ -46,6 +92,8 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "put /push-devices/current": ["pushDeviceRequest", "pushDeviceResponse"],
     "delete /push-devices/current": [undefined, "pushDeviceResponse"],
     "post /meal-photos": [undefined, "mealPhotoResponse"],
+    "post /meal-scans": [undefined, "mealScanResponse"],
+    "get /meal-scan-quotas/me": [undefined, "mealScanQuotaResponse"],
     "get /meal-photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
     "get /daily-journals/{dateKey}/nutrition": [undefined, "mealDayResponse"],
     "put /daily-journals/{dateKey}/meals/{entryId}": ["mealRequest", "mealDayResponse"],
@@ -86,6 +134,14 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     expect(definition).toEqual(expected);
   }
   const upload = api.paths["/meal-photos"].post;
+  const scan = api.paths["/meal-scans"].post;
+  expect(scan.security).toEqual([{ bearerAuth: [] }]);
+  expect(scan.parameters[0]).toMatchObject({ name: "Idempotency-Key", in: "header", required: true });
+  const form = scan.requestBody.content["multipart/form-data"].schema;
+  expect(form.required).toEqual(["photo", "providerDataUseAccepted"]);
+  expect(form.properties.photo.format).toBe("binary");
+  expect(form.properties.declaredIngredients.maxItems).toBe(8);
+  expect(form.properties.providerDataUseAccepted.const).toBe(true);
   expect(upload.requestBody.content["multipart/form-data"].schema.properties.photo.format).toBe("binary");
   expect(upload.parameters[0]).toMatchObject({ name: "Idempotency-Key", in: "header", required: true });
   expect(schemasInFile.appleLoginRequest.properties.fullName.maxLength).toBe(150);

@@ -27,15 +27,16 @@ it("mở ngày đang xem và tiến trình từ Hôm nay", async () => {
   expect(router.push).toHaveBeenCalledWith("/progress");
 });
 
-it("chào mừng khi chưa đăng ký, đi thẳng tới gói HT Fitness+", async () => {
+it("chào mừng khi chưa đăng ký mà không dẫn ra trang giá", async () => {
   const { session, fetchImpl } = member();
   const link = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   fetchImpl.mockImplementation((url: string) => ok(url.includes("/notifications") ? inbox : {
     ...today, accessMode: "blocked", eligibility: { status: "never_coached" }, capabilities: { canViewSources: false },
   }));
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
-  await fireEvent.press(await screen.findByText("Xem gói HT Fitness+"));
-  expect(link).toHaveBeenCalledWith("https://htcoachingweb.io.vn/?plan=fitness-plus#pricing");
+  expect(await screen.findByText("Bắt đầu hành trình tập luyện của bạn")).toBeVisible();
+  expect(screen.queryByText(/Xem gói|quét món ăn/i)).toBeNull();
+  expect(link).not.toHaveBeenCalled();
 });
 
 it("bấm thông báo nhận xét ngày, duyệt tuần và công bố đánh giá mở đúng màn", async () => {

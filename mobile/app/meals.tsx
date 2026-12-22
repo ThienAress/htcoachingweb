@@ -20,6 +20,7 @@ import { useVietnamToday } from "../src/ui/useVietnamToday";
 
 function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string }) {
   const today = useVietnamToday();
+  const [openedOn] = useState(today);
   const { session, profile } = useMember();
   const cache = useQueryClient();
   const [editor, setEditor] = useState<(Editor & { dateKey: string })>();
@@ -39,7 +40,10 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
   });
   const day = query.data;
   const offline = query.error instanceof ApiError && query.error.status === 0;
-  const editable = (day?.canEdit ?? offline) && !submitting && !queue.error;
+  // Qua nửa đêm, quyền ghi trả về khi mở ngày có thể đã hết hạn.
+  const dateError = (offline || openedOn !== today) && (dateKey > today || dateKey < shiftDateKey(today, -7))
+    ? "Chỉ có thể ghi bữa ăn cho hôm nay và 7 ngày trước đó." : undefined;
+  const editable = (day?.canEdit ?? offline) && !dateError && !submitting && !queue.error;
   const entries = day?.entries.filter(entry => !local.some(row => row.id === entry.entryId)) ?? [];
   const full = entries.length + local.length >= 10;
   const eaten = entries.some(entry => entry.status === "eaten") || local.some(job => job.body.status === "eaten");
@@ -73,6 +77,11 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
       <View style={layout.stack}>
         <Text style={type.screen} accessibilityRole="header">Bữa ăn</Text>
         <Text style={type.small}>Chọn ngày để ghi lại bữa ăn và xem nhận xét của huấn luyện viên.</Text>
+        <View style={layout.row}>
+          <Action label="Thực đơn" onPress={() => router.push("/meal-plans")} />
+          <Action label="Tính TDEE" onPress={() => router.push("/tdee")} />
+          <Action label="Công thức nấu ăn" onPress={() => router.push("/recipes")} />
+        </View>
         <Text style={type.label} accessibilityLiveRegion="polite">
           {fullDate.format(new Date(dateKey + "T12:00:00+07:00"))}
         </Text>
@@ -97,6 +106,7 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
       )}
       {query.isPending && <Loading label="Đang tải bữa ăn…" />}
       {query.isError && <Notice>{userMessage(query.error)}</Notice>}
+      {dateError && !editor && <Notice>{dateError}</Notice>}
       {(query.isError || queue.error) && <Action label="Thử lại" onPress={reload} />}
       {day && (
         <View style={[layout.card, styles.totals]}>
@@ -138,7 +148,7 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
       {day?.journalId && day.accessMode === "coaching" && (
         <MealComments key={day.journalId} journalId={day.journalId} />
       )}
-      {editor && <MealCapture {...editor} queue={queue} available={available}
+      {editor && <MealCapture {...editor} queue={queue} available={available} dateError={dateError}
         close={() => setEditor(undefined)} />}
     </Page>
   );

@@ -1,6 +1,7 @@
 import { resolveGeminiMealScanDataUseMode } from "./geminiMealScanDataUse.js";
 import { isAuthCutoverMaintenanceEnabled } from "./authCutover.js";
 import { readAppCheckinConfig } from "./appCheckin.js";
+import { readAppCoachMealFeedConfig } from "./appCoachMealFeed.js";
 import { resolveMealScanProvider } from "./mealScanProvider.js";
 import { parseSePayCutoverAt } from "./sepay.js";
 import { getMorningHealthReminderMode } from "./backgroundJobs.js";
@@ -564,6 +565,16 @@ export const validateProductionEnvironment = (
     minimum: 3,
   });
   validateBooleanSetting(env, findings, "APP_CHECKIN_ENABLED");
+  validateBooleanSetting(env, findings, "APP_MEAL_SCAN_ENABLED");
+  validateBooleanSetting(env, findings, "APP_COACH_MEAL_FEED_ENABLED");
+  if (!readAppCoachMealFeedConfig(env).validIds) {
+    addFinding(
+      findings,
+      "errors",
+      "APP_COACH_MEAL_FEED_TRAINER_IDS_INVALID",
+      "APP_COACH_MEAL_FEED_TRAINER_IDS must be empty, * or a comma-separated list of ObjectIds.",
+    );
+  }
   if (!readAppCheckinConfig(env).validIds) {
     addFinding(
       findings,

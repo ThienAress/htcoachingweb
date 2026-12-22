@@ -1,3 +1,4 @@
+import { mealPreferencesRequest, mealSettingsResponse } from "@htcoaching/contracts";
 import api from "../utils/api";
 
 export const getCurrentUser = async () => {
@@ -26,15 +27,22 @@ export const getMyTransactions = async ({ signal } = {}) => {
   const res = await api.get("/users/me/transactions", { signal });
   return res.data;
 };
+
+const readPreferences = (response) =>
+  mealSettingsResponse.shape.data.shape.preferences.parse(response.data.data);
+
 export const getMyMealPlanPreferences = ({ signal } = {}) =>
   api
     .get("/users/me/meal-plan-preferences", { signal })
-    .then((response) => response.data.data);
+    .then(readPreferences);
 export const updateMyMealPlanPreferences = (preferences) =>
   api
-    .put("/users/me/meal-plan-preferences", preferences)
-    .then((response) => response.data.data);
+    .put("/users/me/meal-plan-preferences", mealPreferencesRequest.parse({
+      otherAllergenText: "",
+      ...preferences,
+    }))
+    .then(readPreferences);
 export const deleteMyMealPlanPreferences = () =>
   api
     .delete("/users/me/meal-plan-preferences")
-    .then((response) => response.data.data);
+    .then(readPreferences);

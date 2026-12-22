@@ -65,7 +65,10 @@ export function WellnessForm({ day, reload }: { day: JournalDay; reload: () => v
   };
   const write = useDayWrite(day.dateKey, reset);
   const self = day.accessMode === "self_managed";
-  const locked = self ? day.revision > 0 : day.status === "submitted";
+  // Phiên bản của cả ngày cũng tăng khi chỉ ghi bữa ăn hoặc đánh dấu thói quen.
+  const locked = self
+    ? Object.values(day.wellness).some(value => value !== null && value !== "")
+    : day.status === "submitted";
   const used = !self && locked && day.correctionCount > 0;
   const disabled = !day.canEdit || write.active || used || (locked && !editing);
   const initial = wellnessValues(day);
@@ -104,7 +107,7 @@ export function WellnessForm({ day, reload }: { day: JournalDay; reload: () => v
       <View style={layout.card}>
         <View style={layout.row}>
           <Text style={type.heading} accessibilityRole="header">Sức khỏe trong ngày</Text>
-          {locked && <Text style={layout.accent}>{self ? "Đã lưu" : "Đã gửi HLV"}</Text>}
+          {locked && (!self || !changed) && <Text style={layout.accent}>{self ? "Đã lưu" : "Đã gửi HLV"}</Text>}
         </View>
         {!day.canEdit && <Text style={type.small}>Ngày này hiện chỉ cho phép xem nhật ký.</Text>}
         {used && <Text style={type.small}>Bạn đã dùng lượt cập nhật duy nhất cho ngày này.</Text>}
