@@ -1,7 +1,7 @@
 import "../mealDevice";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Dimensions } from "react-native";
+import { expectKeyboardScroll, restoreViewport, screenWidths, setViewport } from "../viewports";
 import Builder from "../../app/meal-builder";
 import Plans from "../../app/meal-plans";
 import Recipe from "../../app/recipe";
@@ -16,10 +16,8 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn() },
 }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
-const windowSize = Dimensions.get("window");
-const screenSize = Dimensions.get("screen");
 afterEach(() => {
-  Dimensions.set({ window: windowSize, screen: screenSize });
+  restoreViewport();
   jest.clearAllMocks();
 });
 const id = "a".repeat(24);
@@ -60,8 +58,20 @@ it.each([
   expect(await screen.findByText(text)).toBeVisible();
 }, 30_000); // Lần đầu hiển thị danh sách khi bộ nhớ đệm Jest trống, như coachMeals.
 
-it.each([360, 390, 420])("TDEE ngoại tuyến ở %i px, nhập số thập phân, chọn mục tiêu và chuyển sang tạo", async width => {
-  Dimensions.set({ window: { ...windowSize, width }, screen: { ...screenSize, width } });
+it("giữ số thập phân khi xoay và thu cửa sổ với chữ lớn", async () => {
+  await renderTracking(<Tdee />, () => undefined);
+  await fill("Cân nặng (kg)", "70,5");
+  for (const width of [...screenWidths].reverse()) {
+    await act(async () => setViewport(width, 1.3));
+    expect(screen.getByLabelText("Cân nặng (kg)")).toHaveDisplayValue("70,5");
+    expect(screen.getByLabelText("Tính nhu cầu năng lượng")).toHaveStyle({
+      minWidth: 48, maxWidth: "100%",
+    });
+  }
+});
+
+it.each(screenWidths)("TDEE ngoại tuyến ở %i px, nhập số thập phân, chọn mục tiêu và chuyển sang tạo", async width => {
+  setViewport(width);
   const fetch = await renderTracking(<Tdee />, () => undefined);
   await screen.findByLabelText("Tính nhu cầu năng lượng");
   fetch.mockClear();
@@ -71,6 +81,7 @@ it.each([360, 390, 420])("TDEE ngoại tuyến ở %i px, nhập số thập ph�
   await fill("Tuổi", "30");
   await fill("Chiều cao (cm)", "170");
   await fill("Cân nặng (kg)", "70,5");
+  expectKeyboardScroll(screen.getByLabelText("Cân nặng (kg)"));
   await press("Chủ yếu ngồi");
   await press("Dưới 5.000");
   await press("Không tập");

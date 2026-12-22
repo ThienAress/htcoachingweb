@@ -73,12 +73,14 @@ export function MealPhoto({ id, label, coachJournalId, coachClientId }: PhotoPro
       ) : photo(false)}
       <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={styles.viewer}>
-          <View style={styles.top}>
-            <Text accessibilityRole="header" style={[type.heading, styles.name]}>{label}</Text>
-            <Action label="Đóng" accessibilityLabel="Đóng ảnh" onPress={() => setOpen(false)}
-              icon={<X color={color.text} size={20} />} />
+          <View style={styles.content}>
+            <View style={styles.top}>
+              <Text accessibilityRole="header" style={[type.heading, styles.name]}>{label}</Text>
+              <Action label="Đóng" accessibilityLabel="Đóng ảnh" onPress={() => setOpen(false)}
+                icon={<X color={color.text} size={20} />} />
+            </View>
+            {open && photo(true)}
           </View>
-          {open && photo(true)}
         </SafeAreaView>
       </Modal>
     </>
@@ -86,7 +88,8 @@ export function MealPhoto({ id, label, coachJournalId, coachClientId }: PhotoPro
 }
 
 const styles = StyleSheet.create({
-  viewer: { flex: 1, backgroundColor: color.bg, padding: space.lg, gap: space.lg },
+  viewer: { flex: 1, backgroundColor: color.bg, padding: space.lg },
+  content: { flex: 1, width: "100%", maxWidth: 620, alignSelf: "center", gap: space.lg },
   top: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
   full: { flex: 1, width: "100%" },

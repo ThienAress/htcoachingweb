@@ -66,7 +66,8 @@ function Directory({ search, setSearch, open, schedule }: DirectoryProps) {
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <FlatList data={results} keyExtractor={item => item.id} contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled" refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}
+        keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}
         ListHeaderComponent={(
           <View style={layout.stack}>
             <View style={layout.row}>

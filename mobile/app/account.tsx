@@ -91,7 +91,7 @@ export default function Account() {
 const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.sm },
   avatar: {
-    width: size.thumb, height: size.thumb, borderRadius: radius.xl, backgroundColor: color.subtle,
+    minWidth: size.thumb, minHeight: size.thumb, borderRadius: radius.xl, backgroundColor: color.subtle,
     alignItems: "center", justifyContent: "center",
   },
   initial: { ...type.screen, color: color.primary },

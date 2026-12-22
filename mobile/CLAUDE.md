@@ -40,7 +40,12 @@ giao việc app phải ghi "đọc `mobile/CLAUDE.md` trước".
 
 - Dùng token trong `src/theme.ts` và thành phần trong `src/ui/`. Component web (DOM, Tailwind, GSAP) không dùng được ở đây.
 - Mọi màn có đủ trạng thái: đang tải, rỗng, lỗi kèm thử lại, mất mạng, bị khóa. Nút ghi dữ liệu chặn bấm hai lần.
-- Nhãn trợ năng bằng tiếng Việt, vùng chạm tối thiểu `size.touch` (48), xem ở bề rộng 360, 390 và 420.
+- Nhãn trợ năng bằng tiếng Việt, vùng chạm tối thiểu `size.touch` (48). Cho chữ co hoặc xuống dòng, thử cả cỡ chữ hệ thống 1,3×.
+- Test bố cục lấy `screenWidths`, `setViewport` và `restoreViewport` từ `mobile/tests/viewports.ts`. Bộ cỡ chung gồm
+  320, 360, 390, 430, 744, 820, 1024 và 1180 px. Dùng `it.each(screenWidths)` cho màn có bố cục riêng.
+- Căn giữa nội dung với `width: "100%"`, `maxWidth: 620` trên máy tính bảng dọc và ngang. Đọc kích thước từ
+  `useWindowDimensions` hoặc `onLayout`. Giữ dữ liệu đang nhập khi xoay hoặc chia màn hình.
+- Kiểm tra vùng an toàn, bàn phím và nút chính trên máy thật theo [checklist](../docs/operations/app-pilot-checklist.md).
 - Lỗi hiện cho người dùng lấy từ `userMessage`. Tên bài tập giữ tiếng Anh.
 - Trạng thái của một bản ghi do một hàm dùng chung tính ra, mọi màn gọi hàm đó.
 - Quay lại đi theo lịch sử. Có mạng lại hoặc mở từ thông báo thì giữ nguyên màn và đích người dùng đang ở.
@@ -57,6 +62,6 @@ Chạy lần lượt từ gốc repo:
 5. Trong `mobile/`: `npx expo-doctor`, khi đổi thư viện hoặc cấu hình.
 
 - Test dùng dữ liệu giả và mock SDK native. Phần chưa thử trên máy thật (đăng nhập Google/Apple, thông báo đẩy, camera) ghi rõ `NOT RUN`.
-- Xem nhanh trên điện thoại: `node mobile/start-staging.cjs` với Expo Go, chỉ có thư viện bài tập và công thức. Các tính năng cần đăng nhập phải dùng
-  development build.
+- Chạy `node mobile/start-staging.cjs` với Expo Go để xem thư viện bài tập, công thức, TDEE và soạn buổi tập.
+  Mọi màn cần đăng nhập dùng development build vì Expo Go thiếu module Google native.
 - Đổi `packages/contracts` hoặc `server/` là đổi cả bản web: đưa qua staging trước, theo `docs/operations/runbooks/render-native-runtime.md`.

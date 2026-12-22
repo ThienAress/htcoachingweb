@@ -1,7 +1,8 @@
 import "../mealDevice";
 import type { CoachClientOverview } from "@htcoaching/contracts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Dimensions, RefreshControl } from "react-native";
+import { RefreshControl } from "react-native";
+import { expectKeyboardScroll, restoreViewport, screenWidths, setViewport } from "../viewports";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { CoachClients } from "../../src/coach/CoachClients";
 import { size } from "../../src/theme";
@@ -11,9 +12,7 @@ import { fail, ok, pending } from "../fixtures";
 import { assessments, progress, target, week } from "../journalFixtures";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
-const original = Dimensions.get("window");
-const originalScreen = Dimensions.get("screen");
-afterEach(() => Dimensions.set({ window: original, screen: originalScreen }));
+afterEach(restoreViewport);
 
 const client = { id: "a".repeat(24), name: "Đặng Bảo Anh" };
 const id = "b".repeat(24);
@@ -77,10 +76,11 @@ async function refresh() {
   await act(async () => { await control.latestRef.props.onRefresh?.(); });
 }
 
-it.each([360, 390, 420])("tìm tên không dấu, chuyển ngày và xem riêng các mục ở %i px", async width => {
-  Dimensions.set({ window: { ...original, width }, screen: { ...originalScreen, width } });
+it.each(screenWidths)("tìm tên không dấu, chuyển ngày và xem riêng các mục ở %i px", async width => {
+  setViewport(width);
   const { fetchImpl, send } = await mount();
   const input = await waitFor(() => screen.getByLabelText("Tìm khách theo tên"), { timeout: 10_000 });
+  expectKeyboardScroll(input);
   await fireEvent.changeText(input, "khác");
   expect(await screen.findByText("Không tìm thấy khách phù hợp.")).toBeVisible();
   await fireEvent.changeText(input, "dang bao");

@@ -1,6 +1,7 @@
 import "../mealDevice";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Dimensions, RefreshControl } from "react-native";
+import { RefreshControl } from "react-native";
+import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import CoachMeals from "../../app/coach-meals";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { size } from "../../src/theme";
@@ -9,9 +10,7 @@ import { fail, ok, pending } from "../fixtures";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 
-const original = Dimensions.get("window");
-const originalScreen = Dimensions.get("screen");
-afterEach(() => Dimensions.set({ window: original, screen: originalScreen }));
+afterEach(restoreViewport);
 const summary = {
   id: "a".repeat(24), clientId: "b".repeat(24), clientName: "Bảo Anh", dateKey: "2026-12-18",
   submittedAt: "2026-12-18T12:04:00.000Z", meals: ["Bún riêu", "Cơm"], isRead: false,
@@ -56,8 +55,8 @@ async function refresh() {
   await act(async () => { await control.latestRef.props.onRefresh?.(); });
 }
 
-it.each([360, 390, 420])("danh sách, ảnh riêng tư và khẩu phần ở %i px", async width => {
-  Dimensions.set({ window: { ...original, width }, screen: { ...originalScreen, width } });
+it.each(screenWidths)("danh sách, ảnh riêng tư và khẩu phần ở %i px", async width => {
+  setViewport(width);
   const { fetchImpl } = await mount();
   // Khi cache Jest trống, React Native nạp thêm module ở lần mở danh sách và ảnh đầu tiên.
   const card = await waitFor(() => screen.getByLabelText(label), { timeout: 10_000 });
@@ -71,7 +70,9 @@ it.each([360, 390, 420])("danh sách, ảnh riêng tư và khẩu phần ở %i 
   expect(screen.getAllByText("390 kcal")).toHaveLength(2);
   expect(await screen.findByLabelText("Gửi nhận xét")).toBeDisabled();
   await fireEvent.press(photo);
-  await fireEvent.press(await screen.findByLabelText("Đóng ảnh"));
+  const closePhoto = await screen.findByLabelText("Đóng ảnh");
+  expect(closePhoto.parent?.parent).toHaveStyle({ width: "100%", maxWidth: 620, alignSelf: "center" });
+  await fireEvent.press(closePhoto);
   await fireEvent.press(screen.getByLabelText("Quay lại danh sách bữa ăn"));
   expect(await screen.findByLabelText(label)).toBeVisible();
   expect(fetchImpl.mock.calls.some(([path]) => path.startsWith("/meal-photos/"))).toBe(false);

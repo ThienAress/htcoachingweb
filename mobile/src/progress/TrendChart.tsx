@@ -94,7 +94,7 @@ export function TrendChart({ title, readings, format, reference, levels }: Props
 
 const styles = StyleSheet.create({
   chart: { flexDirection: "row", gap: space.sm },
-  axis: { width: 74 },
+  axis: { width: "30%" },
   qualitative: { width: "36%" },
   tick: { position: "absolute", right: 0, width: "100%", textAlign: "right" },
 });

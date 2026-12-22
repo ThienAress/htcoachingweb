@@ -120,7 +120,58 @@ bản sửa native sau khi duyệt. Kiểm tra lại quyền và đồng bộ tr
 ## Kiểm tra trên máy thật
 
 Lặp lại từng ca phù hợp trên iOS và Android. Thử lúc mạng tốt, khi ngắt mạng và sau khi mở lại app.
-Kiểm tra nhãn tiếng Việt, tên bài tập tiếng Anh, trình đọc màn hình và bố cục 360, 390, 420 px.
+Kiểm tra nhãn tiếng Việt, tên bài tập tiếng Anh và trình đọc màn hình.
+
+### Bố cục từng màn trên máy thật
+
+**NOT RUN** — Chưa xác nhận trên thiết bị. Ghi mẫu máy, hệ điều hành, bản dựng, kích thước cửa sổ,
+cỡ chữ, hướng màn hình và kết quả cho từng màn. Đính kèm ảnh đã che thông tin cá nhân nếu gặp lỗi.
+
+- **Expo Go** — Từ gốc repo chạy `node mobile/start-staging.cjs`, mở mã QR trong Expo Go. Chỉ thử thư viện
+  bài tập, công thức (gồm trang chi tiết), TDEE và soạn buổi tập. Chế độ này không đăng nhập.
+- **Development build** — Mở bản dựng phát triển để thử đăng nhập và mọi màn cần tài khoản theo đúng vai trò.
+  Expo Go thiếu module Google native. Với chức năng AI, dùng môi trường giả lập đã duyệt.
+
+Thử từng dòng bên dưới ở cỡ chữ hệ thống **mặc định và 1,3×** trên ít nhất một Android rộng 360 px,
+một iPhone và một iPad hoặc máy tính bảng Android. Trên máy tính bảng thử **cả dọc và ngang**.
+Đối chiếu với [bộ cỡ cửa sổ dùng trong test](../../mobile/tests/viewports.ts).
+
+- [ ] Nội dung nằm giữa, rộng tối đa 620 trên máy tính bảng. Tên dài, số liệu và nhãn nút vẫn đọc đủ.
+  Cuộn tới nút chính, kiểm tra vùng chạm tối thiểu 48 × 48 và khoảng cách với các nút cạnh nhau.
+- [ ] Kiểm tra mép tai thỏ, thanh trạng thái, thanh tab và vùng vuốt về màn hình chính.
+  Mở bàn phím tại ô cuối, cuộn để thấy ô đang nhập và chạm được nút lưu hoặc gửi.
+- [ ] Nhập dở, xoay qua lại rồi thu và mở rộng cửa sổ chia đôi trên iPad. Kiểm tra nội dung,
+  lựa chọn, vị trí điểm trên biểu đồ và thao tác tiếp tục sửa hoặc lưu.
+
+| Màn cần thử | Thao tác cần quan sát ở cả hai cỡ chữ |
+| --- | --- |
+| Khởi động, đăng nhập, khôi phục phiên và kiểm tra quyền | Xem trạng thái chờ, lỗi, nút Google, Apple, thử lại và màn dành cho tài khoản làm việc trên web. |
+| Thanh tab khách và HLV | Mở từng tab, kiểm tra nhãn khi HLV có đủ quyền và sau khi chuyển vai trò. |
+| Hôm nay | Chuyển ngày, mở chuông và các lối tắt. |
+| Nhật ký và thói quen | Sửa thông tin sức khỏe, thói quen, ghi chú, báo cáo tuần và xem lịch sử. |
+| Tiến trình | Đổi khoảng ngày và vùng cơ thể, chạm điểm, chuyển điểm trước và sau, đọc trục và báo cáo. |
+| Bữa ăn | Tạo, sửa bữa, chọn và phóng to ảnh, đóng ảnh, nhập nhận xét và nộp ngày. |
+| Quét món ăn | Xem bước đồng ý, ảnh, các thành phần, chỉnh khẩu phần và kiểm tra nút lưu. |
+| Danh sách thực đơn | Chuyển trang và mở một thực đơn. |
+| Thực đơn đã lưu | Xem chi tiết từng món, khẩu phần và tổng dinh dưỡng. |
+| Tạo thực đơn | Sửa sở thích, chỉ số dinh dưỡng, tìm món, tự chọn, xem gợi ý và lưu nháp. |
+| TDEE | Nhập số thập phân, chọn mức vận động, mục tiêu và đọc kết quả. |
+| Thư viện công thức | Tìm, lọc, chuyển trang và mở món. |
+| Chi tiết công thức | Đọc nguyên liệu, hướng dẫn dài, xem phần lưu và đánh giá khi có quyền. |
+| Tập luyện | Xem gói tập, lịch sử và mở các công cụ. |
+| Lịch tập | Chuyển ngày và thử các trường của biểu mẫu đặt lịch. |
+| Danh sách giáo án | Chuyển trang và mở giáo án có tiêu đề dài. |
+| Chi tiết giáo án | Kiểm tra từng phần, chỉ số bài tập, hướng dẫn và nhận xét. |
+| Thư viện bài tập | Tìm, lọc theo cơ và dụng cụ, chuyển trang. |
+| Hướng dẫn bài tập | Xem ảnh, tên dài, hướng dẫn và đánh giá khi có quyền. |
+| Soạn buổi tập | Thêm, chọn từ thư viện, sửa ghi chú cuối hộp thoại, hủy, lưu và mở phần xuất PDF. |
+| HT Assistant | Thử lịch sử, đồng ý, công tắc tìm kiếm, nhập nhiều dòng, gửi, dừng và báo cáo. |
+| Thông báo | Lọc, đánh dấu đã đọc, phân trang, thử công tắc và cài đặt email, thông báo đẩy. |
+| Tài khoản | Kiểm tra tên và email dài, thiết bị, liên kết Apple, đổi vai trò, đăng xuất và màn xác nhận xóa. |
+| HLV · Check-in | Tìm khách, xem chữ viết tắt, chọn gói, ngày giờ, nhóm cơ, ghi chú và xác nhận. |
+| HLV · Lịch sử | Lọc, xem chi tiết và thử biểu mẫu sửa check-in. |
+| HLV · Khách của tôi | Tìm khách, xem lịch dạy, hồ sơ, nhật ký, dinh dưỡng, sức khỏe, lịch sử và giáo án. |
+| HLV · Bữa ăn khách | Lọc danh sách, mở chi tiết, phóng to và đóng ảnh, nhập nhận xét. |
 
 ### Tài khoản và xác thực lại
 
