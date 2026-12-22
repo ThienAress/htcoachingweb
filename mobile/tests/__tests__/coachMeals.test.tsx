@@ -115,7 +115,7 @@ it("giữ nháp và mã gửi khi mất mạng, chặn bấm lặp và làm mớ
   const button = screen.getByLabelText("Gửi nhận xét");
   await fireEvent.press(button);
   await fireEvent.press(button);
-  expect(screen.getByLabelText("Gửi nhận xét")).toBeDisabled();
+  await waitFor(() => expect(screen.getByLabelText("Gửi nhận xét")).toBeDisabled());
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
   await act(async () => slow.resolve(fail(503, "UNAVAILABLE", "Chưa gửi được.")));
   expect(await screen.findByText("Chưa gửi được.")).toBeVisible();

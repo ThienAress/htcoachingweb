@@ -470,8 +470,8 @@ function Header() {
           id="mobile-menu-drawer"
           aria-hidden={!menuOpen}
           inert={!menuOpen}
-          className={`fixed inset-x-2 bottom-0 top-[73px] z-10 transform transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto bg-gradient-to-b from-[#e8810c] via-[#75440c] to-[#1a1a1a] ${
-            menuOpen ? "translate-x-0" : "translate-x-[calc(100%+0.5rem)]"
+          className={`fixed inset-0 top-[73px] z-10 transform transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto bg-gradient-to-b from-[#e8810c] via-[#75440c] to-[#1a1a1a] ${
+            menuOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
           <div className="flex flex-col min-h-full px-5 py-6 gap-5">

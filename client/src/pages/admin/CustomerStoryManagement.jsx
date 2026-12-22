@@ -94,6 +94,10 @@ const extractId = (value) => {
   return String(value);
 };
 
+// The current API and public page both treat zero as a missing position.
+const minHeroPosition = 1;
+const clampHeroPosition = (value) => Math.max(minHeroPosition, Math.min(100, value));
+
 const storyToForm = (story) => ({
   orderId: extractId(story.orderId),
   trainerId: extractId(story.trainerId),
@@ -115,7 +119,7 @@ const storyToForm = (story) => ({
   beforeImg: Array.isArray(story.beforeImg) ? story.beforeImg : (story.beforeImg ? [story.beforeImg] : []),
   afterImg: Array.isArray(story.afterImg) ? story.afterImg : (story.afterImg ? [story.afterImg] : []),
   heroImage: story.heroImage || "",
-  heroPosition: Number(story.heroPosition ?? 50),
+  heroPosition: clampHeroPosition(Number(story.heroPosition) || 50),
   milestones: Array.isArray(story.milestones) ? story.milestones.map(m => ({
     ...m,
     _id: m._id || Math.random().toString(36).substr(2, 9),
@@ -169,7 +173,7 @@ const buildPayload = (form) => {
     beforeImg: Array.isArray(form.beforeImg) ? form.beforeImg.filter(Boolean) : [],
     afterImg: Array.isArray(form.afterImg) ? form.afterImg.filter(Boolean) : [],
     heroImage: form.heroImage,
-    heroPosition: Number(form.heroPosition ?? 50),
+    heroPosition: form.heroPosition,
     milestones,
     status: form.status,
     featured: form.featured,
@@ -353,6 +357,8 @@ const CustomerStoryManagement = () => {
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
+
+  const setHeroPosition = (value) => updateForm("heroPosition", clampHeroPosition(value));
 
   const handleImageUpload = async (field, file) => {
     if (!file) return;
@@ -1147,35 +1153,34 @@ const CustomerStoryManagement = () => {
                     <div
                       role="slider"
                       aria-label="Vị trí ảnh nền"
-                      aria-valuemin={0}
+                      aria-valuemin={minHeroPosition}
                       aria-valuemax={100}
-                      aria-valuenow={form.heroPosition ?? 50}
+                      aria-valuenow={form.heroPosition}
                       aria-orientation="vertical"
                       tabIndex={0}
                       onKeyDown={(event) => {
-                        const current = Number(form.heroPosition ?? 50);
+                        const current = form.heroPosition;
                         const positions = {
                           ArrowUp: current + 1,
                           ArrowDown: current - 1,
                           ArrowRight: current + 1,
                           ArrowLeft: current - 1,
-                          Home: 0,
+                          Home: minHeroPosition,
                           End: 100,
                         };
                         if (!Object.hasOwn(positions, event.key)) return;
                         event.preventDefault();
-                        updateForm("heroPosition", Math.min(100, Math.max(0, positions[event.key])));
+                        setHeroPosition(positions[event.key]);
                       }}
                       className="group relative h-44 w-full cursor-grab overflow-hidden rounded-lg border border-slate-200 bg-slate-100 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         const container = e.currentTarget;
                         const startY = e.clientY;
-                        const startPos = Number(form.heroPosition ?? 50);
+                        const startPos = form.heroPosition;
                         const onMove = (moveEvent) => {
                           const delta = moveEvent.clientY - startY;
-                          const pct = Math.max(0, Math.min(100, startPos + (delta / container.offsetHeight) * 100));
-                          updateForm("heroPosition", Math.round(pct));
+                          setHeroPosition(Math.round(startPos + (delta / container.offsetHeight) * 100));
                         };
                         const onUp = () => {
                           document.removeEventListener("mousemove", onMove);
@@ -1187,11 +1192,10 @@ const CustomerStoryManagement = () => {
                       onTouchStart={(e) => {
                         const container = e.currentTarget;
                         const startY = e.touches[0].clientY;
-                        const startPos = Number(form.heroPosition ?? 50);
+                        const startPos = form.heroPosition;
                         const onMove = (moveEvent) => {
                           const delta = moveEvent.touches[0].clientY - startY;
-                          const pct = Math.max(0, Math.min(100, startPos + (delta / container.offsetHeight) * 100));
-                          updateForm("heroPosition", Math.round(pct));
+                          setHeroPosition(Math.round(startPos + (delta / container.offsetHeight) * 100));
                         };
                         const onEnd = () => {
                           container.removeEventListener("touchmove", onMove);
@@ -1205,7 +1209,7 @@ const CustomerStoryManagement = () => {
                         src={getPreviewImageUrl(form.heroImage)}
                         alt="Hero preview"
                         className="pointer-events-none absolute inset-x-0 h-[200%] w-full object-cover"
-                        style={{ top: `${-((Number(form.heroPosition ?? 50)) / 100) * 100}%` }}
+                        style={{ top: `${-form.heroPosition}%` }}
                         draggable={false}
                       />
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
@@ -1214,7 +1218,7 @@ const CustomerStoryManagement = () => {
                         </span>
                       </div>
                       <span className="absolute bottom-2 right-2 rounded bg-black/50 px-2 py-0.5 text-[10px] font-semibold text-white">
-                        {form.heroPosition ?? 50}%
+                        {form.heroPosition}%
                       </span>
                     </div>
                   </Field>

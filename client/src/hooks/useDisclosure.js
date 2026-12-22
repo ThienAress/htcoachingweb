@@ -6,6 +6,7 @@ export function useDisclosure() {
   const id = useId();
   const root = useRef(null);
   const trigger = useRef(null);
+  const pointerType = useRef(null);
   const leaveTimer = useRef(null);
   const [mode, setMode] = useState(null);
   const open = mode !== null;
@@ -47,9 +48,7 @@ export function useDisclosure() {
         if (event.pointerType !== "mouse") return;
         // Allow the pointer to cross the gap between the trigger and the panel.
         leaveTimer.current = window.setTimeout(() => {
-          if (!root.current?.contains(document.activeElement)) {
-            setMode((value) => value === "hover" ? null : value);
-          }
+          setMode((value) => value === "hover" ? null : value);
         }, 150);
       },
     },
@@ -57,7 +56,16 @@ export function useDisclosure() {
       ref: trigger,
       "aria-controls": id,
       "aria-expanded": open,
-      onClick: () => setMode((value) => value === "press" ? null : "press"),
+      onPointerDown(event) {
+        pointerType.current = event.pointerType;
+      },
+      onClick(event) {
+        // A keyboard click has zero detail, even if a mouse was used earlier.
+        const mouse = event.detail > 0 && pointerType.current === "mouse";
+        pointerType.current = null;
+        if (mouse) setMode("hover");
+        else setMode((value) => value === "press" ? null : "press");
+      },
     },
     panelProps: { id },
   };

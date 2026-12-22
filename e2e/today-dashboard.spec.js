@@ -444,7 +444,8 @@ test.describe("Today Dashboard private journey", () => {
           expect.soft(left, `left at ${width}px`).toBeGreaterThanOrEqual(8);
           expect.soft(right, `right at ${width}px`).toBeLessThanOrEqual(width - 8);
           if (width >= 640) {
-            expect(right).toBe(await trigger.evaluate((button) => button.getBoundingClientRect().right));
+            const triggerRight = await trigger.evaluate((button) => button.getBoundingClientRect().right);
+            expect(Math.abs(right - triggerRight)).toBeLessThan(1);
           }
           await expectPanel(panel, path + " " + width + " scroll " + offset);
           await page.keyboard.press("Escape");

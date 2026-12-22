@@ -54,14 +54,14 @@ export const expectNoOverflow = async (page, name) => {
 
 // A fixed popover cannot use document scrolling. Its scrollable body can be
 // taller than the viewport, but neither its frame nor its controls may be clipped.
-export const expectPanel = async (panel, name) => {
+export const expectPanel = async (panel, name, { margin = 8 } = {}) => {
   await expect(panel).toBeVisible();
-  await expect.poll(() => panel.evaluate((root) => {
+  await expect.poll(() => panel.evaluate((root, margin) => {
     const frame = root.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
     const issues = [];
     if (getComputedStyle(root).opacity !== "1") issues.push(["panel not fully open"]);
-    if (frame.left < 8 || frame.right > width - 8) {
+    if (frame.left < margin || frame.right > width - margin) {
       issues.push(["viewport", frame.left, frame.right, width]);
     }
     let fixed = false;
@@ -89,7 +89,8 @@ export const expectPanel = async (panel, name) => {
     };
     const check = (rect, parent, label) => {
       if (!rect.width || !rect.height) return;
-      if (rect.left < frame.left - 1 || rect.right > frame.right + 1) {
+      // A full-width drawer still needs a safe inset for its text and actions.
+      if (rect.left < Math.max(8, frame.left - 1) || rect.right > Math.min(width - 8, frame.right + 1)) {
         issues.push(["outside panel", label, rect.left, rect.right]);
       }
       for (let node = parent; node && root.contains(node); node = node.parentElement) {
@@ -118,5 +119,5 @@ export const expectPanel = async (panel, name) => {
       for (const rect of range.getClientRects()) check(rect, text.parentElement, text.data.trim());
     }
     return issues.slice(0, 5);
-  }), { timeout: 5000, message: name }).toEqual([]);
+  }, margin), { timeout: 5000, message: name }).toEqual([]);
 };

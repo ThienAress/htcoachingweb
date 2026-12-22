@@ -160,9 +160,9 @@ function CategoryTab({ cat, selected, subCategory, onSelect }) {
       <button
         type="button"
         {...(subs ? menu.triggerProps : {})}
-        onClick={() => {
+        onClick={(event) => {
           onSelect("");
-          if (subs) menu.triggerProps.onClick();
+          if (subs) menu.triggerProps.onClick(event);
         }}
         className={`px-5 py-2 rounded-full text-fluid-xs font-bold whitespace-nowrap transition-[color,background-color,box-shadow,scale] duration-300 motion-reduce:transition-none flex items-center gap-1.5 ${
           selected && !subCategory
