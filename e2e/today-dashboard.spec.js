@@ -415,6 +415,34 @@ test.describe("Today Dashboard private journey", () => {
     );
   });
 
+  for (const path of ["/notifications", "/dashboard/today"]) {
+    test(`keeps the notification popover inside the viewport on ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(path);
+      if (path === "/dashboard/today") {
+        await expect(page.getByRole("heading", { name: "Tổng quan hôm nay" })).toBeVisible();
+      }
+      const trigger = page.getByRole("button", { name: /Thông báo, 1 chưa đọc/ });
+      const panel = page.getByRole("dialog", { name: "Thông báo và tùy chọn" });
+      for (const width of [320, 360, 390, 420, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await trigger.click();
+        await expect(panel).toBeVisible();
+        const { left, right, viewport } = await panel.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          return { left: bounds.left, right: bounds.right, viewport: window.innerWidth };
+        });
+        expect.soft(left, `left at ${width}px`).toBeGreaterThanOrEqual(8);
+        expect.soft(right, `right at ${width}px`).toBeLessThanOrEqual(viewport - 8);
+        if (width === 1280) {
+          expect(right).toBe(await trigger.evaluate((button) => button.getBoundingClientRect().right));
+        }
+        await page.keyboard.press("Escape");
+        await expect(panel).toBeHidden();
+      }
+    });
+  }
+
   test("opens the notification popover with keyboard-safe dismissal", async ({
     page,
   }) => {
