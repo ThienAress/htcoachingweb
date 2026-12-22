@@ -10,7 +10,7 @@
   "testFiles": {
     "client": 209,
     "server": 448,
-    "e2e": 35
+    "e2e": 36
   },
   "serverModules": {
     "models": 89,
