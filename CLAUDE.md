@@ -25,6 +25,7 @@ Nền tảng coaching thể hình: website public (SEO), workspace HLV/admin, c�
 - `server/`: Express 5, Mongoose 9/MongoDB, JWT trong httpOnly cookie + CSRF, Passport Google OAuth.
 - `packages/contracts/` định nghĩa request và DTO của `/api/v1` bằng Zod 4, xuất ESM, kiểu TypeScript và OpenAPI 3.1.
 - `mobile/` dùng Expo Router, React Native và TanStack Query. Phiên app dùng Bearer và SecureStore.
+  Đọc [luật riêng của app](mobile/CLAUDE.md) trước khi sửa `mobile/` hoặc viết plan app cho Codex.
   Xem [cách nối gói và thêm endpoint v1](docs/specs/contracts-and-mobile-wiring.md).
 - `e2e/` Playwright · `workers/` Cloudflare watchdog · `scripts/` release/ops/security gates · `docs/` tài liệu.
 - Luồng backend: route → controller → service → model. Frontend gọi API qua `client/src/services/*.service.js`

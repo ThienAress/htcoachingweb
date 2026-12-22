@@ -1,8 +1,11 @@
 # HT Coaching cho iOS và Android
 
 Ứng dụng dùng Expo SDK 58, Expo Router và development build có mã native của Google, Apple và SecureStore.
-Khách hàng có thể xem hồ sơ, quản lý thiết bị và đăng xuất. Hôm nay, Bữa ăn và Tập luyện đang có màn hình
-trống. Tài khoản huấn luyện viên và quản trị viên nhận hướng dẫn làm việc trên web.
+Khách hàng dùng Hôm nay, Tập luyện, Bữa ăn, nhật ký, tiến trình, giáo án, công cụ dinh dưỡng, công thức, thư viện
+bài tập, Meal Scan và HT Assistant. Huấn luyện viên và quản trị viên xem khách và check-in buổi tập khi máy chủ
+bật cờ cho tài khoản đó. Hành vi từng phần nằm ở các file `docs/specs/app-*.md`.
+
+Luật khi sửa app: [CLAUDE.md](CLAUDE.md).
 
 ## Cài đặt
 
@@ -40,6 +43,9 @@ Máy ảo Android có thể dùng `http://10.0.2.2:5000` cho API development ch�
 Từ `mobile/`, chạy `npx expo run:android` khi đã có Android SDK và máy ảo hoặc thiết bị.
 Trên macOS với Xcode, chạy `npx expo run:ios`. Cài lại bản native khi đổi plugin, định danh hoặc URL scheme.
 Khi đã có development build, dùng `npm start` để chạy Metro rồi mở app đã cài. Expo Go thiếu module Google native.
+
+Xem nhanh bằng Expo Go: từ gốc repo chạy `node mobile/start-staging.cjs`. Bản này chỉ mở thư viện bài tập và công thức
+đọc từ API công khai của staging, không đăng nhập.
 
 `eas.json` khai báo ba profile development, preview và production. Phiên bản runtime theo phiên bản app
 trong `package.json`. Các bước kiểm tra dưới đây chạy cục bộ.
