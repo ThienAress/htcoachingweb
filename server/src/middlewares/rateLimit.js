@@ -80,10 +80,10 @@ export const scheduleMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi lịch tập. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi lịch tập. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi lịch tập nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const todayDashboardReadLimiter = rateLimit({
@@ -153,10 +153,10 @@ export const savedMealPlanMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi meal plan. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi meal plan. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi thực đơn nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const coachingHabitMutationLimiter = rateLimit({
