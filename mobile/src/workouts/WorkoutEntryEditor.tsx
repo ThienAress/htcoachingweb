@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Text, View } from "react-native";
-import { useMember } from "../auth/AuthGate";
 import { Choice, Field } from "../meals/fields";
 import { type } from "../theme";
 import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
+import { useCatalog } from "../ui/CatalogAccess";
 import { Action, Page } from "../ui/controls";
 import { layout, Pager } from "../ui/QueryContent";
 import { useOffline } from "../ui/useOffline";
@@ -14,14 +14,14 @@ import { muscleGroups, workoutSections, type PlanEntry } from "./planner";
 type PickExercise = (name: string, muscle: string) => void;
 
 function ExercisePicker({ onSelect }: { onSelect: PickExercise }) {
-  const { profile, session } = useMember();
+  const { workouts, cacheKey } = useCatalog();
   const [page, setPage] = useState(1);
   const [value, setValue] = useState("");
   const [search, setSearch] = useState("");
   const filters = search ? { search } : {};
   const query = useQuery({
-    ...sessionRead, queryKey: ["exercises", profile.id, page, filters],
-    queryFn: () => session.workouts.exercises(page, filters),
+    ...sessionRead, queryKey: ["exercises", cacheKey, page, filters],
+    queryFn: () => workouts.exercises(page, filters),
   });
   const data = readable(query);
   function find() {

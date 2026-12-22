@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ReviewTarget } from "../api/catalogReviews";
 import { userMessage } from "../api/client";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
 import { Field } from "../meals/fields";
 import { color, size, space, type } from "../theme";
 import { readable, ReadStatus, sessionRead } from "./Catalog";

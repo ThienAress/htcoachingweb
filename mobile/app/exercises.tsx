@@ -1,13 +1,12 @@
 import type { ExerciseQuery } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useMember } from "../src/auth/AuthGate";
 import { Choice, Field } from "../src/meals/fields";
 import { radius, size, type } from "../src/theme";
-import { Catalog, readable, sessionRead } from "../src/ui/Catalog";
+import { Catalog, CatalogImage, readable, sessionRead } from "../src/ui/Catalog";
+import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
 import { ExerciseSuggestion } from "../src/workouts/ExerciseSuggestion";
@@ -20,14 +19,14 @@ const equipment = {
 const levels = ["1", "2", "3", "4", "5", "unrated"] as const;
 
 export default function ExerciseLibrary() {
-  const { session, profile, mode } = useMember();
+  const { workouts, cacheKey, mode } = useCatalog();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<ExerciseQuery>({});
   const [draft, setDraft] = useState<ExerciseQuery>({});
   const [expanded, setExpanded] = useState(false);
   const query = useQuery({
-    ...sessionRead, queryKey: ["exercises", profile.id, page, filters],
-    queryFn: () => session.workouts.exercises(page, filters),
+    ...sessionRead, queryKey: ["exercises", cacheKey, page, filters],
+    queryFn: () => workouts.exercises(page, filters),
   });
   const groups = readable(query)?.muscleGroups ?? [];
   function apply(next: ExerciseQuery) {
@@ -85,7 +84,8 @@ export default function ExerciseLibrary() {
     </View>
   );
   return (
-    <Catalog title="Hệ thống bài tập" empty="Chưa tìm thấy bài tập phù hợp." query={query} controls={(
+    <Catalog title="Hệ thống bài tập" empty="Chưa tìm thấy bài tập phù hợp." query={query}
+      onRefresh={workouts.refreshExercises} controls={(
       <>
         <Action label="Tạo lịch tập PDF" tone="primary" onPress={() => router.push("/workout-planner")} />
         <Text style={type.heading} accessibilityRole="header">Thư viện bài tập</Text>
@@ -94,15 +94,15 @@ export default function ExerciseLibrary() {
     )}
       footer={(
         <View style={layout.stack}>
-          <ExerciseSuggestion />
-          {mode === "customer" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
+          {mode !== "public" && <ExerciseSuggestion />}
+          {mode !== "coach" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
           <Action label="Công thức nấu ăn" onPress={() => router.navigate("/recipes")} />
         </View>
       )}
       onPage={setPage} renderItem={item => (
         <Pressable accessibilityRole="button" accessibilityLabel={"Xem bài " + item.name} style={[layout.card, layout.row]}
           onPress={() => router.push({ pathname: "/exercise", params: { id: item.id } })}>
-          {item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.image} cachePolicy="memory-disk" />}
+          <CatalogImage uri={item.imageUrl} style={styles.image} />
           <View style={layout.fill}>
             <Text style={type.heading}>{item.name}</Text>
             <Text style={type.body}>{muscleLabel(item.muscleGroup)}</Text>

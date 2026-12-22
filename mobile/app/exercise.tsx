@@ -1,13 +1,12 @@
 import type { ExerciseDetail } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
-import { useMember } from "../src/auth/AuthGate";
 import { Choice } from "../src/meals/fields";
 import { radius, type } from "../src/theme";
-import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
+import { CatalogImage, readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
+import { useCatalog } from "../src/ui/CatalogAccess";
 import { CatalogReviews } from "../src/ui/CatalogReviews";
 import { Action, Notice, Page } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
@@ -67,9 +66,9 @@ function ExerciseSteps({ steps }: { steps: ExerciseDetail["instructions"] }) {
 
 export default function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { profile, session } = useMember();
+  const { workouts, cacheKey, mode } = useCatalog();
   const query = useQuery({
-    ...sessionRead, queryKey: ["exercise", profile.id, id], queryFn: () => session.workouts.exercise(id),
+    ...sessionRead, queryKey: ["exercise", cacheKey, id], queryFn: () => workouts.exercise(id),
   });
   const item = readable(query);
   return (
@@ -78,8 +77,8 @@ export default function ExerciseScreen() {
       <ReadStatus query={query} loading="Đang tải hướng dẫn…" />
       {item && (
         <>
-          {item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.photo} contentFit="contain"
-            cachePolicy="memory-disk" accessibilityLabel={"Minh họa " + item.name} />}
+          <CatalogImage uri={item.imageUrl} style={styles.photo} contentFit="contain"
+            accessibilityLabel={"Minh họa " + item.name} />
           <View style={layout.stack}>
             <Text style={type.title}>{item.name}</Text>
             <Text style={layout.accent}>{muscleLabel(item.muscleGroup)}</Text>
@@ -92,7 +91,7 @@ export default function ExerciseScreen() {
             pathname: "/workout-planner", params: { exerciseId: item.id },
           })} />
           <ExerciseSteps key={"steps-" + item.id} steps={item.instructions} />
-          <CatalogReviews key={"reviews-" + item.id} target="exercises" id={item.id} />
+          {mode !== "public" && <CatalogReviews key={"reviews-" + item.id} target="exercises" id={item.id} />}
         </>
       )}
     </Page>

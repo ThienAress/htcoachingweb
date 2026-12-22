@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ApiError } from "../api/client";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
 
 export function useMealAccessError(error: unknown, reportId?: string, clientId?: string) {
   const cache = useQueryClient();

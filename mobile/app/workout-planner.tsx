@@ -4,9 +4,9 @@ import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import FileDown from "lucide-react-native/icons/file-down";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { useMember } from "../src/auth/AuthGate";
 import { color, type } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
+import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action, Notice, Page } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
 import { TrackingHeader } from "../src/ui/Tracking";
@@ -59,14 +59,14 @@ function RemoveEntry({ name, onRemove }: { name?: string; onRemove: () => void }
 }
 
 export default function WorkoutPlanner() {
-  const { profile, session } = useMember();
+  const { workouts, cacheKey, mode } = useCatalog();
   const { exerciseId = "" } = useLocalSearchParams<{ exerciseId?: string }>();
   const focused = useIsFocused();
   const [entries, setEntries] = useState<PlanEntry[]>([]);
   const [editing, setEditing] = useState<PlanEntry>();
   const exercise = useQuery({
-    ...sessionRead, queryKey: ["exercise", profile.id, exerciseId],
-    queryFn: () => session.workouts.exercise(exerciseId), enabled: focused && !!exerciseId,
+    ...sessionRead, queryKey: ["exercise", cacheKey, exerciseId],
+    queryFn: () => workouts.exercise(exerciseId), enabled: focused && !!exerciseId,
     staleTime: 60_000,
   });
   const selected = exerciseId && readable(exercise);
@@ -126,7 +126,7 @@ export default function WorkoutPlanner() {
         </View>
       ))}
       {!!entries.length && <RemoveEntry onRemove={() => setEntries([])} />}
-      <ExerciseSuggestion />
+      {mode !== "public" && <ExerciseSuggestion />}
       {focused && initial && (
         <WorkoutEntryEditor key={exerciseId || initial.id} initial={initial} groups={groups.map(item => item.group)}
           onSave={save} onClose={close} />

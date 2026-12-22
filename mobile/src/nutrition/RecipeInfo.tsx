@@ -1,8 +1,8 @@
 import type { CatalogRecipeItem, RecipeDetail } from "@htcoaching/contracts";
-import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 import { Totals } from "../meals/MealList";
 import { radius, type } from "../theme";
+import { CatalogImage } from "../ui/Catalog";
 import { layout } from "../ui/QueryContent";
 
 const translations: Record<string, string> = {
@@ -25,8 +25,7 @@ export function RecipeInfo({ data }: { data: NonNullable<CatalogRecipeItem["deta
   const info = [recipeLabel(category), recipeLabel(area), prepTime].filter(Boolean);
   return (
     <>
-      {thumbnail && <Image source={{ uri: thumbnail }} style={styles.cover} contentFit="cover"
-        cachePolicy="memory-disk" accessibilityLabel="Ảnh món ăn" />}
+      <CatalogImage uri={thumbnail} style={styles.cover} contentFit="cover" accessibilityLabel="Ảnh món ăn" />
       {!!info.length && <Text style={type.small}>{info.join(" · ")}</Text>}
     </>
   );

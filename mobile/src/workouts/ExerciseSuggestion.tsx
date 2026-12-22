@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { userMessage } from "../api/client";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
 import { Field } from "../meals/fields";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "../api/client";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
 import { useMealAccessError } from "../coach/mealAccess";
 import { color, radius, size, space, type } from "../theme";
 import { Action, Loading } from "../ui/controls";

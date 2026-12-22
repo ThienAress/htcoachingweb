@@ -5,12 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { useMember } from "../src/auth/AuthGate";
 import { Choice, Field } from "../src/meals/fields";
 import { Totals } from "../src/meals/MealList";
 import { MacroFields } from "../src/nutrition/MacroFields";
 import { estimate, macros, manualTarget, targetKey } from "../src/nutrition/targets";
 import { type } from "../src/theme";
+import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action, Notice, Page } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
 import { TrackingHeader } from "../src/ui/Tracking";
@@ -25,7 +25,7 @@ const planLabels: Record<string, string> = {
 const fields = { age: "Tuổi", height: "Chiều cao (cm)", weight: "Cân nặng (kg)" };
 
 export default function Tdee() {
-  const { profile } = useMember();
+  const { cacheKey, mode } = useCatalog();
   const cache = useQueryClient();
   const [form, setForm] = useState<TdeeForm>(createDefaultTdeeForm);
   const [manual, setManual] = useState(false);
@@ -35,7 +35,7 @@ export default function Tdee() {
 
   function selectTarget(value: MealTotals) {
     // Màn tạo thực đơn chỉ đọc mục tiêu sau khi tải xong điều kiện ăn.
-    const key = targetKey(profile.id);
+    const key = targetKey(cacheKey);
     cache.setQueryDefaults(key, { gcTime: Infinity });
     cache.setQueryData(key, value);
     router.push("/meal-builder");
@@ -70,14 +70,16 @@ export default function Tdee() {
           setForm(createDefaultTdeeForm());
           setAmounts(macros);
           setResult(undefined);
-          cache.removeQueries({ queryKey: targetKey(profile.id), exact: true });
+          cache.removeQueries({ queryKey: targetKey(cacheKey), exact: true });
         }} />
       </View>
       {manual ? (
         <View style={layout.card}>
           <MacroFields form={amounts} onChange={setAmounts} />
           {target ? <Totals value={target} /> : <Text style={type.small}>Nhập ít nhất một lượng lớn hơn 0.</Text>}
-          <Action label="Dùng cho thực đơn" disabled={!target} tone="primary" onPress={() => target && selectTarget(target)} />
+          {mode === "customer" && (
+            <Action label="Dùng cho thực đơn" disabled={!target} tone="primary" onPress={() => target && selectTarget(target)} />
+          )}
         </View>
       ) : (
         <>
@@ -135,7 +137,9 @@ export default function Tdee() {
                   <View style={layout.stack} key={key}>
                     <Text style={type.label}>{planLabels[key]} ({key})</Text>
                     <Totals value={value} />
-                    <Action label={"Chọn " + (planLabels[key] ?? key).toLocaleLowerCase("vi")} onPress={() => selectTarget(value)} />
+                    {mode === "customer" && (
+                      <Action label={"Chọn " + (planLabels[key] ?? key).toLocaleLowerCase("vi")} onPress={() => selectTarget(value)} />
+                    )}
                   </View>
                 );
               })}

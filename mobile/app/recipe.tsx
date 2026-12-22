@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
-import { useMember } from "../src/auth/AuthGate";
 import { RecipeActions, RecipeSource } from "../src/nutrition/RecipeActions";
 import { RecipeInfo, RecipeNutrition } from "../src/nutrition/RecipeInfo";
 import { type } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
+import { useCatalog } from "../src/ui/CatalogAccess";
 import { CatalogReviews } from "../src/ui/CatalogReviews";
 import { Action, Page } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
@@ -13,9 +13,9 @@ import { TrackingHeader } from "../src/ui/Tracking";
 
 export default function Recipe() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { profile, session, mode } = useMember();
+  const { nutrition, cacheKey, mode } = useCatalog();
   const query = useQuery({
-    ...sessionRead, queryKey: ["recipe", profile.id, slug], queryFn: () => session.nutrition.recipe(slug),
+    ...sessionRead, queryKey: ["recipe", cacheKey, slug], queryFn: () => nutrition.recipe(slug),
   });
   const item = readable(query);
   return (
@@ -28,7 +28,7 @@ export default function Recipe() {
           {!!item.nameEn && item.nameEn !== item.name && <Text style={type.small}>{item.nameEn}</Text>}
           <RecipeInfo data={item} />
           {!!item.tags.length && <Text style={type.small}>{item.tags.join(" · ")}</Text>}
-          <RecipeActions key={item.id} item={item} slug={slug} />
+          {mode !== "public" && <RecipeActions key={item.id} item={item} slug={slug} />}
           <RecipeNutrition value={item.nutrition} />
           <View style={layout.card}>
             <Text style={type.heading} accessibilityRole="header">Nguyên liệu</Text>
@@ -45,8 +45,8 @@ export default function Recipe() {
             ))}
           </View>
           {item.sourceUrl && <RecipeSource key={item.sourceUrl} url={item.sourceUrl} />}
-          <CatalogReviews key={"reviews-" + item.id} target="recipes" id={item.id} />
-          {mode === "customer" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
+          {mode !== "public" && <CatalogReviews key={"reviews-" + item.id} target="recipes" id={item.id} />}
+          {mode !== "coach" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
           <Action label="Hệ thống bài tập" onPress={() => router.navigate("/exercises")} />
         </>
       )}

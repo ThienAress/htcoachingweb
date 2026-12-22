@@ -7,7 +7,7 @@ import Share2 from "lucide-react-native/icons/share-2";
 import { useRef, useState } from "react";
 import { Linking, Share, Text, View } from "react-native";
 import { userMessage } from "../api/client";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
 import { color, type } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";

@@ -4,11 +4,11 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { RecipeFilters } from "../src/api/nutrition";
-import { useMember } from "../src/auth/AuthGate";
 import { Choice, Field } from "../src/meals/fields";
 import { RecipeInfo, recipeLabel } from "../src/nutrition/RecipeInfo";
 import { type } from "../src/theme";
 import { Catalog, readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
+import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
 
@@ -29,7 +29,7 @@ function RecipeCard({ item }: { item: CatalogRecipeItem }) {
 }
 
 export default function RecipeLibrary() {
-  const { profile, session, mode } = useMember();
+  const { nutrition, cacheKey, mode } = useCatalog();
   const [saved, setSaved] = useState(false);
   const [country, setCountry] = useState("");
   const [page, setPage] = useState(1);
@@ -37,11 +37,11 @@ export default function RecipeLibrary() {
   const [draft, setDraft] = useState<RecipeFilters>({});
   const [expanded, setExpanded] = useState(false);
   const options = useQuery({
-    ...sessionRead, queryKey: ["recipe-filters", profile.id], queryFn: session.nutrition.filters, enabled: expanded,
+    ...sessionRead, queryKey: ["recipe-filters", cacheKey], queryFn: nutrition.filters, enabled: expanded,
   });
   const query = useQuery({
-    ...sessionRead, queryKey: [saved ? "recipe-bookmarks" : "recipes", profile.id, page, filters],
-    queryFn: () => session.nutrition.recipes(filters, page, saved),
+    ...sessionRead, queryKey: [saved ? "recipe-bookmarks" : "recipes", cacheKey, page, filters],
+    queryFn: () => nutrition.recipes(filters, page, saved),
   });
   function apply(next: RecipeFilters) {
     const clean = Object.fromEntries(Object.entries(next).map(([k, value]) => [k, value.trim()]).filter(([, v]) => v));
@@ -82,19 +82,21 @@ export default function RecipeLibrary() {
     <Catalog title="Công thức nấu ăn" query={query} onPage={setPage}
       empty={saved && !Object.keys(filters).length ? "Bạn chưa lưu công thức nào." : "Chưa tìm thấy công thức phù hợp."}
       renderItem={item => <RecipeCard item={item} />}
-      footer={mode === "customer" && (
+      footer={mode !== "coach" && (
         <View style={layout.stack}>
           <Text style={type.heading} accessibilityRole="header">Công cụ dinh dưỡng</Text>
           <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />
-          <Action label="Thực đơn" onPress={() => router.navigate("/meal-plans")} />
+          {mode === "customer" && <Action label="Thực đơn" onPress={() => router.navigate("/meal-plans")} />}
         </View>
       )}
       controls={(
         <View style={layout.stack}>
-          <View style={layout.row}>
-            <Choice label="Tất cả công thức" pair selected={!saved} onPress={() => chooseList(false)} />
-            <Choice label="Đã lưu" pair selected={saved} onPress={() => chooseList(true)} />
-          </View>
+          {mode !== "public" && (
+            <View style={layout.row}>
+              <Choice label="Tất cả công thức" pair selected={!saved} onPress={() => chooseList(false)} />
+              <Choice label="Đã lưu" pair selected={saved} onPress={() => chooseList(true)} />
+            </View>
+          )}
           <Field label="Tìm món ăn" placeholder="Tên tiếng Việt hoặc tiếng Anh" value={draft.search ?? ""}
             onChangeText={search => setDraft({ ...draft, search })} maxLength={100}
             returnKeyType="search" onSubmitEditing={() => apply(draft)} />

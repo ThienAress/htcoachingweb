@@ -1,33 +1,17 @@
-import type { Me } from "@htcoaching/contracts";
 import { roleLabels } from "@htcoaching/contracts";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Monitor from "lucide-react-native/icons/monitor";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
 import { userMessage } from "../api/client";
 import { color, size, space, type } from "../theme";
+import { CatalogContext } from "../ui/CatalogAccess";
 import { Action, Loading, Notice, Page } from "../ui/controls";
 import { LoginScreen } from "./LoginScreen";
+import { MemberContext, type SignedIn } from "./member";
 import type { Session } from "./session";
 
-type SignedIn = { profile: Me; session: Session };
-type Member = SignedIn & {
-  mode: "customer" | "coach";
-  canDelete: boolean;
-  checkinEnabled: boolean;
-  mealFeedEnabled: boolean;
-  clientsEnabled: boolean;
-  mealScanEnabled: boolean;
-  assistantEnabled: boolean;
-  switchMode?: () => void;
-};
-const MemberContext = createContext<Member | null>(null);
-
-export function useMember() {
-  const member = useContext(MemberContext);
-  if (!member) throw new Error("Cần đăng nhập để xem tài khoản.");
-  return member;
-}
+export { useMember } from "./member";
 
 function Workspace({ children, profile, session }: SignedIn & { children: ReactNode }) {
   // Một bộ nhớ đệm riêng cho mỗi phiên, kể cả khi đăng nhập lại cùng tài khoản.
@@ -132,7 +116,9 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     <MemberContext.Provider key={mode + canDelete} value={{
       profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
     }}>
-      {children}
+      <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
+        {children}
+      </CatalogContext.Provider>
     </MemberContext.Provider>
   );
 }

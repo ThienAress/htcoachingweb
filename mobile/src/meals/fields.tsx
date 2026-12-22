@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Check from "lucide-react-native/icons/check";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { useMember } from "../auth/AuthGate";
+import { useMember } from "../auth/member";
 import { color, radius, size, space, type } from "../theme";
 import { Action } from "../ui/controls";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";

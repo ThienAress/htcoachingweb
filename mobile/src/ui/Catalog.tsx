@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useRef, type ReactElement, type ReactNode } from "react";
+import { Image, type ImageProps } from "expo-image";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
@@ -10,6 +11,17 @@ import { TrackingHeader } from "./Tracking";
 
 // Chỉ giữ bản đã xem trong RAM của phiên. Lỗi quyền hoặc nội dung bị gỡ phải ẩn bản cũ.
 export const sessionRead = { networkMode: "always", gcTime: 5 * 60_000 } as const;
+
+type CatalogImageProps = Pick<ImageProps, "style" | "contentFit" | "accessibilityLabel"> & {
+  uri?: string | null;
+  fallback?: ReactNode;
+};
+
+export function CatalogImage({ uri, fallback, ...props }: CatalogImageProps) {
+  const [failed, setFailed] = useState<string>();
+  if (!uri || failed === uri) return fallback ?? null;
+  return <Image {...props} source={{ uri }} cachePolicy="memory-disk" onError={() => setFailed(uri)} />;
+}
 
 export function readable<T>(query: UseQueryResult<T>) {
   if (!query.error || (query.error instanceof ApiError && query.error.status === 0)) return query.data;
@@ -31,13 +43,16 @@ type CatalogProps<T extends { id: string }> = {
   title: string;
   empty: string;
   query: UseQueryResult<Result<T>>;
+  onRefresh?: () => void;
   controls?: ReactNode;
   footer?: ReactNode;
   renderItem: (item: T) => ReactElement;
   onPage: (page: number) => void;
 };
 
-export function Catalog<T extends { id: string }>({ title, empty, query, controls, footer, renderItem, onPage }: CatalogProps<T>) {
+export function Catalog<T extends { id: string }>({
+  title, empty, query, controls, footer, renderItem, onPage, onRefresh,
+}: CatalogProps<T>) {
   const data = readable(query);
   const list = useRef<FlatList<T>>(null);
   function changePage(page: number) {
@@ -50,7 +65,7 @@ export function Catalog<T extends { id: string }>({ title, empty, query, control
         ref={list}
         data={data?.items ?? []} keyExtractor={item => item.id} renderItem={({ item }) => renderItem(item)}
         contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
-        refreshing={query.isRefetching} onRefresh={() => query.refetch()}
+        refreshing={query.isRefetching} onRefresh={onRefresh ?? (() => query.refetch())}
         ListHeaderComponent={(
           <View style={layout.stack}>
             <TrackingHeader title={title} />
