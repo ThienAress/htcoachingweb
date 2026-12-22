@@ -20,7 +20,7 @@ export default function LanguageSwitcher({ isSolidHeader = false }) {
   return (
     <button
       onClick={toggleLanguage}
-      className={`relative flex items-center w-14 h-[28px] rounded-full transition-colors shadow-inner cursor-pointer ${bgClass}`}
+      className={`relative flex shrink-0 items-center w-14 h-[28px] rounded-full transition-colors shadow-inner cursor-pointer ${bgClass}`}
       aria-label="Toggle language"
     >
       <div

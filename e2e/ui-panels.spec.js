@@ -101,6 +101,22 @@ test("long account name leaves a single row of distinct navigation targets", asy
   }
 });
 
+test("a wider system font shortens the account name before it squeezes the header", async ({ page }) => {
+  await openHome(page);
+  // Linux and some tablets draw the same Poppins text a few pixels wider.
+  await page.addStyleTag({ content: "header nav :is(a, button) { letter-spacing: 0.35px }" });
+  const trigger = page.getByRole("button", { name: "Mở menu tài khoản: " + longName });
+  for (const viewport of desktop) {
+    await resizePage(page, viewport);
+    const { avatar, gap } = await trigger.evaluate((button) => {
+      const { width, height } = button.querySelector("img").getBoundingClientRect();
+      return { avatar: width - height, gap: document.documentElement.clientWidth - button.getBoundingClientRect().right };
+    });
+    expect(avatar, "avatar " + viewport.width).toBe(0);
+    expect(gap, "edge gap " + viewport.width).toBeGreaterThanOrEqual(8);
+  }
+});
+
 test("desktop account menu stays inside the viewport", async ({ page }) => {
   await openHome(page);
   const trigger = page.getByRole("button", { name: "Mở menu tài khoản: " + longName });

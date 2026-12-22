@@ -326,23 +326,23 @@ function Header() {
         </nav>
 
         {/* Language Switcher + LOGIN / USER - Desktop */}
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="hidden lg:flex min-w-0 items-center gap-2">
           <LanguageSwitcher isSolidHeader={isSolidHeader} />
           {user && TODAY_PLATFORM_ENABLED && (
             <NotificationCenter userId={user._id} solid={isSolidHeader} />
           )}
           {user ? (
-            <div className="relative" ref={dropdownRef}>
+            <div className="relative min-w-0" ref={dropdownRef}>
               <button
                 onClick={() => setOpenDropdown(!openDropdown)}
                 aria-label={`${t("nav_user.open_account_menu")}: ${user.name}`}
                 aria-expanded={openDropdown}
                 aria-controls="account-dropdown-menu"
-                className={`flex items-center gap-1.5 2xl:gap-2.5 rounded-full px-2.5 2xl:px-4 py-1.5 transition-colors border ${
+                className={`flex max-w-full items-center gap-1.5 2xl:gap-2.5 rounded-full px-2.5 2xl:px-4 py-1.5 transition-colors border ${
                   isSolidHeader ? "bg-white/10 hover:bg-white/20 border-transparent" : "bg-gray-100 hover:bg-gray-200 border-gray-200"
                 }`}
               >
-                <div className="relative">
+                <div className="relative shrink-0">
                   <img
                     src={getAvatarUrl(user.avatar)}
                     className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-full"
@@ -354,8 +354,8 @@ function Header() {
                     </span>
                   )}
                 </div>
-                <div className="flex flex-col items-start">
-                  <span className={`${textColorClass} text-xs font-bold leading-tight max-w-[100px] 2xl:max-w-[140px] truncate`}>
+                <div className="flex min-w-16 flex-col items-start">
+                  <span className={`${textColorClass} text-xs font-bold leading-tight w-full max-w-[100px] 2xl:max-w-[140px] truncate`}>
                     {user.name}
                   </span>
                   {walletBalance !== null && (
@@ -364,7 +364,7 @@ function Header() {
                     </span>
                   )}
                 </div>
-                <ChevronDown size={16} className={`${textColorClass} ml-1`} />
+                <ChevronDown size={16} className={`${textColorClass} ml-1 shrink-0`} />
               </button>
               {openDropdown && (
                 <div
