@@ -18,7 +18,7 @@ export const listCheckinOrders = async (actor, filters, { forApp = false } = {})
   }
 
   const orders = await trackDbQuery("order.checkin_options", () => Order.find(query)
-    .select(forApp ? "name package sessions" : "name email package sessions totalSessions trainerId")
+    .select(forApp ? "name package sessions" : "name email phone createdAt package sessions totalSessions trainerId")
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean());

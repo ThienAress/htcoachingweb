@@ -311,6 +311,8 @@ describe("Phase 3 content and option queries", () => {
       {
         name: "[Regex] Client",
         email: "eligible@example.com",
+        phone: "0901234567",
+        createdAt: new Date("2026-06-18T03:00:00.000Z"),
         package: "PT",
         sessions: 2,
         totalSessions: 10,
@@ -343,6 +345,10 @@ describe("Phase 3 content and option queries", () => {
     );
     expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]).toMatchObject({
+      phone: "0901234567",
+      createdAt: "2026-06-18T03:00:00.000Z",
+    });
     expect(response.body.data[0]).toEqual(
       expect.objectContaining({
         name: "[Regex] Client",
