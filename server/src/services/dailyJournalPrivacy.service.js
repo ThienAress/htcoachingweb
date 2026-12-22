@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { removeMealPhotos } from "./accountDeletionMedia.service.js";
 import AuditLog from "../models/AuditLog.js";
 import DailyJournal from "../models/DailyJournal.js";
 import DailyJournalRevision from "../models/DailyJournalRevision.js";
@@ -63,6 +64,7 @@ export const deleteDailyJournalData = async ({ actor }) => {
         })),
         session,
       });
+      await removeMealPhotos({ userId: actor.id, status: "attached" }, session);
       const revisions = await DailyJournalRevision.deleteMany({
         clientId: actor.id,
       }).session(session);
@@ -112,7 +114,7 @@ export const runDailyJournalRetentionSweep = async ({
   const expiredCandidates = await DailyJournal.find({
     retentionExpiresAt: { $ne: null, $lte: now },
   })
-    .select("_id clientId")
+    .select("_id clientId dateKey")
     .sort({ retentionExpiresAt: 1 })
     .limit(RETENTION_BATCH_SIZE)
     .lean();
@@ -164,6 +166,10 @@ export const runDailyJournalRetentionSweep = async ({
         (journal) => journal._id,
       );
       if (journalIds.length === 0) return;
+      await removeMealPhotos({
+        status: "attached",
+        $or: deletableCandidates.map(({ clientId, dateKey }) => ({ userId: clientId, dateKey })),
+      }, session);
       await deleteCoachingCommentsForTargets({
         targets: journalIds.map((targetId) => ({
           targetType: "daily_journal",

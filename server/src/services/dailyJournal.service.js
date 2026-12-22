@@ -1,4 +1,8 @@
+import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
+import { syncMealPhotos } from "./mealPhoto.service.js";
+import { processAccountDeletionMediaJobs } from "./accountDeletionMedia.service.js";
+import { matchesStoredMeal, mergeSavedMeal } from "./dailyJournalMeal.service.js";
 import DailyJournal from "../models/DailyJournal.js";
 import { incrementMetric } from "../observability/metrics.js";
 import {
@@ -11,6 +15,7 @@ import { toDailyJournalDto } from "./dailyJournalDto.service.js";
 import {
   createJournalRevision,
   findJournalReplay,
+  revisionAfterMeals,
 } from "./dailyJournalCommand.service.js";
 import {
   buildJournalChanges,
@@ -24,7 +29,7 @@ import {
 import {
   canonicalizeHabitCompletions,
 } from "./dailyJournalHabit.service.js";
-import { createInAppNotification } from "./inAppNotification.service.js";
+import { withNotificationTransaction } from "./inAppNotification.service.js";
 import { getMissingDailyJournalFieldKeys } from "./coachingSubmissionCompleteness.service.js";
 
 const UUID_PATTERN =
@@ -69,12 +74,15 @@ const applyCommand = async ({
   expectedRevision,
   requestId,
   patch,
+  singleEntry = false,
+  partialJournal = false,
+  photoId,
   action,
   reason = "",
   now = new Date(),
 }) => {
   assertJournalWritesEnabled();
-  assertJournalEditWindow(dateKey, now);
+  if (!singleEntry) assertJournalEditWindow(dateKey, now);
   assertCommandInput({ expectedRevision, requestId });
   const providedReason = String(reason || "").trim();
   const normalizedReason =
@@ -95,6 +103,8 @@ const applyCommand = async ({
     dateKey,
     expectedRevision,
     patchFields,
+    ...(singleEntry ? { singleEntry, photoId } : {}),
+    ...(partialJournal ? { partialJournal } : {}),
     reason: normalizedReason,
   });
   await resolveJournalCommandAccess({ actor, action });
@@ -114,8 +124,11 @@ const applyCommand = async ({
   const session = await mongoose.startSession();
   let result;
   let didSave = false;
+  let removedPhotos = 0;
   try {
-    await session.withTransaction(async () => {
+    await withNotificationTransaction(session, async notify => {
+      removedPhotos = 0;
+      didSave = false;
       const replay = await findJournalReplay({
         actorId: actor.id,
         requestId,
@@ -148,7 +161,18 @@ const applyCommand = async ({
           "JOURNAL_NOT_FOUND",
         );
       }
-      if (journal && journal.revision !== expectedRevision) {
+      if (singleEntry) {
+        const [incoming] = patchFields["nutrition.entries"];
+        const existing = journal?.nutrition?.entries.find(item => item.entryId === incoming.entryId);
+        if (matchesStoredMeal(existing, incoming, photoId)) {
+          result = { journal, idempotentReplay: true };
+          return;
+        }
+        assertJournalEditWindow(dateKey, now);
+      }
+      let revision = singleEntry ? journal?.revision ?? 0 : expectedRevision;
+      if (partialJournal) revision = await revisionAfterMeals(journal, expectedRevision, session);
+      if (journal && journal.revision !== revision) {
         incrementMetric("daily_journal.revision_conflicts");
         throw journalError(
           409,
@@ -156,7 +180,7 @@ const applyCommand = async ({
           "STALE_REVISION",
         );
       }
-      if (!journal && expectedRevision !== 0) {
+      if (!journal && revision !== 0) {
         incrementMetric("daily_journal.revision_conflicts");
         throw journalError(
           409,
@@ -251,7 +275,15 @@ const applyCommand = async ({
         session,
         now,
       });
+      if (singleEntry) {
+        nutritionFields["nutrition.entries"] = mergeSavedMeal(
+          journal?.nutrition?.entries || [],
+          nutritionFields["nutrition.entries"][0],
+          photoId,
+        );
+      }
       let setFields = await canonicalizeHabitCompletions({
+        mergeFor: partialJournal ? assignment.mode : null,
         clientId: actor.id,
         dateKey,
         journal,
@@ -281,6 +313,12 @@ const applyCommand = async ({
         return;
       }
 
+      if (setFields["nutrition.entries"]) {
+        removedPhotos = await syncMealPhotos({
+          userId: actor.id, dateKey, before: journal?.nutrition?.entries || [],
+          after: setFields["nutrition.entries"], session,
+        });
+      }
       let updated;
       let revisionAction = action;
       if (!journal) {
@@ -291,7 +329,7 @@ const applyCommand = async ({
         updated = await base.save({ session });
         revisionAction = action === "update" ? "create" : action;
       } else {
-        const updateFilter = { _id: journal._id, revision: expectedRevision };
+        const updateFilter = { _id: journal._id, revision };
         if (action === "correction") {
           updateFilter.$or = [
             { correctionCount: { $exists: false } },
@@ -332,7 +370,7 @@ const applyCommand = async ({
           action === "correction" ||
           action === "nutrition_submit")
       ) {
-        await createInAppNotification({
+        await notify({
           recipientId: assignment.trainerId,
           actorId: actor.id,
           clientId: actor.id,
@@ -385,6 +423,18 @@ const applyCommand = async ({
   } finally {
     await session.endSession();
   }
+  if (removedPhotos && didSave) {
+    // Đã ghi hàng đợi bền vững. Job định kỳ sẽ thử lại nếu tác vụ tức thời gặp lỗi.
+    const cleanup = processAccountDeletionMediaJobs({
+      targetUserId: actor.id, imagesOnly: true, batchSize: removedPhotos,
+    }).catch(() => incrementMetric("daily_journal.media_cleanup_deferred"));
+    let timer;
+    try {
+      await Promise.race([cleanup, new Promise(resolve => { timer = setTimeout(resolve, 750); })]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   if (didSave) incrementMetric("daily_journal.saves");
   return {
     data: toDailyJournalDto(result.journal),
@@ -394,6 +444,22 @@ const applyCommand = async ({
 
 export const saveDailyJournal = (input) =>
   applyCommand({ ...input, action: "update" });
+
+export const upsertDailyMeal = async ({ actor, dateKey, entryId, input }) => {
+  const { actualTotals: _ignored, photoId, ...fields } = input;
+  const command = {
+    actor, dateKey, singleEntry: true, photoId, requestId: randomUUID(), expectedRevision: 0,
+    patch: { nutrition: { entries: [{ ...fields, entryId }] } },
+  };
+  // Khi hai máy cùng tạo nhật ký đầu ngày, đọc lại bản vừa thắng chỉ mục duy nhất.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await saveDailyJournal(command);
+    } catch (error) {
+      if (error.codeName !== "STALE_REVISION" || attempt >= 2) throw error;
+    }
+  }
+};
 
 export const submitDailyJournal = (input) =>
   applyCommand({ ...input, action: "submit" });

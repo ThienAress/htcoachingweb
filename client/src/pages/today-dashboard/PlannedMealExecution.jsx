@@ -1,3 +1,4 @@
+import { MealPhoto } from "./MealPhoto";
 import { Check, SlidersHorizontal, SkipForward } from "lucide-react";
 import { useState } from "react";
 import { nutritionComparison } from "./dailyNutrition";
@@ -134,6 +135,7 @@ export const PlannedMealExecution = ({
                   </span>
                 </h4>
               </header>
+              <MealPhoto photoId={execution?.photoId} label={meal.name} />
               <div className="min-w-0 pt-3">
                 <ul className="space-y-1">
                   {displayedFoods.map((food) => (

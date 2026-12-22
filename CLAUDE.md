@@ -23,12 +23,15 @@ Nền tảng coaching thể hình: website public (SEO), workspace HLV/admin, c�
 
 - `client/`: React 19 SPA, Vite 8, React Router 7, Tailwind CSS 4, TanStack Query 5, React Hook Form + Zod.
 - `server/`: Express 5, Mongoose 9/MongoDB, JWT trong httpOnly cookie + CSRF, Passport Google OAuth.
+- `packages/contracts/` định nghĩa request và DTO của `/api/v1` bằng Zod 4, xuất ESM, kiểu TypeScript và OpenAPI 3.1.
+- `mobile/` dùng Expo Router, React Native và TanStack Query. Phiên app dùng Bearer và SecureStore.
+  Xem [cách nối gói và thêm endpoint v1](docs/specs/contracts-and-mobile-wiring.md).
 - `e2e/` Playwright · `workers/` Cloudflare watchdog · `scripts/` release/ops/security gates · `docs/` tài liệu.
 - Luồng backend: route → controller → service → model. Frontend gọi API qua `client/src/services/*.service.js`
   và axios instance `client/src/utils/api.js`.
 - Đặt tên endpoint: `.claude/rules/api-design.md` (ADR 0002); cổng `server/src/routes/__tests__/apiNaming.contract.test.js`.
 - HT Assistant nằm ở `server/src/services/ai/` (provider deepseek/gemini/mock) và `client/src/components/ChatWidget/`.
-- Deploy: frontend Netlify, backend Render (Docker, `server/Dockerfile`). Node version lấy từ `.node-version`.
+- Deploy: frontend Netlify, backend Render chạy Node trực tiếp theo [runbook](docs/operations/runbooks/render-native-runtime.md) và `.node-version`. `server/Dockerfile` chỉ dùng cho CI và pilot.
 - Từ vựng nghiệp vụ canonical: `CONTEXT.md` (User vs Coaching Customer, Trainer, Effective Coach,
   HT Fitness+ Member...). Đọc khi chạm role, quyền, entitlement hoặc dữ liệu coaching.
 - Quyết định kiến trúc bền: `docs/architecture/adr/`. Chỉ viết ADR khi quyết định khó đảo ngược, sẽ gây bất ngờ
@@ -82,6 +85,9 @@ Sản phẩm phục vụ HLV và khách hàng Việt Nam: **tiếng Việt là �
 - Thêm hoặc xóa file test/script/skill/rule: chạy `npm run agents:inventory` trước khi push (CI `secrets` đỏ nếu lệch).
 - Windows: script nhiều dòng ghi ra file rồi chạy, commit bằng `-F <file>`, Node qua `fnm`, worktree mỗi lệnh git một lần gọi (`.claude/rules/windows-environment.md`).
 - Sau khi user báo đã merge PR: dùng skill `staging-verify`, đợi deploy đúng bản rồi mới kiểm.
+- Cũng sau mỗi lần user báo merge: `gh pr list` rồi đưa mọi PR còn mở về `main` mới (merge `main` vào nhánh, sinh lại
+  inventory, push) trước khi user tới lượt merge. PR xếp chồng (nhánh chứa PR chưa merge): báo user thứ tự merge từ dưới
+  lên; PR trên đã merge thì PR dưới chỉ còn đóng (`docs/lessons.md`).
 
 ## Kiểm chứng
 
@@ -91,6 +97,8 @@ Chọn tập nhỏ nhất đủ chứng minh thay đổi; mở rộng khi rủi 
 |---|---|
 | Client unit | `npm run test:unit:client` |
 | Server unit/integration | `npm run test:unit:server` |
+| Contracts | `npm --prefix packages/contracts run typecheck`, `npm --prefix packages/contracts test`, `npm --prefix packages/contracts run check:boundaries`, `npm --prefix packages/contracts run build`, `npm --prefix packages/contracts run openapi:check` |
+| Mobile (sau build contracts) | `npm --prefix mobile run typecheck`, `npm --prefix mobile run lint`, `npm --prefix mobile test`, rồi `npx expo-doctor` trong `mobile/` |
 | Toàn bộ unit | `npm run test:unit` |
 | E2E (cần dev servers) | `npm run test:e2e` |
 | Lint client | `npm run lint --prefix client` |

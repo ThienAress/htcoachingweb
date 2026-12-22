@@ -1,0 +1,83 @@
+import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import X from "lucide-react-native/icons/x";
+import { useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ApiError } from "../api/client";
+import { useMember } from "../auth/AuthGate";
+import { color, radius, size, space, type } from "../theme";
+import { Action, Loading } from "../ui/controls";
+
+export function MealPhoto({ id, label }: { id: string; label: string }) {
+  const { session, profile } = useMember();
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retried, setRetried] = useState(false);
+  const link = useQuery({
+    queryKey: ["meal-photo", profile.id, id],
+    queryFn: () => session.meals.link(id),
+    staleTime: 270_000,
+    gcTime: 0,
+    refetchInterval: open ? 270_000 : false,
+  });
+  function renew() {
+    if (link.isFetching) return;
+    if (retried) setFailed(true);
+    else {
+      setRetried(true);
+      void link.refetch();
+    }
+  }
+  function retry() {
+    setFailed(false);
+    setRetried(false);
+    void link.refetch();
+  }
+  function photo(large: boolean) {
+    if (link.isFetching || link.isPending) return <Loading label="Đang tải ảnh…" />;
+    if (link.error instanceof ApiError && link.error.status === 404) return <Text style={type.small}>Ảnh đã bị xoá</Text>;
+    if (link.isError || failed) return (
+      <View style={styles.problem}>
+        <Text style={type.small}>Không tải được ảnh</Text>
+        <Action label="Thử tải lại ảnh" onPress={retry} />
+      </View>
+    );
+    return (
+      <Image accessible accessibilityLabel={"Ảnh " + label} style={large ? styles.full : styles.thumb}
+        contentFit={large ? "contain" : "cover"} cachePolicy="memory" source={{ uri: link.data.url }}
+        recyclingKey={id} onError={renew} onLoad={() => setRetried(false)} />
+    );
+  }
+  return (
+    <>
+      {link.data && !failed && !link.isError && !link.isFetching ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={"Xem ảnh " + label} onPress={() => {
+          if (Date.now() - link.dataUpdatedAt >= 270_000) retry();
+          setOpen(true);
+        }}>
+          {photo(false)}
+        </Pressable>
+      ) : photo(false)}
+      <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <SafeAreaView style={styles.viewer}>
+          <View style={styles.top}>
+            <Text accessibilityRole="header" style={[type.heading, styles.name]}>{label}</Text>
+            <Action label="Đóng" accessibilityLabel="Đóng ảnh" onPress={() => setOpen(false)}
+              icon={<X color={color.text} size={20} />} />
+          </View>
+          {open && photo(true)}
+        </SafeAreaView>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  viewer: { flex: 1, backgroundColor: color.bg, padding: space.lg, gap: space.lg },
+  top: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  name: { flex: 1 },
+  full: { flex: 1, width: "100%" },
+  thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.md, backgroundColor: color.muted },
+  problem: { gap: space.sm, padding: space.sm },
+});

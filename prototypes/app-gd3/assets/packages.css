@@ -1,0 +1,23 @@
+.pkg-progress { display: flex; flex-direction: column; gap: 8px; }
+.pkg-progress h2 { font: 700 20px/28px var(--font-sans); }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
+.step + .step { border-top: 1px solid var(--border); }
+.step__dot {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px; border-radius: 50%;
+  font: 600 14px/20px var(--font-sans); background: var(--surface-2); color: var(--text-secondary);
+}
+.step__dot .ht-ic { width: 16px; height: 16px; stroke-width: 2.5; }
+.step--done .step__dot { background: var(--success-subtle); color: var(--success); }
+.step--now .step__dot { background: var(--primary); color: var(--on-primary); }
+.step__body {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  font: 400 14px/20px var(--font-sans); color: var(--text-secondary);
+}
+.step__body b { font: 600 16px/24px var(--font-sans); color: var(--text); }
+.ht-empty [data-action="packages"] { margin-top: 8px; }
+.phone[data-theme="light"] .ht-link[data-action="packages"] { color: #a63700; }
+.tx2 .pkg-progress h2 { font-size: 40px; line-height: 48px; overflow-wrap: anywhere; }
+.tx2 .step__body { font-size: 28px; line-height: 36px; overflow-wrap: anywhere; }
+.tx2 .step__body b { font-size: 32px; line-height: 42px; }

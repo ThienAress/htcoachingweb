@@ -35,7 +35,7 @@ export const getTodayProgressPromptEligibility = async (actor) => {
   };
 };
 
-const resolveEligibility = async (userId) => {
+export const resolveTodayEligibility = async (userId) => {
   const [user, orders] = await Promise.all([
     User.findById(userId).select("email role").lean(),
     Order.find({ userId })
@@ -168,7 +168,7 @@ export const getTodayDashboard = async ({
 }) => {
   incrementMetric("today_dashboard.requests");
   const startedAt = performance.now();
-  const eligibility = await resolveEligibility(userId);
+  const eligibility = await resolveTodayEligibility(userId);
   let sections = getEmptyTodaySections();
   let partialErrors = [];
 

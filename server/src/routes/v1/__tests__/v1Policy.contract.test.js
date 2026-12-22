@@ -1,0 +1,187 @@
+import { readFileSync } from "node:fs";
+import express from "express";
+import cookieParser from "cookie-parser";
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+
+import { protect } from "../../../middlewares/auth.middleware.js";
+import { protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
+import { csrfProtection } from "../../../middlewares/csrf.js";
+import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
+import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
+import { apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter } from "../../../middlewares/rateLimit.js";
+import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
+import { defineRoute } from "../defineRoute.js";
+import { v1Router, assertV1RoutePolicies } from "../index.js";
+
+const expected = {
+  "GET /coach-capabilities": "bearer",
+  "GET /orders/checkin-options": "bearer",
+  "GET /check-ins": "bearer",
+  "POST /check-ins": "bearer",
+  "PUT /check-ins/:id": "bearer",
+  "DELETE /check-ins/:id": "bearer",
+  "GET /weekly-checkins/me": "bearer",
+  "GET /weekly-checkins/:weekStartDateKey": "bearer",
+  "PUT /weekly-checkins/:weekStartDateKey": "bearer",
+  "POST /weekly-checkins/:weekStartDateKey/submit": "bearer",
+  "POST /weekly-checkins/:weekStartDateKey/corrections": "bearer",
+  "GET /weekly-checkins/:weekStartDateKey/revisions": "bearer",
+  "GET /progress": "bearer",
+  "GET /body-assessments": "bearer",
+  "GET /daily-journals/:dateKey": "bearer",
+  "PUT /daily-journals/:dateKey": "bearer",
+  "POST /daily-journals/:dateKey/submit": "bearer",
+  "POST /daily-journals/:dateKey/corrections": "bearer",
+  "GET /daily-journals/:dateKey/timeline": "bearer",
+  "GET /wellness-targets/me": "bearer",
+  "GET /coaching-habits/me": "bearer",
+  "POST /coaching-habits": "bearer",
+  "PUT /coaching-habits/:id": "bearer",
+  "POST /coaching-habits/:id/status": "bearer",
+  "PUT /push-devices/current": "bearer",
+  "DELETE /push-devices/current": "bearer",
+  "POST /meal-photos": "bearer",
+  "GET /meal-photos/:photoId/url": "bearer",
+  "GET /daily-journals/:dateKey/nutrition": "bearer",
+  "PUT /daily-journals/:dateKey/meals/:entryId": "bearer",
+  "PUT /daily-journals/:dateKey/nutrition/assignment": "bearer",
+  "POST /daily-journals/:dateKey/nutrition/submit": "bearer",
+  "GET /saved-meal-plans": "bearer",
+  "GET /foods": "bearer",
+  "GET /recipes": "bearer",
+  "GET /coaching-comments/:targetType/:targetId": "bearer",
+  "POST /coaching-comments": "bearer",
+  "PATCH /coaching-comments/:commentId": "bearer",
+  "DELETE /coaching-comments/:commentId": "bearer",
+  "POST /auth/google": "public",
+  "POST /auth/apple": "public",
+  "POST /auth/refresh": "public",
+  "POST /auth/reauthentications": "bearer",
+  "POST /auth/identities/apple": "bearer",
+  "POST /auth/logout": "bearer",
+  "GET /me": "cookie|bearer",
+  "GET /auth/sessions": "cookie|bearer",
+  "DELETE /auth/sessions/:id": "cookie|bearer",
+  "DELETE /auth/sessions": "cookie|bearer",
+  "GET /today/prompt-eligibility": "bearer",
+  "GET /today/:dateKey": "bearer",
+  "GET /me/training": "bearer",
+  "GET /notifications": "bearer",
+  "POST /notifications/:notificationId/read": "bearer",
+  "POST /notifications/read-all": "bearer",
+  "GET /notifications/preferences": "bearer",
+  "PUT /notifications/preferences": "bearer",
+  "GET /me/deletion-preview": "cookie|bearer",
+  "DELETE /me": "cookie|bearer",
+};
+const handler = (_req, res) => res.status(200).json({ success: true, data: {} });
+const validate = (_req, _res, next) => next();
+
+describe("chính sách route v1", () => {
+  it("dừng khởi động nếu thiếu khai báo, có route lồng trần hoặc thêm method sau đăng ký", () => {
+    const router = express.Router();
+    for (const auth of [undefined, "session", "cookie+bearer"]) {
+      expect(() => defineRoute(router, { method: "post", path: "/items", auth, handler, validate })).toThrow();
+    }
+    expect(router.stack).toHaveLength(0);
+    defineRoute(router, { method: "post", path: "/items", auth: "cookie", handler, validate });
+    expect(() => assertV1RoutePolicies(router)).not.toThrow();
+    const steps = router.stack[0].route.stack.map(({ handle }) => handle);
+    expect(steps).toContain(protect);
+    expect(steps).toContain(csrfProtection);
+    router.stack[0].route.delete(handler);
+    expect(() => assertV1RoutePolicies(router)).toThrow();
+    const raw = express.Router();
+    raw.post("/no-policy", handler);
+    expect(() => assertV1RoutePolicies(raw)).toThrow();
+    const nested = express.Router();
+    nested.use("/child", raw);
+    expect(() => assertV1RoutePolicies(nested)).toThrow();
+  });
+
+  it("đối chiếu mọi route thực, tên đường dẫn, phương thức và middleware", () => {
+    expect(() => assertV1RoutePolicies(v1Router)).not.toThrow();
+    expect(v1Router.stack).toHaveLength(Object.keys(expected).length);
+    const actual = {};
+    const operations = new Set();
+    const names = [];
+    for (const { route, v1Policy } of v1Router.stack) {
+      const method = Object.keys(route.methods)[0].toUpperCase();
+      const key = method + " " + route.path;
+      const handlers = route.stack.map((step) => step.handle);
+      actual[key] = v1Policy.auth;
+      if (["/coach-capabilities", "/orders/checkin-options", "/check-ins", "/check-ins/:id"].includes(route.path)) {
+        expect(handlers).toContain(apiLimiter);
+        expect(handlers.indexOf(apiLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+      }
+      if (route.path.startsWith("/weekly-checkins") && method !== "GET") {
+        expect(handlers).toContain(weeklyCheckinMutationLimiter);
+      }
+      if (route.path === "/progress") expect(handlers).toContain(progressReadLimiter);
+      if (route.path.startsWith("/coaching-habits") && method !== "GET") {
+        expect(handlers).toContain(coachingHabitMutationLimiter);
+      }
+      if (route.path === "/push-devices/current") {
+        expect(handlers.indexOf(pushDeviceMutationLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+      }
+      if (key === "POST /meal-photos") {
+        expect(handlers.indexOf(mealPhotoUploadLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+      }
+      if (route.path.startsWith("/daily-journals/") && method !== "GET") {
+        expect(handlers).toContain(dailyJournalMutationLimiter);
+      }
+      if (route.path.startsWith("/coaching-comments") && method !== "GET") {
+        expect(handlers).toContain(coachingCommentMutationLimiter);
+      }
+      if (route.path.startsWith("/today/")) expect(handlers).toContain(todayDashboardReadLimiter);
+      if (route.path === "/me/training") expect(handlers).toContain(apiLimiter);
+      if (route.path.startsWith("/notifications") && method !== "GET") {
+        expect(handlers).toContain(notificationMutationLimiter);
+      }
+      operations.add(v1Policy.operation);
+      names.push({ method, path: "/api" + route.path });
+      if (v1Policy.auth === "cookie") {
+        expect(handlers).toContain(protect);
+        if (method !== "GET") expect(handlers).toContain(csrfProtection);
+      } else if (v1Policy.auth === "bearer") {
+        expect(handlers).toContain(protectBearer);
+      } else if (v1Policy.auth === "cookie|bearer") {
+        expect(handlers).toContain(protectCookieOrBearer);
+      } else {
+        expect(v1Policy.auth).toBe("public");
+        expect(handlers).not.toContain(protect);
+        expect(handlers).not.toContain(protectCookieOrBearer);
+        expect(handlers).not.toContain(protectBearer);
+      }
+    }
+    expect(actual).toEqual(expected);
+    expect(operations.size).toBe(Object.keys(expected).length);
+    expect(findNamingViolations(names)).toEqual([]);
+  });
+
+  it("gắn bộ giới hạn và bảo trì trước router, giữ đường web sau v1", () => {
+    const entry = readFileSync(new URL("../../../../server.js", import.meta.url), "utf8");
+    const limiter = entry.indexOf('app.use("/api/v1/auth", authLimiter);');
+    const cutover = entry.indexOf('app.use("/api/v1/auth", requireAuthCutoverOpen);');
+    const mounted = entry.indexOf('app.use("/api/v1", v1Router);');
+    expect(cutover).toBeGreaterThan(0);
+    expect(limiter).toBeGreaterThan(cutover);
+    expect(mounted).toBeGreaterThan(limiter);
+    expect(entry.indexOf("app.use(ensureCsrfCookie);")).toBeGreaterThan(mounted);
+    expect(entry.indexOf('app.use("/api/auth", authRoutes);')).toBeGreaterThan(mounted);
+  });
+
+  it("tính lỗi làm mới từ body vào hạn mức dù ứng dụng không gửi cookie", async () => {
+    const app = express();
+    app.set("trust proxy", 1);
+    app.use(cookieParser());
+    app.use("/api/v1/auth", authLimiter);
+    app.post("/api/v1/auth/refresh", (_req, res) => res.status(401).json({ success: false }));
+    const attempt = () => request(app).post("/api/v1/auth/refresh").set("X-Forwarded-For", "192.0.2.22");
+    for (let n = 0; n < 5; n++) expect((await attempt()).status).toBe(401);
+    const limited = await attempt();
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ success: false, code: "RATE_LIMITED" });
+  });
+});

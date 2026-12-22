@@ -1,0 +1,23 @@
+export const sessionCopy = {
+  attendance: "Điểm danh", view: "Xem lịch sử điểm danh",
+  noPackage: "Chưa có gói huấn luyện", inactivePackage: "Gói huấn luyện không hoạt động",
+  profile: (state, provider) => `${state} · Đăng nhập bằng ${provider}`,
+  loading: "Đang tải buổi tập",
+  packageTitle: "Gói tập của tôi",
+  active: "Đang tập", ended: "Đã kết thúc", unit: "buổi còn lại",
+  progress: (left, total) => `Còn ${left} trên ${total} buổi`,
+  total: n => `Tổng ${n} buổi`, remaining: n => `Còn ${n} buổi`,
+  history: "Lịch sử check-in", note: value => `Ghi chú: ${value}`,
+  inactive: "Gói huấn luyện hiện không hoạt động. Bạn vẫn xem được lịch sử tập của mình.",
+  empty: "Chưa có lịch sử tập luyện",
+  emptyHelp: "Mỗi buổi HLV check-in cho bạn sẽ hiện ở đây, kèm số buổi còn lại.",
+  error: "Chưa tải được buổi tập",
+  errorHelp: "Có thể mạng đang chập chờn. Bấm Thử lại sau vài giây.",
+  packageName: "PT 1 kèm 1",
+  pulldown: "Tăng tạ Lat Pulldown",
+  pushUp: "Thêm 1 hiệp Push-Up",
+  weekdays: {
+    "15/12": "Thứ Hai", "13/12": "Thứ Bảy", "11/12": "Thứ Năm", "09/12": "Thứ Ba",
+    "06/12": "Thứ Bảy", "04/12": "Thứ Năm", "02/12": "Thứ Ba",
+  },
+};

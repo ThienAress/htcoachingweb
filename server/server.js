@@ -21,6 +21,7 @@ import { safeLog } from "./src/utils/safeLogger.js";
 import { markRuntimeDraining } from "./src/operations/runtimeState.js";
 
 import connectDB from "./src/config/db.js";
+import { buildCorsConfig } from "./src/config/cors.js";
 import {
   getBackgroundJobsMode,
   getMorningHealthReminderMode,
@@ -35,6 +36,7 @@ import {
 } from "./src/middlewares/rateLimit.js";
 
 import authRoutes from "./src/routes/auth.routes.js";
+import { v1Router, v1NotFound, v1ErrorHandler } from "./src/routes/v1/index.js";
 import userRoutes from "./src/routes/user.routes.js";
 import orderRoutes from "./src/routes/order.routes.js";
 import checkinRoutes from "./src/routes/checkin.routes.js";
@@ -105,7 +107,7 @@ import {
 } from "./src/services/accountDeletionMedia.service.js";
 import { startSePayReconciliationJob } from "./src/services/sepayReconciliationJob.js";
 
-import { generateCsrfToken } from "./src/middlewares/csrf.js";
+import { ensureCsrfCookie } from "./src/middlewares/csrf.js";
 import { errorHandler } from "./src/middlewares/errorHandler.js";
 
 
@@ -129,61 +131,10 @@ const trustProxyHops = isProd
 app.set("trust proxy", trustProxyHops);
 
 // ================= CORS =================
-const fallbackOrigins = [
-  "https://htcoachingweb.netlify.app",
-  "http://localhost:5173",
-];
-
-const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim())
-    : isProd
-      ? []
-      : fallbackOrigins
-).filter(Boolean);
-const previewOrigins = (
-  process.env.PREVIEW_ORIGINS
-    ? process.env.PREVIEW_ORIGINS.split(",").map((origin) => origin.trim())
-    : []
-).filter(Boolean);
-
-const corsOptions = {
-  origin: (origin, callback) => {
-    // Cho phép request không có origin (Postman, mobile app, server-to-server)
-    if (!origin) {
-      return callback(null, true);
-    }
-
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    // Preview deploys: chỉ cho phép origins được khai báo rõ trong env
-    if (previewOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    const error = new Error("Origin denied by CORS policy");
-    error.status = 403;
-    error.code = "CORS_ORIGIN_DENIED";
-    return callback(error);
-  },
-  credentials: true,
-  allowedHeaders: [
-    "Content-Type",
-    "Authorization",
-    "X-CSRF-Token",
-    "X-Request-Id",
-    "Traceparent",
-  ],
-  exposedHeaders: [
-    "X-CSRF-Token",
-    "X-Request-Id",
-    "X-Trace-Id",
-    "X-AI-Conversation-Id",
-  ],
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-};
+const { corsOptions, allowedOrigins, previewOrigins } = buildCorsConfig({
+  env: process.env,
+  isProduction: isProd,
+});
 
 app.use(cors(corsOptions));
 
@@ -207,36 +158,24 @@ if (isProd) {
 // Auth cutover must run before the Auth limiter and the global CSRF cookie helper.
 // auth.routes.js mounts the same guard as defense-in-depth for isolated app mounts.
 app.use("/api/auth", requireAuthCutoverOpen);
+app.use("/api/v1/auth", requireAuthCutoverOpen);
 app.use(passport.initialize());
 
 if (isProd) {
   app.use("/api/auth", authLimiter);
+  app.use("/api/v1/auth", authLimiter);
   app.use("/api/orders", apiLimiter);
   app.use("/api/check-ins", apiLimiter);
   app.use("/api/contact-messages", contactLimiter);
 }
 
-// ================= CSRF COOKIE HELPER =================
-const getCsrfCookieOptions = () => ({
-  httpOnly: false,
-  secure: isProd,
-  sameSite: isProd ? "none" : "lax",
-  path: "/",
-  maxAge: 24 * 60 * 60 * 1000,
-});
+// V1 thiết lập CSRF riêng cho nhánh cookie của các route đã khai báo.
+app.use("/api/v1", v1Router);
+app.use("/api/v1", v1NotFound);
+app.use("/api/v1", v1ErrorHandler);
 
-// ================= CSRF TOKEN GENERATE =================
-// Tạo csrfToken nếu client chưa có
-app.use((req, res, next) => {
-  let token = req.cookies.csrfToken;
-  if (!token) {
-    token = generateCsrfToken();
-    res.cookie("csrfToken", token, getCsrfCookieOptions());
-  }
-  // Expose token qua header để Frontend khác domain có thể đọc được
-  res.setHeader("X-CSRF-Token", token);
-  next();
-});
+// ================= CSRF COOKIE HELPER =================
+app.use(ensureCsrfCookie);
 
 // ================= ROUTES =================
 app.use("/api/auth", authRoutes);

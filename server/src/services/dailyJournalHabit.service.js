@@ -48,6 +48,7 @@ export const normalizeHabitCompletions = (completions) => {
 };
 
 export const canonicalizeHabitCompletions = async ({
+  mergeFor = null,
   clientId,
   dateKey,
   journal,
@@ -61,6 +62,7 @@ export const canonicalizeHabitCompletions = async ({
   let query = CoachingHabit.find({
     _id: { $in: ids },
     clientId,
+    ...(mergeFor === "self_managed" ? { createdByRole: "user" } : {}),
   });
   if (session) query = query.session(session);
   const habits = await query;
@@ -81,10 +83,11 @@ export const canonicalizeHabitCompletions = async ({
     ]),
   );
   const canonical = completions.map((completion) => {
-    const habit = habitById.get(completion.habitId);
-    const existing = existingById.get(completion.habitId);
+    const id = mergeFor ? completion.habitId.toLowerCase() : completion.habitId;
+    const habit = habitById.get(id);
+    const existing = existingById.get(id);
     if (
-      !existing &&
+      (mergeFor || !existing) &&
       (!habit.isLatest ||
         habit.status !== "active" ||
         !isHabitScheduledForDate(habit, dateKey))
@@ -104,5 +107,16 @@ export const canonicalizeHabitCompletions = async ({
       recordedAt: existing?.recordedAt || now,
     };
   });
-  return { ...setFields, habitCompletions: canonical };
+  if (!mergeFor) return { ...setFields, habitCompletions: canonical };
+  // Phiên bản mới của cùng thói quen thay đúng lượt cũ, kể cả sau tạm dừng/bật lại.
+  const merged = (journal?.habitCompletions || []).map(item => item.toObject());
+  for (const item of canonical) {
+    const index = merged.findIndex(previous => previous.lineageKey === item.lineageKey);
+    if (index < 0) merged.push(item);
+    else merged[index] = item;
+  }
+  if (merged.length > 20) {
+    throw journalError(422, "Mỗi ngày tối đa 20 thói quen.", "HABIT_LIMIT_REACHED");
+  }
+  return { ...setFields, habitCompletions: merged };
 };

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { TODAY_PLATFORM_API_PREFIXES } from "../../config/todayPlatform.js";
 import { scanServerEntry } from "./apiNamingScan.js";
+import { v1Router } from "../v1/index.js";
 import {
   clientApiPaths,
   collectClientApiPaths,
@@ -16,6 +17,10 @@ import {
 // Test này làm CI đỏ ngay khi một chỗ bám trỏ vào tiền tố không còn được mount.
 const { mounts, guards, inlineRoutes } = scanServerEntry();
 const mountPrefixes = [...mounts.map((mount) => mount.prefix), ...inlineRoutes.map((route) => route.path)];
+// v1Router được import theo tên và có cổng chính sách riêng cho từng endpoint.
+for (const { prefix, guard } of guards) {
+  if (guard === "v1Router") mountPrefixes.push(prefix);
+}
 const guardedBy = (prefix) =>
   guards
     .filter((guard) => guard.prefix === prefix && /Limiter$|^require\w+/.test(guard.guard))
@@ -23,6 +28,12 @@ const guardedBy = (prefix) =>
     .sort();
 
 describe("prefixes that other code depends on", () => {
+  it("mounts every declared v1 operation, including coach check-ins", () => {
+    const paths = v1Router.stack.map(({ v1Policy }) => "/api/v1" + v1Policy.path);
+    expect(paths).toContain("/api/v1/check-ins");
+    expect(unmountedPaths(paths, mountPrefixes)).toEqual([]);
+  });
+
   it("reads the real mount table (guards the scanner itself)", () => {
     expect(mounts.length).toBeGreaterThan(40);
     expect(mountPrefixes).toContain("/api/orders");
@@ -32,6 +43,8 @@ describe("prefixes that other code depends on", () => {
   it("keeps the rate limiters and the auth gate on the prefixes the project relies on", () => {
     expect(guardedBy("/api")).toEqual(["globalLimiter"]);
     expect(guardedBy("/api/auth")).toEqual(["authLimiter", "requireAuthCutoverOpen"]);
+    expect(guardedBy("/api/v1/auth")).toEqual(["authLimiter", "requireAuthCutoverOpen"]);
+    expect(mountPrefixes).toContain("/api/v1");
     expect(guardedBy("/api/orders")).toEqual(["apiLimiter"]);
     expect(guardedBy("/api/check-ins")).toEqual(["apiLimiter"]);
     expect(guardedBy("/api/contact-messages")).toEqual(["contactLimiter"]);

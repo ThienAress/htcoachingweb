@@ -1,12 +1,21 @@
 import express from "express";
 import { safeLog } from "../utils/safeLogger.js";
 import passport from "passport";
+import { GOOGLE_CONFLICT_MESSAGE } from "../services/authIdentity.service.js";
+import { sendApiError } from "../utils/sendApiError.js";
 
 import {
   refreshTokenController,
   logout,
 } from "../controllers/auth.controller.js";
-import { csrfProtection, generateCsrfToken } from "../middlewares/csrf.js";
+import {
+  getMySessions,
+  revokeOtherSessions,
+  revokeSession,
+} from "../controllers/authSessions.controller.js";
+import { protect } from "../middlewares/auth.middleware.js";
+import { validateSessionId } from "../middlewares/validation.js";
+import { csrfProtection, issueCsrfToken } from "../middlewares/csrf.js";
 import { requireAuthCutoverOpen } from "../middlewares/authCutover.middleware.js";
 import {
   ACCESS_TOKEN_MAX_AGE_MS,
@@ -44,14 +53,6 @@ const getAuthCookieOptions = (maxAge = null) => {
   return options;
 };
 
-const getCsrfCookieOptions = () => ({
-  httpOnly: false,
-  secure: isProd,
-  sameSite: isProd ? "none" : "lax",
-  path: "/",
-  maxAge: 24 * 60 * 60 * 1000,
-});
-
 const setAuthCookies = (
   res,
   accessToken,
@@ -72,8 +73,7 @@ const setAuthCookies = (
     getAuthCookieOptions(refreshTokenMaxAgeMs),
   );
 
-  const csrfToken = generateCsrfToken();
-  setCsrfCookie(res, csrfToken, getCsrfCookieOptions());
+  setCsrfCookie(res, issueCsrfToken(refreshToken));
 };
 
 // ===== OAUTH STATE HELPERS (HMAC signed) =====
@@ -140,10 +140,31 @@ router.get(
   }
 );
 
+// Passport mặc định bỏ thông báo khi từ chối đăng nhập. Chỉ trả câu do hệ
+// thống kiểm soát, vì info và error cũng có thể đến từ nhà cung cấp.
+const authenticateGoogle = (req, res, next) => {
+  return passport.authenticate("google", { session: false }, (error, user, info) => {
+    if (error) return sendApiError(res, new Error("Google sign-in failed"), "auth.google_callback_failed");
+    if (!user) {
+      if (info?.code === "IDENTITY_ALREADY_LINKED") {
+        return res.status(409).json({
+          success: false, code: "IDENTITY_ALREADY_LINKED", message: GOOGLE_CONFLICT_MESSAGE,
+        });
+      }
+      return res.status(401).json({
+        success: false, code: "IDENTITY_INVALID",
+        message: "Không thể xác minh tài khoản Google. Vui lòng đăng nhập lại.",
+      });
+    }
+    req.user = user;
+    return next();
+  })(req, res, next);
+};
+
 router.get(
   "/google/callback",
   rejectInvalidOAuthState,
-  passport.authenticate("google", { session: false }),
+  authenticateGoogle,
   async (req, res) => {
     try {
       const user = req.user;
@@ -165,7 +186,7 @@ router.get(
         );
       }
 
-      const session = await createAuthSession(user);
+      const session = await createAuthSession(user, { userAgent: req.get("user-agent"), interactive: true });
 
       setAuthCookies(
         res,
@@ -175,8 +196,8 @@ router.get(
       );
 
       return res.redirect(`${clientUrl}/login-success`);
-    } catch (err) {
-      safeLog.error("auth.google_callback_failed", err);
+    } catch {
+      safeLog.error("auth.google_callback_failed", new Error("Web session creation failed"));
       // Fallback url nếu lỗi ko lấy được state
       return res.redirect(`${process.env.CLIENT_URL}/login?error=server`);
     }
@@ -200,7 +221,7 @@ if (isDevLoginEnabled(process.env)) {
         return res.status(404).json({ success: false, message: "User not found" });
       }
 
-      const session = await createAuthSession(user);
+      const session = await createAuthSession(user, { userAgent: req.get("user-agent") });
 
       setAuthCookies(
         res,
@@ -215,6 +236,10 @@ if (isDevLoginEnabled(process.env)) {
     }
   });
 }
+
+router.get("/sessions", protect, getMySessions);
+router.delete("/sessions/:id", protect, csrfProtection, validateSessionId, revokeSession);
+router.delete("/sessions", protect, csrfProtection, revokeOtherSessions);
 
 // ===== REFRESH / LOGOUT =====
 router.post("/refresh", csrfProtection, refreshTokenController);

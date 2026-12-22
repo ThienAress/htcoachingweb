@@ -10,7 +10,7 @@ import {
 import { bodyAssessmentDto } from "./bodyAssessmentDto.service.js";
 import { assertBodyAssessmentWriteIndexes } from "./bodyAssessmentIndexReadiness.service.js";
 import { assessmentError, assertBodyAssessmentTarget, assertBodyAssessmentPublish, normalizeBodyAssessmentCommand } from "./bodyAssessmentValidation.service.js";
-import { createInAppNotification } from "./inAppNotification.service.js";
+import { withNotificationTransaction } from "./inAppNotification.service.js";
 
 const conflict = () => assessmentError(409, "Kết quả đã thay đổi. Hãy tải lại trước khi lưu", "BODY_ASSESSMENT_STALE");
 const replay = async ({ actor, action, command, fingerprint, session = null }) => {
@@ -33,7 +33,7 @@ const execute = async ({ actor, clientId, weekStartDateKey, body, action }) => {
   const session = await mongoose.startSession();
   let result;
   try {
-    await session.withTransaction(async () => {
+    await withNotificationTransaction(session, async notify => {
       await assertBodyAssessmentTrainer({ actor, clientId, session });
       result = await replay({ actor, action, command, fingerprint, session });
       if (result) return;
@@ -63,7 +63,7 @@ const execute = async ({ actor, clientId, weekStartDateKey, body, action }) => {
       await BodyAssessmentRevision.create([{ assessmentId: assessment._id, clientId, revision, actorId: actor.id, actorRole: actor.role, action, reason, snapshot }], { session });
       let notificationStatus = "not_applicable";
       if (action === "publish") {
-        const notification = await createInAppNotification({ recipientId: clientId, actorId: actor.id, clientId,
+        const notification = await notify({ recipientId: clientId, actorId: actor.id, clientId,
           type: "body_assessment_published", targetType: "body_assessment", targetId: assessment._id,
           dedupeKey: `body-assessment:${assessment._id}:${revision}`, session });
         notificationStatus = notification.suppressed ? "suppressed" : "created";

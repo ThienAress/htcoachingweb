@@ -29,19 +29,29 @@ export const requestTelemetry = (req, res, next) => {
       const route = req.route?.path
         ? `${req.baseUrl || ""}${req.route.path}`
         : req.baseUrl || "unmatched";
+      const v1 = req.v1Operation ? {
+        apiVersion: "v1",
+        operation: req.v1Operation,
+        authKind: req.authKind,
+        platform: req.authPlatform ?? "unknown",
+      } : undefined;
       recordHttpRequest({
         method: req.method,
         route,
         status: res.statusCode,
         durationMs,
+        v1,
       });
 
-      if (process.env.NODE_ENV === "production" || res.statusCode >= 400) {
+      if (v1 || process.env.NODE_ENV === "production" || res.statusCode >= 400) {
+        const version = req.get("x-app-version");
         safeLog.info("http.request", {
           method: req.method,
           route,
           status: res.statusCode,
           durationMs,
+          ...v1,
+          ...(v1 && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version) ? { appVersion: version } : {}),
         });
       }
     });

@@ -16,6 +16,53 @@ permissions:
   contents: read
 
 jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/contracts
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: packages/contracts/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check:boundaries
+      - run: npm run build
+      - run: npm run openapi:check
+      - run: npm audit --omit=dev --audit-level=high
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: |
+            packages/contracts/package-lock.json
+            mobile/package-lock.json
+      - run: npm ci
+        working-directory: packages/contracts
+      - run: npm run build
+        working-directory: packages/contracts
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
   client:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -59,7 +106,21 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: |
+            packages/contracts/package-lock.json
+            server/package-lock.json
+      - name: Verify native Render build
+        env:
+          NODE_ENV: production
+        run: |
+          mkdir "$RUNNER_TEMP/render"
+          git archive HEAD server packages/contracts | tar -x -C "$RUNNER_TEMP/render"
+          cd "$RUNNER_TEMP/render/server"
+          npm ci
+          npm run build:render
+          node src/routes/v1/index.js
+      - run: npm ci
+        working-directory: packages/contracts
       - run: npm ci
         working-directory: server
       - run: node ../scripts/check-dependency-audit.mjs server

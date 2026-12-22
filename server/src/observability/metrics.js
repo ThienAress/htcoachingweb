@@ -26,6 +26,18 @@ const COUNTER_NAMES = new Set([
   "ai.moderation_blocks",
   "ai.public_figure_classifier_accepted",
   "ai.public_figure_classifier_rejected",
+  "auth.access_without_session",
+  "auth.access_web_without_aud",
+  "auth.bearer_rejected",
+  "auth.app_session_created",
+  "auth.app_refresh_succeeded",
+  "auth.app_refresh_rejected",
+  "auth.reauth_rejected",
+  "auth.apple_token_exchange_failed",
+  "auth.sessions_revoked",
+  "auth.identity_linked",
+  "auth.identity_link_deferred",
+  "auth.identity_conflict",
   "auth.refresh_succeeded",
   "auth.refresh_missing",
   "auth.refresh_rejected",
@@ -34,6 +46,7 @@ const COUNTER_NAMES = new Set([
   "auth.logout_succeeded",
   "auth.logout_failed",
   "auth.cutover_blocked",
+  "csrf.legacy_token_accepted",
   "provider.gemini_chat_requests",
   "provider.deepseek_chat_requests",
   "provider.deepseek_chat_succeeded",
@@ -135,6 +148,7 @@ const COUNTER_NAMES = new Set([
   "kb.vector_combined_fallbacks",
   "checkin.idempotency_hits",
   "checkin.transaction_aborts",
+  "checkin.deleted",
   "coaching.revision_conflicts",
   "coaching.cleanup_failures",
   "content.cleanup_failures",
@@ -300,6 +314,7 @@ export const recordHttpRequest = ({
   status,
   durationMs,
   recordedAt,
+  v1,
 }) => {
   const timestamp = eventTimestamp(recordedAt);
   incrementMetric("http.requests", 1, { recordedAt: timestamp });
@@ -312,9 +327,10 @@ export const recordHttpRequest = ({
   });
 
   const normalizedRoute = String(route || "unmatched").slice(0, 160);
-  const key = `${method} ${normalizedRoute} ${Math.floor(status / 100)}xx`;
+  const labels = v1 ? " " + [v1.operation, v1.authKind, v1.platform].join(" ") : "";
+  const key = `${method} ${normalizedRoute} ${Math.floor(status / 100)}xx${labels}`;
   if (!httpRoutes.has(key) && httpRoutes.size >= MAX_HTTP_ROUTES) return;
-  const current = httpRoutes.get(key) || { count: 0, totalMs: 0, maxMs: 0 };
+  const current = httpRoutes.get(key) || { count: 0, totalMs: 0, maxMs: 0, v1 };
   current.count += 1;
   current.totalMs += durationMs;
   current.maxMs = Math.max(current.maxMs, durationMs);
@@ -423,6 +439,7 @@ export const getMetricsSnapshot = ({
           count: value.count,
           averageMs: Number((value.totalMs / value.count).toFixed(2)),
           maxMs: value.maxMs,
+          ...value.v1,
         },
       ]),
     ),

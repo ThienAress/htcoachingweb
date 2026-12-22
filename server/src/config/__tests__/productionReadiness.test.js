@@ -58,6 +58,19 @@ const validEnvironment = () => ({
 });
 
 describe("production readiness configuration", () => {
+  it("accepts the default off switch and explicit check-in rollouts, rejects malformed lists", () => {
+    const inspect = values => validateProductionEnvironment({ ...validEnvironment(), ...values })
+      .errors.map(item => item.code).filter(code => code.startsWith("APP_CHECKIN_"));
+    expect(inspect({})).toEqual([]);
+    expect(inspect({ APP_CHECKIN_ENABLED: "yes" })).toEqual(["APP_CHECKIN_ENABLED_INVALID"]);
+    for (const list of ["*", "abcdefabcdefabcdefabcdef", ""]) {
+      expect(inspect({ APP_CHECKIN_ENABLED: "true", APP_CHECKIN_TRAINER_IDS: list })).toEqual([]);
+    }
+    for (const list of ["*,abc", "abc", "abcdefabcdefabcdefabcdef,"]) {
+      expect(inspect({ APP_CHECKIN_TRAINER_IDS: list })).toEqual(["APP_CHECKIN_TRAINER_IDS_INVALID"]);
+    }
+  });
+
   it("accepts the complete explicit production Vibi + Brave profile", () => {
     const env = {
       ...validEnvironment(), APP_ENV: "production", AI_PROVIDER: "deepseek",

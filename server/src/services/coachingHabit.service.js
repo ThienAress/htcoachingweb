@@ -168,11 +168,13 @@ const normalizeUpdateInput = (
   };
 };
 
-export const updateCoachingHabit = async ({ actor, habitId, input }) => {
+export const updateCoachingHabit = async ({ actor, habitId, input, preserveTarget = false }) => {
   assertHabitWritesEnabled();
   const baseline = await findHabitForMutation({ actor, habitId });
   const initialAccess = await resolveUserHabitAccess({ actor });
-  const normalized = normalizeUpdateInput(input, {
+  // Biểu mẫu khách trên app không nhận mục tiêu. Giữ giá trị của đúng phiên bản đang sửa.
+  const definition = preserveTarget ? { ...input, target: baseline.target, unit: baseline.unit } : input;
+  const normalized = normalizeUpdateInput(definition, {
     createdByRole: baseline.createdByRole,
     forcePrivate: initialAccess?.mode === "self_managed",
   });

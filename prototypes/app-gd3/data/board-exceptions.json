@@ -1,0 +1,5 @@
+{
+ "about": "Chỗ prototype được phép khác bảng thiết kế, kèm lý do. Test tests/board.spec.mjs đòi chỗ lệch thực tế của route bằng đúng mục ở đây; sửa xong bảng hoặc prototype thì xóa mục.",
+ "icon_names": {},
+ "exceptions": []
+}

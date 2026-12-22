@@ -25,6 +25,7 @@ import {
   createTestUser,
   setupTestDB,
   teardownTestDB,
+  withRefreshCsrf,
 } from "../../__tests__/setup.js";
 import ChatConversation from "../../models/ChatConversation.js";
 import ServiceUsageBucket from "../../models/ServiceUsageBucket.js";
@@ -94,13 +95,9 @@ describe("AI guest access", () => {
       ? "/api/ai/chat"
       : `/api/ai/conversations/${conversation._id}/meal-replacements`;
 
-    const response = await request(app)
-      .post(route)
-      .set("Cookie", [
-        `refreshToken=${refreshCookieValue}`,
-        `csrfToken=${TEST_CSRF}`,
-      ])
-      .set("X-CSRF-Token", TEST_CSRF)
+    const response = await withRefreshCsrf(request(app).post(route), [
+      `refreshToken=${refreshCookieValue}`,
+    ])
       .send({ message: "Tiếp tục", conversationId: String(conversation._id) });
 
     expect(response.status).toBe(401);

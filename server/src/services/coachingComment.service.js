@@ -11,7 +11,7 @@ import { createCommentRevision, findCommentReplay } from "./coachingCommentComma
 import { commentFingerprint, normalizeCommentBody } from "./coachingCommentContent.service.js";
 import { toCoachingCommentDto } from "./coachingCommentDto.service.js";
 import { resolveCoachingCommentTarget } from "./coachingCommentTarget.service.js";
-import { createInAppNotification } from "./inAppNotification.service.js";
+import { withNotificationTransaction } from "./inAppNotification.service.js";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -81,7 +81,7 @@ export const createCoachingComment = async ({
   let output;
   let didCreate = false;
   try {
-    await session.withTransaction(async () => {
+    await withNotificationTransaction(session, async notify => {
       const target = await resolveCoachingCommentTarget({ actor, targetType, targetId, write: true, session });
       const replay = await findCommentReplay({
         actorId: actor.id,
@@ -125,11 +125,14 @@ export const createCoachingComment = async ({
           ? target.clientId
           : target.access.trainerId;
       if (recipientId) {
-        await createInAppNotification({
+        await notify({
           recipientId,
           actorId: actor.id,
           clientId: target.clientId,
           type: "coaching_comment_created",
+          mealDateKey: targetType === "daily_journal" && commandActor.role !== "user"
+            ? target.targetDateKey
+            : undefined,
           targetType: "coaching_comment",
           targetId: comment._id,
           dedupeKey:

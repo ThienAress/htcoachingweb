@@ -1,0 +1,85 @@
+import { sendApiError } from "../../utils/sendApiError.js";
+
+const remap = {
+  JOURNAL_EDIT_WINDOW_CLOSED: "DAY_LOCKED",
+  NUTRITION_ALREADY_SUBMITTED: "DAY_LOCKED",
+  MEAL_ENTRY_UPDATE_LIMIT_REACHED: "MEAL_EDIT_LIMIT_REACHED",
+  COACHING_COMMENT_FORBIDDEN: "COMMENT_TARGET_NOT_FOUND",
+};
+
+const messages = {
+  TRAINING_CHECKIN_NOT_FOUND: "Không tìm thấy buổi tập này. Vui lòng tải lại lịch sử.",
+  CHECKIN_ORDER_UNAVAILABLE: "Đơn hàng chưa được xác nhận hoặc đã hết buổi tập. Vui lòng liên hệ quản trị viên.",
+  CHECKIN_ORDER_FORBIDDEN: "Bạn không phụ trách gói tập này.",
+  CHECKIN_EDIT_FORBIDDEN: "Bạn không có quyền sửa buổi tập này.",
+  CHECKIN_REFUND_UNAVAILABLE: "Chưa thể hoàn buổi tập. Vui lòng kiểm tra lại gói.",
+  CHECKIN_TIME_INVALID: "Thời gian không hợp lệ. Vui lòng chọn lại.",
+  PROGRESS_ENTITLEMENT_REQUIRED: "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem tiến trình.",
+  WEEKLY_CHECKIN_ENTITLEMENT_REQUIRED: "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem số đo.",
+  INVALID_WEEK_START: "Kỳ báo cáo chưa hợp lệ. Vui lòng chọn lại tuần.",
+  CHECKIN_NOT_FOUND: "Hãy lưu số đo trước khi gửi báo cáo tuần.",
+  WEEKLY_CHECKIN_EDIT_WINDOW_CLOSED: "Chỉ có thể ghi kỳ hiện tại hoặc kỳ đã qua trong ba tháng gần nhất.",
+  WEEKLY_CHECKIN_HISTORICAL_LOCKED: "Báo cáo của kỳ đã qua chỉ được gửi một lần.",
+  STALE_WEEKLY_CHECKIN_REVISION: "Số đo vừa thay đổi. Hãy tải bản mới rồi thử lại.",
+  WEEKLY_CHECKIN_CORRECTION_LIMIT_REACHED: "Bạn đã dùng lượt cập nhật duy nhất cho tuần này.",
+  WEEKLY_CHECKIN_SUBMITTED: "Báo cáo tuần đã gửi. Hãy tải lại để xem lượt cập nhật còn lại.",
+  WEEKLY_CHECKIN_ALREADY_SUBMITTED: "Bạn đã gửi báo cáo tuần này.",
+  WEEKLY_CHECKIN_NOT_SUBMITTED: "Hãy gửi báo cáo tuần trước khi cập nhật.",
+  SELF_MANAGED_WEEKLY_ACTION_FORBIDDEN: "Hãy lưu số đo cá nhân để theo dõi tiến trình.",
+  EMPTY_WEEKLY_CHECKIN_CORRECTION: "Hãy thay đổi ít nhất một số đo trước khi gửi cập nhật.",
+  JOURNAL_ENTITLEMENT_REQUIRED: "Bạn cần có gói tập hoặc HT Fitness+ còn hiệu lực để mở nhật ký.",
+  COACHING_HABIT_ENTITLEMENT_REQUIRED: "Bạn cần có gói tập hoặc HT Fitness+ còn hiệu lực để xem thói quen.",
+  COACHING_REQUIRED: "Mục này dành cho khách đang tập cùng huấn luyện viên.",
+  STALE_REVISION: "Dữ liệu vừa thay đổi. Hãy tải bản mới rồi thử lại.",
+  REQUEST_ID_REUSED: "Yêu cầu trước đã được xử lý. Hãy tải lại trước khi cập nhật.",
+  JOURNAL_CORRECTION_LIMIT_REACHED: "Bạn đã dùng lượt cập nhật duy nhất cho ngày này.",
+  EMPTY_DAILY_JOURNAL_CORRECTION: "Hãy thay đổi ít nhất một mục trước khi gửi cập nhật.",
+  JOURNAL_SUBMITTED: "Nhật ký đã gửi. Hãy tải lại để xem lượt cập nhật còn lại.",
+  JOURNAL_ALREADY_SUBMITTED: "Bạn đã gửi nhật ký ngày này.",
+  HABIT_NOT_SCHEDULED: "Thói quen này không áp dụng cho ngày đã chọn.",
+  HABIT_LIMIT_REACHED: "Mỗi ngày bạn có thể đánh dấu tối đa 20 thói quen.",
+  COACHING_HABIT_NOT_FOUND: "Không tìm thấy thói quen này.",
+  COACHING_HABIT_VERSION_CONFLICT: "Thói quen vừa thay đổi. Vui lòng tải lại.",
+  SELF_MANAGED_JOURNAL_ACTION_FORBIDDEN: "Hãy lưu nhật ký cá nhân để theo dõi tiến trình.",
+  MEAL_EDIT_LIMIT_REACHED: "Bữa ăn này đã dùng hết lượt sửa.",
+  DAY_LOCKED: "Ngày này đã gửi báo cáo hoặc đã hết hạn cập nhật.",
+  MEAL_LIMIT_REACHED: "Mỗi ngày chỉ ghi được tối đa 10 bữa ăn.",
+  NUTRITION_EATEN_MEAL_REQUIRED: "Hãy xác nhận ít nhất một bữa đã ăn trước khi gửi.",
+  MEAL_PLAN_FOOD_NOT_FOUND: "Thực phẩm này không thuộc bữa ăn đã chọn.",
+  MEAL_PLAN_ASSIGNMENT_REQUIRED: "Hãy chọn thực đơn trước khi ghi bữa ăn.",
+  MEAL_PLAN_MEAL_NOT_FOUND: "Bữa ăn này không có trong thực đơn đang áp dụng.",
+  RECIPE_NOT_AVAILABLE: "Công thức này không còn khả dụng.",
+  COMMENT_TEXT_ONLY: "Vui lòng viết nhận xét bằng văn bản và bỏ các đường liên kết.",
+  STALE_COMMENT_REVISION: "Nhận xét đã thay đổi. Vui lòng tải lại.",
+  MEAL_PHOTO_NOT_FOUND: "Không tìm thấy ảnh bữa ăn.",
+  MEAL_PHOTO_IN_USE: "Ảnh này đã gắn với một bữa ăn khác.",
+  INVALID_MEAL_PHOTO: "Ảnh chưa hợp lệ. Vui lòng chọn một ảnh khác, tối đa 5 MB.",
+  INVALID_DATE_KEY: "Ngày không hợp lệ. Vui lòng chọn lại ngày.",
+  NOTIFICATION_NOT_FOUND: "Không tìm thấy thông báo.",
+  STALE_NOTIFICATION_PREFERENCE: "Tuỳ chọn đã thay đổi. Vui lòng tải lại rồi thử lại.",
+  EMAIL_NOTIFICATION_NOT_ELIGIBLE: "Bạn cần có gói tập còn hiệu lực và được phân công HLV để chỉnh email thông báo.",
+};
+
+export const respond = (schema, load) => async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  try {
+    const data = await load(req, res);
+    return res.json(schema.parse({ success: true, data }));
+  } catch (error) {
+    const original = error.codeName ?? error.code;
+    const code = Object.hasOwn(remap, original) ? remap[original] : original;
+    let status = error.statusCode ?? error.status;
+    if (code === "DAY_LOCKED") status = 409;
+    if (code === "COMMENT_TARGET_NOT_FOUND") status = 404;
+    if (status === 503) {
+      return sendApiError(res, { status, code }, req.v1Operation);
+    }
+    if (status >= 400 && status < 500) {
+      return sendApiError(res, { status, code }, req.v1Operation, {
+        fallbackMessage: Object.hasOwn(messages, code) ? messages[code] : undefined,
+      });
+    }
+    // Không chuyển lỗi Zod/driver có thể chứa giá trị dữ liệu vào log.
+    return sendApiError(res, new Error("Customer request failed"), req.v1Operation);
+  }
+};

@@ -1,0 +1,56 @@
+import {
+  coachCapabilitiesResponse, checkinOptionsResponse, checkinCreateResponse,
+  checkinUpdateResponse, checkinDeleteResponse, checkinHistoryResponse,
+} from "@htcoaching/contracts";
+import { isAppCheckinEnabled } from "../../config/appCheckin.js";
+import { editCheckin, recordCheckin, removeCheckin } from "../../services/checkin.service.js";
+import { listCheckinOrders, listCheckins } from "../../services/checkinQueries.service.js";
+import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
+import { respond } from "./respond.js";
+
+export const capabilities = respond(coachCapabilitiesResponse, async ({ user }) => {
+  const access = await resolveTrainerAccess(user);
+  return {
+    coachMode: Boolean(access),
+    customerMode: user.role === "user",
+    checkinEnabled: Boolean(access) && isAppCheckinEnabled(user),
+    canDelete: access?.isAdmin === true,
+  };
+});
+
+export const options = respond(checkinOptionsResponse, async req => {
+  const orders = await listCheckinOrders(req.user, req.query, { forApp: true });
+  return orders.map(order => ({
+    id: String(order._id), name: order.name ?? "", package: order.package ?? "", sessions: order.sessions,
+    checkedInTodayAt: order.checkedInTodayAt?.toISOString(),
+  }));
+});
+
+const checkinDto = row => ({
+  id: String(row._id),
+  name: row.name,
+  package: row.package,
+  time: row.time.toISOString(),
+  muscle: row.muscle,
+  note: row.note ?? "",
+  remainingSessions: row.remainingSessions,
+});
+
+export const create = respond(checkinCreateResponse, async (req, res) => {
+  const { checkin, idempotentReplay } = await recordCheckin(req.user, req.body);
+  if (!idempotentReplay) res.status(201);
+  return { checkin: checkinDto(checkin), idempotentReplay };
+});
+
+export const edit = respond(checkinUpdateResponse, async req =>
+  checkinDto(await editCheckin(req.user, req.params.id, req.body)));
+
+export const history = respond(checkinHistoryResponse, async req => {
+  const { checkins, pagination } = await listCheckins(req.user, req.query, { forApp: true });
+  return { items: checkins.map(checkinDto), pagination };
+});
+
+export const remove = respond(checkinDeleteResponse, async req => {
+  await removeCheckin(req.user, req.params.id, { platform: "app", requireRefund: true });
+  return { refundedSessions: 1 };
+});

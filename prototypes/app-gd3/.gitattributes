@@ -1,0 +1,5 @@
+# Preserve the exported design files byte for byte on all platforms.
+data/routes.json -text
+assets/ht-canvas.css -text
+assets/brand/*.svg -text
+assets/food/*.svg -text

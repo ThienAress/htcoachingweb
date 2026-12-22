@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { removeMealPhotos } from "./accountDeletionMedia.service.js";
 import AuditLog from "../models/AuditLog.js";
 import CoachingComment from "../models/CoachingComment.js";
 import CoachingCommentRevision from "../models/CoachingCommentRevision.js";
@@ -53,6 +54,8 @@ const deleteDashboardCollections = async ({
     ],
   ];
   const counts = await deleteBodyAssessmentCollections({ clientId, session });
+  const photoCount = await removeMealPhotos({ userId: clientId }, session);
+  if (photoCount) counts.mealPhotos = photoCount;
   for (const [key, Model, filter] of operations) {
     const result = await Model.deleteMany(filter).session(session);
     counts[key] = result.deletedCount;

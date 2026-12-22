@@ -1,12 +1,14 @@
 import rateLimit from "express-rate-limit";
 
+const limitMessage = (message, v1Message = message) => (req) =>
+  /^\/api\/v1(?:\/|$)/i.test(req.originalUrl)
+    ? { success: false, code: "RATE_LIMITED", message: v1Message }
+    : { success: false, message };
+
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu, vui lòng thử lại sau 15 phút",
-  },
+  message: limitMessage("Quá nhiều yêu cầu, vui lòng thử lại sau 15 phút"),
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -14,6 +16,7 @@ export const globalLimiter = rateLimit({
 // An anonymous visitor has no refresh cookie, so a refresh attempt without one
 // cannot be guessed against and must not use up the login attempt budget.
 export const isAnonymousRefreshAttempt = (req) =>
+  (!req.baseUrl || req.baseUrl.toLowerCase() === "/api/auth") &&
   req.path === "/refresh" && !req.cookies?.refreshToken;
 
 export const authLimiter = rateLimit({
@@ -21,19 +24,13 @@ export const authLimiter = rateLimit({
   max: 5,
   skipSuccessfulRequests: true,
   skip: isAnonymousRefreshAttempt,
-  message: {
-    success: false,
-    message: "Quá nhiều lần thử, vui lòng thử lại sau 15 phút",
-  },
+  message: limitMessage("Quá nhiều lần thử, vui lòng thử lại sau 15 phút"),
 });
 
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 50,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu, vui lòng thử lại sau",
-  },
+  message: limitMessage("Quá nhiều yêu cầu, vui lòng thử lại sau"),
 });
 
 export const contactLimiter = rateLimit({
@@ -97,21 +94,40 @@ export const todayDashboardReadLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu tải Today Dashboard. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều yêu cầu tải Today Dashboard. Vui lòng thử lại sau.",
+    "Bạn đã tải kế hoạch nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
+
+export const createV1UserLimiter = (max, windowMs, message) => rateLimit({
+  windowMs, max, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => String(req.user.id),
+  message: { success: false, code: "RATE_LIMITED", message },
+});
+
+export const deletionPreviewLimiter = createV1UserLimiter(
+  20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
+);
+
+export const selfDeletionLimiter = createV1UserLimiter(
+  5, 60 * 60 * 1000, "Bạn đã yêu cầu xoá tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
+export const pushDeviceMutationLimiter = createV1UserLimiter(
+  60, 15 * 60 * 1000, "Bạn đã thay đổi thiết bị nhiều lần. Vui lòng thử lại sau.",
+);
+
+export const mealPhotoUploadLimiter = createV1UserLimiter(
+  30, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau.",
+);
 
 export const dailyJournalMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi nhật ký. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều thay đổi nhật ký. Vui lòng thử lại sau."),
 });
 
 export const wellnessTargetMutationLimiter = rateLimit({
@@ -151,10 +167,10 @@ export const coachingHabitMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi Coaching Habit. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi Coaching Habit. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi thói quen nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const weeklyCheckinMutationLimiter = rateLimit({
@@ -162,10 +178,10 @@ export const weeklyCheckinMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi Weekly Check-in. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi Weekly Check-in. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi số đo nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const progressReadLimiter = rateLimit({
@@ -173,10 +189,7 @@ export const progressReadLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều yêu cầu tải tiến trình. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều yêu cầu tải tiến trình. Vui lòng thử lại sau."),
 });
 
 export const coachingCommentMutationLimiter = rateLimit({
@@ -184,10 +197,10 @@ export const coachingCommentMutationLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thao tác comment. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thao tác comment. Vui lòng thử lại sau.",
+    "Bạn gửi nhận xét quá nhanh. Vui lòng thử lại sau.",
+  ),
 });
 
 export const notificationMutationLimiter = rateLimit({
@@ -195,10 +208,10 @@ export const notificationMutationLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thao tác notification. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thao tác notification. Vui lòng thử lại sau.",
+    "Bạn đã cập nhật thông báo nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const aiConfirmationLimiter = rateLimit({

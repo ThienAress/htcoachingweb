@@ -1,0 +1,4667 @@
+{
+ "about": "Danh mục màn × trạng thái của prototype GĐ3, trích từ bảng canvas GĐ2. Không sửa tay: sửa bảng rồi xuất lại.",
+ "grammar": "#<screen>-<state>[--<variant>]…; variant: dark | android | tx2 | panel; '#' hoặc '#overview' là Design Overview",
+ "control_name": "button, a và phần tử role button/link/tab không nằm trong cây aria-hidden=\"true\"; trạng thái có phần tử aria-modal=\"true\" (sheet, hộp thoại) thì chỉ tính nút bên trong nó. Tên là aria-label nếu có, không thì textContent bỏ phần con aria-hidden=\"true\", gộp khoảng trắng; so tên thì bỏ hết khoảng trắng. Mỗi tên ghi một lần, theo thứ tự tài liệu.",
+ "icon_fingerprint": "8 ký tự hex đầu của SHA-1 (UTF-8) chuỗi nối mọi phần tử path, circle, rect, line, polyline, polygon, ellipse trong svg.ht-ic theo thứ tự tài liệu; mỗi phần tử viết tag(k=v,...) với các thuộc tính có mặt trong danh sách d, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, width, height, points theo đúng thứ tự đó, giá trị đã gộp khoảng trắng. Trạng thái có phần tử aria-modal=\"true\" thì chỉ tính icon bên trong nó. Mỗi dấu vân ghi một lần.",
+ "partial": "partial=true: bảng chỉ vẽ phần thay đổi của màn (bảng W01-trang-thai, W02-trang-thai), nên chỉ kiểm chiều nút và icon có trên bảng thì prototype phải có.",
+ "accounts": [
+  {
+   "id": "coaching",
+   "name": "Khách coaching",
+   "web": "Coaching Customer",
+   "tabs": [
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp",
+    "Thông báo",
+    "Tôi"
+   ],
+   "start": "a03-data"
+  },
+  {
+   "id": "fitness",
+   "name": "Tự theo dõi",
+   "web": "HT Fitness+ Member",
+   "tabs": [
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp",
+    "Thông báo",
+    "Tôi"
+   ],
+   "start": "a03-fitness"
+  },
+  {
+   "id": "nopkg",
+   "name": "Chưa có gói",
+   "web": "Customer User",
+   "tabs": [
+    "Hôm nay",
+    "Bữa ăn",
+    "Thông báo",
+    "Tôi"
+   ],
+   "start": "a03-no-package"
+  },
+  {
+   "id": "hlv",
+   "name": "HLV",
+   "web": "Trainer",
+   "tabs": [
+    "Check-in",
+    "Lịch sử",
+    "Tôi"
+   ],
+   "start": "h01-data"
+  },
+  {
+   "id": "admin",
+   "name": "Admin",
+   "web": "Admin",
+   "tabs": [
+    "Check-in",
+    "Lịch sử",
+    "Tôi"
+   ],
+   "start": "h01-data"
+  }
+ ],
+ "flows": [
+  {
+   "id": "F-C1",
+   "name": "Chụp và gửi bữa ăn",
+   "start": "a03-data",
+   "screens": [
+    "a03",
+    "a04",
+    "a05",
+    "a06"
+   ]
+  },
+  {
+   "id": "F-C2",
+   "name": "Xem nhận xét của HLV",
+   "start": "lock-review",
+   "screens": [
+    "lock",
+    "a07",
+    "a08",
+    "a10"
+   ]
+  },
+  {
+   "id": "F-C3",
+   "name": "Xem buổi tập",
+   "start": "a03-data",
+   "screens": [
+    "a03",
+    "a09",
+    "a11"
+   ]
+  },
+  {
+   "id": "F-C4",
+   "name": "Đăng nhập lần đầu",
+   "start": "a01-default",
+   "screens": [
+    "a01",
+    "a02"
+   ]
+  },
+  {
+   "id": "F-C5",
+   "name": "Xóa tài khoản",
+   "start": "a11-default",
+   "screens": [
+    "a11",
+    "a12",
+    "a13",
+    "a14"
+   ]
+  },
+  {
+   "id": "Toàn app",
+   "name": "Trạng thái dùng chung",
+   "start": "a17-offline",
+   "screens": [
+    "a15",
+    "a16",
+    "a17"
+   ]
+  },
+  {
+   "id": "F-T1",
+   "name": "HLV duyệt bữa ăn trên web",
+   "start": "w01-data",
+   "screens": [
+    "w01",
+    "w02"
+   ]
+  },
+  {
+   "id": "F-S1",
+   "name": "Tự theo dõi (hội viên HT Fitness+)",
+   "start": "a03-fitness",
+   "screens": [
+    "a02",
+    "a03",
+    "a05",
+    "a07",
+    "a08",
+    "a11"
+   ]
+  },
+  {
+   "id": "F-N1",
+   "name": "Khách chưa có gói",
+   "start": "a03-no-package",
+   "screens": [
+    "a03"
+   ]
+  },
+  {
+   "id": "F-T2",
+   "name": "HLV check-in trong app (Phase 4A)",
+   "start": "h01-data",
+   "screens": [
+    "h01",
+    "h02",
+    "h03",
+    "h04",
+    "h05",
+    "h06"
+   ]
+  }
+ ],
+ "screens": [
+  {
+   "screen": "a03",
+   "title": "Hôm nay",
+   "group": "F-C1",
+   "task": "T1",
+   "role": "khach",
+   "states": [
+    {
+     "key": "loading",
+     "route": "a03-loading",
+     "label": "Đang tải",
+     "note": "Khung xám đúng hình nội dung thật, không dùng vòng xoay giữa màn.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A03.dc.html",
+     "column": 1,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "data",
+     "route": "a03-data",
+     "label": "Có dữ liệu",
+     "note": "Nhận xét mới lên đầu; bấm thẻ mở chi tiết bữa ăn. Thẻ Điểm danh như web, Xem lịch sử điểm danh mở A09.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A03.dc.html",
+     "column": 2,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "HLV Khoa đã nhận xét bữa sáng",
+      "“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+      "Bữa ăn hôm nay",
+      "2 bữa",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đã gửi",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "3fc89fc8",
+      "676d7e68",
+      "ab46e523",
+      "d045ec57",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "error",
+     "route": "a03-error",
+     "label": "Lỗi tải",
+     "note": "Nói chuyện gì xảy ra và nên làm gì. Không có mã lỗi hay chữ kỹ thuật.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A03.dc.html",
+     "column": 3,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Chưa tải được dữ liệu hôm nay",
+      "Có thể mạng đang chập chờn. Bấm Thử lại sau vài giây. Ảnh bạn chụp vẫn gửi bình thường.",
+      "Thử lại",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "41fd2767",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "offline",
+     "route": "a03-offline",
+     "label": "Mất mạng",
+     "note": "Hiện dữ liệu cũ kèm giờ cập nhật. Ảnh mới vào hàng đợi, có thông báo nổi xác nhận.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A03.dc.html",
+     "column": 4,
+     "texts": [
+      "Đang mất mạng",
+      "Hôm nay",
+      "Cập nhật lúc 07:42",
+      "1 bữa ăn chờ gửi",
+      "Sẽ tự gửi khi có mạng.",
+      "Xem",
+      "Bữa ăn hôm nay",
+      "Bữa trưa · 12:30",
+      "Sẽ tự gửi khi có mạng",
+      "Chờ mạng",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
+      "Đã lưu bữa trưa vào hàng đợi",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "1 bữa ăn chờ gửiSẽ tự gửi khi có mạng.Xem",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "76e2434d",
+      "ab46e523",
+      "3fc89fc8",
+      "d045ec57",
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "fitness",
+     "route": "a03-fitness",
+     "label": "Tự theo dõi",
+     "note": "Bữa ăn hôm nay lưu cho riêng bạn. Không có thẻ nhận xét của HLV.",
+     "primary": false,
+     "account": "fitness",
+     "task": "T5",
+     "board": "M-TK-Tu-theo-doi.dc.html",
+     "column": 2,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12 · Tự theo dõi",
+      "Bữa ăn hôm nay",
+      "2 bữa",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đã lưu",
+      "Bữa sáng · 07:15",
+      "Yến mạch, chuối và sữa chua",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã lưu",
+      "Bữa sáng · 07:15Yến mạch, chuối và sữa chuaĐã lưu",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "no-package",
+     "route": "a03-no-package",
+     "label": "Chưa có gói",
+     "note": "Như trang Hôm nay trên web khi chưa có gói. Không có nút Chụp; nút xem gói mở website.",
+     "primary": false,
+     "account": "nopkg",
+     "task": "T5",
+     "board": "M-TK-Chua-co-goi.dc.html",
+     "column": 1,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Bắt đầu với huấn luyện viên",
+      "Bạn chưa có gói huấn luyện. Khi có gói và được phân công HLV, bạn chụp và gửi bữa ăn cho HLV ngay tại đây.",
+      "Xem gói huấn luyện",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Xem gói huấn luyện",
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "a1af7a4a",
+      "6964025e",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "pending",
+     "route": "a03-pending",
+     "label": "Chờ xác nhận",
+     "note": "Đã đăng ký gói trên web. Ba bước giống web; bước đang chờ tô cam.",
+     "primary": false,
+     "account": "nopkg",
+     "task": "T5",
+     "board": "M-TK-Chua-co-goi.dc.html",
+     "column": 2,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Gói huấn luyện đang chờ xác nhận",
+      "Đăng ký gói huấn luyện",
+      "HTCOACHING xác nhận gói",
+      "Đang chờ",
+      "Phân công HLV và mở bảng theo dõi",
+      "Bạn sẽ nhận thông báo khi gói được xác nhận.",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "assigning",
+     "route": "a03-assigning",
+     "label": "Đang phân công HLV",
+     "note": "Gói đã được xác nhận, chưa có HLV phụ trách. Vẫn chưa chụp được bữa ăn.",
+     "primary": false,
+     "account": "nopkg",
+     "task": "T5",
+     "board": "M-TK-Chua-co-goi.dc.html",
+     "column": 3,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Đang phân công huấn luyện viên",
+      "Đăng ký gói huấn luyện",
+      "HTCOACHING xác nhận gói",
+      "Phân công HLV và mở bảng theo dõi",
+      "Đang chờ",
+      "Khi có HLV phụ trách, nút Chụp sẽ hiện để bạn gửi bữa ăn cho HLV.",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "inactive",
+     "route": "a03-inactive",
+     "label": "Gói không hoạt động",
+     "note": "Như web: vẫn xem được dữ liệu cũ của chính mình, chỉ đọc. Không có nút Chụp.",
+     "primary": false,
+     "account": "nopkg",
+     "task": "T5",
+     "board": "M-TK-Chua-co-goi.dc.html",
+     "column": 4,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Gói huấn luyện hiện không hoạt động. Bạn vẫn xem được bữa ăn và nhận xét cũ.",
+      "Xem gói huấn luyện",
+      "Bữa ăn gần nhất",
+      "Chỉ xem",
+      "Bữa trưa · 28/11",
+      "HLV: Tốt, giữ lượng cơm như hôm nay.",
+      "Đã nhận xét",
+      "Bữa tối · 27/11",
+      "HLV: Nước dùng khá mặn, lần sau bớt nước nhé.",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Xem gói huấn luyện",
+      "Bữa trưa · 28/11HLV: Tốt, giữ lượng cơm như hôm nay.Đã nhận xét",
+      "Bữa tối · 27/11HLV: Nước dùng khá mặn, lần sau bớt nước nhé.Đã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "98c16e4a",
+      "ab46e523",
+      "3fc89fc8",
+      "7ef8cc59",
+      "aeca975e",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "confirmed",
+     "route": "a03-confirmed",
+     "label": "Gói đã được xác nhận",
+     "note": "Web phân công HLV xong thì app tự chuyển sang khách coaching: nút Chụp hiện, có một thông báo.",
+     "primary": false,
+     "account": "nopkg",
+     "task": "T5",
+     "board": "M-TK-Chua-co-goi.dc.html",
+     "column": 5,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "HLV Khoa phụ trách bạn",
+      "Chụp bữa ăn đầu tiên để HLV nhận xét.",
+      "Bữa ăn hôm nay",
+      "Chưa có",
+      "Bấm nút Chụp ở giữa thanh tab để gửi bữa ăn.",
+      "Gói huấn luyện đã được xác nhận",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a04",
+   "title": "Camera, chọn ảnh",
+   "group": "F-C1",
+   "task": "T1",
+   "role": "khach",
+   "states": [
+    {
+     "key": "explain",
+     "route": "a04-explain",
+     "label": "Giải thích trước khi hỏi quyền",
+     "note": "Chỉ hiện lần đầu. Nói rõ ảnh dùng làm gì và ai được xem.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A04.dc.html",
+     "column": 1,
+     "texts": [
+      "Cho phép dùng camera",
+      "Để chụp bữa ăn gửi HLV. Ảnh chỉ HLV phụ trách bạn xem được, không đăng lên nơi nào khác.",
+      "Bước tiếp theo, máy sẽ hỏi quyền camera.",
+      "Tiếp tục",
+      "Chọn ảnh có sẵn"
+     ],
+     "controls": [
+      "Đóng",
+      "Tiếp tục",
+      "Chọn ảnh có sẵn"
+     ],
+     "icons": [
+      "07a2acdc",
+      "5cb1dc70"
+     ]
+    },
+    {
+     "key": "system-dialog",
+     "route": "a04-system-dialog",
+     "label": "Hộp thoại hệ thống",
+     "note": "Do iOS hoặc Android vẽ. App chỉ khai báo câu giải thích dưới tiêu đề.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A04.dc.html",
+     "column": 2,
+     "texts": [
+      "Cho phép dùng camera",
+      "“HTCOACHING” muốn dùng camera",
+      "Để chụp bữa ăn gửi HLV.",
+      "Không cho phép",
+      "Cho phép"
+     ],
+     "controls": [
+      "Không cho phép",
+      "Cho phép"
+     ],
+     "icons": []
+    },
+    {
+     "key": "denied",
+     "route": "a04-denied",
+     "label": "Quyền bị từ chối",
+     "note": "Không hỏi lại liên tục. Chỉ đường mở Cài đặt, vẫn chọn được ảnh có sẵn.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A04.dc.html",
+     "column": 3,
+     "texts": [
+      "Camera đang tắt",
+      "Mở Cài đặt, chọn HTCOACHING và bật Camera, rồi quay lại app.",
+      "Mở Cài đặt",
+      "Chọn ảnh có sẵn"
+     ],
+     "controls": [
+      "Đóng",
+      "Mở Cài đặt",
+      "Chọn ảnh có sẵn"
+     ],
+     "icons": [
+      "07a2acdc",
+      "90ab4a46"
+     ]
+    },
+    {
+     "key": "camera",
+     "route": "a04-camera",
+     "label": "Đang chụp",
+     "note": "Nền tối, nút chụp to ở giữa. Bữa ăn đoán theo giờ ghi ở trên cùng.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A04.dc.html",
+     "column": 4,
+     "texts": [
+      "Bữa trưa",
+      "Chụp từ trên xuống, thấy cả đĩa"
+     ],
+     "controls": [
+      "Đóng camera",
+      "Bật đèn flash",
+      "Chọn ảnh có sẵn",
+      "Chụp ảnh",
+      "Đổi camera"
+     ],
+     "icons": [
+      "07a2acdc",
+      "84421986",
+      "ef7cf322",
+      "7d9c1567"
+     ]
+    },
+    {
+     "key": "no-camera",
+     "route": "a04-no-camera",
+     "label": "Máy không có camera",
+     "note": "Máy tính bảng hoặc máy ảo: chuyển thẳng sang chọn ảnh.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A04.dc.html",
+     "column": 5,
+     "texts": [
+      "Máy này không có camera",
+      "Bạn vẫn gửi được bữa ăn bằng ảnh có sẵn trong máy.",
+      "Chọn ảnh"
+     ],
+     "controls": [
+      "Đóng",
+      "Chọn ảnh"
+     ],
+     "icons": [
+      "07a2acdc",
+      "ef7cf322"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a05",
+   "title": "Xem lại và gửi",
+   "group": "F-C1",
+   "task": "T1",
+   "role": "khach",
+   "states": [
+    {
+     "key": "meal",
+     "route": "a05-meal",
+     "label": "Chọn bữa",
+     "note": "Bữa ăn chọn sẵn theo giờ chụp, đổi bằng một chạm. Gửi được ngay.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 1,
+     "texts": [
+      "Xem lại và gửi",
+      "Chụp lại",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Đã chọn sẵn theo giờ chụp 12:30. Bấm để đổi.",
+      "Ghi chú cho HLV",
+      "(không bắt buộc)",
+      "Gửi cho HLV"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "455dfe8f",
+      "fcf82551"
+     ]
+    },
+    {
+     "key": "note",
+     "route": "a05-note",
+     "label": "Ghi chú",
+     "note": "Không bắt buộc, tối đa 200 ký tự, có bộ đếm. Bàn phím không vẽ.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 2,
+     "texts": [
+      "Xem lại và gửi",
+      "Chụp lại",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Ghi chú cho HLV",
+      "(không bắt buộc)",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "HLV đọc được ghi chú này.",
+      "38/200",
+      "Gửi cho HLV"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "455dfe8f",
+      "fcf82551"
+     ]
+    },
+    {
+     "key": "sending",
+     "route": "a05-sending",
+     "label": "Đang gửi",
+     "note": "Nút Gửi tắt để không gửi trùng. Tiến độ hiện ngay trên ảnh.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 3,
+     "texts": [
+      "Xem lại và gửi",
+      "Đang tải ảnh lên · 64%",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Ghi chú cho HLV",
+      "(không bắt buộc)",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đang gửi…",
+      "Nếu thoát app, ảnh sẽ gửi tiếp khi bạn mở lại."
+     ],
+     "controls": [
+      "Đóng",
+      "Đang gửi…"
+     ],
+     "icons": [
+      "07a2acdc"
+     ]
+    },
+    {
+     "key": "offline",
+     "route": "a05-offline",
+     "label": "Mất mạng: vào hàng đợi",
+     "note": "Nút đổi thành Lưu vào hàng đợi để khách biết ảnh chưa đi ngay.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 4,
+     "texts": [
+      "Đang mất mạng",
+      "Xem lại và gửi",
+      "Chụp lại",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Ghi chú cho HLV",
+      "(không bắt buộc)",
+      "Bữa ăn sẽ tự gửi khi có mạng.",
+      "Lưu vào hàng đợi"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Lưu vào hàng đợi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "07a2acdc",
+      "455dfe8f",
+      "76e2434d"
+     ]
+    },
+    {
+     "key": "sent",
+     "route": "a05-sent",
+     "label": "Đã gửi",
+     "note": "Màn tự đóng, về Hôm nay kèm thông báo nổi. Không thêm bước xác nhận.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 5,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Bữa ăn hôm nay",
+      "2 bữa",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đã gửi",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
+      "Đã gửi bữa trưa cho HLV",
+      "Xem",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
+      "Xem",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "ab46e523",
+      "d045ec57",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "too-large",
+     "route": "a05-too-large",
+     "label": "Ảnh quá lớn",
+     "note": "Giữ nguyên bữa ăn và ghi chú đã chọn, chỉ cần đổi ảnh.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 6,
+     "texts": [
+      "Xem lại và gửi",
+      "Ảnh quá lớn",
+      "Ảnh này quá lớn để gửi",
+      "Chụp lại hoặc chọn một ảnh khác.",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Chụp lại",
+      "Chọn ảnh khác",
+      "Gửi cho HLV",
+      "Đổi ảnh để gửi."
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Chọn ảnh khác",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "fd6a3136",
+      "019fe494"
+     ]
+    },
+    {
+     "key": "bad-format",
+     "route": "a05-bad-format",
+     "label": "Sai định dạng",
+     "note": "Nói rõ loại ảnh dùng được. Nút Gửi tắt và ghi lý do.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A05.dc.html",
+     "column": 7,
+     "texts": [
+      "Xem lại và gửi",
+      "Không xem trước được tệp này",
+      "Chưa đọc được tệp này",
+      "Chọn ảnh chụp từ camera hoặc ảnh JPG, PNG, HEIC.",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Chụp lại",
+      "Chọn ảnh khác",
+      "Gửi cho HLV",
+      "Chọn ảnh khác để gửi."
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Chọn ảnh khác",
+      "Gửi cho HLV"
+     ],
+     "icons": [
+      "07a2acdc",
+      "99e9998a",
+      "019fe494"
+     ]
+    },
+    {
+     "key": "fitness",
+     "route": "a05-fitness",
+     "label": "Lưu vào nhật ký",
+     "note": "Giống bản gửi HLV, chỉ khác ô ghi chú và nút chính. Mất mạng vẫn lưu, có mạng lại tự đồng bộ.",
+     "primary": false,
+     "account": "fitness",
+     "task": "T5",
+     "board": "M-TK-Tu-theo-doi.dc.html",
+     "column": 3,
+     "texts": [
+      "Xem lại và lưu",
+      "Chụp lại",
+      "Bữa ăn",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Đã chọn sẵn theo giờ chụp 12:30. Bấm để đổi.",
+      "Ghi chú",
+      "(không bắt buộc)",
+      "Lưu vào nhật ký"
+     ],
+     "controls": [
+      "Đóng",
+      "Chụp lại",
+      "Lưu vào nhật ký"
+     ],
+     "icons": [
+      "07a2acdc",
+      "455dfe8f",
+      "676d7e68"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a06",
+   "title": "Hàng đợi gửi",
+   "group": "F-C1",
+   "task": "T1",
+   "role": "khach",
+   "states": [
+    {
+     "key": "empty",
+     "route": "a06-empty",
+     "label": "Rỗng",
+     "note": "Mọi ảnh đã gửi xong. Banner ở Hôm nay tự ẩn.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A06.dc.html",
+     "column": 1,
+     "texts": [
+      "Hàng đợi gửi",
+      "Không còn ảnh chờ gửi",
+      "Mọi bữa ăn đã đến tay HLV."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "9a8e3453"
+     ]
+    },
+    {
+     "key": "uploading",
+     "route": "a06-uploading",
+     "label": "Đang tải lên",
+     "note": "Gửi lần lượt từng ảnh. Ảnh sau ghi “Chờ tới lượt”.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A06.dc.html",
+     "column": 2,
+     "texts": [
+      "Hàng đợi gửi",
+      "2 ảnh đang gửi lần lượt.",
+      "Bữa trưa · 12:30",
+      "Đang gửi",
+      "64%",
+      "Bữa phụ · 15:40",
+      "Chờ tới lượt"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "76e2434d"
+     ]
+    },
+    {
+     "key": "waiting",
+     "route": "a06-waiting",
+     "label": "Chờ mạng",
+     "note": "Không cần làm gì. Có mạng lại app tự gửi theo thứ tự chụp.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A06.dc.html",
+     "column": 3,
+     "texts": [
+      "Đang mất mạng",
+      "Hàng đợi gửi",
+      "Ảnh sẽ tự gửi khi có mạng. Bạn không cần làm gì thêm.",
+      "Bữa trưa · 12:30",
+      "Có ghi chú cho HLV",
+      "Chờ mạng",
+      "Bữa phụ · 15:40",
+      "Không có ghi chú"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ef392dee",
+      "98c16e4a"
+     ]
+    },
+    {
+     "key": "auth-required",
+     "route": "a06-auth-required",
+     "label": "Cần đăng nhập lại",
+     "note": "Ảnh vẫn được giữ trên máy. Một nút đăng nhập cho cả hàng đợi.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A06.dc.html",
+     "column": 4,
+     "texts": [
+      "Hàng đợi gửi",
+      "Phiên đăng nhập đã hết hạn",
+      "Đăng nhập lại để gửi 2 ảnh đang chờ.",
+      "Đăng nhập lại",
+      "Bữa trưa · 12:30",
+      "Cần đăng nhập lại",
+      "Bữa phụ · 15:40"
+     ],
+     "controls": [
+      "Quay lại",
+      "Đăng nhập lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "1c7043cd"
+     ]
+    },
+    {
+     "key": "failed",
+     "route": "a06-failed",
+     "label": "Lỗi, có nút thử lại",
+     "note": "Chỉ báo đỏ khi khách phải làm gì đó. Mỗi lỗi có lý do và một việc cụ thể.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A06.dc.html",
+     "column": 5,
+     "texts": [
+      "Hàng đợi gửi",
+      "Bữa tối · 19:05",
+      "Đã thử gửi 3 lần nhưng chưa xong.",
+      "Chưa gửi được",
+      "Thử lại",
+      "Bỏ ảnh này",
+      "Bữa phụ · 15:40",
+      "Ảnh bị hỏng, không đọc được.",
+      "Chụp lại"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại",
+      "Bỏ ảnh này",
+      "Chụp lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "019fe494"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "lock",
+   "title": "Màn khóa điện thoại (giả lập)",
+   "group": "F-C2",
+   "task": "T2",
+   "role": "khach",
+   "states": [
+    {
+     "key": "review",
+     "route": "lock-review",
+     "label": "Thông báo HLV đã nhận xét",
+     "note": "Chưa có mockup: dựng đơn giản theo WF-FC2, thông báo trung tính.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T2",
+     "board": "WF-FC2.dc.html",
+     "column": null,
+     "texts": [
+      "HLV đã nhận xét bữa ăn"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a07",
+   "title": "Lịch sử bữa ăn",
+   "group": "F-C2",
+   "task": "T2",
+   "role": "khach",
+   "states": [
+    {
+     "key": "loading",
+     "route": "a07-loading",
+     "label": "Đang tải",
+     "note": "Khung xám giữ đúng bố cục nhóm ngày và thẻ bữa ăn.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A07.dc.html",
+     "column": 1,
+     "texts": [
+      "Bữa ăn",
+      "Đang tải…",
+      "Hôm nay",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "empty",
+     "route": "a07-empty",
+     "label": "Rỗng",
+     "note": "Khách mới, chưa gửi bữa nào. Một nút dẫn thẳng tới camera.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A07.dc.html",
+     "column": 2,
+     "texts": [
+      "Bữa ăn",
+      "Chưa có bữa nào",
+      "Chưa có bữa ăn nào",
+      "Bữa ăn bạn gửi sẽ hiện ở đây, kèm nhận xét của HLV.",
+      "Chụp bữa đầu tiên",
+      "Hôm nay",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Chụp bữa đầu tiên",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "aeca975e",
+      "5cb1dc70",
+      "7ef8cc59",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "data",
+     "route": "a07-data",
+     "label": "Có dữ liệu",
+     "note": "Nhóm theo ngày. Thẻ cuối bị thanh tab che một phần để báo còn cuộn được.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A07.dc.html",
+     "column": 3,
+     "texts": [
+      "Bữa ăn",
+      "Tuần này: 12 bữa đã gửi",
+      "Hôm nay · 15/12",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đã gửi",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Hôm qua · 14/12",
+      "Bữa tối · 19:05",
+      "HLV: Nước dùng khá mặn, lần sau bớt nước nhé.",
+      "Bữa phụ · 15:40",
+      "HLV: Bữa phụ ổn, giữ như vậy.",
+      "Thứ Bảy · 13/12",
+      "Bữa trưa · 12:10",
+      "HLV: Tốt, giữ lượng cơm như hôm nay.",
+      "Hôm nay",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Bữa tối · 19:05HLV: Nước dùng khá mặn, lần sau bớt nước nhé.Đã nhận xét",
+      "Bữa phụ · 15:40HLV: Bữa phụ ổn, giữ như vậy.Đã nhận xét",
+      "Bữa trưa · 12:10HLV: Tốt, giữ lượng cơm như hôm nay.Đã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "ab46e523",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "error",
+     "route": "a07-error",
+     "label": "Lỗi tải",
+     "note": "Trấn an trước: bữa ăn đã gửi không mất. Một nút Thử lại.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A07.dc.html",
+     "column": 4,
+     "texts": [
+      "Bữa ăn",
+      "Chưa cập nhật được",
+      "Chưa tải được lịch sử bữa ăn",
+      "Bữa ăn đã gửi không bị mất. Kiểm tra mạng rồi bấm Thử lại.",
+      "Thử lại",
+      "Hôm nay",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "41fd2767",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "offline",
+     "route": "a07-offline",
+     "label": "Mất mạng",
+     "note": "Xem được bữa ăn đã lưu trên máy. Ảnh chưa tải về thì hiện khung trống, không báo lỗi.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A07.dc.html",
+     "column": 5,
+     "texts": [
+      "Đang mất mạng",
+      "Bữa ăn",
+      "Cập nhật lúc 07:42",
+      "Hôm nay · 15/12",
+      "Bữa trưa · 12:30",
+      "Sẽ tự gửi khi có mạng",
+      "Chờ mạng",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Hôm qua · 14/12",
+      "Bữa tối · 19:05",
+      "HLV: Nước dùng khá mặn, lần sau bớt nước nhé.",
+      "Bữa phụ · 15:40",
+      "Ảnh sẽ tải khi có mạng",
+      "Hôm nay",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Bữa tối · 19:05HLV: Nước dùng khá mặn, lần sau bớt nước nhé.Đã nhận xét",
+      "Bữa phụ · 15:40Ảnh sẽ tải khi có mạngĐã nhận xét",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ab46e523",
+      "3fc89fc8",
+      "99e9998a",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "fitness",
+     "route": "a07-fitness",
+     "label": "Nhật ký bữa ăn",
+     "note": "Tab Bữa ăn của người tự theo dõi. Dòng phụ là ghi chú của bạn, nhãn luôn là Đã lưu.",
+     "primary": false,
+     "account": "fitness",
+     "task": "T5",
+     "board": "M-TK-Tu-theo-doi.dc.html",
+     "column": 4,
+     "texts": [
+      "Bữa ăn",
+      "Tuần này: 12 bữa đã lưu",
+      "Hôm nay · 15/12",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đã lưu",
+      "Bữa sáng · 07:15",
+      "Yến mạch, chuối và sữa chua",
+      "Hôm qua · 14/12",
+      "Bữa tối · 19:05",
+      "Bún bò, ăn ít bánh",
+      "Bữa phụ · 15:40",
+      "Salad trứng",
+      "Thứ Bảy · 13/12",
+      "Bữa trưa · 12:10",
+      "Cơm gà, thêm rau",
+      "Hôm nay",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã lưu",
+      "Bữa sáng · 07:15Yến mạch, chuối và sữa chuaĐã lưu",
+      "Bữa tối · 19:05Bún bò, ăn ít bánhĐã lưu",
+      "Bữa phụ · 15:40Salad trứngĐã lưu",
+      "Bữa trưa · 12:10Cơm gà, thêm rauĐã lưu",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "676d7e68",
+      "3fc89fc8",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a08",
+   "title": "Chi tiết bữa ăn",
+   "group": "F-C2",
+   "task": "T2",
+   "role": "khach",
+   "states": [
+    {
+     "key": "photo-loading",
+     "route": "a08-photo-loading",
+     "label": "Đang tải ảnh",
+     "note": "Khung ảnh giữ đúng tỉ lệ để chữ bên dưới không nhảy khi ảnh về.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A08.dc.html",
+     "column": 1,
+     "texts": [
+      "Bữa tối",
+      "Đang tải ảnh…",
+      "Chủ Nhật, 14/12 · 19:05",
+      "Đã nhận xét",
+      "Nhận xét của HLV",
+      "HLV Khoa",
+      "Hôm qua, 20:30",
+      "Nước dùng khá mặn, lần sau bớt nước nhé. Phần thịt vừa đủ."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "ab46e523"
+     ]
+    },
+    {
+     "key": "photo-reload",
+     "route": "a08-photo-reload",
+     "label": "Link ảnh hết hạn, tự tải lại",
+     "note": "Khách không phải làm gì. Thử lại 2 lần vẫn lỗi thì mới hiện nút Thử lại.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A08.dc.html",
+     "column": 2,
+     "texts": [
+      "Bữa phụ",
+      "Đang tải lại ảnh…",
+      "Chủ Nhật, 14/12 · 15:40",
+      "Đã nhận xét",
+      "Ghi chú của bạn",
+      "Ăn trước buổi tập",
+      "Nhận xét của HLV",
+      "HLV Khoa",
+      "Hôm qua, 16:10",
+      "Bữa phụ ổn, giữ như vậy trước các buổi tập."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "ab46e523"
+     ]
+    },
+    {
+     "key": "waiting",
+     "route": "a08-waiting",
+     "label": "Chưa có nhận xét",
+     "note": "Nói rõ khách sẽ được báo khi có nhận xét, không cần mở lại để kiểm tra.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A08.dc.html",
+     "column": 3,
+     "texts": [
+      "Bữa trưa",
+      "Phóng to",
+      "Thứ Hai, 15/12 · 12:30",
+      "Đã gửi",
+      "Ghi chú của bạn",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "HLV chưa nhận xét",
+      "Bạn sẽ nhận thông báo khi HLV nhận xét bữa này."
+     ],
+     "controls": [
+      "Quay lại",
+      "Phóng to"
+     ],
+     "icons": [
+      "ef392dee",
+      "c3ae86d9",
+      "676d7e68",
+      "76e2434d"
+     ]
+    },
+    {
+     "key": "reviewed",
+     "route": "a08-reviewed",
+     "label": "Có nhận xét",
+     "note": "Nhận xét nằm ngay dưới ảnh và ghi chú, đủ để đọc mà không phải cuộn.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A08.dc.html",
+     "column": 4,
+     "texts": [
+      "Bữa trưa",
+      "Phóng to",
+      "Thứ Hai, 15/12 · 12:30",
+      "Đã nhận xét",
+      "Ghi chú của bạn",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Nhận xét của HLV",
+      "HLV Khoa",
+      "Hôm nay, 14:05",
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+     ],
+     "controls": [
+      "Quay lại",
+      "Phóng to"
+     ],
+     "icons": [
+      "ef392dee",
+      "c3ae86d9",
+      "ab46e523"
+     ]
+    },
+    {
+     "key": "fitness",
+     "route": "a08-fitness",
+     "label": "Không có nhận xét",
+     "note": "Ảnh và ghi chú của bạn. Không có phần nhận xét vì bữa ăn không gửi cho HLV.",
+     "primary": false,
+     "account": "fitness",
+     "task": "T5",
+     "board": "M-TK-Tu-theo-doi.dc.html",
+     "column": 5,
+     "texts": [
+      "Bữa trưa",
+      "Phóng to",
+      "Thứ Hai, 15/12 · 12:30",
+      "Đã lưu",
+      "Ghi chú của bạn",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Bữa ăn này chỉ lưu trong nhật ký của bạn."
+     ],
+     "controls": [
+      "Quay lại",
+      "Phóng to"
+     ],
+     "icons": [
+      "ef392dee",
+      "c3ae86d9",
+      "676d7e68"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a09",
+   "title": "Buổi tập và số buổi còn lại",
+   "group": "F-C3",
+   "task": "T6",
+   "role": "khach",
+   "states": [
+    {
+     "key": "loading",
+     "route": "a09-loading",
+     "label": "Đang tải",
+     "note": "Khung xám đúng hình thẻ gói và danh sách buổi, không dùng vòng xoay giữa màn.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T6",
+     "board": "M-A09.dc.html",
+     "column": 1,
+     "texts": [
+      "Buổi tập"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee"
+     ]
+    },
+    {
+     "key": "data",
+     "route": "a09-data",
+     "label": "Có dữ liệu",
+     "note": "Gói đang tập lên đầu. Lịch sử mới nhất ở trên, kèm số buổi còn lại sau mỗi buổi.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T6",
+     "board": "M-A09.dc.html",
+     "column": 2,
+     "texts": [
+      "Buổi tập",
+      "Gói tập của tôi",
+      "PT 1 kèm 1",
+      "Đang tập",
+      "buổi còn lại",
+      "Tổng 24 buổi",
+      "Lịch sử check-in",
+      "17 buổi",
+      "Ngực, Tay",
+      "15/12/2026 · 07:05",
+      "Còn 7 buổi",
+      "Lưng",
+      "13/12/2026 · 07:10",
+      "Ghi chú: Tăng tạ Lat Pulldown",
+      "Còn 8 buổi",
+      "Chân",
+      "11/12/2026 · 06:58",
+      "Còn 9 buổi",
+      "Vai, Bụng",
+      "09/12/2026 · 07:02",
+      "Còn 10 buổi",
+      "Cardio",
+      "06/12/2026 · 07:15",
+      "Còn 11 buổi"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee"
+     ]
+    },
+    {
+     "key": "empty",
+     "route": "a09-empty",
+     "label": "Chưa có buổi nào",
+     "note": "Gói vừa được xác nhận, HLV chưa check-in buổi nào. Câu rỗng giữ ý của web.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T6",
+     "board": "M-A09.dc.html",
+     "column": 3,
+     "texts": [
+      "Buổi tập",
+      "Gói tập của tôi",
+      "PT 1 kèm 1",
+      "Đang tập",
+      "24",
+      "buổi còn lại",
+      "Tổng 24 buổi",
+      "Lịch sử check-in",
+      "Chưa có lịch sử tập luyện",
+      "Mỗi buổi HLV check-in cho bạn sẽ hiện ở đây, kèm số buổi còn lại."
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "d045ec57"
+     ]
+    },
+    {
+     "key": "ended",
+     "route": "a09-ended",
+     "label": "Gói đã kết thúc",
+     "note": "Gói đã hết buổi vẫn xem lại được từ Tôi, như web. Hôm nay không có thẻ Điểm danh.",
+     "primary": false,
+     "account": "nopkg",
+     "task": "T6",
+     "board": "M-A09.dc.html",
+     "column": 4,
+     "texts": [
+      "Buổi tập",
+      "Gói huấn luyện hiện không hoạt động. Bạn vẫn xem được lịch sử tập của mình.",
+      "Gói tập của tôi",
+      "PT 1 kèm 1",
+      "Đã kết thúc",
+      "buổi còn lại",
+      "Tổng 12 buổi",
+      "Lịch sử check-in",
+      "12 buổi",
+      "Chân, Bụng",
+      "29/11/2026 · 18:20",
+      "Còn 0 buổi",
+      "Lưng",
+      "26/11/2026 · 18:05",
+      "Còn 1 buổi",
+      "Ngực",
+      "24/11/2026 · 18:12",
+      "Ghi chú: Thêm 1 hiệp Push-Up",
+      "Còn 2 buổi"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "98c16e4a"
+     ]
+    },
+    {
+     "key": "error",
+     "route": "a09-error",
+     "label": "Lỗi tải",
+     "note": "Nói chuyện gì xảy ra và nên làm gì, có nút Thử lại như web. Không có mã lỗi hay chữ kỹ thuật.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T6",
+     "board": "M-A09.dc.html",
+     "column": 5,
+     "texts": [
+      "Buổi tập",
+      "Chưa tải được buổi tập",
+      "Có thể mạng đang chập chờn. Bấm Thử lại sau vài giây.",
+      "Thử lại"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại"
+     ],
+     "icons": [
+      "ef392dee",
+      "f6cfbfa3",
+      "41fd2767"
+     ]
+    },
+    {
+     "key": "offline",
+     "route": "a09-offline",
+     "label": "Mất mạng",
+     "note": "Hiện dữ liệu đã lưu kèm giờ cập nhật. Có mạng lại thì tự tải mới, không cần bấm.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T6",
+     "board": "M-A09.dc.html",
+     "column": 6,
+     "texts": [
+      "Đang mất mạng",
+      "Buổi tập",
+      "Cập nhật lúc 07:42",
+      "Gói tập của tôi",
+      "PT 1 kèm 1",
+      "Đang tập",
+      "buổi còn lại",
+      "Tổng 24 buổi",
+      "Lịch sử check-in",
+      "17 buổi",
+      "Ngực, Tay",
+      "15/12/2026 · 07:05",
+      "Còn 7 buổi",
+      "Lưng",
+      "13/12/2026 · 07:10",
+      "Ghi chú: Tăng tạ Lat Pulldown",
+      "Còn 8 buổi",
+      "Chân",
+      "11/12/2026 · 06:58",
+      "Còn 9 buổi"
+     ],
+     "controls": [
+      "Quay lại"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ef392dee"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a10",
+   "title": "Thông báo",
+   "group": "F-C2",
+   "task": "T2",
+   "role": "khach",
+   "states": [
+    {
+     "key": "empty",
+     "route": "a10-empty",
+     "label": "Rỗng",
+     "note": "Nói rõ loại thông báo nào sẽ xuất hiện ở đây.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A10.dc.html",
+     "column": 1,
+     "texts": [
+      "Thông báo",
+      "Chưa có thông báo",
+      "Khi HLV nhận xét bữa ăn hoặc gói huấn luyện có thay đổi, bạn sẽ thấy ở đây.",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp",
+      "Tôi"
+     ],
+     "controls": [
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "6c2eeaef",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "data",
+     "route": "a10-data",
+     "label": "Chưa đọc và đã đọc",
+     "note": "Chưa đọc có nền cam nhạt và chấm. Bấm vào mở đúng bữa ăn; thông báo về gói mở Hôm nay.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A10.dc.html",
+     "column": 2,
+     "texts": [
+      "Thông báo",
+      "Hôm nay",
+      "Đánh dấu đã đọc",
+      "HLV đã nhận xét bữa trưa",
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
+      "14:05",
+      "HLV đã nhận xét bữa sáng",
+      "Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "09:20",
+      "Trước đó",
+      "Gói huấn luyện đã được xác nhận",
+      "HLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.",
+      "Thứ Sáu, 12/12",
+      "HLV đã nhận xét bữa tối",
+      "Nước dùng khá mặn, lần sau bớt nước nhé.",
+      "Hôm qua",
+      "Bữa ăn",
+      "Chụp",
+      "Tôi"
+     ],
+     "controls": [
+      "Đánh dấu đã đọc",
+      "Chưa đọc.HLV đã nhận xét bữa trưaĐĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.14:05",
+      "HLV đã nhận xét bữa sángĐủ chất xơ, thêm 1 quả trứng nhé.09:20",
+      "Chưa đọc.Gói huấn luyện đã được xác nhậnHLV Khoa phụ trách bạn. Ảnh bữa ăn bạn gửi sẽ đến HLV Khoa.Thứ Sáu, 12/12",
+      "HLV đã nhận xét bữa tốiNước dùng khá mặn, lần sau bớt nước nhé.Hôm qua",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "ab46e523",
+      "a1af7a4a",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "error",
+     "route": "a10-error",
+     "label": "Lỗi tải",
+     "note": "Không có mã lỗi. Một nút Thử lại.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T2",
+     "board": "M-A10.dc.html",
+     "column": 3,
+     "texts": [
+      "Thông báo",
+      "Chưa tải được thông báo",
+      "Kiểm tra mạng rồi bấm Thử lại.",
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp",
+      "Tôi"
+     ],
+     "controls": [
+      "Thử lại",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "41fd2767",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a01",
+   "title": "Chào mừng, đăng nhập",
+   "group": "F-C4",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "default",
+     "route": "a01-default",
+     "label": "Mặc định",
+     "note": "Google đứng trước vì đa số khách đã dùng Google trên web. Hai nút cùng cỡ.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A01.dc.html",
+     "column": 1,
+     "texts": [
+      "Chụp bữa ăn, gửi HLV, xem nhận xét",
+      "Dành cho khách đang có gói coaching tại HTCOACHING.",
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Khi tiếp tục, bạn đồng ý với",
+      "Điều khoản",
+      "và",
+      "Chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": []
+    },
+    {
+     "key": "signing-in",
+     "route": "a01-signing-in",
+     "label": "Đang đăng nhập",
+     "note": "Nút vừa bấm có vòng xoay, nút còn lại tạm tắt để không bấm hai lần.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A01.dc.html",
+     "column": 2,
+     "texts": [
+      "Chụp bữa ăn, gửi HLV, xem nhận xét",
+      "Dành cho khách đang có gói coaching tại HTCOACHING.",
+      "Đang đăng nhập…",
+      "Tiếp tục với Apple",
+      "Khi tiếp tục, bạn đồng ý với",
+      "Điều khoản",
+      "và",
+      "Chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Đang đăng nhập…",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": []
+    },
+    {
+     "key": "network-error",
+     "route": "a01-network-error",
+     "label": "Lỗi mạng",
+     "note": "Báo ngay trên hai nút, nói cách xử lý. Không có mã lỗi.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A01.dc.html",
+     "column": 3,
+     "texts": [
+      "Chụp bữa ăn, gửi HLV, xem nhận xét",
+      "Chưa kết nối được",
+      "Kiểm tra Wi-Fi hoặc dữ liệu di động rồi bấm lại.",
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Khi tiếp tục, bạn đồng ý với",
+      "Điều khoản",
+      "và",
+      "Chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": [
+      "019fe494"
+     ]
+    },
+    {
+     "key": "cancelled",
+     "route": "a01-cancelled",
+     "label": "Hủy đăng nhập",
+     "note": "Khách tự đóng cửa sổ đăng nhập: báo nhẹ, không coi là lỗi.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A01.dc.html",
+     "column": 4,
+     "texts": [
+      "Chụp bữa ăn, gửi HLV, xem nhận xét",
+      "Bạn đã hủy đăng nhập. Chọn Google hoặc Apple để tiếp tục.",
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Khi tiếp tục, bạn đồng ý với",
+      "Điều khoản",
+      "và",
+      "Chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple",
+      "Điều khoản",
+      "Chính sách quyền riêng tư"
+     ],
+     "icons": [
+      "98c16e4a"
+     ]
+    },
+    {
+     "key": "apple-unlinked",
+     "route": "a01-apple-unlinked",
+     "label": "Apple chưa liên kết",
+     "note": "Không tự tạo tài khoản mới bằng Apple. Dẫn về Google để vào đúng tài khoản đang có.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A01.dc.html",
+     "column": 5,
+     "texts": [
+      "Chưa tìm thấy tài khoản của bạn",
+      "Tài khoản Apple này chưa gắn với tài khoản HTCOACHING nào. Nếu bạn vẫn đăng nhập web bằng Google, hãy dùng Google để vào đúng tài khoản.",
+      "Tiếp tục với Google",
+      "Dùng tài khoản Apple khác",
+      "Chưa có tài khoản? Tiếp tục với Google để tạo, giống trên web."
+     ],
+     "controls": [
+      "Quay lại",
+      "Tiếp tục với Google",
+      "Dùng tài khoản Apple khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "7e0714b0"
+     ]
+    },
+    {
+     "key": "staff-account",
+     "route": "a01-staff-account",
+     "label": "Tài khoản HLV hoặc quản trị",
+     "note": "Bản đầu tiên chưa có chế độ HLV: hướng dẫn sang bản web, không báo lỗi. Khi có chế độ HLV (Phase 4A) thì vào thẳng H01.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A01.dc.html",
+     "column": 6,
+     "texts": [
+      "Tài khoản này làm việc trên web",
+      "App dành cho khách hàng. HLV và quản trị viên tiếp tục dùng bản web HTCOACHING trên máy tính.",
+      "Mở bản web",
+      "Đăng xuất"
+     ],
+     "controls": [
+      "Mở bản web",
+      "Đăng xuất"
+     ],
+     "icons": [
+      "74c45894",
+      "6964025e"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a02",
+   "title": "Đồng ý xử lý dữ liệu",
+   "group": "F-C4",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "default",
+     "route": "a02-default",
+     "label": "Chưa đồng ý",
+     "note": "Nút chính tắt và nói lý do ngay dưới nút.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A02.dc.html",
+     "column": 1,
+     "texts": [
+      "Trước khi bắt đầu",
+      "Chọn những gì bạn cho phép. Đổi lại được bất cứ lúc nào trong Tôi › Quyền riêng tư.",
+      "Gửi ảnh bữa ăn và ghi chú cho HLV",
+      "Chỉ HLV phụ trách bạn xem được. Cần mục này để chụp và gửi bữa ăn.",
+      "Bắt buộc",
+      "Nhắc chụp bữa ăn qua thông báo",
+      "Nhắc vào giờ ăn nếu bạn chưa gửi ảnh. Tắt được bất cứ lúc nào.",
+      "Tùy chọn",
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Đồng ý mục bắt buộc để tiếp tục.",
+      "Để sau"
+     ],
+     "controls": [
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "icons": [
+      "676d7e68"
+     ]
+    },
+    {
+     "key": "agreed",
+     "route": "a02-agreed",
+     "label": "Đã đồng ý",
+     "note": "Mục bắt buộc đã tích, nút chính bật. Mục tùy chọn để khách tự quyết.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A02.dc.html",
+     "column": 2,
+     "texts": [
+      "Trước khi bắt đầu",
+      "Chọn những gì bạn cho phép. Đổi lại được bất cứ lúc nào trong Tôi › Quyền riêng tư.",
+      "Gửi ảnh bữa ăn và ghi chú cho HLV",
+      "Chỉ HLV phụ trách bạn xem được. Cần mục này để chụp và gửi bữa ăn.",
+      "Bắt buộc",
+      "Nhắc chụp bữa ăn qua thông báo",
+      "Nhắc vào giờ ăn nếu bạn chưa gửi ảnh. Tắt được bất cứ lúc nào.",
+      "Tùy chọn",
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "controls": [
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "icons": [
+      "676d7e68"
+     ]
+    },
+    {
+     "key": "withdrawn",
+     "route": "a02-withdrawn",
+     "label": "Đã rút đồng ý, bấm Chụp",
+     "note": "Hỏi lại đúng lúc cần, không chặn các phần khác của app.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A02.dc.html",
+     "column": 3,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Bữa sáng · 07:15",
+      "Đã nhận xét",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi",
+      "Cần đồng ý để gửi bữa ăn",
+      "Bạn đã rút đồng ý “Gửi ảnh bữa ăn và ghi chú cho HLV”. Bật lại để chụp và gửi bữa ăn mới.",
+      "Bật lại và chụp",
+      "Để sau"
+     ],
+     "controls": [
+      "Bật lại và chụp",
+      "Để sau"
+     ],
+     "icons": [
+      "5cb1dc70"
+     ]
+    },
+    {
+     "key": "fitness",
+     "route": "a02-fitness",
+     "label": "Tự theo dõi",
+     "note": "Mục bắt buộc là lưu nhật ký riêng, không có chữ HLV. Mục nhắc chụp giữ nguyên.",
+     "primary": false,
+     "account": "fitness",
+     "task": "T5",
+     "board": "M-TK-Tu-theo-doi.dc.html",
+     "column": 1,
+     "texts": [
+      "Trước khi bắt đầu",
+      "Chọn những gì bạn cho phép. Đổi lại được bất cứ lúc nào trong Tôi › Quyền riêng tư.",
+      "Lưu ảnh bữa ăn và ghi chú vào nhật ký",
+      "Ảnh nằm trong tài khoản của bạn, không gửi cho HLV. Cần mục này để chụp và lưu bữa ăn.",
+      "Bắt buộc",
+      "Nhắc chụp bữa ăn qua thông báo",
+      "Nhắc vào giờ ăn nếu bạn chưa gửi ảnh. Tắt được bất cứ lúc nào.",
+      "Tùy chọn",
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Đồng ý mục bắt buộc để tiếp tục.",
+      "Để sau"
+     ],
+     "controls": [
+      "Đọc chính sách quyền riêng tư",
+      "Đồng ý và tiếp tục",
+      "Để sau"
+     ],
+     "icons": [
+      "676d7e68"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a11",
+   "title": "Tôi",
+   "group": "F-C5",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "default",
+     "route": "a11-default",
+     "label": "Tôi",
+     "note": "Mỗi dòng một việc, có mô tả ngắn, không lộ email hay số điện thoại. Dòng Buổi tập (mở A09) chỉ hiện khi đã mua gói huấn luyện. Cuối danh sách có số phiên bản app.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A11-A12.dc.html",
+     "column": 1,
+     "texts": [
+      "Tôi",
+      "LA",
+      "Lan Anh",
+      "Khách của HLV Khoa · Đăng nhập bằng Google",
+      "Buổi tập",
+      "Số buổi còn lại và lịch sử tập",
+      "Thiết bị đăng nhập",
+      "3 thiết bị",
+      "Quyền riêng tư và đồng ý",
+      "Những gì bạn cho phép",
+      "Thông báo nhận xét",
+      "Trợ giúp và liên hệ",
+      "Điều khoản và chính sách",
+      "Đăng xuất",
+      "Xóa tài khoản",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo"
+     ],
+     "controls": [
+      "Buổi tậpSố buổi còn lại và lịch sử tập",
+      "Thiết bị đăng nhập3 thiết bị",
+      "Quyền riêng tư và đồng ýNhững gì bạn cho phép",
+      "Trợ giúp và liên hệ",
+      "Điều khoản và chính sách",
+      "Đăng xuất",
+      "Xóa tài khoản",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "d045ec57",
+      "3fc89fc8",
+      "09602bbe",
+      "f451d452",
+      "6c2eeaef",
+      "cf6331a7",
+      "6964025e",
+      "2f39a35f",
+      "31506137",
+      "489017a7",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "fitness",
+     "route": "a11-fitness",
+     "label": "Tôi (tự theo dõi)",
+     "note": "Dòng hồ sơ ghi gói đang dùng. Công tắc thông báo đổi thành nhắc chụp bữa ăn.",
+     "primary": false,
+     "account": "fitness",
+     "task": "T5",
+     "board": "M-TK-Tu-theo-doi.dc.html",
+     "column": 6,
+     "texts": [
+      "Tôi",
+      "MT",
+      "Minh Thư",
+      "Hội viên HT Fitness+ Smart · Đăng nhập bằng Google",
+      "Thiết bị đăng nhập",
+      "3 thiết bị",
+      "Quyền riêng tư và đồng ý",
+      "Những gì bạn cho phép",
+      "Nhắc chụp bữa ăn",
+      "Trợ giúp và liên hệ",
+      "Điều khoản và chính sách",
+      "Đăng xuất",
+      "Xóa tài khoản",
+      "Phiên bản 1.0.0",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo"
+     ],
+     "controls": [
+      "Thiết bị đăng nhập3 thiết bị",
+      "Quyền riêng tư và đồng ýNhững gì bạn cho phép",
+      "Trợ giúp và liên hệ",
+      "Điều khoản và chính sách",
+      "Đăng xuất",
+      "Xóa tài khoản",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "09602bbe",
+      "3fc89fc8",
+      "f451d452",
+      "6c2eeaef",
+      "cf6331a7",
+      "6964025e",
+      "2f39a35f",
+      "31506137",
+      "489017a7",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a12",
+   "title": "Thiết bị đăng nhập",
+   "group": "F-C5",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "list",
+     "route": "a12-list",
+     "label": "Danh sách thiết bị",
+     "note": "Máy đang cầm có nhãn “Máy này”, không có nút đăng xuất ở đây.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A11-A12.dc.html",
+     "column": 2,
+     "texts": [
+      "Thiết bị đăng nhập",
+      "Tài khoản của bạn đang đăng nhập ở những nơi dưới đây. Thấy nơi nào lạ thì đăng xuất nơi đó.",
+      "iPhone",
+      "Đang dùng",
+      "Máy này",
+      "Điện thoại Android",
+      "Dùng gần nhất: hôm qua",
+      "Đăng xuất",
+      "Trình duyệt trên máy tính",
+      "Dùng gần nhất: 10/12",
+      "Đăng xuất mọi thiết bị khác",
+      "Muốn đăng xuất máy này, vào Tôi › Đăng xuất."
+     ],
+     "controls": [
+      "Quay lại",
+      "Đăng xuất Điện thoại Android",
+      "Đăng xuất Trình duyệt trên máy tính",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "09602bbe",
+      "74c45894"
+     ]
+    },
+    {
+     "key": "revoked",
+     "route": "a12-revoked",
+     "label": "Đã đăng xuất một thiết bị",
+     "note": "Dòng biến mất ngay, thông báo nổi xác nhận. Không cần hộp thoại hỏi lại.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A11-A12.dc.html",
+     "column": 3,
+     "texts": [
+      "Thiết bị đăng nhập",
+      "Tài khoản của bạn đang đăng nhập ở những nơi dưới đây. Thấy nơi nào lạ thì đăng xuất nơi đó.",
+      "iPhone",
+      "Đang dùng",
+      "Máy này",
+      "Trình duyệt trên máy tính",
+      "Dùng gần nhất: 10/12",
+      "Đăng xuất",
+      "Đăng xuất mọi thiết bị khác",
+      "Muốn đăng xuất máy này, vào Tôi › Đăng xuất.",
+      "Đã đăng xuất Điện thoại Android"
+     ],
+     "controls": [
+      "Quay lại",
+      "Đăng xuất Trình duyệt trên máy tính",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "09602bbe",
+      "74c45894",
+      "676d7e68"
+     ]
+    },
+    {
+     "key": "error",
+     "route": "a12-error",
+     "label": "Lỗi khi đăng xuất",
+     "note": "Nói rõ thiết bị vẫn đang đăng nhập, nút trên dòng đổi thành Thử lại.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A11-A12.dc.html",
+     "column": 4,
+     "texts": [
+      "Thiết bị đăng nhập",
+      "Chưa đăng xuất được Điện thoại Android",
+      "Thiết bị đó vẫn đang đăng nhập. Kiểm tra mạng rồi thử lại.",
+      "iPhone",
+      "Đang dùng",
+      "Máy này",
+      "Điện thoại Android",
+      "Dùng gần nhất: hôm qua",
+      "Thử lại",
+      "Trình duyệt trên máy tính",
+      "Dùng gần nhất: 10/12",
+      "Đăng xuất",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại đăng xuất Điện thoại Android",
+      "Đăng xuất Trình duyệt trên máy tính",
+      "Đăng xuất mọi thiết bị khác"
+     ],
+     "icons": [
+      "ef392dee",
+      "019fe494",
+      "09602bbe",
+      "74c45894"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a13",
+   "title": "Quyền riêng tư và đồng ý",
+   "group": "F-C5",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "default",
+     "route": "a13-default",
+     "label": "Xem và đổi",
+     "note": "Bật lại mục bắt buộc thì gửi bữa ăn được ngay, không phải làm lại từ đầu.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A13.dc.html",
+     "column": 1,
+     "texts": [
+      "Quyền riêng tư",
+      "Bật hoặc tắt từng mục. Thay đổi có hiệu lực ngay.",
+      "Gửi ảnh bữa ăn và ghi chú cho HLV",
+      "Đồng ý ngày 01/12. Cần mục này để gửi bữa ăn.",
+      "Nhắc chụp bữa ăn qua thông báo",
+      "Đang tắt",
+      "Rút đồng ý không xóa bữa ăn đã gửi. Muốn xóa dữ liệu, dùng Tôi › Xóa tài khoản.",
+      "Đọc chính sách quyền riêng tư"
+     ],
+     "controls": [
+      "Quay lại",
+      "Đọc chính sách quyền riêng tư"
+     ],
+     "icons": [
+      "ef392dee",
+      "5cb1dc70",
+      "6c2eeaef",
+      "98c16e4a",
+      "6964025e"
+     ]
+    },
+    {
+     "key": "withdraw",
+     "route": "a13-withdraw",
+     "label": "Rút mục bắt buộc",
+     "note": "Hỏi lại một lần vì mất chức năng chính. Nếu còn ảnh chờ gửi, thêm câu: ảnh chờ gửi sẽ bị hủy.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A13.dc.html",
+     "column": 2,
+     "texts": [
+      "Quyền riêng tư",
+      "Bật hoặc tắt từng mục. Thay đổi có hiệu lực ngay.",
+      "Gửi ảnh bữa ăn và ghi chú cho HLV",
+      "Đồng ý ngày 01/12. Cần mục này để gửi bữa ăn.",
+      "Nhắc chụp bữa ăn qua thông báo",
+      "Đang tắt",
+      "Rút đồng ý gửi ảnh bữa ăn?",
+      "Bạn sẽ không gửi được bữa ăn mới cho HLV. Bữa ăn đã gửi trước đây vẫn được giữ.",
+      "Rút đồng ý",
+      "Giữ nguyên"
+     ],
+     "controls": [
+      "Rút đồng ý",
+      "Giữ nguyên"
+     ],
+     "icons": [
+      "90ab4a46"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a14",
+   "title": "Xóa tài khoản",
+   "group": "F-C5",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "consequences",
+     "route": "a14-consequences",
+     "label": "Hậu quả",
+     "note": "Liệt kê cụ thể cái gì mất, cái gì còn. Câu về hợp đồng cần chủ dự án chốt với pháp lý.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A14.dc.html",
+     "column": 1,
+     "texts": [
+      "Xóa tài khoản",
+      "Điều gì sẽ xảy ra",
+      "Ảnh bữa ăn, ghi chú và nhận xét của HLV bị xóa.",
+      "Bạn bị đăng xuất trên mọi thiết bị.",
+      "Gói huấn luyện do HLV quản lý. Trao đổi với HLV trước nếu gói còn hiệu lực.",
+      "Hợp đồng và chứng từ thanh toán được giữ riêng theo quy định.",
+      "Yêu cầu được xử lý trong",
+      "[SỐ NGÀY]",
+      "ngày và không hoàn tác được.",
+      "Tiếp tục",
+      "Giữ tài khoản"
+     ],
+     "controls": [
+      "Quay lại",
+      "Tiếp tục",
+      "Giữ tài khoản"
+     ],
+     "icons": [
+      "ef392dee",
+      "489017a7",
+      "99e9998a",
+      "31506137",
+      "ee131d1e",
+      "2f39a35f",
+      "76e2434d"
+     ]
+    },
+    {
+     "key": "reauth",
+     "route": "a14-reauth",
+     "label": "Đăng nhập lại",
+     "note": "Chứng minh đúng chủ tài khoản. Dùng đúng cách đăng nhập hiện tại (ở đây là Google).",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A14.dc.html",
+     "column": 2,
+     "texts": [
+      "Xóa tài khoản",
+      "Điều gì sẽ xảy ra",
+      "Ảnh bữa ăn, ghi chú và nhận xét của HLV bị xóa.",
+      "Bạn bị đăng xuất trên mọi thiết bị.",
+      "Gói huấn luyện do HLV quản lý. Trao đổi với HLV trước nếu gói còn hiệu lực.",
+      "Xác nhận đó là bạn",
+      "Đăng nhập lại bằng tài khoản Google đang dùng để tiếp tục.",
+      "Tiếp tục với Google",
+      "Hủy"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Hủy"
+     ],
+     "icons": [
+      "bf0c9fb1"
+     ]
+    },
+    {
+     "key": "confirm",
+     "route": "a14-confirm",
+     "label": "Xác nhận lần cuối",
+     "note": "Nút đỏ ghi đúng việc sẽ làm. Nút Hủy cùng cỡ, dễ bấm.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A14.dc.html",
+     "column": 3,
+     "texts": [
+      "Xóa tài khoản",
+      "Điều gì sẽ xảy ra",
+      "Ảnh bữa ăn, ghi chú và nhận xét của HLV bị xóa.",
+      "Bạn bị đăng xuất trên mọi thiết bị.",
+      "Gói huấn luyện do HLV quản lý. Trao đổi với HLV trước nếu gói còn hiệu lực.",
+      "Xóa tài khoản vĩnh viễn?",
+      "Sau khi gửi yêu cầu, bạn không dùng lại được tài khoản này.",
+      "Hủy"
+     ],
+     "controls": [
+      "Xóa tài khoản",
+      "Hủy"
+     ],
+     "icons": [
+      "489017a7"
+     ]
+    },
+    {
+     "key": "processing",
+     "route": "a14-processing",
+     "label": "Đang xử lý",
+     "note": "Không có nút quay lại để tránh gửi hai lần. Thường chỉ vài giây.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A14.dc.html",
+     "column": 4,
+     "texts": [
+      "Xóa tài khoản",
+      "Đang gửi yêu cầu xóa…",
+      "Giữ app mở trong giây lát."
+     ],
+     "controls": [],
+     "icons": []
+    },
+    {
+     "key": "done",
+     "route": "a14-done",
+     "label": "Đã xong",
+     "note": "Đã đăng xuất. Đóng màn này thì về màn chào mừng.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A14.dc.html",
+     "column": 5,
+     "texts": [
+      "Đã nhận yêu cầu xóa tài khoản",
+      "Bạn đã được đăng xuất trên mọi thiết bị. Dữ liệu sẽ được xóa trong",
+      "[SỐ NGÀY]",
+      "ngày.",
+      "Đóng"
+     ],
+     "controls": [
+      "Đóng"
+     ],
+     "icons": [
+      "9a8e3453"
+     ]
+    },
+    {
+     "key": "error",
+     "route": "a14-error",
+     "label": "Lỗi",
+     "note": "Câu đầu trấn an: tài khoản còn nguyên. Thử lại vẫn là nút đỏ vì là việc xóa.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A14.dc.html",
+     "column": 6,
+     "texts": [
+      "Xóa tài khoản",
+      "Chưa gửi được yêu cầu xóa",
+      "Tài khoản của bạn vẫn còn nguyên. Kiểm tra mạng rồi thử lại.",
+      "Thử lại",
+      "Để sau"
+     ],
+     "controls": [
+      "Quay lại",
+      "Thử lại",
+      "Để sau"
+     ],
+     "icons": [
+      "ef392dee",
+      "f6cfbfa3"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a15",
+   "title": "Cập nhật app",
+   "group": "Toàn app",
+   "task": "T3",
+   "role": "khach",
+   "states": [
+    {
+     "key": "required",
+     "route": "a15-required",
+     "label": "Cập nhật bắt buộc",
+     "note": "Chỉ dùng khi bản cũ không còn gửi được. Không có nút đóng.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A15-A17.dc.html",
+     "column": 1,
+     "texts": [
+      "Cần cập nhật app",
+      "Bản đang dùng đã cũ nên chưa gửi được bữa ăn. Cập nhật xong, ảnh chờ gửi vẫn còn nguyên.",
+      "Cập nhật trên App Store"
+     ],
+     "controls": [],
+     "icons": [
+      "a1d262cd"
+     ]
+    },
+    {
+     "key": "recommended",
+     "route": "a15-recommended",
+     "label": "Cập nhật khuyến nghị",
+     "note": "Hiện tối đa một lần mỗi phiên bản. Bấm Để sau thì dùng tiếp bình thường.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T3",
+     "board": "M-A15-A17.dc.html",
+     "column": 2,
+     "texts": [
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đã gửi",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi",
+      "Đã có bản mới",
+      "Bản mới gửi ảnh ổn định hơn khi mạng yếu.",
+      "Cập nhật",
+      "Để sau"
+     ],
+     "controls": [
+      "Cập nhật",
+      "Để sau"
+     ],
+     "icons": [
+      "a1d262cd"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a16",
+   "title": "Phiên hết hạn",
+   "group": "Toàn app",
+   "task": "T1",
+   "role": "khach",
+   "states": [
+    {
+     "key": "draft-kept",
+     "route": "a16-draft-kept",
+     "label": "Phiên hết hạn, giữ nháp",
+     "note": "Hiện khi bấm Gửi. Ảnh, bữa ăn và ghi chú đã chọn được giữ trên máy.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A15-A17.dc.html",
+     "column": 3,
+     "texts": [
+      "Xem lại và gửi",
+      "Sáng",
+      "trước 10:30",
+      "Trưa",
+      "10:30–14:30",
+      "Tối",
+      "sau 17:30",
+      "Phụ",
+      "giữa các bữa",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Phiên đăng nhập đã hết hạn",
+      "Bữa trưa bạn đang soạn vẫn được giữ trên máy. Đăng nhập lại để gửi.",
+      "Đăng nhập lại",
+      "Để sau"
+     ],
+     "controls": [
+      "Đăng nhập lại",
+      "Để sau"
+     ],
+     "icons": [
+      "bf0c9fb1"
+     ]
+    },
+    {
+     "key": "sign-in",
+     "route": "a16-sign-in",
+     "label": "Đăng nhập lại",
+     "note": "Đăng nhập xong thì quay về đúng màn Xem lại và gửi, nháp còn nguyên.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A15-A17.dc.html",
+     "column": 4,
+     "texts": [
+      "Bữa trưa đang chờ gửi",
+      "Đăng nhập bằng tài khoản cũ để gửi tiếp. Ảnh và ghi chú vẫn còn.",
+      "Đăng nhập lại",
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple"
+     ],
+     "controls": [
+      "Tiếp tục với Google",
+      "Tiếp tục với Apple"
+     ],
+     "icons": [
+      "98c16e4a"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "a17",
+   "title": "Mất mạng",
+   "group": "Toàn app",
+   "task": "T1",
+   "role": "khach",
+   "states": [
+    {
+     "key": "offline",
+     "route": "a17-offline",
+     "label": "Mất mạng",
+     "note": "Thanh đen trên cùng ở mọi tab. Dữ liệu cũ vẫn xem được, kèm giờ cập nhật.",
+     "primary": true,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A15-A17.dc.html",
+     "column": 5,
+     "texts": [
+      "Đang mất mạng",
+      "Thông báo",
+      "Cập nhật lúc 07:42",
+      "Hôm nay",
+      "HLV đã nhận xét bữa sáng",
+      "Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "09:20",
+      "Trước đó",
+      "HLV đã nhận xét bữa tối",
+      "Nước dùng khá mặn, lần sau bớt nước nhé.",
+      "Hôm qua",
+      "Bữa ăn",
+      "Chụp",
+      "Tôi"
+     ],
+     "controls": [
+      "HLV đã nhận xét bữa sángĐủ chất xơ, thêm 1 quả trứng nhé.09:20",
+      "HLV đã nhận xét bữa tốiNước dùng khá mặn, lần sau bớt nước nhé.Hôm qua",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "ab46e523",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "online",
+     "route": "a17-online",
+     "label": "Có mạng lại",
+     "note": "Thanh xanh hiện 3 giây rồi ẩn. Hàng đợi tự gửi, kèm thông báo nổi cho biết số ảnh đã gửi.",
+     "primary": false,
+     "account": "coaching",
+     "task": "T1",
+     "board": "M-A15-A17.dc.html",
+     "column": 6,
+     "texts": [
+      "Đã có mạng lại",
+      "Hôm nay",
+      "Thứ Hai, 15/12",
+      "Bữa ăn hôm nay",
+      "3 bữa",
+      "Bữa phụ · 15:40",
+      "Không có ghi chú",
+      "Đã gửi",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Bữa sáng · 07:15",
+      "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét",
+      "Điểm danh",
+      "Xem lịch sử điểm danh",
+      "Ngực, Tay",
+      "07:05",
+      "Còn 7 buổi",
+      "Đã gửi 2 ảnh trong hàng đợi",
+      "Bữa ăn",
+      "Chụp",
+      "Thông báo",
+      "Tôi"
+     ],
+     "controls": [
+      "Bữa phụ · 15:40Không có ghi chúĐã gửi",
+      "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+      "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+      "Xem lịch sử điểm danh",
+      "Hôm nay",
+      "Bữa ăn",
+      "Chụp bữa ăn",
+      "Thông báo, có thông báo chưa đọc",
+      "Tôi"
+     ],
+     "icons": [
+      "29fde8ca",
+      "676d7e68",
+      "3fc89fc8",
+      "ab46e523",
+      "d045ec57",
+      "7ef8cc59",
+      "aeca975e",
+      "5cb1dc70",
+      "6c2eeaef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "w01",
+   "title": "Feed bữa ăn",
+   "group": "F-T1",
+   "task": "T4",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "data",
+     "route": "w01-data",
+     "label": "Có dữ liệu",
+     "note": "",
+     "primary": true,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01.dc.html",
+     "column": 1,
+     "texts": [
+      "Khu làm việc HLV",
+      "HLV Khoa",
+      "Quản lý khách hàng",
+      "Khách hàng của tôi",
+      "Nghiệp vụ huấn luyện",
+      "Theo dõi sức khỏe",
+      "Check-in khách hàng",
+      "Bữa ăn của khách",
+      "Coach Online",
+      "Lịch tập khách hàng",
+      "Giáo án tập luyện",
+      "Tài nguyên chuyên môn",
+      "Hệ thống bài tập",
+      "Tăng trưởng khách hàng",
+      "Khách hàng F1",
+      "Ảnh khách gửi từ app. Bữa chờ nhận xét có chấm cam ở góc ảnh.",
+      "Khách",
+      "Tất cả khách (4)",
+      "Thời gian",
+      "7 ngày gần nhất",
+      "Trạng thái",
+      "Tất cả",
+      "Hôm nay · Thứ Hai, 15/12",
+      "4 bữa · 3 chờ nhận xét",
+      "Lan Phạm",
+      "Chờ nhận xét",
+      "Bữa trưa · 12:30",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Đức Huy",
+      "Bữa trưa · 12:10",
+      "Bún bò gần công ty, không ăn thêm quẩy",
+      "Quốc Bảo",
+      "Bữa sáng · 07:40",
+      "Không có ghi chú",
+      "Thảo Vy",
+      "Đã nhận xét",
+      "Bữa sáng · 07:15",
+      "Ăn trước buổi tập sáng",
+      "Hôm qua · Chủ Nhật, 14/12",
+      "4 bữa · đã nhận xét hết",
+      "Bữa tối · 19:05",
+      "Bữa phụ · 15:40",
+      "Ăn trước buổi tập",
+      "Bữa trưa · 12:20",
+      "Cơm văn phòng, đã bỏ bớt da gà",
+      "Bữa sáng · 06:50",
+      "Yến mạch với chuối"
+     ],
+     "controls": [
+      "Thông báo, có thông báo mới",
+      "Khách hàng của tôi",
+      "Theo dõi sức khỏe",
+      "Check-in khách hàng",
+      "Bữa ăn của khách, 3 bữa chờ nhận xét",
+      "Coach Online",
+      "Lịch tập khách hàng",
+      "Giáo án tập luyện",
+      "Hệ thống bài tập",
+      "Khách hàng F1",
+      "Tất cả khách (4)",
+      "7 ngày gần nhất",
+      "Tất cả",
+      "Mới. Lan PhạmChờ nhận xétBữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Mới. Đức HuyChờ nhận xétBữa trưa · 12:10Bún bò gần công ty, không ăn thêm quẩy",
+      "Mới. Quốc BảoChờ nhận xétBữa sáng · 07:40Không có ghi chú",
+      "Thảo VyĐã nhận xétBữa sáng · 07:15Ăn trước buổi tập sáng",
+      "Lan PhạmĐã nhận xétBữa tối · 19:05Không có ghi chú",
+      "Lan PhạmĐã nhận xétBữa phụ · 15:40Ăn trước buổi tập",
+      "Thảo VyĐã nhận xétBữa trưa · 12:20Cơm văn phòng, đã bỏ bớt da gà",
+      "Đức HuyĐã nhận xétBữa sáng · 06:50Yến mạch với chuối"
+     ],
+     "icons": [
+      "6c2eeaef",
+      "ae706637",
+      "78ba483a",
+      "4aafd6ed",
+      "aeca975e",
+      "fcecb605",
+      "f02573ef",
+      "8d1b1c66",
+      "ee131d1e",
+      "1c9a9118",
+      "b6bca01d"
+     ]
+    },
+    {
+     "key": "loading",
+     "route": "w01-loading",
+     "label": "Đang tải",
+     "note": "khung xám giữ đúng bố cục thẻ",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01-trang-thai.dc.html",
+     "column": 1,
+     "texts": [],
+     "controls": [],
+     "icons": [],
+     "partial": true
+    },
+    {
+     "key": "empty",
+     "route": "w01-empty",
+     "label": "Rỗng",
+     "note": "chưa khách nào gửi bữa ăn",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01-trang-thai.dc.html",
+     "column": 2,
+     "texts": [
+      "Chưa có bữa ăn nào",
+      "Khi khách gửi ảnh từ app, bữa ăn hiện ở đây và bạn nhận thông báo."
+     ],
+     "controls": [],
+     "icons": [
+      "aeca975e"
+     ],
+     "partial": true
+    },
+    {
+     "key": "filter",
+     "route": "w01-filter",
+     "label": "Lọc theo khách",
+     "note": "danh sách mở, chọn bằng chuột hoặc phím mũi tên",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01-trang-thai.dc.html",
+     "column": 3,
+     "texts": [
+      "Khách",
+      "Lan Phạm",
+      "Tất cả khách",
+      "Đức Huy",
+      "Thảo Vy",
+      "Quốc Bảo",
+      "Trạng thái",
+      "Tất cả",
+      "Trưa · 12:30",
+      "Tối hôm qua · 19:05",
+      "Phụ hôm qua · 15:40"
+     ],
+     "controls": [
+      "Lan Phạm",
+      "Tất cả",
+      "Mới. Lan PhạmTrưa · 12:30",
+      "Lan PhạmTối hôm qua · 19:05",
+      "Lan PhạmPhụ hôm qua · 15:40"
+     ],
+     "icons": [
+      "368dc93e",
+      "676d7e68",
+      "b6bca01d"
+     ],
+     "partial": true
+    },
+    {
+     "key": "no-results",
+     "route": "w01-no-results",
+     "label": "Không có kết quả",
+     "note": "nói rõ đang lọc gì, cho xóa bộ lọc",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01-trang-thai.dc.html",
+     "column": 4,
+     "texts": [
+      "Khách",
+      "Thảo Vy",
+      "Trạng thái",
+      "Chờ nhận xét",
+      "Không có bữa nào chờ nhận xét",
+      "Thảo Vy chưa gửi bữa mới trong 7 ngày gần nhất.",
+      "Xóa bộ lọc"
+     ],
+     "controls": [
+      "Thảo Vy",
+      "Chờ nhận xét",
+      "Xóa bộ lọc"
+     ],
+     "icons": [
+      "b6bca01d",
+      "9a8e3453"
+     ],
+     "partial": true
+    },
+    {
+     "key": "error",
+     "route": "w01-error",
+     "label": "Lỗi tải",
+     "note": "không lộ mã lỗi, có nút Thử lại",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01-trang-thai.dc.html",
+     "column": 5,
+     "texts": [
+      "Chưa tải được bữa ăn của khách",
+      "Kiểm tra mạng rồi bấm Thử lại. Nếu vẫn lỗi, tải lại trang.",
+      "Thử lại"
+     ],
+     "controls": [
+      "Thử lại"
+     ],
+     "icons": [
+      "f6cfbfa3"
+     ],
+     "partial": true
+    },
+    {
+     "key": "photo-expired",
+     "route": "w01-photo-expired",
+     "label": "Ảnh hết hạn",
+     "note": "link ảnh có hạn dùng, trang tự xin link mới",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W01-trang-thai.dc.html",
+     "column": 6,
+     "texts": [
+      "Đức Huy",
+      "Trưa · 12:10",
+      "Đang tải lại ảnh…",
+      "Thảo Vy",
+      "Sáng · 07:15",
+      "Chưa tải được ảnh",
+      "Thử lại",
+      "Quốc Bảo",
+      "Sáng · 07:40"
+     ],
+     "controls": [
+      "Mới. Đức HuyTrưa · 12:10",
+      "Đang tải lại ảnh…Thảo VySáng · 07:15",
+      "Thử lại"
+     ],
+     "icons": [
+      "99e9998a"
+     ],
+     "partial": true
+    }
+   ]
+  },
+  {
+   "screen": "w02",
+   "title": "Chi tiết và nhận xét",
+   "group": "F-T1",
+   "task": "T4",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "compose",
+     "route": "w02-compose",
+     "label": "Đang soạn nhận xét",
+     "note": "",
+     "primary": true,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W02.dc.html",
+     "column": 1,
+     "texts": [
+      "Khu làm việc HLV",
+      "HLV Khoa",
+      "Quản lý khách hàng",
+      "Khách hàng của tôi",
+      "Nghiệp vụ huấn luyện",
+      "Theo dõi sức khỏe",
+      "Check-in khách hàng",
+      "Bữa ăn của khách",
+      "Coach Online",
+      "Lịch tập khách hàng",
+      "Giáo án tập luyện",
+      "Tài nguyên chuyên môn",
+      "Hệ thống bài tập",
+      "Tăng trưởng khách hàng",
+      "Khách hàng F1",
+      "Lan Phạm · Bữa trưa",
+      "Thứ Hai, 15/12 · 12:30 · Gói 12 buổi, còn 8 buổi",
+      "Bữa trước",
+      "Bữa chờ tiếp theo",
+      "Ghi chú của khách",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+      "Nhận xét của bạn",
+      "Đủ đạm",
+      "Thêm rau",
+      "Bớt tinh bột",
+      "Nội dung nhận xét",
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
+      "Câu nhanh được chèn vào cuối nội dung.",
+      "68/500",
+      "Khách nhận thông báo “HLV đã nhận xét bữa ăn”. Nội dung chỉ hiện khi khách mở app.",
+      "Gửi nhận xét",
+      "Bữa khác hôm nay của Lan Phạm",
+      "Bữa sáng · 07:15",
+      "Bạn: Đủ chất xơ, thêm 1 quả trứng nhé.",
+      "Đã nhận xét"
+     ],
+     "controls": [
+      "Thông báo",
+      "Khách hàng của tôi",
+      "Theo dõi sức khỏe",
+      "Check-in khách hàng",
+      "Bữa ăn của khách, 3 bữa chờ nhận xét",
+      "Coach Online",
+      "Lịch tập khách hàng",
+      "Giáo án tập luyện",
+      "Hệ thống bài tập",
+      "Khách hàng F1",
+      "Bữa ăn của khách",
+      "Bữa trước",
+      "Bữa chờ tiếp theo",
+      "Đủ đạm",
+      "Thêm rau",
+      "Bớt tinh bột",
+      "Gửi nhận xét",
+      "Bữa sáng · 07:15Bạn: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét"
+     ],
+     "icons": [
+      "6c2eeaef",
+      "ae706637",
+      "78ba483a",
+      "4aafd6ed",
+      "aeca975e",
+      "fcecb605",
+      "f02573ef",
+      "8d1b1c66",
+      "ee131d1e",
+      "1c9a9118",
+      "ef392dee",
+      "3fc89fc8",
+      "d3259751",
+      "98c16e4a",
+      "fcf82551"
+     ]
+    },
+    {
+     "key": "sending",
+     "route": "w02-sending",
+     "label": "Đang gửi",
+     "note": "khóa ô nhập và nút để không gửi trùng",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W02-trang-thai.dc.html",
+     "column": 1,
+     "texts": [
+      "Nhận xét của bạn",
+      "Đủ đạm",
+      "Thêm rau",
+      "Bớt tinh bột",
+      "Nội dung nhận xét",
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
+      "Đang gửi…"
+     ],
+     "controls": [
+      "Đủ đạm",
+      "Thêm rau",
+      "Bớt tinh bột",
+      "Đang gửi…"
+     ],
+     "icons": [
+      "d3259751"
+     ],
+     "partial": true
+    },
+    {
+     "key": "sent",
+     "route": "w02-sent",
+     "label": "Đã gửi",
+     "note": "nhận xét hiện như khách sẽ thấy",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W02-trang-thai.dc.html",
+     "column": 2,
+     "texts": [
+      "Nhận xét của bạn",
+      "Đã gửi cho Lan Phạm",
+      "Khách vừa nhận thông báo trên app.",
+      "Bạn",
+      "Hôm nay, 14:05",
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
+      "Bữa chờ tiếp theo: Đức Huy, trưa 12:10"
+     ],
+     "controls": [
+      "Bữa chờ tiếp theo: Đức Huy, trưa 12:10"
+     ],
+     "icons": [
+      "9a8e3453",
+      "3fc89fc8"
+     ],
+     "partial": true
+    },
+    {
+     "key": "error",
+     "route": "w02-error",
+     "label": "Lỗi khi gửi",
+     "note": "giữ nguyên nội dung, một nút Gửi lại",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W02-trang-thai.dc.html",
+     "column": 3,
+     "texts": [
+      "Nhận xét của bạn",
+      "Chưa gửi được nhận xét",
+      "Nội dung bạn viết vẫn còn. Kiểm tra mạng rồi bấm Gửi lại.",
+      "Nội dung nhận xét",
+      "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé.",
+      "Gửi lại"
+     ],
+     "controls": [
+      "Gửi lại"
+     ],
+     "icons": [
+      "019fe494",
+      "41fd2767"
+     ],
+     "partial": true
+    },
+    {
+     "key": "photo-expired",
+     "route": "w02-photo-expired",
+     "label": "Ảnh hết hạn",
+     "note": "trang tự xin link mới, HLV vẫn viết nhận xét được",
+     "primary": false,
+     "account": "hlv",
+     "task": "T4",
+     "board": "W02-trang-thai.dc.html",
+     "column": 4,
+     "texts": [
+      "Đang tải lại ảnh…",
+      "Ghi chú của khách",
+      "Ăn ở quán, phần cơm nhiều hơn mọi ngày"
+     ],
+     "controls": [],
+     "icons": [],
+     "partial": true
+    }
+   ]
+  },
+  {
+   "screen": "h01",
+   "title": "Check-in: danh sách khách",
+   "group": "F-T2",
+   "task": "T5",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "data",
+     "route": "h01-data",
+     "label": "Check-in",
+     "note": "Trang đầu của HLV: khách mình phụ trách có gói đã xác nhận và còn buổi, như web. Admin thấy mọi khách.",
+     "primary": true,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Checkin.dc.html",
+     "column": 1,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Tìm khách theo tên",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 3 buổi",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Đã check-in",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "controls": [
+      "Check-in cho Minh Quân",
+      "Check-in cho Thu Hà",
+      "Lan Anh07:00 · còn 7 buổiĐã check-in",
+      "Check-in cho Gia Bảo",
+      "Check-in cho Ngọc Mai",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "7e0714b0",
+      "676d7e68",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "search",
+     "route": "h01-search",
+     "label": "Tìm khách",
+     "note": "Tìm theo tên. Gói chưa xác nhận hoặc hết buổi vẫn hiện để HLV biết lý do, không có nút Check-in.",
+     "primary": false,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Checkin.dc.html",
+     "column": 2,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Mai",
+      "Kết quả",
+      "2 khách",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "TM",
+      "Thanh Mai",
+      "Gói chưa được xác nhận. Liên hệ admin.",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "controls": [
+      "Xóa ô tìm",
+      "Check-in cho Ngọc Mai",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "7e0714b0",
+      "07a2acdc",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "empty",
+     "route": "h01-empty",
+     "label": "Chưa có khách",
+     "note": "HLV chưa có khách nào còn buổi. Nói rõ khi nào danh sách có người.",
+     "primary": false,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 1,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Chưa có khách để check-in",
+      "Khách có gói đã được xác nhận và còn buổi sẽ hiện ở đây.",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "controls": [
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "ae706637",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    },
+    {
+     "key": "offline",
+     "route": "h01-offline",
+     "label": "Mất mạng",
+     "note": "Check-in lúc mất mạng nằm chờ rồi tự gửi. Số buổi chỉ trừ khi máy chủ nhận, gửi lại không bị trừ hai lần.",
+     "primary": false,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 2,
+     "texts": [
+      "Đang mất mạng",
+      "Check-in",
+      "Cập nhật lúc 09:10",
+      "Khi có mạng lại, app tự gửi check-in đang chờ. Bạn không cần bấm lại.",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 3 buổi",
+      "Chờ mạng",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Đã check-in",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "controls": [
+      "Check-in cho Thu Hà",
+      "Lan Anh07:00 · còn 7 buổiĐã check-in",
+      "Check-in cho Gia Bảo",
+      "Check-in cho Ngọc Mai",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "9340d1eb",
+      "98c16e4a",
+      "676d7e68",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "h02",
+   "title": "Xác nhận check-in",
+   "group": "F-T2",
+   "task": "T5",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "confirm",
+     "route": "h02-confirm",
+     "label": "Xác nhận",
+     "note": "Giống form trên web: thời gian mặc định là lúc bấm, nhóm cơ bắt buộc, ghi chú tùy chọn. Nút tắt nói rõ lý do.",
+     "primary": true,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Checkin.dc.html",
+     "column": 3,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Tìm khách theo tên",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 3 buổi",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Đã check-in",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Check-in cho Minh Quân",
+      "Gói 12 buổi · đang còn 3 buổi",
+      "Thời gian",
+      "Hôm nay, 09:32",
+      "Đổi",
+      "Nhóm cơ",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Ghi chú",
+      "(không bắt buộc)",
+      "Chọn ít nhất một nhóm cơ.",
+      "Hủy"
+     ],
+     "controls": [
+      "Đổi",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Check-in",
+      "Hủy"
+     ],
+     "icons": []
+    },
+    {
+     "key": "last-session",
+     "route": "h02-last-session",
+     "label": "Buổi cuối của gói",
+     "note": "Buổi về 0 thì gói kết thúc và khách mất nút Chụp, nên phải báo trước khi bấm.",
+     "primary": false,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Checkin.dc.html",
+     "column": 4,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Tìm khách theo tên",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 3 buổi",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Đã check-in",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Check-in cho Ngọc Mai",
+      "Gói 12 buổi · đang còn 1 buổi",
+      "Đây là buổi cuối của gói. Sau buổi này gói kết thúc; khách chỉ còn xem lại dữ liệu cũ.",
+      "Thời gian",
+      "Hôm nay, 09:32",
+      "Đổi",
+      "Nhóm cơ",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Ghi chú",
+      "(không bắt buộc)",
+      "Check-in buổi cuối",
+      "Hủy"
+     ],
+     "controls": [
+      "Đổi",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Check-in buổi cuối",
+      "Hủy"
+     ],
+     "icons": [
+      "f6cfbfa3",
+      "676d7e68"
+     ]
+    },
+    {
+     "key": "already-today",
+     "route": "h02-already-today",
+     "label": "Đã check-in hôm nay",
+     "note": "Không chặn vì khách có thể tập hai buổi, nhưng hỏi lại để tránh trừ nhầm.",
+     "primary": false,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Checkin.dc.html",
+     "column": 5,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Tìm khách theo tên",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 3 buổi",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Đã check-in",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Check-in cho Lan Anh",
+      "Gói 24 buổi · đang còn 7 buổi",
+      "Lan Anh đã check-in lúc 07:05 hôm nay. Chỉ check-in thêm nếu khách tập buổi thứ hai.",
+      "Thời gian",
+      "Hôm nay, 09:32",
+      "Đổi",
+      "Nhóm cơ",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Ghi chú",
+      "(không bắt buộc)",
+      "Vẫn check-in",
+      "Hủy"
+     ],
+     "controls": [
+      "Đổi",
+      "Ngực",
+      "Lưng",
+      "Chân",
+      "Vai",
+      "Tay",
+      "Bụng",
+      "Cardio",
+      "Boxing",
+      "Vẫn check-in",
+      "Hủy"
+     ],
+     "icons": [
+      "98c16e4a",
+      "676d7e68"
+     ]
+    },
+    {
+     "key": "rejected",
+     "route": "h02-rejected",
+     "label": "Không ghi nhận được",
+     "note": "Máy chủ từ chối: gói hết buổi hoặc chưa xác nhận. Nói lý do và việc cần làm, không có mã lỗi.",
+     "primary": false,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 3,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Tìm khách theo tên",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 3 buổi",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Đã check-in",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Chưa check-in được cho Ngọc Mai",
+      "Gói này đã hết buổi hoặc chưa được xác nhận. Liên hệ admin để kiểm tra gói.",
+      "Đã hiểu"
+     ],
+     "controls": [
+      "Đã hiểu"
+     ],
+     "icons": [
+      "f6cfbfa3"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "h03",
+   "title": "Đã ghi nhận",
+   "group": "F-T2",
+   "task": "T5",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "done",
+     "route": "h03-done",
+     "label": "Đã ghi nhận",
+     "note": "Dòng của khách đổi ngay, kèm thông báo nổi có nút Sửa. HLV không xóa được check-in, giống web.",
+     "primary": true,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Checkin.dc.html",
+     "column": 6,
+     "texts": [
+      "Check-in",
+      "Thứ Hai, 15/12 · HLV Khoa",
+      "Tìm khách theo tên",
+      "Có lịch hôm nay",
+      "3 khách",
+      "MQ",
+      "Minh Quân",
+      "09:30 · còn 2 buổi",
+      "Đã check-in",
+      "TH",
+      "Thu Hà",
+      "17:30 · còn 10 buổi",
+      "LA",
+      "Lan Anh",
+      "07:00 · còn 7 buổi",
+      "Khách khác",
+      "GB",
+      "Gia Bảo",
+      "Gói 24 buổi · còn 6 buổi",
+      "NM",
+      "Ngọc Mai",
+      "Gói 12 buổi · còn 1 buổi",
+      "Đã check-in cho Minh Quân · còn 2 buổi",
+      "Sửa",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "controls": [
+      "Minh Quân09:30 · còn 2 buổiĐã check-in",
+      "Check-in cho Thu Hà",
+      "Lan Anh07:00 · còn 7 buổiĐã check-in",
+      "Check-in cho Gia Bảo",
+      "Check-in cho Ngọc Mai",
+      "Sửa",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "7e0714b0",
+      "676d7e68",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "h04",
+   "title": "Lịch sử check-in",
+   "group": "F-T2",
+   "task": "T5",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "data",
+     "route": "h04-data",
+     "label": "Lịch sử",
+     "note": "Check-in của mình (admin: của mọi HLV), mới nhất ở trên, lọc theo tháng như web.",
+     "primary": true,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 4,
+     "texts": [
+      "Lịch sử",
+      "Tháng 12/2026",
+      "Hôm nay · 15/12",
+      "2 buổi",
+      "MQ",
+      "Minh Quân",
+      "09:32 · Chân, Bụng · còn 2 buổi",
+      "LA",
+      "Lan Anh",
+      "07:05 · Ngực, Tay · còn 7 buổi",
+      "Thứ Bảy · 13/12",
+      "3 buổi",
+      "TH",
+      "Thu Hà",
+      "17:40 · Lưng · còn 10 buổi",
+      "GB",
+      "Gia Bảo",
+      "08:15 · Cardio · còn 6 buổi",
+      "07:10 · Lưng · còn 8 buổi",
+      "Thứ Năm · 11/12",
+      "1 buổi",
+      "06:58 · Chân · còn 9 buổi",
+      "Thứ Ba · 09/12",
+      "07:02 · Vai, Bụng · còn 10 buổi",
+      "Thứ Bảy · 06/12",
+      "07:15 · Cardio · còn 11 buổi",
+      "Thứ Năm · 04/12",
+      "07:00 · Ngực · còn 12 buổi",
+      "Thứ Ba · 02/12",
+      "07:00 · Lưng · còn 13 buổi",
+      "Check-in",
+      "Tôi"
+     ],
+     "controls": [
+      "Đổi tháng, đang xem tháng 12/2026",
+      "Minh Quân09:32 · Chân, Bụng · còn 2 buổi",
+      "Lan Anh07:05 · Ngực, Tay · còn 7 buổi",
+      "Thu Hà17:40 · Lưng · còn 10 buổi",
+      "Gia Bảo08:15 · Cardio · còn 6 buổi",
+      "Lan Anh07:10 · Lưng · còn 8 buổi",
+      "Lan Anh06:58 · Chân · còn 9 buổi",
+      "Lan Anh07:02 · Vai, Bụng · còn 10 buổi",
+      "Lan Anh07:15 · Cardio · còn 11 buổi",
+      "Lan Anh07:00 · Ngực · còn 12 buổi",
+      "Lan Anh07:00 · Lưng · còn 13 buổi",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "3fc89fc8",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "h05",
+   "title": "Chi tiết check-in",
+   "group": "F-T2",
+   "task": "T5",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "hlv",
+     "route": "h05-hlv",
+     "label": "Chi tiết (HLV)",
+     "note": "HLV sửa được giờ, nhóm cơ, ghi chú như web (mở lại form H02). Chọn nhầm khách thì báo admin xóa.",
+     "primary": true,
+     "account": "hlv",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 5,
+     "texts": [
+      "Check-in",
+      "Khách",
+      "Minh Quân · Gói 12 buổi",
+      "Thời gian",
+      "Thứ Hai, 15/12 · 09:32",
+      "Nhóm cơ",
+      "Chân, Bụng",
+      "Ghi chú",
+      "Tăng tạ squat 5 kg",
+      "Còn lại sau buổi này",
+      "2 buổi",
+      "Sửa check-in",
+      "Chọn nhầm khách? Báo admin xóa check-in để hoàn lại buổi cho khách."
+     ],
+     "controls": [
+      "Quay lại",
+      "Sửa check-in"
+     ],
+     "icons": [
+      "ef392dee",
+      "e2551b31"
+     ]
+    },
+    {
+     "key": "admin-delete",
+     "route": "h05-admin-delete",
+     "label": "Admin xóa",
+     "note": "Chỉ admin xóa được, khách được hoàn lại 1 buổi như web. Phải đăng nhập lại trước khi xóa.",
+     "primary": false,
+     "account": "admin",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 6,
+     "texts": [
+      "Check-in",
+      "Khách",
+      "Minh Quân · Gói 12 buổi",
+      "Thời gian",
+      "Thứ Hai, 15/12 · 09:32",
+      "Ghi bởi",
+      "HLV Khoa",
+      "Xóa check-in",
+      "Xóa check-in này?",
+      "Minh Quân được hoàn lại 1 buổi. Không hoàn tác được. Bạn cần đăng nhập lại để xác nhận.",
+      "Đăng nhập lại để xóa",
+      "Giữ lại"
+     ],
+     "controls": [
+      "Đăng nhập lại để xóa",
+      "Giữ lại"
+     ],
+     "icons": [
+      "489017a7",
+      "f451d452"
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "h06",
+   "title": "Tôi (HLV, admin)",
+   "group": "F-T2",
+   "task": "T5",
+   "role": "hlv",
+   "states": [
+    {
+     "key": "admin",
+     "route": "h06-admin",
+     "label": "Tôi (admin)",
+     "note": "HLV và admin cùng màn; admin có thêm dòng mở trang quản trị trên web. Phiên ngắn hơn tài khoản khách.",
+     "primary": true,
+     "account": "admin",
+     "task": "T5",
+     "board": "M-H-Trang-thai.dc.html",
+     "column": 7,
+     "texts": [
+      "Tôi",
+      "QH",
+      "Quốc Huy",
+      "Quản trị viên · Đăng nhập bằng Google",
+      "Trang quản trị",
+      "Mở trên website",
+      "Thiết bị đăng nhập",
+      "2 thiết bị",
+      "Trợ giúp và liên hệ",
+      "Đăng xuất",
+      "Phiên bản 1.0.0",
+      "Check-in",
+      "Lịch sử"
+     ],
+     "controls": [
+      "Trang quản trịMở trên website",
+      "Thiết bị đăng nhập2 thiết bị",
+      "Trợ giúp và liên hệ",
+      "Đăng xuất",
+      "Check-in",
+      "Lịch sử",
+      "Tôi"
+     ],
+     "icons": [
+      "f451d452",
+      "6964025e",
+      "09602bbe",
+      "3fc89fc8",
+      "cf6331a7",
+      "31506137",
+      "d045ec57",
+      "5fc70eef",
+      "e4af4306"
+     ]
+    }
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "route": "a03-data--android",
+   "label": "A03 · Hôm nay",
+   "note": "Thanh tab thấp hơn bản iPhone. Dòng phụ trên thẻ cắt bằng dấu ba chấm.",
+   "board": "V-Android.dc.html",
+   "column": 1,
+   "texts": [
+    "Hôm nay",
+    "Thứ Hai, 15/12",
+    "HLV Khoa đã nhận xét bữa sáng",
+    "“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+    "Bữa ăn hôm nay",
+    "2 bữa",
+    "Bữa trưa · 12:30",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "Đã gửi",
+    "Bữa sáng · 07:15",
+    "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+    "Đã nhận xét",
+    "Điểm danh",
+    "Xem lịch sử điểm danh",
+    "Ngực, Tay",
+    "07:05",
+    "Còn 7 buổi",
+    "Bữa ăn",
+    "Chụp",
+    "Thông báo",
+    "Tôi"
+   ],
+   "controls": [
+    "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+    "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+    "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Xem lịch sử điểm danh",
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp bữa ăn",
+    "Thông báo, có thông báo chưa đọc",
+    "Tôi"
+   ],
+   "icons": [
+    "3fc89fc8",
+    "676d7e68",
+    "ab46e523",
+    "d045ec57",
+    "7ef8cc59",
+    "aeca975e",
+    "5cb1dc70",
+    "6c2eeaef",
+    "e4af4306"
+   ]
+  },
+  {
+   "route": "a04-system-dialog--android",
+   "label": "A04 · Hộp thoại quyền của Android",
+   "note": "Ba lựa chọn do máy vẽ. “Chỉ lần này” thì lần sau app hỏi lại, không coi là bị từ chối.",
+   "board": "V-Android.dc.html",
+   "column": 2,
+   "texts": [
+    "Cho phép dùng camera",
+    "Để chụp bữa ăn gửi HLV. Ảnh chỉ HLV phụ trách bạn xem được.",
+    "Cho phép",
+    "HTCOACHING",
+    "chụp ảnh và quay video?",
+    "Trong khi dùng ứng dụng",
+    "Chỉ lần này",
+    "Không cho phép"
+   ],
+   "controls": [
+    "Trong khi dùng ứng dụng",
+    "Chỉ lần này",
+    "Không cho phép"
+   ],
+   "icons": [
+    "5cb1dc70"
+   ]
+  },
+  {
+   "route": "a05-meal--android",
+   "label": "A05 · Xem lại và gửi",
+   "note": "Bốn ô chọn bữa vẫn vừa một hàng ở 360. Nút Gửi nằm trên vùng cử chỉ.",
+   "board": "V-Android.dc.html",
+   "column": 3,
+   "texts": [
+    "Xem lại và gửi",
+    "Chụp lại",
+    "Bữa ăn",
+    "Sáng",
+    "trước 10:30",
+    "Trưa",
+    "10:30–14:30",
+    "Tối",
+    "sau 17:30",
+    "Phụ",
+    "giữa bữa",
+    "Đã chọn sẵn theo giờ chụp 12:30.",
+    "Ghi chú cho HLV",
+    "(không bắt buộc)",
+    "Gửi cho HLV"
+   ],
+   "controls": [
+    "Đóng",
+    "Chụp lại",
+    "Gửi cho HLV"
+   ],
+   "icons": [
+    "07a2acdc",
+    "455dfe8f",
+    "fcf82551"
+   ]
+  },
+  {
+   "route": "a08-reviewed--android",
+   "label": "A08 · Chi tiết bữa ăn",
+   "note": "Nút quay lại của máy và nút trên thanh tiêu đề cùng về danh sách.",
+   "board": "V-Android.dc.html",
+   "column": 4,
+   "texts": [
+    "Bữa trưa",
+    "Phóng to",
+    "Thứ Hai, 15/12 · 12:30",
+    "Đã nhận xét",
+    "Ghi chú của bạn",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "Nhận xét của HLV",
+    "HLV Khoa",
+    "Hôm nay, 14:05",
+    "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+   ],
+   "controls": [
+    "Quay lại",
+    "Phóng to"
+   ],
+   "icons": [
+    "792425d0",
+    "c3ae86d9",
+    "ab46e523"
+   ]
+  },
+  {
+   "route": "a03-data--dark",
+   "label": "A03 · Hôm nay",
+   "note": "Thẻ nhận xét mới dùng nền cam trầm, chữ cam nhạt.",
+   "board": "V-Toi.dc.html",
+   "column": 1,
+   "texts": [
+    "Hôm nay",
+    "Thứ Hai, 15/12",
+    "HLV Khoa đã nhận xét bữa sáng",
+    "“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+    "Bữa ăn hôm nay",
+    "2 bữa",
+    "Bữa trưa · 12:30",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "Đã gửi",
+    "Bữa sáng · 07:15",
+    "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+    "Đã nhận xét",
+    "Điểm danh",
+    "Xem lịch sử điểm danh",
+    "Ngực, Tay",
+    "07:05",
+    "Còn 7 buổi",
+    "Bữa ăn",
+    "Chụp",
+    "Thông báo",
+    "Tôi"
+   ],
+   "controls": [
+    "KHLV Khoa đã nhận xét bữa sáng“Đủ chất xơ, thêm 1 quả trứng nhé.”",
+    "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+    "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Xem lịch sử điểm danh",
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp bữa ăn",
+    "Thông báo, có thông báo chưa đọc",
+    "Tôi"
+   ],
+   "icons": [
+    "3fc89fc8",
+    "676d7e68",
+    "ab46e523",
+    "d045ec57",
+    "7ef8cc59",
+    "aeca975e",
+    "5cb1dc70",
+    "6c2eeaef",
+    "e4af4306"
+   ]
+  },
+  {
+   "route": "a05-note--dark",
+   "label": "A05 · Xem lại và gửi",
+   "note": "Ô chọn bữa đang chọn có viền cam, chữ trên nút chính màu tối để đủ tương phản.",
+   "board": "V-Toi.dc.html",
+   "column": 2,
+   "texts": [
+    "Xem lại và gửi",
+    "Chụp lại",
+    "Bữa ăn",
+    "Sáng",
+    "trước 10:30",
+    "Trưa",
+    "10:30–14:30",
+    "Tối",
+    "sau 17:30",
+    "Phụ",
+    "giữa các bữa",
+    "Đã chọn sẵn theo giờ chụp 12:30. Bấm để đổi.",
+    "Ghi chú cho HLV",
+    "(không bắt buộc)",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "HLV đọc được ghi chú này.",
+    "38/200",
+    "Gửi cho HLV"
+   ],
+   "controls": [
+    "Đóng",
+    "Chụp lại",
+    "Gửi cho HLV"
+   ],
+   "icons": [
+    "07a2acdc",
+    "455dfe8f",
+    "fcf82551"
+   ]
+  },
+  {
+   "route": "a08-reviewed--dark",
+   "label": "A08 · Chi tiết bữa ăn",
+   "note": "Thẻ nhận xét tách khỏi nền bằng viền mảnh thay cho đổ bóng.",
+   "board": "V-Toi.dc.html",
+   "column": 3,
+   "texts": [
+    "Bữa trưa",
+    "Phóng to",
+    "Thứ Hai, 15/12 · 12:30",
+    "Đã nhận xét",
+    "Ghi chú của bạn",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "Nhận xét của HLV",
+    "HLV Khoa",
+    "Hôm nay, 14:05",
+    "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+   ],
+   "controls": [
+    "Quay lại",
+    "Phóng to"
+   ],
+   "icons": [
+    "ef392dee",
+    "c3ae86d9",
+    "ab46e523"
+   ]
+  },
+  {
+   "route": "a06-waiting--dark",
+   "label": "A06 · Chờ mạng",
+   "note": "Thanh mất mạng, banner và nhãn Chờ mạng vẫn đọc rõ trên nền tối.",
+   "board": "V-Toi.dc.html",
+   "column": 4,
+   "texts": [
+    "Đang mất mạng",
+    "Hàng đợi gửi",
+    "Ảnh sẽ tự gửi khi có mạng. Bạn không cần làm gì thêm.",
+    "Bữa trưa · 12:30",
+    "Có ghi chú cho HLV",
+    "Chờ mạng",
+    "Bữa phụ · 15:40",
+    "Không có ghi chú"
+   ],
+   "controls": [
+    "Quay lại"
+   ],
+   "icons": [
+    "9340d1eb",
+    "ef392dee",
+    "98c16e4a"
+   ]
+  },
+  {
+   "route": "a03-data--tx2",
+   "label": "A03 · Hôm nay",
+   "note": "Ảnh nhỏ đứng trên, chữ xuống hàng dưới. Nhãn thanh tab giữ cỡ cũ, giữ lâu để phóng to theo chuẩn iOS.",
+   "board": "V-Chu-lon.dc.html",
+   "column": 1,
+   "texts": [
+    "Hôm nay",
+    "Thứ Hai, 15/12",
+    "Bữa ăn hôm nay",
+    "Bữa trưa · 12:30",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "Đã gửi",
+    "Bữa sáng · 07:15",
+    "HLV: Đủ chất xơ, thêm 1 quả trứng nhé.",
+    "Đã nhận xét",
+    "Điểm danh",
+    "Xem lịch sử điểm danh",
+    "Ngực, Tay",
+    "07:05",
+    "Còn 7 buổi",
+    "Bữa ăn",
+    "Chụp",
+    "Thông báo",
+    "Tôi"
+   ],
+   "controls": [
+    "Bữa trưa · 12:30Ăn ở quán, phần cơm nhiều hơn mọi ngàyĐã gửi",
+    "Bữa sáng · 07:15HLV: Đủ chất xơ, thêm 1 quả trứng nhé.Đã nhận xét",
+    "Xem lịch sử điểm danh",
+    "Hôm nay",
+    "Bữa ăn",
+    "Chụp bữa ăn",
+    "Thông báo, có thông báo chưa đọc",
+    "Tôi"
+   ],
+   "icons": [
+    "676d7e68",
+    "3fc89fc8",
+    "ab46e523",
+    "d045ec57",
+    "7ef8cc59",
+    "aeca975e",
+    "5cb1dc70",
+    "6c2eeaef",
+    "e4af4306"
+   ]
+  },
+  {
+   "route": "a05-meal--tx2",
+   "label": "A05 · Xem lại và gửi",
+   "note": "Ô chọn bữa thành 2 cột, mỗi ô cao 80. Ô ghi chú nằm dưới, cuộn tới. Nút Gửi luôn thấy.",
+   "board": "V-Chu-lon.dc.html",
+   "column": 2,
+   "texts": [
+    "Xem lại và gửi",
+    "Bữa ăn",
+    "Sáng",
+    "trước 10:30",
+    "Trưa",
+    "10:30–14:30",
+    "Tối",
+    "sau 17:30",
+    "Phụ",
+    "giữa các bữa",
+    "Đã chọn sẵn theo giờ chụp 12:30.",
+    "Ghi chú cho HLV",
+    "Gửi cho HLV"
+   ],
+   "controls": [
+    "Đóng",
+    "Gửi cho HLV"
+   ],
+   "icons": [
+    "07a2acdc"
+   ]
+  },
+  {
+   "route": "a08-reviewed--tx2",
+   "label": "A08 · Chi tiết bữa ăn (đã cuộn)",
+   "note": "Ảnh ở phía trên, nút Phóng to vẫn ở góc ảnh. Nhận xét của HLV đọc trọn, không bị cắt chữ.",
+   "board": "V-Chu-lon.dc.html",
+   "column": 3,
+   "texts": [
+    "Bữa trưa",
+    "Phóng to",
+    "Thứ Hai, 15/12 · 12:30",
+    "Đã nhận xét",
+    "Ghi chú của bạn",
+    "Ăn ở quán, phần cơm nhiều hơn mọi ngày",
+    "Nhận xét của HLV",
+    "HLV Khoa",
+    "Hôm nay, 14:05",
+    "Đĩa cân đối, đủ đạm. Lần sau thêm rau xanh và bớt nửa phần cơm nhé."
+   ],
+   "controls": [
+    "Quay lại",
+    "Phóng to"
+   ],
+   "icons": [
+    "ef392dee",
+    "c3ae86d9",
+    "ab46e523"
+   ]
+  }
+ ]
+}

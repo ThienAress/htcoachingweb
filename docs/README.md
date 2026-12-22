@@ -19,6 +19,7 @@ nguồn canonical trước khi thay đổi code.
 ## Điểm vào chính
 
 - [Implementation plans](./plans/README.md)
+- [Bài học rút từ quá trình làm (/improve)](./lessons.md)
 - [HLV chính mặc định và effective coach](./specs/default-lead-coach.md)
 - [Rollout HLV chính mặc định](./operations/runbooks/default-lead-coach.md)
 - [Bàn giao resolver HLV chính — Plan089](./reports/089-effective-coach-delivery.md)
@@ -92,6 +93,7 @@ nguồn canonical trước khi thay đổi code.
 - [Today Dashboard completion audit 2026-07-29](./audits/today-dashboard-completion-audit-2026-07-29.md)
 - [Security audit 2026-08-02](./audits/security-audit-2026-08-02.md)
 - [Security coverage ledger 2026-08-02](./audits/security-coverage-ledger-2026-08-02.md)
+- [Render chạy Node trực tiếp](./operations/runbooks/render-native-runtime.md)
 - [Docker backend runtime runbook](./operations/runbooks/docker-runtime.md)
 - [Security workflow skill drift audit 2026-08-02](./audits/2026-08-02-security-workflow-skill-drift.md)
 - [Audit phản hồi submit/mutation 2026-08-29](./audits/2026-08-29-submit-feedback-audit.md)

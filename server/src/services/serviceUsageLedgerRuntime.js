@@ -143,12 +143,15 @@ export const buildServiceUsageBucketUpdate = ({
   policyGroup,
   windows,
   operationHash,
+  legacyOperationHash,
   cost,
   now,
 }) => {
-  const duplicateOperation = {
-    $in: [operationHash, operationHashesExpression()],
-  };
+  // Check the old key in the same atomic update, but only write the scoped hash.
+  const wasCharged = (hash) => ({ $in: [hash, operationHashesExpression()] });
+  const duplicateOperation = legacyOperationHash
+    ? { $or: [wasCharged(operationHash), wasCharged(legacyOperationHash)] }
+    : wasCharged(operationHash);
   const hasCapacity = {
     $and: windows.map((window) => ({
       $lte: [

@@ -1,0 +1,58 @@
+import express from "express";
+import { getMe } from "../../controllers/v1/me.controller.js";
+import { isErrorCode } from "../../utils/errorMessages.js";
+import { sendApiError } from "../../utils/sendApiError.js";
+import { registerAuthRoutes } from "./auth.v1.routes.js";
+import { registerPushDeviceRoutes } from "./pushDevices.v1.routes.js";
+import { registerMealPhotoRoutes } from "./mealPhotos.v1.routes.js";
+import { registerMealRoutes } from "./meals.v1.routes.js";
+import { registerJournalRoutes } from "./journal.v1.routes.js";
+import { registerProgressRoutes } from "./progress.v1.routes.js";
+import { registerCustomerRoutes } from "./customer.v1.routes.js";
+import { registerCheckinRoutes } from "./checkins.v1.routes.js";
+import { registerAccountRoutes } from "./account.v1.routes.js";
+import { assertV1RoutePolicies, defineRoute } from "./defineRoute.js";
+import { validateV1 } from "./validate.js";
+
+export { assertV1RoutePolicies };
+
+export const createV1Router = (options = {}) => {
+  const router = express.Router();
+  registerAuthRoutes(router, options);
+  registerCustomerRoutes(router);
+  registerCheckinRoutes(router);
+  registerMealRoutes(router);
+  registerJournalRoutes(router);
+  registerProgressRoutes(router);
+  registerMealPhotoRoutes(router);
+  registerPushDeviceRoutes(router);
+  registerAccountRoutes(router, options);
+  defineRoute(router, {
+    method: "get", path: "/me", auth: "cookie|bearer",
+    operation: "me.read", validate: validateV1(), handler: getMe,
+  });
+  assertV1RoutePolicies(router);
+  return router;
+};
+
+export const v1Router = createV1Router();
+
+export const v1NotFound = (_req, res) => res.status(404).json({
+  success: false, code: "NOT_FOUND", message: "Không tìm thấy nội dung bạn cần.",
+});
+
+export const v1ErrorHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  // Không chuyển chi tiết từ trình phân tích JSON, dịch vụ ngoài hoặc MongoDB vào log.
+  if (error.status === 415) {
+    return res.status(415).json({
+      success: false, code: "UNSUPPORTED_MEDIA_TYPE",
+      message: "Định dạng dữ liệu chưa được hỗ trợ. Vui lòng kiểm tra lại rồi thử lại.",
+    });
+  }
+  if (error.status >= 400 && error.status < 500) {
+    const known = error.expose === true && isErrorCode(error.code) && !error.type;
+    return sendApiError(res, known ? error : { status: error.status }, "v1.rejected");
+  }
+  return sendApiError(res, new Error("V1 request failed"), "v1.request_failed");
+};

@@ -3,6 +3,7 @@ import {
   correctMyJournal,
   deleteMyJournalData,
   exportMyJournalData,
+  getMealPhotoLink,
   getMyJournal,
   getMyJournalRevisions,
   getMyJournalTimeline,
@@ -15,6 +16,7 @@ import {
   protect,
   requireTrainerAccess,
 } from "../middlewares/auth.middleware.js";
+import { attachOptionalTrainerAccess } from "../middlewares/trainerAccess.middleware.js";
 import { csrfProtection } from "../middlewares/csrf.js";
 import { dailyJournalMutationLimiter } from "../middlewares/rateLimit.js";
 import {
@@ -32,6 +34,7 @@ import {
 const router = express.Router();
 
 router.use(protect);
+router.get("/meal-photos/:photoId/url", attachOptionalTrainerAccess, getMealPhotoLink);
 router.get(
   "/privacy/export",
   validateDailyJournalExport,

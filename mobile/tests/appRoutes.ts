@@ -1,0 +1,15 @@
+// Nạp layout sau khi từng kịch bản đã cài fetch và các module native giả.
+export function appRoutes() {
+  return {
+    _layout: jest.requireActual("../app/_layout").default,
+    index: jest.requireActual("../app/index").default,
+    meals: jest.requireActual("../app/meals").default,
+    training: jest.requireActual("../app/training").default,
+    account: jest.requireActual("../app/account").default,
+    coach: jest.requireActual("../app/coach").default,
+    "coach-history": jest.requireActual("../app/coach-history").default,
+    notifications: jest.requireActual("../app/notifications").default,
+    journal: jest.requireActual("../app/journal").default,
+    progress: jest.requireActual("../app/progress").default,
+  };
+}

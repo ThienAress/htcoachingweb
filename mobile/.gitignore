@@ -1,0 +1,13 @@
+.expo/
+.env*
+coverage/
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.tsbuildinfo
+expo-env.d.ts
+credentials.json
