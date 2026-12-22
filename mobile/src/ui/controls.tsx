@@ -42,12 +42,19 @@ export function Action({
   );
 }
 
-type PageProps = { children: ReactNode; tab?: boolean; refreshing?: boolean; onRefresh?: () => void };
+type PageProps = {
+  children: ReactNode;
+  tab?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  keyboardAvoided?: boolean;
+};
 
-export function Page({ children, tab = false, refreshing = false, onRefresh }: PageProps) {
+export function Page({ children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false }: PageProps) {
   return (
     <SafeAreaView style={styles.page} edges={tab ? ["left", "right", "top"] : undefined}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={!keyboardAvoided}
         refreshControl={onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />
         ) : undefined}>
@@ -85,7 +92,8 @@ const styles = StyleSheet.create({
     flexGrow: 1, maxWidth: 620, width: "100%", padding: space.xl, gap: space.xl,
   },
   button: {
-    minHeight: size.button, justifyContent: "center", alignItems: "center", flexDirection: "row",
+    minHeight: size.button, minWidth: size.touch, maxWidth: "100%",
+    justifyContent: "center", alignItems: "center", flexDirection: "row",
     gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.lg, borderWidth: 1,
     borderColor: color.strongBorder, borderRadius: radius.md, backgroundColor: color.surface,
   },

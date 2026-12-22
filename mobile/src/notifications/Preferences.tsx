@@ -98,7 +98,7 @@ export function Preferences() {
               {fields.map(([key, label]) => (
                 <View style={[layout.row, styles.field]} key={key}>
                   <Text style={[type.body, layout.fill]}>{label}</Text>
-                  <Switch accessibilityRole="switch" accessibilityLabel={label}
+                  <Switch accessibilityRole="switch" accessibilityLabel={label} hitSlop={10}
                     disabled={busy || unavailable || locked} value={value[key]}
                     trackColor={{ true: color.primary }} onValueChange={checked => {
                       mutation.reset();

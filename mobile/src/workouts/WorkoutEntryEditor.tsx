@@ -91,7 +91,7 @@ export function WorkoutEntryEditor({ initial, groups, onSave, onClose }: Props) 
   return (
     <Modal animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView style={layout.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <Page key={discard ? "discard" : picking ? "pick" : "entry"}>
+        <Page keyboardAvoided key={discard ? "discard" : picking ? "pick" : "entry"}>
           <View style={layout.row}>
             <Text style={[type.screen, layout.fill]} accessibilityRole="header">
               {initial.id ? "Sửa bài tập" : "Thêm bài tập"}

@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.6 },
   pressed: { backgroundColor: color.muted },
   avatar: {
-    width: 38, height: 38, borderRadius: radius.xl, backgroundColor: color.subtle,
+    minWidth: 38, minHeight: 38, borderRadius: radius.xl, backgroundColor: color.subtle,
     alignItems: "center", justifyContent: "center",
   },
   letters: { ...type.caption, color: color.primary },

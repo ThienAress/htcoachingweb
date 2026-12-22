@@ -1,7 +1,8 @@
 import "../mealDevice";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Dimensions, Linking, RefreshControl } from "react-native";
+import { Linking, RefreshControl } from "react-native";
+import { expectKeyboardScroll, restoreViewport, screenWidths, setViewport } from "../viewports";
 import Exercise from "../../app/exercise";
 import Exercises from "../../app/exercises";
 import Schedule from "../../app/training-schedule";
@@ -17,10 +18,8 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "a".repeat(24) }), router: { push: jest.fn() },
 }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
-const original = Dimensions.get("window");
-const originalScreen = Dimensions.get("screen");
 afterEach(() => {
-  Dimensions.set({ window: original, screen: originalScreen });
+  restoreViewport();
   jest.restoreAllMocks();
 });
 const id = "a".repeat(24);
@@ -84,10 +83,11 @@ it("giáo án hiển thị số lần, ghi chú, hướng dẫn, nhận xét và
   expect(screen.queryByText("Goblet Squat")).toBeNull();
 });
 
-it.each([360, 390, 420])("thư viện %i px lọc được nhóm cơ và dụng cụ", async width => {
-  Dimensions.set({ window: { ...original, width }, screen: { ...originalScreen, width } });
+it.each(screenWidths)("thư viện %i px lọc được nhóm cơ và dụng cụ", async width => {
+  setViewport(width);
   const send = await renderTracking(<Exercises />, () => ok({ ...list, muscleGroups: ["Chest"], items: [exercise], total: 1 }));
   expect(await screen.findByText("Dumbbell Press")).toBeVisible();
+  expectKeyboardScroll(screen.getByLabelText("Tìm bài tập"));
   await fireEvent.changeText(screen.getByLabelText("Tìm bài tập"), "Press");
   await click("Bộ lọc");
   expect(screen.getByLabelText("Cơ ngực")).toHaveStyle({ minHeight: size.touch, flexBasis: "42%" });

@@ -1,6 +1,7 @@
 import "../mealDevice";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Dimensions, RefreshControl } from "react-native";
+import { RefreshControl } from "react-native";
+import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import Coach from "../../app/coach";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { size } from "../../src/theme";
@@ -9,20 +10,20 @@ import { fail, ok, pending } from "../fixtures";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 
-const original = Dimensions.get("window");
-const originalScreen = Dimensions.get("screen");
-afterEach(() => Dimensions.set({ window: original, screen: originalScreen }));
+afterEach(restoreViewport);
 
 async function open(list = [order]) {
   const context = coachMember();
   context.fetchImpl.mockResolvedValueOnce(ok(list));
   await render(<AuthGate session={context.session}><Coach /></AuthGate>);
-  await fireEvent.press(await screen.findByLabelText(/Check-in cho Bảo Anh/));
+  const row = await screen.findByLabelText(/Check-in cho Bảo Anh/);
+  expect(screen.getByText("BA").parent).toHaveStyle({ minWidth: 38, minHeight: 38 });
+  await fireEvent.press(row);
   return context.fetchImpl;
 }
 
-it.each([360, 390, 420])("chọn gói ở %i px, đổi ngày giờ và chọn nhiều nhóm cơ", async width => {
-  Dimensions.set({ window: { ...original, width }, screen: { ...originalScreen, width } });
+it.each(screenWidths)("chọn gói ở %i px, đổi ngày giờ và chọn nhiều nhóm cơ", async width => {
+  setViewport(width);
   const fetchImpl = await open();
   expect(screen.getAllByText(/Cá nhân 12 buổi · còn 4 buổi/)).toHaveLength(2);
   expect(screen.getByLabelText("Tiếp tục")).toBeDisabled();

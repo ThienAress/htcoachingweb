@@ -2,7 +2,8 @@ import "../mealDevice";
 import { QueryClient } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react-native";
 import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { Dimensions, Linking, RefreshControl } from "react-native";
+import { Linking, RefreshControl } from "react-native";
+import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import { publicWorkouts } from "../../src/staging/exercises";
 import { publicRecipes } from "../../src/staging/recipes";
 import { ok, response } from "../fixtures";
@@ -13,7 +14,6 @@ jest.mock("react-native-nitro-google-signin", () => {
 });
 jest.setTimeout(120_000);
 
-const original = { window: Dimensions.get("window"), screen: Dimensions.get("screen") };
 const request = jest.spyOn(global, "fetch");
 const exercise = {
   _id: "a".repeat(24), name: "Dumbbell Bench Press", muscleGroup: "Chest", technicalDifficultyRating: 3,
@@ -44,7 +44,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  Dimensions.set(original);
+  restoreViewport();
   for (const [input, init] of request.mock.calls) {
     const url = new URL(String(input));
     expect(url.origin).toBe("https://htcoachingweb-staging.onrender.com");
@@ -70,8 +70,8 @@ async function openApp() {
 }
 const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
-it.each([360, 420, 1280])("tab Tài khoản chỉ mở web staging khi được bấm trên màn hình rộng %i", async width => {
-  Dimensions.set({ window: { ...original.window, width }, screen: { ...original.screen, width } });
+it.each(screenWidths)("tab Tài khoản chỉ mở web staging khi được bấm trên màn hình rộng %i", async width => {
+  setViewport(width);
   const open = jest.spyOn(Linking, "openURL").mockRejectedValueOnce(new Error()).mockResolvedValue(undefined);
   try {
     await openApp();
@@ -99,8 +99,8 @@ it.each([360, 420, 1280])("tab Tài khoản chỉ mở web staging khi được 
   }
 });
 
-it.each([360, 420, 1280])("mở hai thư viện công khai và công cụ trên màn hình rộng %i", async width => {
-  Dimensions.set({ window: { ...original.window, width }, screen: { ...original.screen, width } });
+it.each(screenWidths)("mở hai thư viện công khai và công cụ trên màn hình rộng %i", async width => {
+  setViewport(width);
   await openApp();
   expect(await screen.findByText("1 bài tập")).toBeVisible();
   expect(await screen.findByText("1 công thức")).toBeVisible();

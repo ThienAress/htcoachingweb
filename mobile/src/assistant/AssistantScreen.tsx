@@ -142,9 +142,9 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
             <Action label="Đồng ý xử lý dữ liệu và trò chuyện" tone="primary" onPress={() => chat.setConsent(true)} />
           ) : (
             <>
-              <View style={layout.row}>
+              <View style={[layout.row, styles.search]}>
                 <Text style={[type.small, layout.fill]}>Tìm kiếm thông minh</Text>
-                <Switch accessibilityLabel="Tìm kiếm thông minh" value={chat.search}
+                <Switch accessibilityLabel="Tìm kiếm thông minh" hitSlop={10} value={chat.search}
                   disabled={chat.busy} onValueChange={chat.setSearch} />
               </View>
               <Text style={type.caption}>
@@ -213,6 +213,7 @@ const styles = StyleSheet.create({
   text: { color: color.text },
   cardRow: { borderTopColor: color.border, borderTopWidth: 1, paddingTop: space.sm, gap: space.xs },
   composer: { gap: space.xs, borderTopColor: color.border, borderTopWidth: 1, paddingTop: space.sm },
+  search: { minHeight: size.touch },
   inputRow: { flexDirection: "row", gap: space.sm, alignItems: "flex-end" },
   input: {
     ...type.body, color: color.text, flex: 1, minHeight: size.button, maxHeight: 110, padding: space.md,

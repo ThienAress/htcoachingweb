@@ -35,6 +35,7 @@ import { NotificationCenter } from "../../components/NotificationCenter";
 import { getAccountWorkspaceItems } from "../../navigation/workspaceNavigation";
 import { TODAY_PLATFORM_ENABLED } from "../../config/featureFlags";
 import { getTodayProgressPromptEligibility } from "../../services/todayDashboard.service";
+import { useDisclosure } from "../../hooks/useDisclosure";
 import { useModalScrollLock } from "../../hooks/useModalScrollLock";
 
 function Header() {
@@ -61,6 +62,8 @@ function Header() {
   const mobileMenuButtonRef = useRef(null);
   const [openDropdown, setOpenDropdown] = useState(false);
   const dropdownRef = useRef(null);
+  const services = useDisclosure();
+  const tools = useDisclosure();
   const userId = user?._id;
   const { data: wallet } = useQuery(
     walletBalanceQueryOptions({ userId }),
@@ -213,7 +216,7 @@ function Header() {
   return (
     <header
       ref={headerRef}
-      className={`fixed top-0 w-full z-50 h-[73px] 2xl:h-20 transition-[background-color,box-shadow,border-color] duration-300 ${isSolidHeader
+      className={`fixed top-0 w-full ${menuOpen ? "z-[60]" : "z-50"} h-[73px] 2xl:h-20 transition-[background-color,box-shadow,border-color] duration-300 ${isSolidHeader
         ? "bg-[#1a1a1a] shadow-md border-b border-white/10"
         : "bg-transparent border-b border-black/10"
         }`}
@@ -230,8 +233,8 @@ function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden lg:flex flex-1 justify-center ml-2" aria-label="Menu chính">
-          <ul className="flex items-center gap-5 xl:gap-6 2xl:gap-8 list-none m-0 p-0">
+        <nav className="hidden lg:flex flex-1 justify-center mx-2 xl:mr-0" aria-label="Menu chính">
+          <ul className="flex items-center gap-3 min-[1100px]:gap-5 xl:gap-6 2xl:gap-8 list-none m-0 p-0">
             <li>
               <Link
                 to="/"
@@ -248,14 +251,20 @@ function Header() {
                 {t("nav.about")}
               </button>
             </li>
-            <li className="relative group">
+            <li className="relative" {...services.rootProps}>
               <button
-                className={`nav-link-hover ${textMutedClass} font-semibold relative flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[15px] transition-colors`}
+                type="button"
+                {...services.triggerProps}
+                className={`nav-link-hover ${textMutedClass} font-semibold relative flex whitespace-nowrap items-center gap-1.5 bg-transparent border-none cursor-pointer text-[15px] transition-colors`}
               >
-                {t("nav.services")} <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />
+                {t("nav.services")} <ChevronDown size={14} className={`transition-transform duration-200 ${services.open ? "rotate-180" : ""}`} />
               </button>
               {/* Dropdown */}
-              <div className="absolute top-full left-1/2 -translate-x-1/2 w-52 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+              <div
+                {...services.panelProps}
+                onClick={services.close}
+                className={`absolute top-full left-1/2 -translate-x-1/2 w-52 pt-3 transition-opacity motion-reduce:transition-none duration-200 ${services.open ? "visible opacity-100" : "invisible opacity-0"}`}
+              >
                 <div className="bg-white rounded-xl shadow-2xl py-2 border border-gray-100">
                   <button onClick={() => handleScrollToSection("pricing")} className="w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-primary transition-colors">
                     {["admin", "trainer"].includes(user?.role) ? t("nav_dropdown.packages_admin") : t("nav_dropdown.packages")}
@@ -282,14 +291,20 @@ function Header() {
                 Blog
               </Link>
             </li>
-            <li className="relative group">
+            <li className="relative" {...tools.rootProps}>
               <button
-                className={`nav-link-hover ${textMutedClass} font-semibold relative flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[15px] transition-colors`}
+                type="button"
+                {...tools.triggerProps}
+                className={`nav-link-hover ${textMutedClass} font-semibold relative flex whitespace-nowrap items-center gap-1.5 bg-transparent border-none cursor-pointer text-[15px] transition-colors`}
               >
-                {t("nav.tools")} <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />
+                {t("nav.tools")} <ChevronDown size={14} className={`transition-transform duration-200 ${tools.open ? "rotate-180" : ""}`} />
               </button>
               {/* Dropdown */}
-              <div className="absolute top-full left-1/2 -translate-x-1/2 w-[220px] pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+              <div
+                {...tools.panelProps}
+                onClick={tools.close}
+                className={`absolute top-full left-1/2 -translate-x-1/2 w-[220px] pt-3 transition-opacity motion-reduce:transition-none duration-200 ${tools.open ? "visible opacity-100" : "invisible opacity-0"}`}
+              >
                 <div className="bg-white rounded-xl shadow-2xl py-2 border border-gray-100">
                   <Link to="/exercises/" className="block w-full text-left px-5 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-primary transition-colors">{t("nav_user.exercise_system")}</Link>
                   <Link to="/tdee-calculator/" className="block w-full text-left px-5 py-3 text-sm text-gray-800 hover:bg-orange-50 hover:text-primary transition-colors">{t("nav_dropdown.tdee")}</Link>
@@ -311,23 +326,23 @@ function Header() {
         </nav>
 
         {/* Language Switcher + LOGIN / USER - Desktop */}
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="hidden lg:flex min-w-0 items-center gap-2">
           <LanguageSwitcher isSolidHeader={isSolidHeader} />
           {user && TODAY_PLATFORM_ENABLED && (
             <NotificationCenter userId={user._id} solid={isSolidHeader} />
           )}
           {user ? (
-            <div className="relative" ref={dropdownRef}>
+            <div className="relative min-w-0" ref={dropdownRef}>
               <button
                 onClick={() => setOpenDropdown(!openDropdown)}
                 aria-label={`${t("nav_user.open_account_menu")}: ${user.name}`}
                 aria-expanded={openDropdown}
                 aria-controls="account-dropdown-menu"
-                className={`flex items-center gap-1.5 2xl:gap-2.5 rounded-full px-2.5 2xl:px-4 py-1.5 transition-colors border ${
+                className={`flex max-w-full items-center gap-1.5 2xl:gap-2.5 rounded-full px-2.5 2xl:px-4 py-1.5 transition-colors border ${
                   isSolidHeader ? "bg-white/10 hover:bg-white/20 border-transparent" : "bg-gray-100 hover:bg-gray-200 border-gray-200"
                 }`}
               >
-                <div className="relative">
+                <div className="relative shrink-0">
                   <img
                     src={getAvatarUrl(user.avatar)}
                     className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-full"
@@ -339,8 +354,8 @@ function Header() {
                     </span>
                   )}
                 </div>
-                <div className="flex flex-col items-start">
-                  <span className={`${textColorClass} text-xs font-bold leading-tight max-w-[100px] 2xl:max-w-[140px] truncate`}>
+                <div className="flex min-w-16 flex-col items-start">
+                  <span className={`${textColorClass} text-xs font-bold leading-tight w-full max-w-[100px] 2xl:max-w-[140px] truncate`}>
                     {user.name}
                   </span>
                   {walletBalance !== null && (
@@ -349,13 +364,13 @@ function Header() {
                     </span>
                   )}
                 </div>
-                <ChevronDown size={16} className={`${textColorClass} ml-1`} />
+                <ChevronDown size={16} className={`${textColorClass} ml-1 shrink-0`} />
               </button>
               {openDropdown && (
                 <div
                   id="account-dropdown-menu"
                   data-testid="account-dropdown-menu"
-                  className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] overflow-hidden z-50 border border-gray-100"
+                  className="absolute right-0 mt-2 max-h-[calc(100dvh-5rem)] w-64 overflow-y-auto overscroll-contain bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] z-50 border border-gray-100"
                 >
                   <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50">
                     <p
@@ -363,7 +378,7 @@ function Header() {
                       title={planDisplay ? `${user.name} - ${planDisplay.label}` : user.name}
                       className="flex items-baseline gap-1.5 font-semibold text-gray-800"
                     >
-                      <span className="min-w-0 truncate">{user.name}</span>
+                      <span className="min-w-0 wrap-anywhere">{user.name}</span>
                       {planDisplay && (
                         <>
                           <span aria-hidden="true" className="shrink-0 text-gray-400">-</span>
@@ -479,7 +494,7 @@ function Header() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-baseline gap-1.5 font-bold text-white">
-                      <span className="min-w-0 truncate">{user.name}</span>
+                      <span className="min-w-0 wrap-anywhere">{user.name}</span>
                       {planDisplay && (
                         <>
                           <span aria-hidden="true" className="shrink-0 text-white/50">-</span>

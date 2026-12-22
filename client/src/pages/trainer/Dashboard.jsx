@@ -146,8 +146,8 @@ const TrainerDashboard = () => {
         </section>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-gray-700 bg-gray-800/50 backdrop-blur-sm md:block">
-            <table className="w-full text-left text-sm">
+          <div className="hidden overflow-x-auto rounded-2xl border border-gray-700 bg-gray-800/50 backdrop-blur-sm md:block">
+            <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="bg-gray-900/80 text-gray-400 border-b border-gray-700">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Học viên</th>

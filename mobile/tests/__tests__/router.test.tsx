@@ -75,6 +75,7 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     await testRouter.navigate("/account");
     expect(await screen.findByText("Thiết bị này")).toBeVisible();
     expect(screen.getByText(profile.name)).toBeVisible();
+    expect(screen.getByText("A").parent).toHaveStyle({ minWidth: 72, minHeight: 72 });
     expect(screen.getByText("Khách hàng")).toBeVisible();
     await fireEvent.press(screen.getByText("Đăng xuất trên thiết bị này"));
     expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();

@@ -130,7 +130,9 @@ it("tuỳ chọn có phiên bản, tải lại khi xung đột và xác nhận e
     .mockResolvedValueOnce(ok({ ...preferences, revision: 5, customerEmailConfigured: true, checkinEmail: true }));
   await render(<AuthGate session={session}><Notifications /></AuthGate>);
   await fireEvent.press(await screen.findByText("Cài đặt thông báo"));
-  await fireEvent(await screen.findByLabelText("Bình luận huấn luyện"), "valueChange", true);
+  const comments = await screen.findByLabelText("Bình luận huấn luyện");
+  expect(comments.props.hitSlop).toBeGreaterThanOrEqual(10);
+  await fireEvent(comments, "valueChange", true);
   await fireEvent.press(screen.getByText("Lưu tùy chọn"));
   expect(await screen.findByText("Tùy chọn đã thay đổi.")).toBeVisible();
   expect(JSON.parse(fetchImpl.mock.calls[4][1].body)).toEqual({

@@ -3,7 +3,8 @@ import type { CatalogReview } from "@htcoaching/contracts";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { setStringAsync } from "expo-clipboard";
 import { router } from "expo-router";
-import { Dimensions, Linking, Share } from "react-native";
+import { Linking, Share } from "react-native";
+import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import Exercise from "../../app/exercise";
 import Home from "../../app/index";
 import Recipe from "../../app/recipe";
@@ -21,10 +22,8 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 
-const windowSize = Dimensions.get("window");
-const screenSize = Dimensions.get("screen");
 afterEach(() => {
-  Dimensions.set({ window: windowSize, screen: screenSize });
+  restoreViewport();
   mockOffline = false;
   jest.restoreAllMocks();
   jest.clearAllMocks();
@@ -48,8 +47,8 @@ const review = {
 const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 
-it.each([360, 390, 420, 1280])("hai thư viện ở Hôm nay vẫn mở khi tổng quan bị lỗi, rộng %i", async width => {
-  Dimensions.set({ window: { ...windowSize, width }, screen: { ...screenSize, width } });
+it.each(screenWidths)("hai thư viện ở Hôm nay vẫn mở khi tổng quan bị lỗi, rộng %i", async width => {
+  setViewport(width);
   await renderTracking(<Home />, path => path.startsWith("/notifications") ? ok(inbox)
     : fail(403, "TODAY_ENTITLEMENT_REQUIRED", "Bạn chưa có gói huấn luyện."));
   expect(await screen.findByText("Bạn chưa có gói huấn luyện.")).toBeVisible();

@@ -64,7 +64,7 @@ export function Catalog<T extends { id: string }>({
       <FlatList
         ref={list}
         data={data?.items ?? []} keyExtractor={item => item.id} renderItem={({ item }) => renderItem(item)}
-        contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         refreshing={query.isRefetching} onRefresh={onRefresh ?? (() => query.refetch())}
         ListHeaderComponent={(
           <View style={layout.stack}>

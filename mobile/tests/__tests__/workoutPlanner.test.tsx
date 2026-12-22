@@ -1,8 +1,9 @@
 import "../mealDevice";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { printToFileAsync } from "expo-print";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
-import { Dimensions, Platform } from "react-native";
+import { Platform } from "react-native";
+import { restoreViewport, screenWidths, setViewport, tablet } from "../viewports";
 import Planner from "../../app/workout-planner";
 import { groupEntries, newEntry, workoutSections } from "../../src/workouts/planner";
 import { shareWorkout } from "../../src/workouts/shareWorkout";
@@ -26,8 +27,6 @@ jest.mock("expo-file-system", () => ({
 jest.mock("expo-print", () => ({ printToFileAsync: jest.fn() }));
 jest.mock("expo-sharing", () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
-const size = Dimensions.get("window");
-const screenSize = Dimensions.get("screen");
 const uri = "file:///cache/Print/ht.pdf";
 const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
@@ -39,14 +38,30 @@ beforeEach(() => {
   jest.mocked(shareAsync).mockResolvedValue(undefined);
 });
 afterEach(() => {
-  Dimensions.set({ window: size, screen: screenSize });
+  restoreViewport();
   mockOffline = false;
   jest.restoreAllMocks();
   jest.clearAllMocks();
 });
 
-it.each([360, 390, 420, 1280])("thêm, sửa, đổi phần và xóa bài trong nhóm kết hợp ở %i px", async width => {
-  Dimensions.set({ window: { ...size, width }, screen: { ...screenSize, width } });
+it("giữ bài và ghi chú khi xoay máy tính bảng rồi thu cửa sổ với chữ lớn", async () => {
+  setViewport(tablet.portrait);
+  await renderTracking(<Planner />, () => undefined);
+  await press("Thêm bài tập");
+  await fill("Tên bài tập", "Squat");
+  await press("Chân");
+  await fill("Lưu ý", "Giữ lưng thẳng");
+  await act(async () => setViewport(tablet.landscape, 1.3));
+  expect(screen.getByLabelText("Tên bài tập")).toHaveDisplayValue("Squat");
+  await act(async () => setViewport(tablet.split, 1.3, tablet.landscape));
+  expect(screen.getByLabelText("Lưu ý")).toHaveDisplayValue("Giữ lưng thẳng");
+  await press("Thêm vào lịch");
+  expect(await screen.findByText("Squat")).toBeVisible();
+  expect(screen.getByText("Giữ lưng thẳng")).toBeVisible();
+});
+
+it.each(screenWidths)("thêm, sửa, đổi phần và xóa bài trong nhóm kết hợp ở %i px", async width => {
+  setViewport(width);
   await renderTracking(<Planner />, () => undefined);
   expect(await screen.findByLabelText("Xuất lịch tập PDF")).toBeDisabled();
   await press("Thêm bài tập");

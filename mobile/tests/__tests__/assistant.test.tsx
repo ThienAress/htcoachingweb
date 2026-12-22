@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { randomUUID } from "node:crypto";
 import { TextDecoder as Decoder } from "node:util";
-import { Dimensions } from "react-native";
+import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import Today from "../../app/index";
 import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { AuthGate } from "../../src/auth/AuthGate";
@@ -16,7 +16,6 @@ jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 const mockOffline = jest.fn(() => false);
 jest.mock("../../src/ui/useOffline", () => ({ useOffline: () => mockOffline() }));
 
-const size = { window: Dimensions.get("window"), screen: Dimensions.get("screen") };
 const id = "a".repeat(24);
 const enabled = { enabled: true, cost: 1, searchExtra: 4 };
 const message = "Tin nhắn cho trợ lý";
@@ -51,7 +50,7 @@ beforeAll(() => {
   if (typeof TextDecoder === "undefined") Object.assign(globalThis, { TextDecoder: Decoder });
 });
 afterEach(() => {
-  Dimensions.set(size);
+  restoreViewport();
   mockOffline.mockReturnValue(false);
   jest.clearAllMocks();
 });
@@ -82,8 +81,8 @@ it("mở màn có chờ, thử lại và cờ tắt chặn nhập", async () => 
   expect(screen.queryByLabelText(message)).toBeNull();
 });
 
-it.each([360, 390, 420])("khung %i, hỏi và nhận thẻ kèm chữ khi dữ liệu UTF-8 bị chia nhỏ", async width => {
-  Dimensions.set({ window: { ...size.window, width }, screen: { ...size.screen, width } });
+it.each(screenWidths)("khung %i, hỏi và nhận thẻ kèm chữ khi dữ liệu UTF-8 bị chia nhỏ", async width => {
+  setViewport(width);
   const send = jest.fn(() => stream(
     { type: "quota", remaining: 9 }, start, { type: "tool_start" }, { type: "tool_result" },
     { type: "ui_card", card }, answer, done,
@@ -93,8 +92,13 @@ it.each([360, 390, 420])("khung %i, hỏi và nhận thẻ kèm chữ khi dữ l
   expect(screen.queryByLabelText(message)).toBeNull();
   await press(consent);
   expect(screen.getByLabelText("Gửi")).toBeDisabled();
-  await fireEvent(screen.getByLabelText("Tìm kiếm thông minh"), "valueChange", true);
+  const smartSearch = screen.getByLabelText("Tìm kiếm thông minh");
+  expect(smartSearch.props.hitSlop).toBeGreaterThanOrEqual(10);
+  expect(smartSearch.parent).toHaveStyle({ minHeight: 48 });
+  await fireEvent(smartSearch, "valueChange", true);
   await fill("Gợi ý bài tập");
+  await act(async () => setViewport(width, 1.3));
+  expect(screen.getByLabelText(message)).toHaveDisplayValue("Gợi ý bài tập");
   await press("Gửi");
   expect(await screen.findByText("Squat")).toBeVisible();
   expect(screen.getByText(answer.content)).toBeVisible();
