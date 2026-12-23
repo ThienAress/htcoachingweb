@@ -51,8 +51,8 @@ export function IconButton({ label, onPress, disabled, busy, selected, children,
   );
 }
 
-export function Header({ title, actions, back = true, ink, onBack, backLabel = "Quay lại", style, titleStyle }: {
-  title: string; actions?: ReactNode; back?: boolean; ink?: boolean; onBack?: () => void; backLabel?: string;
+export function Header({ title, actions, back = true, backLabel = "Quay lại", ink, onBack, style, titleStyle }: {
+  title: string; actions?: ReactNode; back?: boolean; backLabel?: string; ink?: boolean; onBack?: () => void;
   style?: StyleProp<ViewStyle>; titleStyle?: StyleProp<TextStyle>;
 }) {
   const c = useTheme();
