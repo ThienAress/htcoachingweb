@@ -48,7 +48,7 @@ it("mục đang chọn vẫn tách khỏi nền tối", async () => {
 it.each([["sáng", light], ["tối", dark]] as const)("màu chữ đủ tương phản trên nền %s", (_, c) => {
   const pairs: [string, string][] = [
     [c.text, c.bg], [c.text, c.surface], [c.text, c.muted], [c.secondary, c.bg], [c.secondary, c.surface], [c.secondary, c.muted],
-    [c.onPrimary, c.primary], [c.primary, c.surface], [c.onTint, c.tint], [c.onPicked, c.picked], [c.white, c.panel], [c.onInk, c.panel],
+    [c.onPrimary, c.primary], [c.primary, c.surface], [c.pressed, c.surface], [c.pressed, c.bg], [c.onTint, c.tint], [c.onPicked, c.picked], [c.white, c.panel], [c.onInk, c.panel],
     [c.danger, c.surface], [c.danger, c.dangerBg], [c.success, c.successBg], [c.warning, c.warningBg],
   ];
   for (const [text, back] of pairs) expect(contrast(text, back)).toBeGreaterThanOrEqual(4.5);

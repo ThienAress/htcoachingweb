@@ -20,7 +20,7 @@ export const dark: typeof light = {
   ...light,
   panel: "#2b2d31", picked: "#f4f5f7", onPicked: "#111111",
   skeleton: "#33363b", bg: "#111111", surface: "#1c1d20", muted: "#2a2c30", border: "#33363b", strongBorder: "#80878f", unlit: "#43474d",
-  text: "#f4f5f7", secondary: "#b3bac1", primary: "#ff7b2c", onPrimary: "#111111",
+  text: "#f4f5f7", secondary: "#b3bac1", primary: "#ff7b2c", pressed: "#ff9350", onPrimary: "#111111",
   tint: "#3b1e0d", onTint: "#ffb48a", success: "#34d399", successBg: "#0f2a20",
   carb: "#6ea0ff", fat: "#f5c33d", warning: "#f5b83d", warningBg: "#2e2410",
   danger: "#ff8a80", dangerBg: "#3a1714",

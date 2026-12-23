@@ -16,7 +16,7 @@ import { Text } from "../ui/Text";
 import { useReducedMotion } from "../ui/useAccessibility";
 import { EntryExercise, ExercisePicker } from "./EntryExercise";
 import { muscleLabel, sectionLabel } from "./labels";
-import { muscleGroups, shortMuscle, workoutSections, type PlanEntry } from "./planner";
+import { muscleGroups, sessionTitle, shortMuscle, workoutSections, type PlanEntry } from "./planner";
 
 type CounterProps = {
   compact: boolean;
@@ -86,7 +86,7 @@ function SessionName({ value, groups, change, compact }: {
       {!!other.length && (
         <View style={styles.choices}>
           {other.map(group => (
-            <Chip key={group} label={group} soft selected={false} onPress={() => change(group)} />
+            <Chip key={group} label={sessionTitle(group)} soft selected={false} onPress={() => change(group)} />
           ))}
         </View>
       )}

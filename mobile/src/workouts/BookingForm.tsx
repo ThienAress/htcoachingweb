@@ -51,7 +51,7 @@ function BookingHeader({ trainer, booking }: Pick<Props, "trainer" | "booking">)
       </View>
       <View style={{ flex: 1 }}>
         <Text style={type.heading}>{trainerLabel(trainer)}</Text>
-        <Text style={[type.body, { color: c.secondary }]}>Huấn luyện viên phụ trách bạn</Text>
+        <Text style={[type.body, { color: c.secondary }]}>Huấn luyện viên phụ trách bạn</Text>
       </View>
     </View>
   );
