@@ -1,5 +1,5 @@
 import "../mealDevice";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { router } from "expo-router";
 import { AccessibilityInfo, Animated, DeviceEventEmitter, Platform } from "react-native";
@@ -17,6 +17,7 @@ const emit = jest.fn((event: { type: string; target: string }) => ({
   ...event, defaultPrevented: false, preventDefault: jest.fn(),
 }));
 const { session } = member();
+const onCover = jest.fn();
 function menu(active = "index", scan = true, coach = false) {
   const routes = (coach ? ["coach", "coach-history", "account"]
     : ["index", "meals", "training", "account", "notifications", "meal-plans"]).map(name => ({ name, key: name }));
@@ -29,7 +30,7 @@ function menu(active = "index", scan = true, coach = false) {
       session, profile, mode: coach ? "coach" : "customer", canDelete: false, checkinEnabled: coach,
       clientsEnabled: false, mealFeedEnabled: false, assistantEnabled: false, mealScanEnabled: scan,
     }}>
-      <MealLaunchProvider><GlassMenu {...props} targets={{}} /></MealLaunchProvider>
+      <MealLaunchProvider><GlassMenu {...props} targets={{}} onCover={onCover} /></MealLaunchProvider>
     </MemberContext.Provider>
   );
 }
@@ -56,6 +57,8 @@ it("mở và đóng Ghi nhanh bằng nút giữa hoặc nền mờ, chuyển san
   await render(menu());
   for (const close of ["Đóng Ghi nhanh", "Đóng bảng Ghi nhanh"]) {
     await fireEvent.press(screen.getByRole("button", { name: "Ghi" }));
+    // Bảng trượt vào từ trong suốt, chờ khung hình đầu.
+    await waitFor(() => expect(screen.getByLabelText("Chụp bữa ăn")).toBeVisible());
     for (const name of ["Chụp bữa ăn", "Quét món ăn", "Ghi bằng chữ", "Nhật ký hôm nay"]) {
       expect(screen.getByRole("button", { name })).toBeVisible();
     }
@@ -66,6 +69,18 @@ it("mở và đóng Ghi nhanh bằng nút giữa hoặc nền mờ, chuyển san
   await fireEvent.press(screen.getByLabelText("Quét món ăn"));
   expect(router.push).toHaveBeenCalledWith("/meal-scan");
   expect(screen.queryByLabelText("Quét món ăn")).toBeNull();
+});
+
+it("báo che màn phía sau khi mở Ghi nhanh, bỏ che khi đóng hoặc khi menu biến mất", async () => {
+  const view = await render(menu());
+  expect(onCover).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText("Ghi"));
+  expect(onCover).toHaveBeenLastCalledWith(true);
+  await fireEvent.press(screen.getByLabelText("Đóng Ghi nhanh"));
+  expect(onCover).toHaveBeenLastCalledWith(false);
+  await fireEvent.press(screen.getByLabelText("Ghi"));
+  await view.unmount();
+  expect(onCover).toHaveBeenLastCalledWith(false);
 });
 
 it("không mở quét khi cờ tắt, HLV chỉ có các tab được cấp", async () => {

@@ -2,7 +2,7 @@ import { todayParams } from "@htcoaching/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import Plus from "lucide-react-native/icons/plus";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
@@ -55,7 +55,14 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
   const launch = useMealLaunch();
   const request = launch?.request;
   const quick = request && request.kind !== "scan" && (request.dateKey || today) === dateKey;
-  const capture = editor ?? (quick && editable && !full ? { dateKey, camera: request.kind === "camera" } : undefined);
+  const refused = quick && request.refused;
+  const capture = editor
+    ?? (quick && !refused && editable && !full ? { dateKey, camera: request.kind === "camera" } : undefined);
+  const refuse = launch?.refuse;
+  const refusing = !!quick && !refused && !queue.error && (!!day || submitting || !!dateError) && (!editable || full);
+  useEffect(() => {
+    if (refusing) refuse?.();
+  }, [refusing, refuse]);
   function closeEditor() {
     if (quick) launch?.clear();
     setEditor(undefined);
@@ -103,6 +110,11 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
         </View>
       </View>
       {queue.error ? <Notice>{queue.error}</Notice> : null}
+      {refused && !dateError && (!editable || full) && (
+        <Notice>{full ? "Ngày này đã đủ 10 bữa nên chưa ghi thêm được."
+          : submitting || day?.submittedAt ? "Ngày này đã nộp cho huấn luyện viên nên không ghi thêm được."
+            : "Bạn chỉ có thể xem bữa ăn ngày này nên không ghi thêm được."}</Notice>
+      )}
       {others.length > 0 && (
         <View style={layout.card}>
           <Text style={type.label}>Ngày còn mục chưa gửi</Text>

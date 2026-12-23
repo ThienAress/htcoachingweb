@@ -7,15 +7,17 @@ import { Action } from "./controls";
 
 const labels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-function DayProgress({ count, ink }: { count?: number; ink: boolean }) {
+export type DayCount = { done: number; total: number };
+
+function DayProgress({ count, ink }: { count?: DayCount; ink: boolean }) {
   const c = useTheme();
   const inactive = ink ? c.rail : c.silver;
   return (
     <Svg width={22} height={18} viewBox="0 0 22 18" accessible={false}>
-      <Rect x={0} y={8} width={22} height={2} rx={1} fill={count ? c.brand : inactive} />
-      {[16, 12, 8].map((height, i) => (
+      <Rect x={0} y={8} width={22} height={2} rx={1} fill={count?.done ? c.brand : inactive} />
+      {[16, 12, 8].slice(0, count?.total).map((height, i) => (
         <Rect key={height} x={3 + i * 6} y={9 - height / 2} width={4} height={height} rx={1.5}
-          fill={i < (count ?? 0) ? c.brand : inactive} />
+          fill={i < (count?.done ?? 0) ? c.brand : inactive} />
       ))}
     </Svg>
   );
@@ -26,7 +28,7 @@ type DaysProps = {
 };
 
 export function WeekStrip({ dateKey, today, onChange, ink = false, counts }: DaysProps & {
-  ink?: boolean; counts?: Record<string, number | undefined>;
+  ink?: boolean; counts?: Record<string, DayCount | undefined>;
 }) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -51,7 +53,7 @@ export function WeekStrip({ dateKey, today, onChange, ink = false, counts }: Day
         const date = fullDate.format(new Date(day + "T12:00:00+07:00"));
         return (
           <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected }}
-            accessibilityLabel={date + (count === undefined ? "" : ", đã xong " + count + " trên 3 việc")}
+            accessibilityLabel={date + (count ? ", đã xong " + count.done + " trên " + count.total + " việc" : "")}
             style={[styles.day, { minWidth: cell }, selected && { backgroundColor: onInk ? c.ink : c.white }]}
             onPress={() => onChange(day)}>
             <Text style={[type.small, { lineHeight: 18, color }]}>{label}</Text>

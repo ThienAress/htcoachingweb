@@ -91,8 +91,8 @@ function Bloom({ pulse, center }: { pulse: Animated.Value; center: number }) {
 
 export type BlurTargets = Record<string, RefObject<ComponentRef<typeof View> | null>>;
 
-export function GlassMenu({ state, emitter, navigateToTab, insets, targets }: BottomTabBarProps & {
-  targets: BlurTargets;
+export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCover }: BottomTabBarProps & {
+  targets: BlurTargets; onCover?: (covered: boolean) => void;
 }) {
   const { profile, mode, mealScanEnabled } = useMember();
   const c = useTheme();
@@ -124,8 +124,9 @@ export function GlassMenu({ state, emitter, navigateToTab, insets, targets }: Bo
   useEffect(() => {
     if (!open) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => { setMenuOn(undefined); return true; });
-    return () => back.remove();
-  }, [open]);
+    onCover?.(true);
+    return () => { back.remove(); onCover?.(false); };
+  }, [open, onCover]);
   if (menuOn && !open) setMenuOn(undefined);
   if (!active || keyboard) return null;
 

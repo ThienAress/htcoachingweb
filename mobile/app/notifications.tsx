@@ -77,8 +77,8 @@ function Inbox({ back }: { back: () => void }) {
         })}
         {compact && readAll}
       </View>
-      {mutation.isError && <Notice>{userMessage(mutation.error)}</Notice>}
-      <QueryContent query={query} loading="Đang tải thông báo…">
+      {mutation.isError && <View style={styles.state}><Notice>{userMessage(mutation.error)}</Notice></View>}
+      <View style={!query.isSuccess && styles.state}><QueryContent query={query} loading="Đang tải thông báo…">
         {data => {
           const items = [...data.items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
           const firstOld = items.findIndex(item => vietnamDateKey(new Date(item.createdAt)) < today);
@@ -124,7 +124,7 @@ function Inbox({ back }: { back: () => void }) {
             </>
           );
         }}
-      </QueryContent>
+      </QueryContent></View>
     </>
   );
 }
@@ -166,5 +166,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", alignItems: "flex-start", paddingVertical: 16, paddingHorizontal: 20, gap: 12 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 7 },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  state: { gap: 12, paddingTop: 4, paddingHorizontal: 20, paddingBottom: 12 },
   empty: { padding: 20 },
 });

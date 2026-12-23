@@ -8,7 +8,7 @@ import ScanLine from "lucide-react-native/icons/scan-line";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useMember } from "../auth/member";
-import { font, type, useTheme } from "../theme";
+import { font, size, type, useTheme } from "../theme";
 import { readable } from "../ui/Catalog";
 import { Action, Notice } from "../ui/controls";
 import { hour, vietnamDateKey } from "../ui/dates";
@@ -164,7 +164,7 @@ export function Overview({ day }: { day: Today }) {
 
 const styles = StyleSheet.create({
   record: { paddingHorizontal: 16, borderRadius: 12, minHeight: 44, justifyContent: "center", maxWidth: "42%" },
-  shortcut: { flex: 1, alignItems: "center", gap: 8, minWidth: 60 },
+  shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 60, minHeight: size.touch, alignItems: "center", gap: 8 },
   shortcuts: { flexDirection: "row", flexWrap: "wrap", rowGap: 12 },
   icon: { width: 56, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

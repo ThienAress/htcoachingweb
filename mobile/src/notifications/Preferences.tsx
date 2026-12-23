@@ -1,12 +1,13 @@
 import type { NotificationPreferences, NotificationPreferencesRequest } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { PushSettings } from "../push/PushSettings";
-import { color, size, type } from "../theme";
+import { size, space, type } from "../theme";
 import { Action, Notice } from "../ui/controls";
+import { Toggle } from "../ui/Inputs";
 import { layout, QueryContent } from "../ui/QueryContent";
 
 const inApp = [
@@ -89,7 +90,7 @@ export function Preferences() {
           <>
             {!email && session.device && <PushSettings push={session.device.push} />}
             <Action label={email ? "Thông báo trong ứng dụng" : "Email thông báo"} disabled={busy}
-              onPress={() => { reset(); setEmail(!email); }} />
+              style={{ marginHorizontal: space.lg }} onPress={() => { reset(); setEmail(!email); }} />
             <View style={layout.card}>
               <Text style={type.heading} accessibilityRole="header">
                 {email ? "Email thông báo" : "Thông báo trong ứng dụng"}
@@ -98,9 +99,9 @@ export function Preferences() {
               {fields.map(([key, label]) => (
                 <View style={[layout.row, styles.field]} key={key}>
                   <Text style={[type.body, layout.fill]}>{label}</Text>
-                  <Switch accessibilityRole="switch" accessibilityLabel={label} hitSlop={10}
+                  <Toggle accessibilityLabel={label}
                     disabled={busy || unavailable || locked} value={value[key]}
-                    trackColor={{ true: color.primary }} onValueChange={checked => {
+                    onValueChange={checked => {
                       mutation.reset();
                       setMessage("");
                       setDraft({ ...value, [key]: checked });

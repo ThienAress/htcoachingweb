@@ -8,7 +8,7 @@ import { BlurTargetView } from "expo-blur";
 import { Tabs } from "expo-router/js-tabs";
 import { StatusBar } from "expo-status-bar";
 import { createRef, useState, type ComponentRef } from "react";
-import { AppState, type View } from "react-native";
+import { AppState, View } from "react-native";
 import { createClient } from "../src/api/client";
 import { AuthGate, useMember } from "../src/auth/AuthGate";
 import { Session } from "../src/auth/session";
@@ -41,6 +41,7 @@ function MemberTabs() {
   const [targets] = useState<BlurTargets>(() => Object.fromEntries(
     [...Object.keys(tabLabels), "recipes", "exercises", "meal-plans", "progress"].map(name => [name, createRef<ComponentRef<typeof View>>()]),
   ));
+  const [covered, setCovered] = useState(false);
   const customer = mode === "customer";
   const coachHome = checkinEnabled ? "coach" : mealFeedEnabled ? "coach-meals" : "coach-clients";
   return (
@@ -49,10 +50,12 @@ function MemberTabs() {
       <Tabs backBehavior="history" screenOptions={{ headerShown: false }}
         screenLayout={({ route, children }) => (
           <MenuVisible.Provider value={!!parentTab(route.name, customer)}>
-            <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>{children}</BlurTargetView>
+            <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>
+              <View style={{ flex: 1 }} aria-hidden={covered}>{children}</View>
+            </BlurTargetView>
           </MenuVisible.Provider>
         )}
-        tabBar={props => <GlassMenu {...props} targets={targets} />}>
+        tabBar={props => <GlassMenu {...props} targets={targets} onCover={setCovered} />}>
         <Tabs.Protected guard={customer} redirectTo={coachHome}>
           {tab("index")}
           {tab("meals")}

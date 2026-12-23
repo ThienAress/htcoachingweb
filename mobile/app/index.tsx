@@ -78,14 +78,14 @@ export default function TodayScreen() {
   const progress = day && tasks(day);
   const remaining = progress ? progress.total - progress.done : 0;
   const headline = progress?.empty ? "Chưa có dữ liệu trong ngày" : remaining
-    ? "Còn " + remaining + " việc là đủ tạ" : "Đủ tạ rồi";
+    ? "Còn " + remaining + " việc là đủ\u00a0tạ" : "Đủ tạ rồi";
   const status = day?.eligibility.status;
   const pending = status === "pending" || status === "assignment_required";
   const welcome = status === "never_coached" ? "Bắt đầu với phần miễn phí"
     : status === "assignment_required" ? "Đang phân công HLV" : "Gói đang được xác nhận";
   return (
-    <Page tab edge topInk refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }}>
-      <View style={[styles.hero, { backgroundColor: c.ink }]}>
+    <Page tab edge refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }} hero={(
+      <View style={styles.hero}>
         <View style={styles.greeting}>
           <View style={{ flex: 1 }}>
             {!locked && <Text accessibilityLiveRegion="polite" style={[type.body, { fontSize: 14, color: c.onInk }]}>
@@ -106,16 +106,23 @@ export default function TodayScreen() {
         ) : (
           <>
             <WeekStrip {...dates} ink counts={counts} />
-            {progress && (
+            {progress ? (
               <>
                 <Text style={[type.screen, styles.headline, { color: c.white }]} accessibilityRole="header">{headline}</Text>
                 <Barbell done={progress.done} total={progress.total}
                   caption={progress.empty ? undefined : key === today ? "việc hôm nay" : "việc trong ngày"} />
               </>
+            ) : query.isPending && (
+              // Giữ chỗ lúc tải để nội dung bên dưới không nhảy xuống.
+              <View aria-hidden>
+                <Text style={[type.screen, styles.headline]}>{" "}</Text>
+                <Barbell done={0} total={3} />
+              </View>
             )}
           </>
         )}
       </View>
+    )}>
       <View style={styles.body}>
         <ReadStatus query={query} loading="Đang tải kế hoạch trong ngày…" />
         {day ? locked ? <Onboarding status={day.eligibility.status} /> : <Overview day={day} /> : <Shortcuts />}

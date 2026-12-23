@@ -2,8 +2,8 @@ import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import type { ReactNode } from "react";
 import {
-  Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions,
-  type StyleProp, type TextInputProps, type ViewStyle,
+  Pressable, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions,
+  type StyleProp, type SwitchProps, type TextInputProps, type ViewStyle,
 } from "react-native";
 import { font, size, type, useTheme } from "../theme";
 import { IconButton } from "./Surfaces";
@@ -25,6 +25,13 @@ export function Input({ label, hideLabel, leading, trailing, style, containerSty
       </View>
     </View>
   );
+}
+
+// Android tô núm bằng màu của hệ thống nếu không đặt thumbColor.
+export function Toggle(props: SwitchProps & { accessibilityLabel: string }) {
+  const c = useTheme();
+  return <Switch accessibilityRole="switch" hitSlop={10} thumbColor={c.white}
+    trackColor={{ true: c.primary, false: c.strongBorder }} {...props} />;
 }
 
 type ChipProps = {

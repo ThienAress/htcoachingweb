@@ -61,6 +61,11 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
       expect(screen.getByLabelText(label)).toBeVisible();
     }
     expect(await screen.findByText("Deadlift")).toBeVisible();
+    await fireEvent.press(screen.getByRole("button", { name: "Ghi" }));
+    expect(await screen.findByLabelText("Chụp bữa ăn")).toBeTruthy();
+    expect(screen.queryByLabelText("Mở bữa ăn trong ngày")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Đóng Ghi nhanh"));
+    expect(screen.getByLabelText("Mở bữa ăn trong ngày")).toBeVisible();
     await fireEvent.press(await screen.findByLabelText("Thông báo, 1 chưa đọc"));
     expect(await screen.findByText("Nhật ký ngày")).toBeVisible();
     await fireEvent.press(screen.getByLabelText("Quay lại"));

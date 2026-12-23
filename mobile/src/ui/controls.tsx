@@ -60,25 +60,28 @@ type PageProps = {
   onRefresh?: () => void;
   keyboardAvoided?: boolean;
   edge?: boolean;
-  topInk?: boolean;
+  hero?: ReactNode;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   contentStyle?: StyleProp<ViewStyle>;
 };
 
 export function Page({
   children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false,
-  edge, topInk, scrollRef, contentStyle,
+  edge, hero, scrollRef, contentStyle,
 }: PageProps) {
   const c = useTheme();
   const bottom = useContentBottom();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: topInk ? c.ink : c.bg }}
+    <SafeAreaView style={{ flex: 1, backgroundColor: hero ? c.ink : c.bg }}
       edges={tab ? ["left", "right", "top"] : undefined}>
       <ScrollView ref={scrollRef} style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={!keyboardAvoided}
         refreshControl={onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />
         ) : undefined}>
+        {hero && (
+          <View style={[styles.hero, { backgroundColor: c.ink }]}><View style={styles.heroContent}>{hero}</View></View>
+        )}
         <View style={[styles.content, !edge && styles.pad, tab && { paddingBottom: bottom }, contentStyle]}>
           {children}
         </View>
@@ -117,6 +120,8 @@ export function Loading({ label }: { label: string }) {
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: "center" },
   content: { flexGrow: 1, maxWidth: size.content, width: "100%" },
+  hero: { width: "100%", alignItems: "center" },
+  heroContent: { width: "100%", maxWidth: size.content },
   pad: { padding: space.xl, gap: space.xl },
   button: {
     minHeight: size.button, minWidth: size.touch, maxWidth: "100%",

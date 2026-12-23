@@ -1,8 +1,5 @@
-import CheckCircle from "lucide-react-native/icons/circle-check";
-import History from "lucide-react-native/icons/history";
-import Users from "lucide-react-native/icons/users";
 import { StyleSheet, View } from "react-native";
-import Svg, { Path, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Path, Rect, Text as SvgText } from "react-native-svg";
 import { font, useTheme } from "../theme";
 
 export const tabLabels = {
@@ -46,17 +43,8 @@ export function TabIcon({ name, selected, user }: { name: TabName; selected: boo
       </View>
     );
   }
-  if (name === "coach" || name === "coach-history" || name === "coach-clients") {
-    const Icon = { coach: CheckCircle, "coach-history": History, "coach-clients": Users }[name];
-    if (selected) {
-      return (
-        <View style={[styles.activeCoach, { backgroundColor: ink }]}>
-          <Icon size={21} color={c.menuSurface} strokeWidth={2.4} />
-        </View>
-      );
-    }
-    return <Icon size={27} color={ink} strokeWidth={2} />;
-  }
+  // Nét vẽ trên nền đặc của icon đang mở.
+  const mark = selected ? { stroke: c.menuSurface, strokeWidth: 2.4 } : {};
   return (
     <Svg width={27} height={27} viewBox="0 0 24 24" stroke={ink} strokeWidth={2}
       fill="none" strokeLinecap="round" strokeLinejoin="round" accessible={false}>
@@ -67,6 +55,23 @@ export function TabIcon({ name, selected, user }: { name: TabName; selected: boo
           <Rect x={5.2} y={4.5} width={4} height={15} rx={1.6} fill={fill} />
           <Rect x={14.8} y={4.5} width={4} height={15} rx={1.6} fill={fill} />
           <Path strokeWidth={selected ? 2.7 : 2} d="M9.2 12h5.6M2 8.5v7M22 8.5v7M2 12h3.2M18.8 12H22" />
+        </>
+      ) : name === "coach" ? (
+        <>
+          <Rect x={3} y={4.5} width={18} height={16.5} rx={3} fill={fill} />
+          <Path d="M8 2.5v4M16 2.5v4" />
+          <Path {...mark} d="M8.5 13.5l2.5 2.5 4.5-5" />
+        </>
+      ) : name === "coach-history" ? (
+        <>
+          <Circle cx={12} cy={12} r={9.2} fill={fill} />
+          <Path {...mark} d="M12 7v5.2l3.3 2" />
+        </>
+      ) : name === "coach-clients" ? (
+        <>
+          <Circle cx={9} cy={7.5} r={4} fill={fill} />
+          <Path fill={fill} d={selected ? "M2 20.5a7 7 0 0 1 14 0z" : "M2 20.5a7 7 0 0 1 14 0"} />
+          <Path strokeWidth={selected ? 2.7 : 2} d="M16 3.9a4 4 0 0 1 0 7.2M18.5 14.5a7 7 0 0 1 3.5 6" />
         </>
       ) : (
         <>
@@ -79,7 +84,6 @@ export function TabIcon({ name, selected, user }: { name: TabName; selected: boo
 }
 
 const styles = StyleSheet.create({
-  activeCoach: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   avatar: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   head: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
 });

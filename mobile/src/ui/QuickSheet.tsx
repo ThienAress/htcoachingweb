@@ -4,7 +4,7 @@ import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import Pencil from "lucide-react-native/icons/pencil";
 import ScanLine from "lucide-react-native/icons/scan-line";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SvgXml } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import { useMealLaunch } from "../meals/MealLaunch";
 import { font, type, useTheme } from "../theme";
 import { ListRow, SlideIn } from "./Surfaces";
@@ -15,7 +15,16 @@ export function MealCover() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false}>
       <SvgXml xml={meal} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.shade }]} />
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="cover" x1="0" y1="0" x2="0" y2="1">
+            <Stop stopColor={c.ink} stopOpacity={0.08} />
+            <Stop offset={0.55} stopColor={c.ink} stopOpacity={0.72} />
+            <Stop offset={1} stopColor={c.ink} stopOpacity={0.82} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#cover)" />
+      </Svg>
     </View>
   );
 }

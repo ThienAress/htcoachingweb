@@ -1,8 +1,10 @@
 import { router } from "expo-router";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
-type Request = { kind: "camera" | "text" | "scan"; dateKey?: string };
-type Launch = { request?: Request; start: (request: Request, dateKey?: string) => void; clear: () => void };
+type Request = { kind: "camera" | "text" | "scan"; dateKey?: string; refused?: boolean };
+type Launch = {
+  request?: Request; start: (request: Request, dateKey?: string) => void; refuse: () => void; clear: () => void;
+};
 
 const Context = createContext<Launch | null>(null);
 
@@ -18,6 +20,8 @@ export function MealLaunchProvider({ children }: { children: ReactNode }) {
     if (next.kind === "scan") router.push("/meal-scan");
     else router.navigate({ pathname: "/meals", params: { dateKey } });
   }, []);
+  // Giữ lại để báo lý do, nhưng không mở phiếu ghi về sau nữa.
+  const refuse = useCallback(() => setRequest(current => current && { ...current, refused: true }), []);
   const clear = useCallback(() => setRequest(undefined), []);
-  return <Context.Provider value={{ request, start, clear }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ request, start, refuse, clear }}>{children}</Context.Provider>;
 }

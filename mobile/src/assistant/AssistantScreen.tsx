@@ -7,11 +7,12 @@ import Send from "lucide-react-native/icons/send";
 import Flag from "lucide-react-native/icons/flag";
 import { useRef, useState } from "react";
 import {
-  FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
 import { font, size, type, useTheme } from "../theme";
+import { Toggle } from "../ui/Inputs";
 import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { shortDate } from "../ui/dates";
 import { ReadStatus } from "../ui/Catalog";
@@ -111,7 +112,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
   const blocked = !chat.consent || chat.busy || !!chat.reporting || offline;
   const scroll = () => list.current?.scrollToEnd({ animated: false });
   const prompts = chat.messages.length
-    ? ["Thay bằng cá được không?", "Đau vai thì tập gì?"]
+    ? ["Giải thích kỹ hơn giúp tôi", "Cho tôi một ví dụ"]
     : ["Ăn gì trước buổi tập?", "Khởi động thế nào?"];
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: c.bg }]}>
@@ -162,7 +163,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
                       {cost} lượt mỗi câu hỏi{chat.remaining === undefined ? "" : " · Còn " + chat.remaining + " lượt"}
                     </Text>
                   </View>
-                  <Switch accessibilityLabel="Tìm kiếm thông minh" hitSlop={10} value={chat.search}
+                  <Toggle accessibilityLabel="Tìm kiếm thông minh" value={chat.search}
                     disabled={chat.busy} onValueChange={chat.setSearch} />
                 </View>
               )}
