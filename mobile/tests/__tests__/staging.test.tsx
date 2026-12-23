@@ -118,7 +118,7 @@ it.each(screenWidths)("mở hai thư viện công khai và công cụ trên màn
   await press("Thêm vào lịch tập PDF");
   expect(await screen.findByLabelText("Tên bài tập")).toHaveDisplayValue(exercise.name);
   await press("Thêm vào lịch");
-  expect(await screen.findByText("1 buổi · 1 bài tập")).toBeVisible();
+  expect(await screen.findByText("1 buổi, 1 bài tập")).toBeVisible();
   await press("Trang chủ");
   await press("Công thức nấu ăn");
   expect(screen.queryByLabelText("Đã lưu")).toBeNull();
