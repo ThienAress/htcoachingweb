@@ -69,7 +69,7 @@ export default function WorkoutPlanScreen() {
       )}>
       <View key={id} style={{ paddingHorizontal: 20, paddingBottom: 24 }}>
         {(query.isPending || query.error) && (
-          <View style={{ marginTop: 22 }}><ReadStatus query={query} loading="Đang tải giáo án…" /></View>
+          <View style={{ marginTop: 22 }}><ReadStatus query={query} loading="Đang tải giáo án…" errorTitle="Chưa tải được giáo án" /></View>
         )}
         {plan && <WorkoutDetail plan={plan} customer limit={height + offset + 100} />}
       </View>

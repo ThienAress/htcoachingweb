@@ -101,9 +101,9 @@ export function BookingClock({
           style={{ minHeight: 48, paddingVertical: 8 }}>
           <Text style={type.small}>{showRanges ? "HLV bận " + ranges + "." : "Giờ gạch ngang là HLV đã có lịch."}</Text>
         </Pressable>
-      ) : (
+      ) : (ready || loading) && (
         <Text style={[type.small, { marginTop: 8, marginBottom: 8 }]} accessibilityLiveRegion="polite">
-          {loading ? "Đang kiểm tra giờ bận…" : !ready ? "Chưa xác định được giờ bận." :
+          {loading ? "Đang kiểm tra giờ bận…" :
             times.length ? "HLV bận " + ranges + "." : "HLV chưa có lịch bận trong ngày."}
         </Text>
       )}

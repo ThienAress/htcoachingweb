@@ -15,7 +15,7 @@ import { Text } from "../src/ui/Text";
 import { ExerciseThumbnail } from "../src/workouts/ExerciseMedia";
 import { ExerciseSuggestion } from "../src/workouts/ExerciseSuggestion";
 import { muscleLabel } from "../src/workouts/labels";
-import { entryDetails, groupEntries, newEntry, type PlanEntry } from "../src/workouts/planner";
+import { entryDetails, groupEntries, newEntry, sessionTitle, type PlanEntry } from "../src/workouts/planner";
 import { shareWorkout } from "../src/workouts/shareWorkout";
 import { WorkoutEntryEditor } from "../src/workouts/WorkoutEntryEditor";
 
@@ -85,7 +85,7 @@ function PlanSession({ session: { group, sections }, edit, remove }: SessionProp
   return (
     <View>
       <Text style={type.title} accessibilityRole="header"
-        onLayout={event => setHeadingHeight(event.nativeEvent.layout.height)}>{group}</Text>
+        onLayout={event => setHeadingHeight(event.nativeEvent.layout.height)}>{sessionTitle(group)}</Text>
       {sections.map(section => (
         <View key={section.name}>
           {(sections.length > 1 || section.name !== "COMPOUND TRAINING") && (
@@ -163,7 +163,7 @@ export default function WorkoutPlanner() {
       <Sheet one flat style={{ gap: 24 }}>
         {!!exerciseId && !selected && (
           <View style={{ gap: 12 }}>
-            <ReadStatus query={exercise} loading="Đang tải bài tập…" />
+            <ReadStatus query={exercise} loading="Đang tải bài tập…" errorTitle="Chưa tải được bài tập" />
             <Action label="Hủy chọn bài" onPress={close} />
           </View>
         )}

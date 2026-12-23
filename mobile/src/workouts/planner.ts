@@ -28,10 +28,18 @@ export function newEntry(group = "", name = ""): PlanEntry {
   return { id: "", group, name, section: "COMPOUND TRAINING", sets: "3", reps: "10", tempo: "", duration: "", tips: "" };
 }
 
+// "Chân + Cơ mông" đọc gọn thành "Chân, mông". Tên buổi tự đặt giữ nguyên.
+export const shortMuscle = (group: string) => group.replace(/^Cơ (.)/, (_, first: string) => first.toUpperCase());
+export function sessionTitle(group: string) {
+  const muscles = group.split(" + ");
+  if (!muscles.every(muscle => muscleGroups.includes(muscle))) return group;
+  return muscles.map((muscle, index) => index ? shortMuscle(muscle).toLowerCase() : shortMuscle(muscle)).join(", ");
+}
+
 export function entryDetails(entry: PlanEntry) {
   return [
-    entry.sets && entry.sets + " hiệp",
-    entry.reps && entry.reps + " lần",
+    entry.sets && entry.sets + " sets",
+    entry.reps && entry.reps + " reps",
     entry.tempo && "Nhịp " + entry.tempo,
     entry.duration && "Thời lượng " + entry.duration,
   ].filter(Boolean).join(", ");

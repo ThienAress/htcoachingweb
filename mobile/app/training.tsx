@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
+import Ellipsis from "lucide-react-native/icons/ellipsis";
 import { useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
@@ -12,7 +13,7 @@ import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Page, Skeleton } from "../src/ui/controls";
 import { hour, shortDate, vietnamDateKey } from "../src/ui/dates";
 import { Pager } from "../src/ui/QueryContent";
-import { Header, IconButton, ListRow, Sheet } from "../src/ui/Surfaces";
+import { BottomSheet, Header, IconButton, ListRow, Sheet } from "../src/ui/Surfaces";
 import { Text } from "../src/ui/Text";
 import { muscleLabel } from "../src/workouts/labels";
 import { UpcomingSession } from "../src/workouts/UpcomingSession";
@@ -23,6 +24,27 @@ const links = [
   { label: "Giáo án của tôi", path: "/workout-plans", Icon: ClipboardList },
   { label: "Thư viện bài tập", path: "/exercises", Icon: Dumbbell },
 ] as const;
+
+function TrainingShortcuts() {
+  const c = useTheme();
+  const [open, setOpen] = useState(false);
+  const schedule = { label: "Lịch tập", path: "/training-schedule", Icon: CalendarDays } as const;
+  return (
+    <>
+      <IconButton label="Lối tắt tập luyện" onPress={() => setOpen(true)} style={{ backgroundColor: "transparent" }}>
+        <Ellipsis color={c.text} size={24} />
+      </IconButton>
+      {open && (
+        <BottomSheet label="Tập luyện" close={() => setOpen(false)} backdropColor={c.shade}>
+          {[schedule, ...links].map(({ label, path, Icon }) => (
+            <ListRow key={path} title={label} flat leading={<Icon color={c.primary} size={24} />}
+              onPress={() => { setOpen(false); router.push(path); }} />
+          ))}
+        </BottomSheet>
+      )}
+    </>
+  );
+}
 
 function Package({ item, details }: { item: Training["packages"][number]; details: boolean }) {
   const c = useTheme();
@@ -118,7 +140,7 @@ export default function TrainingScreen() {
   const { profile, session } = useMember();
   const c = useTheme();
   const cache = useQueryClient();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height } = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const query = useQuery({
     ...sessionRead, queryKey: ["training", profile.id], queryFn: () => session.customer.training(),
@@ -132,6 +154,18 @@ export default function TrainingScreen() {
     for (const group of ["schedule", "workout-plans"]) {
       void cache.invalidateQueries({ queryKey: [group, profile.id] });
     }
+  }
+
+  if (query.error && !data) {
+    return (
+      <Page tab edge refreshing={query.isRefetching} onRefresh={refresh}>
+        <Header title="Tập luyện" back={false} style={{ paddingTop: 25, paddingBottom: 9 }} actions={<TrainingShortcuts />} />
+        <View style={{ paddingTop: height / fontScale < 620 ? 8 : 96, paddingHorizontal: 20 }}>
+          <ReadStatus query={query} loading="Đang tải lịch sử tập luyện…" errorTitle="Chưa tải được lịch tập"
+            offlineHint="Kiểm tra mạng rồi thử lại. Lịch đã đặt của bạn không bị mất." />
+        </View>
+      </Page>
+    );
   }
 
   return (

@@ -37,7 +37,7 @@ export function ExercisePicker({ onSelect }: { onSelect: (item: Exercise) => voi
       <Input label="Tìm trong thư viện" value={value} onChangeText={setValue} maxLength={100}
         returnKeyType="search" onSubmitEditing={find} placeholder="Tên bài tập" />
       <Action label="Tìm bài" onPress={find} disabled={query.isFetching} />
-      <ReadStatus query={query} loading="Đang tải thư viện…" />
+      <ReadStatus query={query} loading="Đang tải thư viện…" errorTitle="Chưa tải được thư viện" />
       {data && (
         <>
           {!data.items.length && <Text style={type.small}>Chưa có kết quả. Bạn có thể tự nhập tên bài.</Text>}

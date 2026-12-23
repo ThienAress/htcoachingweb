@@ -137,7 +137,7 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
       <Header title="Lịch tập" />
       <WeekHeader start={start} today={today} change={day => { choose(); setSelected(day); }} />
       <Sheet one flat>
-        <ReadStatus query={query} loading="Đang tải lịch tập…" />
+        <ReadStatus query={query} loading="Đang tải lịch tập…" errorTitle="Chưa tải được lịch tập" />
         {!!warning && !choice && <Notice>{warning}</Notice>}
         {!!message && <Notice success>{message}</Notice>}
         {data && (

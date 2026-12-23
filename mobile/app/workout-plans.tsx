@@ -34,7 +34,7 @@ export default function WorkoutPlans() {
     <Page tab edge scrollRef={scroll} refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
       <Header title="Giáo án của tôi" />
       <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 }}>
-        <ReadStatus query={query} loading="Đang tải danh sách…" />
+        <ReadStatus query={query} loading="Đang tải danh sách…" errorTitle="Chưa tải được danh sách giáo án" />
         {data && (
           <>
             {!data.items.length && <Text style={[type.body, { color: c.text }]}>Chưa có giáo án được giao.</Text>}

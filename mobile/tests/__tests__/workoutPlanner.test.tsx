@@ -77,13 +77,13 @@ it.each(screenWidths)("thêm, sửa, đổi phần và xóa bài trong nhóm k�
   await fill("Lưu ý", "Giữ lưng ổn định");
   await press("Thêm vào lịch");
   expect(await screen.findByText("1 buổi, 1 bài tập")).toBeVisible();
-  expect(screen.getByText("3 hiệp, 10 lần, Nhịp 2-1-1, Thời lượng 1 phút")).toBeVisible();
+  expect(screen.getByText("3 sets, 10 reps, Nhịp 2-1-1, Thời lượng 1 phút")).toBeVisible();
   await press("Sửa Bench Press");
   await press("Khởi động");
   expect(screen.queryByLabelText("Số lần lặp (Reps)")).toBeNull();
   expect(screen.queryByLabelText("Nhịp độ (Tempo)")).toBeNull();
   await press("Lưu thay đổi");
-  expect(await screen.findByText("3 hiệp, Thời lượng 1 phút")).toBeVisible();
+  expect(await screen.findByText("3 sets, Thời lượng 1 phút")).toBeVisible();
   expect(screen.getByText("Giữ lưng ổn định")).toBeVisible();
   await press("Xóa Bench Press");
   await press("Giữ lại");
@@ -243,13 +243,13 @@ it("cộng trừ số hiệp, giữ nguyên khoảng số lần tự nhập tron
   expect(screen.getByLabelText("Bớt một lần")).toBeDisabled();
   expect(screen.getByLabelText("Thêm một lần")).toBeDisabled();
   await press("Thêm vào lịch");
-  expect(await screen.findByText("4 hiệp, 8–12 lần")).toBeVisible();
+  expect(await screen.findByText("4 sets, 8–12 reps")).toBeVisible();
   await press("Xuất lịch tập PDF");
   await waitFor(() => expect(printToFileAsync).toHaveBeenCalledTimes(1));
   const html = jest.mocked(printToFileAsync).mock.calls[0]?.[0]?.html;
-  expect(html).toContain("Chân + Cơ mông");
+  expect(html).toContain("Lịch tập: Chân, mông");
   expect(html).toContain("Bài tập đa khớp");
-  expect(html).toContain("4 hiệp, 8–12 lần");
+  expect(html).toContain("4 sets, 8–12 reps");
   expect(html).not.toContain("COMPOUND TRAINING");
 });
 
