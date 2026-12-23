@@ -64,7 +64,6 @@ function SavedPlans({ close }: { close?: () => void }) {
 
 function TodayPlans() {
   const { session, profile } = useMember();
-  const c = useTheme();
   const reduced = useReducedMotion();
   const today = useVietnamToday();
   const [saved, setSaved] = useState(false);
