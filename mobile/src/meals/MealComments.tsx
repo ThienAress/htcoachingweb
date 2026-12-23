@@ -1,4 +1,4 @@
-import type { CoachingComment } from "@htcoaching/contracts";
+import type { CoachingComment, CoachMealCommentRequest } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import MessageCircle from "lucide-react-native/icons/message-circle";
@@ -27,20 +27,29 @@ export function MealComments({ journalId }: { journalId: string }) {
 
 type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; online?: boolean; coach?: boolean; flat?: boolean; coachName?: string };
 
-export function ReportComments({ targetId, weekly = false, workout: plan = false, online = false, coach = false, flat, coachName }: CommentProps) {
+/** HLV trao đổi về bài tập trực tuyến: buổi được xác định bằng khách và ngày. */
+export function OnlineDayComments({ clientId, dateKey }: { clientId: string; dateKey: string }) {
+  return <ReportComments coach online targetId={clientId} dateKey={dateKey} />;
+}
+
+export function ReportComments({ targetId, dateKey, weekly = false, workout: plan = false, online = false, coach = false, flat, coachName }:
+  CommentProps & { dateKey?: string }) {
   // Trao đổi về một buổi tập, dù là giáo án hay bài tập trực tuyến, có cùng một kiểu trình bày.
   const workout = plan || online;
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const { session: { meals, coachMeals, coachPlans }, profile } = useMember();
-  const threads = workout ? coachPlans : coachMeals;
+  const { session: { meals, coachMeals, coachOnline, coachPlans }, profile } = useMember();
+  const threads = dateKey ? {
+    comments: (clientId: string, next: number) => coachOnline.comments(clientId, dateKey, next),
+    comment: (clientId: string, input: CoachMealCommentRequest) => coachOnline.comment(clientId, dateKey, input),
+  } : workout ? coachPlans : coachMeals;
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Edit>();
   const [body, setBody] = useState("");
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
   const target = { targetType: online ? "coaching_day" : workout ? "workout_plan" : weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
-  const key = coach ? [workout ? "coach-plans" : "coach-meals", profile.id, targetId, "comments"] :
+  const key = dateKey ? ["coach-clients", profile.id, targetId, "comments", dateKey] : coach ? [workout ? "coach-plans" : "coach-meals", profile.id, targetId, "comments"] :
     ["comments", profile.id, targetId, target.targetType];
   const sending = useRef(false);
   const query = useQuery({

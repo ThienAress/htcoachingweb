@@ -15,6 +15,11 @@ export const coachClientParams = z.strictObject({ clientId: id });
 export const coachClientPhotoParams = coachClientParams.extend(mealPhotoParams.shape);
 export const coachClientWorkoutParams = coachClientParams.extend({ planId: id });
 export const coachClientQuery = progressQuery.extend({ dateKey });
+export const coachClientAttentionQuery = z.strictObject({ dateKey });
+/** Cảm nhận ở mức cao trong bảy ngày tính tới ngày đang xem. `dateKey` là lần gần nhất, `count` là số ngày. */
+export const coachClientAttentionResponse = successEnvelope(z.array(z.strictObject({
+  code: z.enum(["stress_high", "soreness_high", "pain_high"]), dateKey, count: z.int().min(1).max(7),
+})).max(3));
 const client = z.strictObject({ id, name: z.string().min(1) });
 export const coachClientsResponse = successEnvelope(z.array(client.extend({ sessions: z.int().positive() })).max(1000));
 
@@ -64,6 +69,7 @@ export const coachScheduleRequest = bookingRequest.extend({
 export const coachScheduleEditRequest = coachScheduleRequest.extend({ revision: bookingCancelRequest.shape.revision });
 export type CoachScheduleRequest = z.infer<typeof coachScheduleRequest>;
 export type CoachScheduleEditRequest = z.infer<typeof coachScheduleEditRequest>;
+export type CoachClientAttention = z.infer<typeof coachClientAttentionResponse>["data"][number];
 export type CoachClient = z.infer<typeof coachClientsResponse>["data"][number];
 export type CoachClientOverview = z.infer<typeof coachClientResponse>["data"];
 export type CoachLesson = z.infer<typeof lesson>;

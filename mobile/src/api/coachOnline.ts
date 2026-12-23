@@ -1,6 +1,7 @@
 import {
-  coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRemovedResponse, coachOnlineWorkoutRequest,
-  coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse, type CoachOnlineWorkoutRequest,
+  coachMealCommentRequest, coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRemovedResponse,
+  coachOnlineWorkoutRequest, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse, commentResponse, commentThreadResponse, mealPageQuery,
+  type CoachMealCommentRequest, type CoachOnlineWorkoutRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
 
@@ -27,6 +28,15 @@ export function createCoachOnlineApi(request: Client) {
     },
     async remove(clientId: string, dateKey: string) {
       return request(dayPath(clientId, dateKey), coachOnlineWorkoutRemovedResponse, { method: "DELETE" });
+    },
+    async comments(clientId: string, dateKey: string, page: number) {
+      const query = { page: String(page), limit: "20" };
+      check(mealPageQuery.safeParse(query));
+      return request(dayPath(clientId, dateKey) + "/comments?" + new URLSearchParams(query), commentThreadResponse);
+    },
+    async comment(clientId: string, dateKey: string, input: CoachMealCommentRequest) {
+      return request(dayPath(clientId, dateKey) + "/comments", commentResponse,
+        { method: "POST", body: check(coachMealCommentRequest.safeParse(input)) });
     },
   };
 }

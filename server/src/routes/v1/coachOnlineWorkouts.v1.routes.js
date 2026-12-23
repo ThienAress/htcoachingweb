@@ -1,6 +1,8 @@
-import { coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRequest } from "@htcoaching/contracts";
-import { list, read, remove, save } from "../../controllers/v1/coachOnlineWorkouts.v1.controller.js";
-import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
+import {
+  coachMealCommentRequest, coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRequest, mealPageQuery,
+} from "@htcoaching/contracts";
+import { addComment, comments, list, read, remove, save } from "../../controllers/v1/coachOnlineWorkouts.v1.controller.js";
+import { coachingCommentMutationLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { coachInput } from "./coachClients.v1.routes.js";
 import { defineRoute } from "./defineRoute.js";
 
@@ -23,5 +25,14 @@ export function registerCoachOnlineWorkoutRoutes(router) {
   defineRoute(router, {
     ...writing, method: "delete", path: "/coach-online-workouts/:clientId/:dateKey", operation: "coach_online_workout.delete",
     validate: coachInput({ params: coachOnlineWorkoutParams }), handler: remove,
+  });
+  defineRoute(router, {
+    ...reading, method: "get", path: "/coach-online-workouts/:clientId/:dateKey/comments", operation: "coach_online_workout.comments",
+    validate: coachInput({ params: coachOnlineWorkoutParams, query: mealPageQuery }), handler: comments,
+  });
+  defineRoute(router, {
+    ...writing, method: "post", path: "/coach-online-workouts/:clientId/:dateKey/comments", operation: "coach_online_workout.comment",
+    userLimiter: [v1WriteLimiter, coachingCommentMutationLimiter],
+    validate: coachInput({ params: coachOnlineWorkoutParams, body: coachMealCommentRequest }), handler: addComment,
   });
 }

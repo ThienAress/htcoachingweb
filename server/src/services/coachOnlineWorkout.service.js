@@ -32,6 +32,13 @@ export const readOnlineWorkout = (actor, params) => forClient(actor, params.clie
   return day && detail(day);
 });
 
+/** Buổi đã giao, dùng cho phần trao đổi. Ngày chưa có bài hoặc vừa bị xóa thì không có gì để trao đổi. */
+export const assignedOnlineWorkout = (actor, params) => forClient(actor, params.clientId, async () => {
+  const day = await ownDay(actor, params);
+  if (!day) throw fail(404, "ONLINE_WORKOUT_NOT_FOUND");
+  return day;
+});
+
 const content = ({ title, note, exercises }) => JSON.stringify([title, note, exercises.map(item =>
   [item.name, item.sets, item.reps, restOf(item.rest), item.videoUrl, item.videoUrl2])]);
 

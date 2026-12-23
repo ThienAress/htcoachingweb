@@ -9,6 +9,7 @@ import { assessmentsView, progressView } from "./customerProgress.service.js";
 import { customerWorkoutPlans } from "./customerWorkout.service.js";
 import { assertEffectiveCoachAccess, isCoachAssignmentError } from "./effectiveCoach.service.js";
 import { getMealPhotoUrl } from "./mealPhoto.service.js";
+import { getTrainerClientAttention } from "./trainerClientAttention.service.js";
 import { getTrainerClientOverview } from "./trainerOverview.service.js";
 import { upcomingTrainerFilter, upcomingTrainerSchedules } from "./trainerScheduleRead.service.js";
 import { getCoachClientWellnessTarget } from "./wellnessTarget.service.js";
@@ -106,6 +107,11 @@ export async function coachClientPhoto(actor, { clientId, photoId }, { journalId
   const { report } = await requireCoachMeal(actor, journalId);
   if (String(report.clientId) !== clientId.toLowerCase()) throw unavailable();
   return getMealPhotoUrl({ actor, photoId, coachReport: report });
+}
+
+export async function coachClientAttention(_actor, { clientId }, { dateKey }) {
+  const { items } = await getTrainerClientAttention({ clientId, dateKey });
+  return items.map(({ code, dateKey: latest, count }) => ({ code, dateKey: latest, count }));
 }
 
 export const coachClientPlans = (actor, { clientId, planId }, query) =>

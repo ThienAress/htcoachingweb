@@ -24,6 +24,7 @@ const messages = {
   WORKOUT_PLAN_LOCKED: "Giáo án đã đổi trạng thái nên không sửa được phần này. Hãy tải lại để xem bản mới.",
   WORKOUT_PLAN_CHANGED: "Giáo án vừa được sửa ở nơi khác. Hãy tải lại trước khi lưu.",
   ONLINE_WORKOUT_CHANGED: "Bài tập ngày này vừa thay đổi. Hãy tải bản mới rồi thử lại.",
+  ONLINE_WORKOUT_NOT_FOUND: "Ngày này không còn bài tập trực tuyến. Hãy tải lại.",
   ONLINE_WORKOUT_TAKEN: "Ngày này đã có bài tập do HLV khác giao. Hãy chọn ngày khác.",
   ONLINE_WORKOUT_EXERCISE_USED: "Khách đã tập hoặc đã gửi phản hồi cho bài vừa bỏ, nên bài đó phải giữ lại.",
   INVALID_ONLINE_WORKOUT: "Nội dung bài tập chưa hợp lệ. Vui lòng kiểm tra lại.",

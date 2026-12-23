@@ -359,6 +359,9 @@ paths["/coach-clients/{clientId}/workout-plans/{planId}"] = {
 paths["/coach-clients/{clientId}/body-assessments"] = {
   get: operation("coach_client.assessments", bearer, "bodyAssessmentsResponse", null, contracts.coachClientParams, contracts.assessmentQuery),
 };
+paths["/coach-clients/{clientId}/attention"] = {
+  get: operation("coach_client.attention", bearer, "coachClientAttentionResponse", null, contracts.coachClientParams, contracts.coachClientAttentionQuery),
+};
 paths["/coach-schedules"] = {
   get: operation("coach_schedule.list", bearer, "coachSchedulesResponse", null, null, contracts.mealPageQuery),
   post: operation("coach_schedule.create", bearer, "bookingResponse", "coachScheduleRequest"),
@@ -402,6 +405,11 @@ paths["/coach-online-workouts/{clientId}/{dateKey}"] = {
   delete: operation("coach_online_workout.delete", bearer, "coachOnlineWorkoutRemovedResponse", null, contracts.coachOnlineWorkoutParams),
 };
 paths["/coach-online-workouts/{clientId}/{dateKey}"].put.responses[201] = { description: "Đã tạo", content: content("coachOnlineWorkoutResponse") };
+paths["/coach-online-workouts/{clientId}/{dateKey}/comments"] = {
+  get: operation("coach_online_workout.comments", bearer, "commentThreadResponse", null, contracts.coachOnlineWorkoutParams, contracts.mealPageQuery),
+  post: operation("coach_online_workout.comment", bearer, "commentResponse", "coachMealCommentRequest", contracts.coachOnlineWorkoutParams),
+};
+paths["/coach-online-workouts/{clientId}/{dateKey}/comments"].post.responses[201] = { description: "Đã tạo", content: content("commentResponse") };
 paths["/self-assessments"] = {
   get: operation("self_assessment.list", bearer, "selfAssessmentsResponse", null, null, contracts.selfAssessmentQuery),
 };

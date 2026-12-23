@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
-import { ReportComments } from "../meals/MealComments";
+import { OnlineDayComments, ReportComments } from "../meals/MealComments";
 import { dayLabel } from "../progress/chart";
 import { WellnessCharts } from "../progress/ProgressCharts";
 import { font, type, useTheme } from "../theme";
@@ -13,6 +13,7 @@ import { QueryContent } from "../ui/QueryContent";
 import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { DayControls, WeekStrip } from "../ui/WeekStrip";
+import { ClientAttention } from "./ClientAttention";
 import { ClientHero } from "./ClientHero";
 import { ClientAssessments } from "./ClientHistory";
 import { ClientHabits } from "./ClientHabits";
@@ -71,10 +72,7 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
   const query = useClientRead([client.id, "overview", dateKey, days], () => session.coachClients.detail(client.id, dateKey, days));
   const lost = lostAccess(query.error);
   const dates = { dateKey, today, max: today, onChange: (day: string) => { if (day <= today) setDate(day); } };
-  const refresh = () => Promise.all([
-    query.refetch({ cancelRefetch: false }),
-    cache.refetchQueries({ queryKey: ["coach-clients", profile.id, client.id, "habits"], type: "active" }, { cancelRefetch: false }),
-  ]);
+  const refresh = () => cache.refetchQueries({ queryKey: ["coach-clients", profile.id, client.id], type: "active" }, { cancelRefetch: false });
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={refresh} hero={(
       <ClientHero name={lost ? undefined : client.name} fallback="Hồ sơ khách" backLabel={backLabel}
@@ -85,6 +83,10 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
       <View style={{ paddingTop: 12 }}><WeekStrip {...dates} plain /></View>
       <View style={styles.body}>
         {!!target.message && <Notice success>{target.message}</Notice>}
+        {!lost && (
+          <ClientAttention clientId={client.id} dateKey={dateKey} always={section === "health"}
+            openDay={day => { setTarget({}); setDate(day); setSection("journal"); }} />
+        )}
         {section === "habits" && !lost ? <ClientHabits client={client} dateKey={dateKey} today={today} onEdit={onEdit} /> : (
           <QueryContent query={query} loading="Đang tải hồ sơ khách…">
             {data => (
@@ -106,8 +108,11 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
                   </>
                 ) : <Text style={type.body}>Chưa có bữa ăn đã gửi trong ngày.</Text>)}
                 {section === "coaching" && (
-                  <CoachingSummary data={data} open={openPlans} openDays={() => openPanel({ name: "online" })}
-                    editDay={() => openPanel({ name: "online", day: dateKey })} />
+                  <>
+                    <CoachingSummary data={data} open={openPlans} openDays={() => openPanel({ name: "online" })}
+                      editDay={() => openPanel({ name: "online", day: dateKey })} />
+                    {data.coachingDay && <OnlineDayComments key={dateKey} clientId={client.id} dateKey={dateKey} />}
+                  </>
                 )}
                 {section === "progress" && <ProgressSummary data={data} open={() => openPanel({ name: "measure" })} />}
                 {section === "health" && <WellnessCharts wellness={data.progress.wellness} />}

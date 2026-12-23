@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { coachCapabilitiesResponse, coachClientsResponse } from "@htcoaching/contracts";
+import { coachCapabilitiesResponse, coachClientAttentionResponse, coachClientsResponse } from "@htcoaching/contracts";
 import { createTestUser } from "../../../__tests__/setup.js";
+import DailyJournal from "../../../models/DailyJournal.js";
 import Order from "../../../models/Order.js";
 import TrainerSubscription from "../../../models/TrainerSubscription.js";
 import User from "../../../models/User.js";
-import { getVietnamDateKey } from "../../../utils/dateKey.js";
+import { addDaysToDateKey, getVietnamDateKey } from "../../../utils/dateKey.js";
 import { customerFixture, data } from "./customerFixture.js";
 
 const f = customerFixture();
@@ -39,6 +40,34 @@ it("cả bảy đường dẫn chỉ nhận Bearer và từ chối tham số th�
     expect((await f.cookie("get", path)).status, path).toBe(401);
     expect((await read(path + (path.includes("?") ? "&" : "?") + "trainerId=" + id)).status, path).toBe(400);
   }
+});
+
+it("mục cần chú ý đếm cảm nhận mức cao trong bảy ngày, chỉ tính nhật ký đã gửi và chỉ HLV phụ trách thấy", async () => {
+  const attention = root + "/attention?dateKey=" + dateKey;
+  expect(data(await read(attention), coachClientAttentionResponse)).toEqual([]);
+  const journal = (daysAgo, wellness, status = "submitted") => DailyJournal.create({
+    clientId: f.user.id, dateKey: addDaysToDateKey(dateKey, -daysAgo), status, wellness,
+  });
+  await journal(1, { stress: 8, pain: 7, soreness: 7 });
+  await journal(3, { stress: 9, pain: 6 });
+  await journal(4, { soreness: 10 }, "draft");
+  await journal(7, { soreness: 10 });
+  const items = data(await read(attention), coachClientAttentionResponse);
+  expect(items).toHaveLength(2);
+  expect(items).toEqual(expect.arrayContaining([
+    { code: "stress_high", dateKey: addDaysToDateKey(dateKey, -1), count: 2 },
+    { code: "pain_high", dateKey: addDaysToDateKey(dateKey, -1), count: 1 },
+  ]));
+
+  vi.stubEnv("APP_COACH_CLIENTS_TRAINER_IDS", "*");
+  expect((await f.cookie("get", attention)).status).toBe(401);
+  expect((await f.send("get", attention)).status).toBe(403);
+  expect((await read(root + "/attention")).status).toBe(400);
+  expect((await read(attention + "&trainerId=" + other.id)).status).toBe(400);
+  const denied = await (await f.signIn(other))("get", attention);
+  expect([denied.status, denied.body.code]).toEqual([404, "COACH_CLIENT_UNAVAILABLE"]);
+  await f.endCoaching();
+  expect((await read(attention)).status).toBe(404);
 });
 
 it("cờ mặc định đóng, từ chối cấu hình sai, giữ DTO cũ và tôn trọng công tắc Hôm nay", async () => {

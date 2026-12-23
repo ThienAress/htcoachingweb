@@ -1,6 +1,6 @@
 import {
   assessmentQuery, bodyAssessmentsResponse, bookingCancelRequest, bookingResponse, busyTimesQuery, busyTimesResponse,
-  coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientResponse, coachClientsResponse,
+  coachClientAttentionQuery, coachClientAttentionResponse, coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientResponse, coachClientsResponse,
   coachClientWorkoutParams, coachMealParams, coachScheduleEditRequest, coachScheduleRequest, coachSchedulesResponse,
   mealPageQuery, mealPhotoUrlResponse, workoutParams, workoutPlanListResponse, workoutPlanResponse,
   type BookingCancelRequest, type CoachScheduleEditRequest, type CoachScheduleRequest,
@@ -32,6 +32,10 @@ export function createCoachClientsApi(request: Client) {
       const query = { dateKey, days: String(days) };
       check(coachClientQuery.safeParse(query));
       return request(clientPath(clientId) + "?" + new URLSearchParams(query), coachClientResponse);
+    },
+    async attention(clientId: string, dateKey: string) {
+      check(coachClientAttentionQuery.safeParse({ dateKey }));
+      return request(clientPath(clientId) + "/attention?dateKey=" + dateKey, coachClientAttentionResponse);
     },
     async link(clientId: string, journalId: string, photoId: string) {
       check(coachClientPhotoParams.safeParse({ clientId, photoId }));
