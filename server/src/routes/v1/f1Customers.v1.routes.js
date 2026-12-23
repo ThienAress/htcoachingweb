@@ -1,0 +1,73 @@
+import {
+  f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1TestPermissionRequest, workoutParams,
+} from "@htcoaching/contracts";
+import {
+  create, list, listDeleted, read, readIntake, remove, restore, reviewTestPermission, saveIntake, submitIntake,
+} from "../../controllers/v1/f1Customers.v1.controller.js";
+import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
+import { hasF1Entitlement } from "../../services/f1Access.service.js";
+import { sendApiError } from "../../utils/sendApiError.js";
+import { coachInput } from "./coachClients.v1.routes.js";
+import { defineRoute } from "./defineRoute.js";
+
+/** Khu khách F1: ngoài cổng chung của HLV còn cần gói có mở khu này, kiểm lại ở từng lần gọi. */
+function f1Input(schemas) {
+  const coach = coachInput(schemas);
+  return async (req, res, next) => {
+    let allowed = false;
+    await coach(req, res, error => {
+      if (error) throw error;
+      allowed = true;
+    });
+    if (!allowed) return undefined;
+    if (await hasF1Entitlement(req.user)) return next();
+    return sendApiError(res, { status: 403, code: "TRAINER_ENTITLEMENT_REQUIRED" }, req.v1Operation, {
+      fallbackMessage: "Khu khách F1 chưa mở cho tài khoản của bạn.",
+    });
+  };
+}
+
+const view = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1ReadLimiter };
+const write = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1WriteLimiter };
+
+export function registerF1CustomerRoutes(router) {
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers", operation: "f1_customer.list", validate: f1Input(), handler: list,
+  });
+  defineRoute(router, {
+    ...write, method: "post", path: "/f1-customers", operation: "f1_customer.create",
+    validate: f1Input({ body: f1CustomerRequest }), handler: create,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/deleted-f1-customers", operation: "f1_customer.deleted",
+    validate: f1Input(), handler: listDeleted,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id", operation: "f1_customer.detail",
+    validate: f1Input({ params: workoutParams }), handler: read,
+  });
+  defineRoute(router, {
+    ...write, method: "delete", path: "/f1-customers/:id", operation: "f1_customer.delete",
+    validate: f1Input({ params: workoutParams }), handler: remove,
+  });
+  defineRoute(router, {
+    ...write, method: "post", path: "/f1-customers/:id/restore", operation: "f1_customer.restore",
+    validate: f1Input({ params: workoutParams }), handler: restore,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/intake", operation: "f1_customer.intake",
+    validate: f1Input({ params: workoutParams }), handler: readIntake,
+  });
+  defineRoute(router, {
+    ...write, method: "patch", path: "/f1-customers/:id/intake", operation: "f1_customer.save_intake",
+    validate: f1Input({ params: workoutParams, body: f1IntakeDraftRequest }), handler: saveIntake,
+  });
+  defineRoute(router, {
+    ...write, method: "post", path: "/f1-customers/:id/intake/submit", operation: "f1_customer.submit_intake",
+    validate: f1Input({ params: workoutParams, body: f1IntakeRequest }), handler: submitIntake,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/test-permission", operation: "f1_customer.test_permission",
+    validate: f1Input({ params: workoutParams, body: f1TestPermissionRequest }), handler: reviewTestPermission,
+  });
+}

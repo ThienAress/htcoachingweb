@@ -93,6 +93,7 @@ export function createClient(config: Config) {
       headers["X-App-Meal-Features"] = "1";
       headers["X-App-Assistant"] = "1";
       headers["X-App-Coach-Clients"] = "1";
+      headers["X-App-F1-Customers"] = "1";
     }
     let payload: FormData | string | undefined;
     if (photo) {

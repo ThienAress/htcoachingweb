@@ -409,6 +409,29 @@ paths["/coach-workout-plans/{id}/comments"] = {
 for (const [path, name] of [["", "coachPlanResponse"], ["/{id}/duplicate", "coachPlanResponse"], ["/{id}/comments", "commentResponse"]]) {
   paths["/coach-workout-plans" + path].post.responses[201] = { description: "Đã tạo", content: content(name) };
 }
+paths["/f1-customers"] = {
+  get: operation("f1_customer.list", bearer, "f1CustomersResponse"),
+  post: operation("f1_customer.create", bearer, "f1CustomerResponse", "f1CustomerRequest"),
+};
+paths["/f1-customers"].post.responses[201] = { description: "Đã tạo", content: content("f1CustomerResponse") };
+paths["/deleted-f1-customers"] = { get: operation("f1_customer.deleted", bearer, "deletedF1CustomersResponse") };
+paths["/f1-customers/{id}"] = {
+  get: operation("f1_customer.detail", bearer, "f1CustomerResponse", null, contracts.workoutParams),
+  delete: operation("f1_customer.delete", bearer, "f1CustomerRemovedResponse", null, contracts.workoutParams),
+};
+paths["/f1-customers/{id}/restore"] = {
+  post: operation("f1_customer.restore", bearer, "f1CustomerResponse", null, contracts.workoutParams),
+};
+paths["/f1-customers/{id}/intake"] = {
+  get: operation("f1_customer.intake", bearer, "f1IntakeResponse", null, contracts.workoutParams),
+  patch: operation("f1_customer.save_intake", bearer, "f1IntakeResponse", "f1IntakeDraftRequest", contracts.workoutParams),
+};
+paths["/f1-customers/{id}/intake/submit"] = {
+  post: operation("f1_customer.submit_intake", bearer, "f1CustomerResponse", "f1IntakeRequest", contracts.workoutParams),
+};
+paths["/f1-customers/{id}/test-permission"] = {
+  put: operation("f1_customer.test_permission", bearer, "f1CustomerResponse", "f1TestPermissionRequest", contracts.workoutParams),
+};
 paths["/coach-online-workouts"] = {
   get: operation("coach_online_workout.list", bearer, "coachOnlineWorkoutsResponse", null, undefined, contracts.coachOnlineWorkoutQuery),
 };

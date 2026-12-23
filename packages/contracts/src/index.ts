@@ -13,6 +13,7 @@ export * from "./coachWorkoutPlans.js";
 export * from "./coachGoals.js";
 export * from "./coachBodyAssessments.js";
 export * from "./coachOnlineWorkouts.js";
+export * from "./f1Customers.js";
 export * from "./onlineWorkouts.js";
 export * from "./selfAssessments.js";
 export * from "./notifications.js";
