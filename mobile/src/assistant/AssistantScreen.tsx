@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
 import { font, size, type, useTheme } from "../theme";
 import { Toggle } from "../ui/Inputs";
-import { Header, IconButton, Sheet } from "../ui/Surfaces";
+import { Header, IconButton, ListRow, Sheet } from "../ui/Surfaces";
 import { shortDate } from "../ui/dates";
 import { ReadStatus } from "../ui/Catalog";
 import { Action, Notice, Page } from "../ui/controls";
@@ -22,6 +22,7 @@ import { layout } from "../ui/QueryContent";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { AnswerText } from "./AnswerText";
+import { Memory } from "./Memory";
 import { ThinkingDots } from "./ThinkingDots";
 import { useAssistant } from "./useAssistant";
 
@@ -78,7 +79,7 @@ function Bubble({ message, actions, offline }: { message: Message; actions: Repo
   );
 }
 
-function History({ choose, back }: { choose: (id?: string) => void; back: () => void }) {
+function History({ choose, back, memory }: { choose: (id?: string) => void; back: () => void; memory: () => void }) {
   const c = useTheme();
   const { session, profile } = useMember();
   const history = useQuery({
@@ -88,6 +89,9 @@ function History({ choose, back }: { choose: (id?: string) => void; back: () => 
     <Page tab refreshing={history.isRefetching} onRefresh={() => { void history.refetch(); }}>
       <Header title="Lịch sử trò chuyện" onBack={back} style={{ paddingHorizontal: 0, paddingTop: 0 }} />
       <Action label="Cuộc trò chuyện mới" tone="primary" onPress={() => choose()} />
+      <Sheet flat style={{ padding: 0 }}>
+        <ListRow title="Trí nhớ AI" hint="Chọn điều trợ lý được nhớ về bạn" onPress={memory} />
+      </Sheet>
       <ReadStatus query={history} loading="Đang tải lịch sử…" />
       {history.isSuccess && history.data.length === 0 && <Text style={type.body}>Bạn chưa có cuộc trò chuyện nào.</Text>}
       {history.isSuccess && history.data.map(item => (
@@ -226,6 +230,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
 export function AssistantScreen() {
   const { session, profile } = useMember();
   const [showHistory, setShowHistory] = useState(false);
+  const [showMemory, setShowMemory] = useState(false);
   const [id, setId] = useState<string>();
   const [revision, setRevision] = useState(0);
   const access = useQuery({
@@ -247,7 +252,8 @@ export function AssistantScreen() {
       {access.isSuccess && <Notice>Trợ lý AI chưa bật cho tài khoản của bạn.</Notice>}
     </Page>
   );
-  if (showHistory) return <History choose={choose} back={() => setShowHistory(false)} />;
+  if (showMemory) return <Memory back={() => setShowMemory(false)} />;
+  if (showHistory) return <History choose={choose} back={() => setShowHistory(false)} memory={() => setShowMemory(true)} />;
   if (id && !detail.isSuccess) return (
     <Page tab>
       <Header title="HT Assistant" style={{ paddingHorizontal: 0, paddingTop: 0 }} />

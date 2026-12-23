@@ -1,6 +1,10 @@
-import { assistantConversationParams, assistantReportRequest, assistantRequest } from "@htcoaching/contracts";
+import {
+  aiMemoryConsentRequest, aiMemoryParams, aiMemoryRequest,
+  assistantConversationParams, assistantReportRequest, assistantRequest,
+} from "@htcoaching/contracts";
 import { canUseAppAssistant } from "../../config/appAiChat.js";
 import { chatStream } from "../../controllers/ai.controller.js";
+import { clearMemory, readMemory, removeMemory, saveMemory, setMemoryConsent } from "../../controllers/v1/aiMemory.v1.controller.js";
 import { capabilities, detail, list, report } from "../../controllers/v1/assistant.v1.controller.js";
 import { prepareAiChatRequest } from "../../middlewares/aiChatRequest.js";
 import { enforceAiCredits } from "../../middlewares/aiCredits.js";
@@ -19,6 +23,11 @@ const checkAccess = (req, res, next) => {
   return sendApiError(res, { status: 403, code: "APP_AI_CHAT_DISABLED" }, req.v1Operation, {
     fallbackMessage: "Trợ lý AI chưa bật cho tài khoản của bạn.",
   });
+};
+
+const memoryParams = {
+  params: aiMemoryParams,
+  paramsError: { success: false, code: "VALIDATION_FAILED", message: "Lựa chọn này chưa hợp lệ. Hãy tải lại rồi chọn lại." },
 };
 
 const messages = {
@@ -82,6 +91,31 @@ export function registerAssistantRoutes(router) {
     limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
     validate: validateV1({ params: assistantConversationParams, body: assistantReportRequest }),
     afterValidate: [checkAccess], handler: report,
+  });
+  defineRoute(router, {
+    method: "get", path: "/ai-memories/me", operation: "ai_memory.read", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1(), afterValidate: [checkAccess], handler: readMemory,
+  });
+  defineRoute(router, {
+    method: "put", path: "/ai-memories/me", operation: "ai_memory.consent", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1({ body: aiMemoryConsentRequest }), afterValidate: [checkAccess], handler: setMemoryConsent,
+  });
+  defineRoute(router, {
+    method: "delete", path: "/ai-memories/me", operation: "ai_memory.clear", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1(), afterValidate: [checkAccess], handler: clearMemory,
+  });
+  defineRoute(router, {
+    method: "put", path: "/ai-memories/me/:kind", operation: "ai_memory.save", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1({ ...memoryParams, body: aiMemoryRequest }), afterValidate: [checkAccess], handler: saveMemory,
+  });
+  defineRoute(router, {
+    method: "delete", path: "/ai-memories/me/:kind", operation: "ai_memory.remove", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1(memoryParams), afterValidate: [checkAccess], handler: removeMemory,
   });
   defineRoute(router, {
     method: "post", path: "/ai-messages", operation: "ai_chat.send", auth: "bearer",

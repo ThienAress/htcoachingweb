@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 169 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 174 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -17,7 +17,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Bữa ăn khách trong chế độ HLV](app-coach-meal-feed.md) | 6 | `Session.coachMeals` gọi `feed`, `detail`, `link`, `comments`, `comment`, `markRead` |
 | [Giáo án, lịch tập và thư viện bài tập](app-workout-plans.md) | 9 | `Session.workouts` mở từ Tập luyện và Hôm nay |
 | [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 11 | Bữa ăn, điều kiện ăn, tạo, lưu, sửa và bỏ lưu, danh mục công thức |
-| [HT Assistant](app-ai-assistant.md) | 5 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE và báo cáo nội dung |
+| [HT Assistant](app-ai-assistant.md) | 10 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE, báo cáo nội dung và Trí nhớ AI |
 | [Khách của tôi và lịch dạy](app-coach-clients.md) | 8 | `Session.coachClients` đọc danh sách, hồ sơ, mục cần chú ý, ảnh, giáo án, số đo và lịch của HLV |
 | [HLV soạn và đánh giá giáo án](app-coach-workout-plans.md) | 9 | `Session.coachPlans` mở từ Khách của tôi và hồ sơ khách |
 | [HLV đặt mục tiêu và giao thói quen](app-coach-goals.md) | 6 | `Session.coachGoals` mở từ mục Nhật ký và Thói quen của hồ sơ khách |

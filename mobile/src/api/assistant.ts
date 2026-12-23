@@ -1,7 +1,7 @@
 import {
-  assistantCapabilitiesResponse, assistantConversationParams, assistantConversationResponse,
+  aiMemoryConsentRequest, aiMemoryParams, aiMemoryRequest, aiMemoryResponse, assistantCapabilitiesResponse, assistantConversationParams, assistantConversationResponse,
   assistantEvent, assistantListResponse, assistantReportRequest, assistantReportResponse,
-  assistantRequest, type AssistantEvent, type AssistantRequest,
+  assistantRequest, type AiMemoryKind, type AiMemoryValue, type AssistantEvent, type AssistantRequest,
 } from "@htcoaching/contracts";
 import { ApiError, check, type Client } from "./client";
 
@@ -70,7 +70,22 @@ async function readEvents(response: Response, signal: AbortSignal, receive: Rece
 }
 
 export function createAssistantApi(request: Client) {
+  const memories = "/ai-memories/me";
+  const memoryPath = (kind: AiMemoryKind) => memories + "/" + check(aiMemoryParams.safeParse({ kind })).kind;
   return {
+    memory: () => request(memories, aiMemoryResponse),
+    async allowMemory(enabled: boolean) {
+      const body = check(aiMemoryConsentRequest.safeParse({ enabled }));
+      return request(memories, aiMemoryResponse, { method: "PUT", body });
+    },
+    clearMemory: () => request(memories, aiMemoryResponse, { method: "DELETE" }),
+    async remember(kind: AiMemoryKind, value: AiMemoryValue) {
+      const body = check(aiMemoryRequest.safeParse({ value }));
+      return request(memoryPath(kind), aiMemoryResponse, { method: "PUT", body });
+    },
+    async forget(kind: AiMemoryKind) {
+      return request(memoryPath(kind), aiMemoryResponse, { method: "DELETE" });
+    },
     capabilities: () => request("/ai-chat-capabilities", assistantCapabilitiesResponse),
     list: () => request("/ai-conversations", assistantListResponse),
     async detail(id: string) {

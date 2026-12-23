@@ -18,6 +18,14 @@ Hợp đồng chặt trong `packages/contracts/src/assistant.ts`. Danh sách đ�
 | POST /ai-messages | Câu hỏi, UUID v4, lựa chọn tra cứu, đồng ý xử lý và mã hội thoại nếu có. Trả dòng sự kiện SSE |
 | POST /ai-conversations/:id/reports | Chỉ nhận mã câu trả lời của chính chủ. Dùng hàng đợi phản hồi tiêu cực của web |
 
+| GET, PUT, DELETE /ai-memories/me | Đọc, bật hoặc tắt (`{ enabled }`), xóa toàn bộ Trí nhớ AI của chính khách |
+| PUT, DELETE /ai-memories/me/:kind | Chọn hoặc bỏ một trong năm loại, chỉ nhận giá trị có sẵn. Mọi thao tác trả lại trạng thái mới |
+
+**Trí nhớ AI** mở từ màn Lịch sử, dùng chung `aiMemory.service.js` và dữ liệu với web theo
+[đặc tả gốc](ai-explicit-memory.md). Mặc định tắt. Chat trên app vốn đã đọc trí nhớ khách bật trên web, nên khách
+xem, tắt và xóa được ngay trong app. Màn hình nói rõ các lựa chọn được gửi cho nhà cung cấp AI. Tắt thì dừng dùng ngay nhưng
+vẫn giữ lựa chọn, xóa toàn bộ thì bỏ cả lựa chọn và quyền. Mỗi lựa chọn hết hạn sau 180 ngày. App chưa có nút xuất tệp như web.
+
 Trước khi gửi, khách đọc thông báo và chủ động đồng ý chia sẻ dữ liệu cho nhà cung cấp AI trong cuộc trò
 chuyện đang mở. Tra cứu bổ sung mặc định tắt. Màn hình hiện chi phí lấy từ server và hạn mức còn lại khi
 có sự kiện. Tìm kiếm có thể được hoàn phụ phí nếu lượt đó không cần tra cứu. Khi hết lượt, app hiển thị
@@ -45,6 +53,7 @@ Khách có thể chọn **Báo cáo nội dung không phù hợp** cả sau khi 
 | Phiên và quyền | `assistant.v1.routes.js`, `config/appAiChat.js` và `ownedConversations.js` giới hạn theo người dùng. `assistant.integration.test.js` kiểm cookie, đổi vai trò, cờ sai, đọc và gửi chéo tài khoản |
 | Quyền dịch vụ | Dùng chung `prepareAiChatRequest`, phân tầng, `aiChatLimiter`, `enforceAiCredits("chat")`, `meterAiUsage("ai_chat")` và `chatStream`. `aiCredits.integration`, `aiUsageMeter.integration` và kiểm thử v1 đối chiếu lượt, hoàn lượt, khóa và đo chi phí |
 | Web | `ai.controller.js` dùng cùng cơ chế sở hữu, sổ lượt và lưu hội thoại. `appChatPresentation.js` chỉ được gắn trên route app. `aiGuestAccess.integration` và `aiFeedbackTrace.integration` kiểm luồng cũ |
+| Trí nhớ AI | `aiMemories.integration` kiểm cookie, trường thừa, vai trò, cờ tắt, chéo tài khoản, đủ giá trị của web và việc chat ngừng đọc khi tắt. `assistantMemory.test.tsx` kiểm màn app |
 | Kiểm duyệt | `contentModeration.js` trả trạng thái cảnh báo, khóa hoặc cấm. `recordAssistantFeedback` ghi theo chủ và vai trò tin, đưa báo cáo vào hàng đợi. `assistantReports.integration` kiểm báo cáo đồng thời và gửi lại sau xử lý |
 | Phát hành | Tắt cờ để thu hồi truy cập ở yêu cầu kế tiếp. Kiểm tra luồng đang chạy và đối chiếu sổ lượt trước khi mở lại. Thay đổi dùng các trường hiện có của ChatConversation |
 
@@ -53,7 +62,7 @@ Khách có thể chọn **Báo cáo nội dung không phù hợp** cả sau khi 
 | Mã | Phạm vi và bằng chứng |
 | --- | --- |
 | LLM01 | Cấm truyền ngữ cảnh và công cụ tùy ý qua `assistantRequest`. `contextEnricher.js` và `pageContext.integration` xử lý nội dung ngoài luồng tin cậy |
-| LLM02 | Bộ lọc chủ sở hữu và DTO lịch sử. `assistant.integration` kiểm log bằng nội dung đánh dấu ở đầu vào và đầu ra. Lỗi phân tích SSE dùng thông báo cố định |
+| LLM02 | Bộ lọc chủ sở hữu và DTO lịch sử. Trí nhớ AI chỉ nhận lựa chọn có sẵn, không có chữ tự do. `assistant.integration` kiểm log bằng nội dung đánh dấu ở đầu vào và đầu ra. Lỗi phân tích SSE dùng thông báo cố định |
 | LLM03 | Dùng registry nhà cung cấp của web và thư viện Expo đã cài. `validate-tools.mjs` đối chiếu registry. `aiDeepseekTrial.integration` kiểm lựa chọn cấu hình bằng mô phỏng |
 | LLM04 | Ngoài phạm vi ghi kho tri thức, CMS và nhập dữ liệu. App chỉ đọc qua cơ chế tra cứu hiện hành |
 | LLM05 | `assistantOutput.js`, `appChatPresentation.js` và schema chặt lọc thẻ, liên kết và metadata. Hiển thị bằng Text. `assistantOutput.test`, `assistant.test.tsx` và kiểm thử v1 |

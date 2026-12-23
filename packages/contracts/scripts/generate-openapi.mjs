@@ -341,6 +341,16 @@ paths["/ai-conversations/{id}/reports"] = {
   post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
 };
 
+paths["/ai-memories/me"] = {
+  get: operation("ai_memory.read", bearer, "aiMemoryResponse"),
+  put: operation("ai_memory.consent", bearer, "aiMemoryResponse", "aiMemoryConsentRequest"),
+  delete: operation("ai_memory.clear", bearer, "aiMemoryResponse"),
+};
+paths["/ai-memories/me/{kind}"] = {
+  put: operation("ai_memory.save", bearer, "aiMemoryResponse", "aiMemoryRequest", contracts.aiMemoryParams),
+  delete: operation("ai_memory.remove", bearer, "aiMemoryResponse", null, contracts.aiMemoryParams),
+};
+
 paths["/coach-capabilities"] = {
   get: operation("coach.capabilities", bearer, "coachCapabilitiesResponse"),
 };
