@@ -31,6 +31,7 @@ Tính năng theo phiếu đo thành phần cơ thể của trang HLV trên web, 
 - Phiếu đang nhập nằm trong bộ nhớ của phiên đăng nhập (`MeasureWorkProvider`), không ghi xuống máy. Khóa màn hình hoặc
   chuyển app rồi quay lại vẫn còn. Đăng xuất hoặc hệ thống đóng app thì mất.
 - Đổi kỳ hoặc rời màn khi đang nhập dở thì hỏi trước. Mất mạng chỉ khóa nút lưu và gửi.
+- Khách không còn thuộc HLV thì app đóng phiếu và bỏ số đang nhập.
 - Màn hẹp hoặc chữ rất to thì ẩn hình cơ thể để ô nhập đủ rộng.
 
 ## Kiểm chứng

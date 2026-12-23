@@ -1,7 +1,7 @@
 import "../mealDevice";
 import NetInfo from "@react-native-community/netinfo";
 import type { CoachAssessment, CoachAssessmentSheet } from "@htcoaching/contracts";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { CoachClients } from "../../src/coach/CoachClients";
 import { coachMember, trainer } from "../coachFixtures";
@@ -25,8 +25,8 @@ const sheet: CoachAssessmentSheet = {
 const none: CoachAssessment = { weekStartDateKey: thisWeek, revision: 0, draft: null, published: null };
 
 type Write = { method: string; path: string; body: Record<string, unknown> };
-async function mount({ saved = none, write }: {
-  saved?: CoachAssessment; write?: (call: Write) => Response | Promise<Response> | undefined;
+async function mount({ saved = none, write, lost = () => false }: {
+  saved?: CoachAssessment; lost?: () => boolean; write?: (call: Write) => Response | Promise<Response> | undefined;
 } = {}) {
   const context = coachMember({ ...trainer, clientsEnabled: true });
   const calls: Write[] = [];
@@ -44,7 +44,8 @@ async function mount({ saved = none, write }: {
       return ok(current);
     }
     reads.push(path);
-    if (path === "/coach-clients") return ok([{ ...client, sessions: 6 }]);
+    if (path === "/coach-clients") return ok(lost() ? [] : [{ ...client, sessions: 6 }]);
+    if (lost()) return fail(404, "COACH_CLIENT_UNAVAILABLE", "Khách hàng không còn trong danh sách.");
     if (path === root || path === root + "?weekStartDateKey=" + thisWeek) return ok({ ...current, today, periods });
     if (path === root + "?weekStartDateKey=" + lastWeek) return ok({ ...none, weekStartDateKey: lastWeek, today, periods });
     if (path.startsWith("/coach-clients/" + client.id + "/body-assessments")) return ok(assessments);
@@ -207,11 +208,33 @@ it("mất mạng hoặc app xuống nền vẫn giữ phần đang nhập", asyn
   expect(calls).toHaveLength(1);
 });
 
-it("khách vừa đổi HLV thì báo rõ và không gửi tiếp", async () => {
-  const { calls } = await mount({ write: () => fail(404, "COACH_CLIENT_UNAVAILABLE", "Khách hàng không còn trong danh sách.") });
+it("khách vừa đổi HLV thì đóng phiếu, bỏ số đang nhập và không mở lại", async () => {
+  let lost = false;
+  const { calls, show } = await mount({ lost: () => lost, write: () => {
+    lost = true;
+    return fail(404, "COACH_CLIENT_UNAVAILABLE", "Khách hàng không còn trong danh sách.");
+  } });
   await type("Khối nạc tay trái (kg)", "3,1");
   await tap("Lưu nháp");
-  const notice = await screen.findByText("Khách hàng không còn trong danh sách.");
-  expect(within(notice).queryByLabelText("Gửi cho khách")).toBeNull();
+  expect(await screen.findByText("Khách hàng không còn trong danh sách.")).toBeVisible();
+  expect(screen.queryByLabelText("Khối nạc tay trái (kg)")).toBeNull();
+  expect(screen.queryByText(client.name)).toBeNull();
   expect(calls).toHaveLength(1);
+  await show(false);
+  await show(true);
+  expect(await screen.findByText("Khách của tôi")).toBeVisible();
+  expect(screen.queryByText(client.name)).toBeNull();
+});
+
+it("mở lại app mà khách đã đổi HLV thì không hiện tên và rời màn không hỏi", async () => {
+  let lost = false;
+  const { show } = await mount({ lost: () => lost });
+  await type("Khối nạc tay trái (kg)", "3,1");
+  await show(false);
+  lost = true;
+  await show(true);
+  expect(await screen.findByText("Khách hàng không còn trong danh sách.")).toBeVisible();
+  expect(screen.queryByText(client.name)).toBeNull();
+  await tap("Quay lại thành phần cơ thể");
+  expect(screen.queryByText("Bỏ phần đang nhập?")).toBeNull();
 });

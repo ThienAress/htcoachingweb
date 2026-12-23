@@ -21,7 +21,7 @@ import { TimeWarning } from "../workouts/TimeWarning";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
 import { ConfirmSheet } from "./ConfirmSheet";
-import { useMealAccessError } from "./mealAccess";
+import { lostAccess, useMealAccessError } from "./mealAccess";
 import { MeasuredDay } from "./MeasuredDay";
 import {
   measureFields, measureSheet, measureValues, missingMass, sameMeasures, useMeasureWork, wrongMeasure,
@@ -47,10 +47,10 @@ function SavedState({ draft, published }: CoachAssessment) {
 
 type FormProps = {
   client: SelectedClient; data: CoachAssessmentRead; openWeek: (week: string) => void;
-  store: (saved: CoachAssessment) => void; reload: () => void; sent: () => void;
+  store: (saved: CoachAssessment) => void; reload: () => void; sent: () => void; lost: () => void;
 };
 
-function MeasureForm({ client, data, openWeek, store, reload, sent }: FormProps) {
+function MeasureForm({ client, data, openWeek, store, reload, sent, lost }: FormProps) {
   const c = useTheme();
   const { session: { coachAssessments } } = useMember();
   const { work, setWork, requestId } = useMeasureWork();
@@ -84,6 +84,7 @@ function MeasureForm({ client, data, openWeek, store, reload, sent }: FormProps)
       await coachAssessments.publish(client.id, week, { ...body, requestId: requestId(JSON.stringify([client.id, week, body])) });
     },
     onSuccess: (_result, action) => { if (action === "publish") sent(); },
+    onError: error => { if (lostAccess(error)) lost(); },
     onSettled: () => { active.current = false; },
   });
   useMealAccessError(write.error, undefined, client.id);
@@ -195,7 +196,8 @@ export function AssessmentForm({ client, close }: { client: SelectedClient; clos
   const query = useClientRead(key, () => coachAssessments.read(client.id, week));
   const saving = useIsMutating({ mutationKey: writeKey(client.id) }) > 0;
   const saved = query.data;
-  const dirty = !!work && (!saved || !sameMeasures(work.values, measureValues(saved.draft ?? saved.published)));
+  const hidden = lostAccess(query.error);
+  const dirty = !hidden && !!work && (!saved || !sameMeasures(work.values, measureValues(saved.draft ?? saved.published)));
 
   function go({ week: next }: { week?: string }) {
     setLeaving(undefined);
@@ -215,11 +217,11 @@ export function AssessmentForm({ client, close }: { client: SelectedClient; clos
   return (
     <Page tab edge>
       <Header title="Nhập số đo" backLabel="Quay lại thành phần cơ thể" onBack={() => leave({})} />
-      <Text style={[type.body, styles.name]}>{client.name}</Text>
+      {!hidden && <Text style={[type.body, styles.name]}>{client.name}</Text>}
       <View style={{ flexGrow: 1, paddingHorizontal: saved ? 0 : 16 }}>
         <QueryContent query={query} loading="Đang tải phiếu đo…">
           {data => (
-            <MeasureForm key={data.weekStartDateKey} client={client} data={data} openWeek={next => leave({ week: next })} store={store}
+            <MeasureForm key={data.weekStartDateKey} client={client} data={data} openWeek={next => leave({ week: next })} store={store} lost={() => go({})}
               reload={() => { setWork(undefined); void query.refetch(); }} sent={() => {
                 setWork(undefined);
                 close("Đã gửi kết quả đo cho " + client.name + ".");
