@@ -165,7 +165,7 @@ function ConsentStep({ form }: Step) {
       <Flag form={form} name="allowAiAnalysis" title="Đồng ý để hệ thống phân tích dữ liệu"
         hint="Bắt buộc. Dùng khảo sát và đánh giá để gợi ý lộ trình phù hợp." />
       <Flag form={form} name="allowMediaStorage" title="Đồng ý lưu ảnh và video" hint="Không bắt buộc. Dùng để theo dõi tư thế." />
-      <Text style={type.small}>Ảnh tư thế hiện tải lên trên web.</Text>
+      <Text style={type.small}>Chụp ảnh ở mục Ảnh tư thế trong hồ sơ khách.</Text>
     </Section>
   );
 }
