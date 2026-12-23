@@ -50,6 +50,8 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "get /f1-customers/{id}/intake": [undefined, "f1IntakeResponse"],
     "patch /f1-customers/{id}/intake": ["f1IntakeDraftRequest", "f1IntakeResponse"],
     "post /f1-customers/{id}/intake/submit": ["f1IntakeRequest", "f1CustomerResponse"],
+    "get /f1-customers/{id}/assessment": [undefined, "f1AssessmentResponse"],
+    "put /f1-customers/{id}/assessment": ["f1AssessmentRequest", "f1AssessmentResponse"],
     "put /f1-customers/{id}/test-permission": ["f1TestPermissionRequest", "f1CustomerResponse"],
     "get /coach-online-workouts": [undefined, "coachOnlineWorkoutsResponse"],
     "get /coach-online-workouts/{clientId}/{dateKey}": [undefined, "coachOnlineWorkoutResponse"],

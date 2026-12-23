@@ -14,6 +14,7 @@ import { QueryContent } from "../ui/QueryContent";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { WorkoutTag } from "../workouts/WorkoutTag";
+import { openAssessment } from "./assessmentForm";
 import { genderLabels, permissions, readiness, stages } from "./labels";
 import { useF1Read } from "./queries";
 import { ReviewSheet } from "./ReviewSheet";
@@ -97,6 +98,14 @@ export function Detail({ id, message, say, close }: Props) {
       setWork({ survey: work });
     },
   });
+  const assess = useMutation({
+    networkMode: "always", onSettled,
+    mutationFn: async (customer: F1Customer) => openAssessment(id, customer.name, await f1Customers.assessment(id)),
+    onSuccess: work => {
+      say();
+      setWork({ assessment: work });
+    },
+  });
   const remove = useMutation({
     networkMode: "always", onSettled,
     mutationFn: async (_: F1Customer) => {
@@ -109,9 +118,9 @@ export function Detail({ id, message, say, close }: Props) {
     },
     onSuccess: (_, { name }) => close("Đã xóa " + name + ". Bạn có 7 ngày để khôi phục trong mục Khách đã xóa."),
   });
-  useMealAccessError(survey.error ?? remove.error);
-  const busy = survey.isPending || remove.isPending;
-  function run(mutation: typeof survey | typeof remove, customer: F1Customer) {
+  useMealAccessError(survey.error ?? assess.error ?? remove.error);
+  const busy = survey.isPending || assess.isPending || remove.isPending;
+  function run(mutation: { mutate: (customer: F1Customer) => void }, customer: F1Customer) {
     if (active.current) return;
     active.current = true;
     mutation.mutate(customer);
@@ -130,8 +139,7 @@ export function Detail({ id, message, say, close }: Props) {
           {customer => {
             const { stage, testPermission } = customer;
             const hold = testPermission === "hold_test";
-            const open = <Action big label={stage === "intake" ? "Làm khảo sát" : "Xem lại khảo sát"} tone={stage === "intake" ? "primary" : "secondary"}
-              busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />;
+            const assessing = stage === "assessment";
             return (
               <>
                 <View style={styles.hero}>
@@ -153,14 +161,19 @@ export function Detail({ id, message, say, close }: Props) {
                   </View>
                 )}
                 <View style={{ gap: 12 }}>
-                  {survey.error && <Notice>{userMessage(survey.error)}</Notice>}
-                  {(hold || (stage === "assessment" && customer.holdReasons.length > 0)) && (
+                  {(survey.error || assess.error) && <Notice>{userMessage((survey.error ?? assess.error)!)}</Notice>}
+                  {stage !== "intake" && stage !== "archived" && testPermission && !hold && (
+                    <Action big label={assessing ? "Đánh giá thể chất" : "Xem lại đánh giá thể chất"} tone={assessing ? "primary" : "secondary"}
+                      busy={assess.isPending} disabled={busy} onPress={() => run(assess, customer)} />
+                  )}
+                  {(hold || (assessing && customer.holdReasons.length > 0)) && (
                     <Action big tone={hold ? "primary" : "secondary"} label={hold ? "Xem xét và quyết định" : "Đổi quyết định"} disabled={busy}
                       onPress={() => setWork({ review: { note: "" } })} />
                   )}
-                  {open}
+                  <Action big label={stage === "intake" ? "Làm khảo sát" : "Xem lại khảo sát"} tone={stage === "intake" ? "primary" : "secondary"}
+                    busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />
                   {stage !== "intake" && stage !== "archived" && (
-                    <Text style={type.small}>Đánh giá thể chất, phân tích tự động và dự đoán kết quả hiện làm trên web.</Text>
+                    <Text style={type.small}>Phân tích tự động và dự đoán kết quả hiện làm trên web.</Text>
                   )}
                 </View>
                 <Progress stage={stage} />

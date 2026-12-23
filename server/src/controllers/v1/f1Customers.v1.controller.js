@@ -5,7 +5,7 @@ import {
 import { F1_INTAKE_DRAFT_ROOT_BY_STEP } from "../../constants/f1IntakeDraft.js";
 import F1Customer from "../../models/F1Customer.js";
 import {
-  auditContext, insertF1Customer, listDeletedF1Customers, restoreDeletedF1Customer, softDeleteF1Customer,
+  auditContext, insertF1Customer, listDeletedF1Customers, ownedF1Customer, restoreDeletedF1Customer, softDeleteF1Customer,
 } from "../../services/f1Customers.service.js";
 import {
   completeF1Intake, decideF1TestPermission, findLatestF1Intake, storeF1IntakeDraft,
@@ -35,15 +35,7 @@ async function detail(customer, known) {
   };
 }
 
-/** Khách của HLV khác trả cùng một lỗi với khách không tồn tại, để không dò được mã. */
-async function owned(req, { deleted = false } = {}) {
-  const customer = await F1Customer.findOne({ _id: req.params.id, assignedTrainerId: req.coach.id, deletedAt: null });
-  if (!customer) throw Object.assign(new Error("F1 customer not found"), { status: 404, code: "F1_CUSTOMER_NOT_FOUND" });
-  if (customer.softDeletedAt && !deleted) {
-    throw Object.assign(new Error("F1 customer is deleted"), { status: 409, code: "F1_CUSTOMER_SOFT_DELETED" });
-  }
-  return customer;
-}
+const owned = (req, options) => ownedF1Customer(req.params.id, req.coach.id, options);
 const change = (req, customer) => ({ customer, actor: req.coach, context: auditContext(req) });
 
 export const list = respond(f1CustomersResponse, async req => {

@@ -18,6 +18,7 @@ import { Header, IconButton, ListRow } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { WorkoutTag } from "../workouts/WorkoutTag";
+import { Assessment } from "./Assessment";
 import { CreateForm, emptyCustomer } from "./CreateForm";
 import { Deleted } from "./Deleted";
 import { Detail } from "./Detail";
@@ -109,6 +110,12 @@ export function F1Customers({ leave }: { leave: () => void }) {
   if (work.survey) return (
     <Survey work={work.survey} close={text => {
       setWork({ survey: undefined });
+      say(text);
+    }} />
+  );
+  if (work.assessment) return (
+    <Assessment work={work.assessment} close={text => {
+      setWork({ assessment: undefined });
       say(text);
     }} />
   );
