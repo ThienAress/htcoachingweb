@@ -42,7 +42,7 @@ it("chờ dữ liệu, tải lại sau lỗi, trạng thái trống rồi chụp
   const delayed = pending<Response>();
   fetchImpl.mockReturnValueOnce(delayed.promise).mockResolvedValueOnce(ok(emptyDay));
   await show();
-  expect(await screen.findByText(/Đang tải bữa ăn/)).toBeVisible();
+  expect(await screen.findByRole("progressbar", { name: "Đang tải bữa ăn" })).toBeVisible();
   delayed.resolve(fail(503, "UNAVAILABLE", "Thử lại sau nhé."));
   expect(await screen.findByText("Thử lại sau nhé.")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));

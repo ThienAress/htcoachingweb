@@ -1,6 +1,8 @@
 import type { MealDay, MealEntry, MealTotals } from "@htcoaching/contracts";
 import { Image } from "expo-image";
 import CheckCircle from "lucide-react-native/icons/circle-check";
+import Trash2 from "lucide-react-native/icons/trash-2";
+import { IconButton } from "../ui/Surfaces";
 import Pencil from "lucide-react-native/icons/pencil";
 import Clock from "lucide-react-native/icons/clock";
 import { useState } from "react";
@@ -36,6 +38,7 @@ type Props = {
   queue: MealQueue;
   edit: (target: Editor) => void;
   disabled: boolean;
+  offline?: boolean;
 };
 
 function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
@@ -60,7 +63,7 @@ function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
       <View style={styles.meta}>
         <View style={[styles.badge, { backgroundColor: c.successBg }]}>
           <CheckCircle color={c.success} size={14} />
-          <Text style={[type.caption, { color: c.success }]}>Đã gửi</Text>
+          <Text style={[type.caption, { color: c.success, flexShrink: 1 }]}>Đã gửi</Text>
         </View>
         {entry.mode === "recipe" && <Text style={type.small}>Công thức</Text>}
         {entry.status !== "eaten" && <Text style={type.small}>{labels[entry.status]}</Text>}
@@ -80,12 +83,15 @@ function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
   );
 }
 
-function LocalMeal({ job, queue, edit }: { job: Job; queue: MealQueue; edit?: () => void }) {
+function LocalMeal({ job, queue, edit, offline }: {
+  job: Job; queue: MealQueue; edit?: () => void; offline?: boolean;
+}) {
   const c = useTheme();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const pending = job.state === "waiting";
   const sending = job.state === "sending";
+  const waiting = offline ? "Chờ gửi" : "Đang chờ gửi";
   const title = job.kind === "meal" ? job.label : "Nộp dinh dưỡng";
   const preview = job.kind === "meal" && queue.photo(job);
   async function act(remove: boolean) {
@@ -98,25 +104,34 @@ function LocalMeal({ job, queue, edit }: { job: Job; queue: MealQueue; edit?: ()
     }
   }
   return (
-    <View style={layout.card}>
-      <View style={layout.row}>
-        <Text style={[type.heading, layout.fill]}>{title}</Text>
-        <View style={[styles.badge, { backgroundColor: c.warningBg }]}>
-          <Clock color={c.warning} size={16} />
-          <Text style={[type.caption, { color: c.warning }]} accessibilityLiveRegion="polite">
-            {sending ? "Đang gửi" : pending ? "Đang chờ gửi" : "Chưa gửi được"}
-          </Text>
+    <View style={layout.stack}>
+      <MealRow photo={preview && <Image style={styles.photo} source={{ uri: preview }} accessible
+        accessibilityLabel={"Ảnh " + title + " trên máy"} cachePolicy="none" contentFit="cover" />}>
+        <View style={{ gap: 4 }}>
+          <Text style={type.heading}>{title}</Text>
+          {job.kind === "meal" && (
+            <>
+              {job.body.mode === "manual" && <Text style={[type.body, { color: c.secondary }]}>{job.body.description}</Text>}
+              {job.body.mode === "follow_plan" && <Text style={type.body}>{labels[job.body.status]}</Text>}
+              {job.body.note ? <Text style={type.small}>{job.body.note}</Text> : null}
+            </>
+          )}
+          <View style={layout.row}>
+            <View style={[styles.badge, { backgroundColor: c.warningBg }]}>
+              <Clock color={c.warning} size={14} />
+              <Text style={[type.caption, { color: c.warning, flexShrink: 1 }]} accessibilityLiveRegion="polite">
+                {sending ? "Đang gửi" : pending ? waiting : "Chưa gửi được"}
+              </Text>
+            </View>
+            {job.kind === "meal" && !sending && !confirm && (
+              <IconButton label={"Bỏ khỏi hàng đợi " + title} soft style={{ marginBottom: -18 }}
+                onPress={() => setConfirm(true)}>
+                <Trash2 color={c.danger} size={18} />
+              </IconButton>
+            )}
+          </View>
         </View>
-      </View>
-      {job.kind === "meal" && (
-        <>
-          {job.body.mode === "manual" && <Text style={type.body}>{job.body.description}</Text>}
-          {job.body.mode === "follow_plan" && <Text style={type.body}>{labels[job.body.status]}</Text>}
-          {job.body.note ? <Text style={type.small}>{job.body.note}</Text> : null}
-          {preview ? <Image style={styles.photo} source={{ uri: preview }} accessible
-            accessibilityLabel={"Ảnh " + title + " trên máy"} cachePolicy="none" /> : null}
-        </>
-      )}
+      </MealRow>
       {job.message && <Notice>{job.message}</Notice>}
       {error ? <Notice>{error}</Notice> : null}
       {!sending && !pending && (
@@ -135,13 +150,13 @@ function LocalMeal({ job, queue, edit }: { job: Job; queue: MealQueue; edit?: ()
             <Action label="Xác nhận bỏ" tone="danger" onPress={() => act(true)} />
           </View>
         </>
-      ) : <Action label={job.kind === "meal" ? "Bỏ khỏi hàng đợi" : "Huỷ nộp"} tone="danger"
+      ) : job.kind === "submit" && <Action label="Huỷ nộp" tone="danger"
         accessibilityLabel={"Bỏ khỏi hàng đợi " + title} onPress={() => setConfirm(true)} />)}
     </View>
   );
 }
 
-export function MealList({ day, jobs, queue, edit, disabled }: Props) {
+export function MealList({ day, jobs, queue, edit, disabled, offline }: Props) {
   const meals = jobs.filter((job): job is MealJob => job.kind === "meal");
   const logged = day?.entries.filter(entry => !meals.some(job => job.id === entry.entryId)) ?? [];
   const submission = jobs.find(job => job.kind === "submit");
@@ -151,7 +166,7 @@ export function MealList({ day, jobs, queue, edit, disabled }: Props) {
         const body = job.body;
         const planned = body.mode === "follow_plan"
           ? day?.assignment?.meals.find(item => item.key === body.plannedMealKey) : undefined;
-        return <LocalMeal key={job.id} job={job} queue={queue}
+        return <LocalMeal key={job.id} job={job} queue={queue} offline={offline}
           edit={() => edit({ pending: job, planned })} />;
       })}
       {logged.map(entry => {

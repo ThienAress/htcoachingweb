@@ -61,18 +61,19 @@ type PageProps = {
   keyboardAvoided?: boolean;
   edge?: boolean;
   hero?: ReactNode;
+  heroColor?: string;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   contentStyle?: StyleProp<ViewStyle>;
 };
 
 export function Page({
   children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false,
-  edge, hero, scrollRef, contentStyle,
+  edge, hero, heroColor, scrollRef, contentStyle,
 }: PageProps) {
   const c = useTheme();
   const bottom = useContentBottom();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: hero ? c.ink : c.bg }}
+    <SafeAreaView style={{ flex: 1, backgroundColor: hero ? heroColor ?? c.ink : c.bg }}
       edges={tab ? ["left", "right", "top"] : undefined}>
       <ScrollView ref={scrollRef} style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={!keyboardAvoided}
@@ -80,7 +81,7 @@ export function Page({
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />
         ) : undefined}>
         {hero && (
-          <View style={[styles.hero, { backgroundColor: c.ink }]}><View style={styles.heroContent}>{hero}</View></View>
+          <View style={[styles.hero, { backgroundColor: heroColor ?? c.ink }]}><View style={styles.heroContent}>{hero}</View></View>
         )}
         <View style={[styles.content, !edge && styles.pad, tab && { paddingBottom: bottom }, contentStyle]}>
           {children}
@@ -100,9 +101,11 @@ export function Notice({ children, success = false }: { children: string; succes
   );
 }
 
-export function Skeleton({ height, width = "100%" }: { height: number; width?: ViewStyle["width"] }) {
+export function Skeleton({ height, width = "100%", radius = 14 }: {
+  height: number; width?: ViewStyle["width"]; radius?: number;
+}) {
   const c = useTheme();
-  return <View style={{ height, width, borderRadius: 14, backgroundColor: c.muted }} />;
+  return <View style={{ height, width, borderRadius: radius, backgroundColor: c.skeleton }} />;
 }
 
 export function Loading({ label }: { label: string }) {

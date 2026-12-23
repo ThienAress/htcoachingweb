@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 export const light = {
   ink: "#111111", ink2: "#1e1f22", ink3: "#2b2d31", brand: "#ff5a00",
   primary: "#c94300", pressed: "#a63700", tint: "#fff1e8", onTint: "#8f3000",
-  bg: "#f3f4f6", surface: "#ffffff", muted: "#eceef1", border: "#e1e4e8", strongBorder: "#7c858e",
+  skeleton: "#e3e6ea", bg: "#f3f4f6", surface: "#ffffff", muted: "#eceef1", border: "#e1e4e8", strongBorder: "#7c858e",
   text: "#17191c", secondary: "#565d64", carb: "#2b62c4", fat: "#e8ad00",
   success: "#047857", successBg: "#e3f4ec", warning: "#8a5a00", warningBg: "#fdf4e3",
   danger: "#b3261e", dangerBg: "#fdecea", onPrimary: "#ffffff", white: "#ffffff",
@@ -16,7 +16,7 @@ export const light = {
 
 export const dark: typeof light = {
   ...light,
-  bg: "#111111", surface: "#1c1d20", muted: "#2a2c30", border: "#33363b", strongBorder: "#80878f",
+  skeleton: "#33363b", bg: "#111111", surface: "#1c1d20", muted: "#2a2c30", border: "#33363b", strongBorder: "#80878f",
   text: "#f4f5f7", secondary: "#b3bac1", primary: "#ff7b2c", onPrimary: "#111111",
   tint: "#3b1e0d", onTint: "#ffb48a", success: "#34d399", successBg: "#0f2a20",
   carb: "#6ea0ff", fat: "#f5c33d", warning: "#f5b83d", warningBg: "#2e2410",
