@@ -1,11 +1,15 @@
 import type { MealDay, MealEntry, MealTotals } from "@htcoaching/contracts";
 import { Image } from "expo-image";
 import CheckCircle from "lucide-react-native/icons/circle-check";
+import Pencil from "lucide-react-native/icons/pencil";
 import Clock from "lucide-react-native/icons/clock";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { userMessage } from "../api/client";
-import { color, radius, size, space, type } from "../theme";
+import { hour } from "../ui/dates";
+import { amount } from "../ui/Nutrition";
+import { MealRow } from "./MealRow";
+import { space, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import type { Editor } from "./MealCapture";
@@ -13,16 +17,15 @@ import { MealPhoto } from "./MealPhoto";
 import type { MealQueue } from "./queue";
 import type { Job, MealJob } from "./storage";
 
-const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const labels = { eaten: "Đã ăn", skipped: "Bỏ bữa", changed: "Đã điều chỉnh" };
 
 export function Totals({ value }: { value: MealTotals }) {
   return (
     <View style={styles.totals}>
-      <Text style={layout.accent}>{number.format(value.calories)} kcal</Text>
-      <Text style={type.small}>Đạm {number.format(value.protein)} g</Text>
-      <Text style={type.small}>Tinh bột {number.format(value.carb)} g</Text>
-      <Text style={type.small}>Béo {number.format(value.fat)} g</Text>
+      <Text style={layout.accent}>{amount(value.calories)} kcal</Text>
+      <Text style={type.small}>Đạm {amount(value.protein)} g</Text>
+      <Text style={type.small}>Tinh bột {amount(value.carb)} g</Text>
+      <Text style={type.small}>Béo {amount(value.fat)} g</Text>
     </View>
   );
 }
@@ -36,30 +39,49 @@ type Props = {
 };
 
 function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
+  const c = useTheme();
   const name = entry.mealName || entry.label;
-  return (
-    <View style={layout.card}>
+  const detail = (
+    <>
       <View style={layout.row}>
-        <Text style={[type.heading, layout.fill]}>{name}</Text>
-        <View style={[styles.badge, styles.sent]}>
-          <CheckCircle color={color.success} size={16} />
-          <Text style={[type.caption, styles.success]}>Đã gửi</Text>
-        </View>
+        <Text style={[type.label, { fontSize: 17, lineHeight: 24 }]}>{name}</Text>
+        {entry.recordedAt && <Text style={type.small}>{hour.format(new Date(entry.recordedAt))}</Text>}
       </View>
-      <Text style={type.small}>{entry.mode === "recipe" ? "Công thức · " : ""}{labels[entry.status]}</Text>
-      {entry.description ? <Text style={type.body}>{entry.description}</Text> : null}
+      {entry.description ? <Text style={[type.body, { color: c.secondary }]}>{entry.description}</Text> : null}
       {entry.actualFoods.map(item => (
-        <Text style={type.body} key={item.foodId}>{item.label} · {item.amountGrams} g</Text>
+        <Text style={[type.body, { color: c.secondary }]} key={item.foodId}>
+          {item.label} · {amount(item.amountGrams)} g
+        </Text>
       ))}
       {entry.note ? <Text style={type.small}>{entry.note}</Text> : null}
-      {entry.photoId && <MealPhoto key={entry.photoId} id={entry.photoId} label={name} />}
-      {entry.status === "eaten" && entry.actualTotals && <Totals value={entry.actualTotals} />}
-      {edit && <Action label="Sửa bữa ăn" accessibilityLabel={"Sửa " + name} onPress={edit} />}
-    </View>
+      {entry.status === "eaten" && entry.actualTotals && (
+        <Text style={[type.label, { marginTop: 4, fontSize: 15 }]}>{amount(entry.actualTotals.calories)} kcal</Text>
+      )}
+      <View style={styles.meta}>
+        <View style={[styles.badge, { backgroundColor: c.successBg }]}>
+          <CheckCircle color={c.success} size={14} />
+          <Text style={[type.caption, { color: c.success }]}>Đã gửi</Text>
+        </View>
+        {entry.mode === "recipe" && <Text style={type.small}>Công thức</Text>}
+        {entry.status !== "eaten" && <Text style={type.small}>{labels[entry.status]}</Text>}
+        {edit && <Pencil size={16} color={c.secondary} />}
+      </View>
+    </>
+  );
+  return (
+    <MealRow photo={entry.photoId && <MealPhoto tile key={entry.photoId} id={entry.photoId} label={name} />}>
+      {edit ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={"Sửa " + name} onPress={edit}
+          style={{ minHeight: 104, justifyContent: "center" }}>
+          {detail}
+        </Pressable>
+      ) : detail}
+    </MealRow>
   );
 }
 
 function LocalMeal({ job, queue, edit }: { job: Job; queue: MealQueue; edit?: () => void }) {
+  const c = useTheme();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const pending = job.state === "waiting";
@@ -79,9 +101,9 @@ function LocalMeal({ job, queue, edit }: { job: Job; queue: MealQueue; edit?: ()
     <View style={layout.card}>
       <View style={layout.row}>
         <Text style={[type.heading, layout.fill]}>{title}</Text>
-        <View style={styles.badge}>
-          <Clock color={color.primary} size={16} />
-          <Text style={[type.caption, styles.orange]} accessibilityLiveRegion="polite">
+        <View style={[styles.badge, { backgroundColor: c.warningBg }]}>
+          <Clock color={c.warning} size={16} />
+          <Text style={[type.caption, { color: c.warning }]} accessibilityLiveRegion="polite">
             {sending ? "Đang gửi" : pending ? "Đang chờ gửi" : "Chưa gửi được"}
           </Text>
         </View>
@@ -124,12 +146,7 @@ export function MealList({ day, jobs, queue, edit, disabled }: Props) {
   const logged = day?.entries.filter(entry => !meals.some(job => job.id === entry.entryId)) ?? [];
   const submission = jobs.find(job => job.kind === "submit");
   return (
-    <View style={layout.stack}>
-      <View style={layout.row}>
-        <Text style={type.heading} accessibilityRole="header">Bữa đã ghi</Text>
-        <Text style={type.small}>{meals.length + logged.length}/10 bữa</Text>
-      </View>
-      {!meals.length && !logged.length && day && <Text style={type.body}>Bạn chưa ghi bữa nào trong ngày.</Text>}
+    <View style={{ gap: 24 }}>
       {meals.map(job => {
         const body = job.body;
         const planned = body.mode === "follow_plan"
@@ -150,12 +167,10 @@ export function MealList({ day, jobs, queue, edit, disabled }: Props) {
 
 const styles = StyleSheet.create({
   totals: { flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs, alignItems: "baseline" },
-  photo: { height: size.thumb, width: size.thumb, borderRadius: radius.md },
+  photo: { height: 104, width: 104, borderRadius: 18 },
+  meta: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 4 },
   badge: {
-    flexDirection: "row", alignItems: "center", gap: space.xs, backgroundColor: color.subtle,
-    paddingVertical: space.xs, paddingHorizontal: space.sm, borderRadius: radius.lg,
+    flexDirection: "row", alignItems: "center", gap: space.xs, maxWidth: "100%",
+    paddingVertical: space.xs, paddingHorizontal: space.sm, borderRadius: 16,
   },
-  sent: { backgroundColor: color.successBg },
-  success: { color: color.success },
-  orange: { color: color.primary },
 });

@@ -57,7 +57,7 @@ it("chờ dữ liệu, tải lại sau lỗi, trạng thái trống rồi chụp
   expect(screen.getByText("Cơm cá")).toBeVisible();
   expect(device.queue.snapshot()).toHaveLength(1);
   expect(JSON.stringify(device.queue.snapshot())).not.toContain("file:");
-  await fireEvent.press(screen.getByText("Nộp dinh dưỡng"));
+  await fireEvent.press(screen.getByLabelText("Nộp dinh dưỡng"));
   await fireEvent.press(screen.getByText("Xác nhận nộp"));
   expect(device.queue.snapshot().map(row => row.kind)).toEqual(["meal", "submit"]);
 });

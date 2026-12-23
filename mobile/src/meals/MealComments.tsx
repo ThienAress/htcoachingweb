@@ -6,7 +6,9 @@ import { Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { useMealAccessError } from "../coach/mealAccess";
-import { type } from "../theme";
+import { type, useTheme } from "../theme";
+import { Sheet } from "../ui/Surfaces";
+import MessageCircle from "lucide-react-native/icons/message-circle";
 import { Action, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
@@ -21,6 +23,7 @@ export function MealComments({ journalId }: { journalId: string }) {
 type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean };
 
 export function ReportComments({ targetId, weekly = false, workout = false, coach = false }: CommentProps) {
+  const c = useTheme();
   const { session: { meals, coachMeals }, profile } = useMember();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
@@ -74,7 +77,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
   }
   const busy = mutation.isPending || query.isFetching;
   return (
-    <View style={layout.card}>
+    <Sheet style={{ padding: 16, gap: 12 }}>
       <Text style={type.heading} accessibilityRole="header">
         {workout ? "Trao đổi về giáo án" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
@@ -85,22 +88,28 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
               {workout ? "Chưa có nhận xét về giáo án." : weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
             </Text>}
             {thread.items.map(item => (
-              <View key={item.id} style={layout.stack}>
-                <Text style={layout.accent}>
-                  {item.isMine ? "Bạn" : item.actorRole === "user" ? "Khách hàng" :
-                    item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
-                </Text>
-                <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
-                <Text style={type.small}>
-                  {dateTime.format(new Date(item.createdAt))}{item.editedAt ? " · Đã sửa" : ""}
-                </Text>
-                {!coach && thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
-                  <View style={layout.row}>
-                    <Action label="Sửa trả lời" disabled={busy} onPress={() => change({ item, remove: false })} />
-                    <Action label="Xoá trả lời" tone="danger" disabled={busy}
-                      onPress={() => change({ item, remove: true })} />
-                  </View>
-                )}
+              <View key={item.id} style={{ flexDirection: "row", gap: 12 }}>
+                <View style={{ backgroundColor: c.ink, width: 32, height: 32, borderRadius: 16,
+                  alignItems: "center", justifyContent: "center" }}>
+                  <MessageCircle color={c.white} size={18} />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[type.label, { fontSize: 14 }]}>
+                    {item.isMine ? "Bạn" : item.actorRole === "user" ? "Khách hàng" :
+                      item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
+                  </Text>
+                  <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
+                  <Text style={type.small}>
+                    {dateTime.format(new Date(item.createdAt))}{item.editedAt ? " · Đã sửa" : ""}
+                  </Text>
+                  {!coach && thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
+                    <View style={layout.row}>
+                      <Action label="Sửa trả lời" disabled={busy} onPress={() => change({ item, remove: false })} />
+                      <Action label="Xoá trả lời" tone="danger" disabled={busy}
+                        onPress={() => change({ item, remove: true })} />
+                    </View>
+                  )}
+                </View>
               </View>
             ))}
             <Pager page={page} onPage={setPage} count={Math.ceil(thread.pagination.total / thread.pagination.limit)}
@@ -126,6 +135,6 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
           </>
         )}
       </QueryContent>
-    </View>
+    </Sheet>
   );
 }

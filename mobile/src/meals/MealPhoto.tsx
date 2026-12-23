@@ -10,9 +10,9 @@ import { useMealAccessError } from "../coach/mealAccess";
 import { color, radius, size, space, type } from "../theme";
 import { Action, Loading } from "../ui/controls";
 
-type PhotoProps = { id: string; label: string; coachJournalId?: string; coachClientId?: string };
+type PhotoProps = { tile?: boolean; id: string; label: string; coachJournalId?: string; coachClientId?: string };
 
-export function MealPhoto({ id, label, coachJournalId, coachClientId }: PhotoProps) {
+export function MealPhoto({ tile, id, label, coachJournalId, coachClientId }: PhotoProps) {
   const { session, profile } = useMember();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -56,7 +56,7 @@ export function MealPhoto({ id, label, coachJournalId, coachClientId }: PhotoPro
       </View>
     );
     return (
-      <Image accessible accessibilityLabel={"Ảnh " + label} style={large ? styles.full : styles.thumb}
+      <Image accessible accessibilityLabel={"Ảnh " + label} style={large ? styles.full : [styles.thumb, tile && styles.tile]}
         contentFit={large ? "contain" : "cover"} cachePolicy="memory" source={{ uri: link.data.url }}
         recyclingKey={id} onError={renew} onLoad={() => setRetried(false)} />
     );
@@ -93,6 +93,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
   full: { flex: 1, width: "100%" },
+  tile: { width: 104, height: 104, borderRadius: 18 },
   thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.md, backgroundColor: color.muted },
-  problem: { gap: space.sm, padding: space.sm },
+  problem: { maxWidth: 130, gap: space.sm, padding: space.sm },
 });
