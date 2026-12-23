@@ -2,11 +2,12 @@ import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import type { ReactNode } from "react";
 import {
-  Pressable, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions,
+  Pressable, StyleSheet, Switch, TextInput, View, useWindowDimensions,
   type StyleProp, type SwitchProps, type TextInputProps, type ViewStyle,
 } from "react-native";
 import { font, size, type, useTheme } from "../theme";
 import { IconButton } from "./Surfaces";
+import { Text } from "./Text";
 
 export function Input({ label, hideLabel, leading, trailing, style, containerStyle, boxStyle, ...props }: TextInputProps & {
   boxStyle?: StyleProp<ViewStyle>;
@@ -45,10 +46,10 @@ export function Chip({ selected, onPress, label, disabled, multiple, accessibili
   return (
     <Pressable accessibilityRole={multiple ? "checkbox" : "radio"} accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ checked: selected, disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.chip, { backgroundColor: selected ? c.ink : soft ? c.muted : c.surface },
+      style={({ pressed }) => [styles.chip, { backgroundColor: selected ? c.picked : soft ? c.muted : c.surface },
         !!icon && { flexDirection: "row", gap: 8 }, style, (pressed || disabled) && { opacity: 0.7 }]}>
       {icon}
-      <Text style={[styles.choice, { color: selected ? c.white : c.text }]}>{label}</Text>
+      <Text style={[styles.choice, { color: selected ? c.onPicked : c.text }]}>{label}</Text>
     </Pressable>
   );
 }

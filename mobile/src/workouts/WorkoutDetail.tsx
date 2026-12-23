@@ -1,11 +1,12 @@
 import type { WorkoutPlan } from "@htcoaching/contracts";
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { ReportComments } from "../meals/MealComments";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import { displayDay, planStatus, sectionLabel } from "./labels";
+import { Text } from "../ui/Text";
 
 type Entry = WorkoutPlan["sections"][number]["exercises"][number];
 const marks = { pass: "Đạt", fail: "Cần cải thiện", "": "" };

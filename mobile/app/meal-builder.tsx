@@ -1,7 +1,7 @@
 import { isMealPlanPreferenceConfirmed, type MealSettings, type MealTotals } from "@htcoaching/contracts";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { ManualMenu } from "../src/nutrition/ManualMenu";
 import { Preferences, PreferenceSummary } from "../src/nutrition/Preferences";
@@ -12,6 +12,7 @@ import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Action, Notice, Page } from "../src/ui/controls";
 import { Segments } from "../src/ui/Inputs";
 import { Header, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { useOffline } from "../src/ui/useOffline";
 
 function Builder({ settings, offline, status }: { settings: MealSettings; offline: boolean; status: ReactNode }) {

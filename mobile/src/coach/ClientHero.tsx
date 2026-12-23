@@ -1,9 +1,10 @@
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { IconButton } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { useAndroidBack } from "../ui/useAndroidBack";
 
 /** Đầu trang nền đen của một khách. Không có `name` khi HLV đã mất quyền xem khách này. */

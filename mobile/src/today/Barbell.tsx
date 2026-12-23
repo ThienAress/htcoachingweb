@@ -1,7 +1,8 @@
 import type { Today } from "@htcoaching/contracts";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { font, type, useTheme } from "../theme";
+import { Text } from "../ui/Text";
 
 const plates = [
   { x: 101, y: 10, w: 20 }, { x: 81, y: 26, w: 17 }, { x: 65, y: 42, w: 13 },

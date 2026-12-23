@@ -1,6 +1,6 @@
 import type { MealEntry, MealRequest, PlannedMeal } from "@htcoaching/contracts";
 import { useRef, useState } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { space, type, useTheme } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
@@ -8,6 +8,7 @@ import { fullDate, vietnamDateKey } from "../ui/dates";
 import { Chip, Segments } from "../ui/Inputs";
 import { amount } from "../ui/Nutrition";
 import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { useReducedMotion } from "../ui/useAccessibility";
 import type { MealDraft } from "./MealLaunch";
 import { CatalogPicker, Choice, Field } from "./fields";
@@ -172,7 +173,7 @@ export function MealCapture({ draft, camera, queue, dateKey, dateError, availabl
                     keyboardType="decimal-pad" onChangeText={value => setAmounts({ ...amounts, [food.foodId]: value })} />
                 ))}
                 {meal && status !== "skipped" && <Text style={type.small}>
-                  Theo thực đơn · {amount(meal.totals.calories)} kcal
+                  Theo thực đơn: {amount(meal.totals.calories)} kcal
                 </Text>}
               </>
             )}

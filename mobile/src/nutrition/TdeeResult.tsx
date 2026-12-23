@@ -1,12 +1,13 @@
 import type { MealTotals } from "@htcoaching/contracts";
 import CircleCheckBig from "lucide-react-native/icons/circle-check-big";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Action, Page } from "../ui/controls";
 import { amount, MacroBar } from "../ui/Nutrition";
 import { Header, Sheet } from "../ui/Surfaces";
 import { macroText, type estimate } from "./targets";
+import { Text } from "../ui/Text";
 
 const bands: Record<string, string> = {
   sedentary: "Ít vận động", light: "Vận động nhẹ", moderate: "Vận động vừa",

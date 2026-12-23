@@ -2,7 +2,7 @@ import type { CatalogReview, CatalogReviewRequest } from "@htcoaching/contracts"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Star from "lucide-react-native/icons/star";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { ReviewTarget } from "../api/catalogReviews";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/member";
@@ -12,6 +12,7 @@ import { readable, ReadStatus, sessionRead } from "./Catalog";
 import { Action, Notice } from "./controls";
 import { shortDate } from "./dates";
 import { layout, Pager } from "./QueryContent";
+import { Text } from "./Text";
 import { useOffline } from "./useOffline";
 
 function Review({ review }: { review: CatalogReview }) {

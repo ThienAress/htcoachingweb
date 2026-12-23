@@ -2,7 +2,7 @@ import type { WeeklyCheckin, WeeklyMeasurements } from "@htcoaching/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import MessageCircle from "lucide-react-native/icons/message-circle";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ApiError } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
@@ -15,6 +15,7 @@ import { ConfirmMissing, SaveFailure } from "./ReportFields";
 import { StatusBanner } from "./StatusBanner";
 import { useReportWrite } from "./useReportWrite";
 import { formValues, lockMessage, measurements, measures, waistHipRatio, type WeekValues } from "./weekly";
+import { Text } from "../ui/Text";
 
 type Change = {
   action: "save" | "submit" | "correct";
@@ -146,7 +147,7 @@ export function WeeklyForm({ week, future, onDirty, reload }: Props) {
       </View>
       {week.trainerReview && !self && (
         <View style={styles.review}>
-          <View style={[styles.avatar, { backgroundColor: c.ink }]}><MessageCircle color={c.white} size={20} /></View>
+          <View style={[styles.avatar, { backgroundColor: c.panel }]}><MessageCircle color={c.white} size={20} /></View>
           <View style={[styles.bubble, { backgroundColor: c.muted }]}>
             <Text style={[type.label, { fontSize: 14 }]} accessibilityRole="header">
               Nhận xét của HLV{week.trainerReview.rating !== null && `, ${week.trainerReview.rating}/10`}

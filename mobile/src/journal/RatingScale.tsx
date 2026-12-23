@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { font, type, useTheme } from "../theme";
+import { Text } from "../ui/Text";
 
 export function RatingScale({ label, choices, value, disabled, onChange }: {
   label: string; choices: readonly string[]; value: number; disabled: boolean; onChange: (index: number) => void;
@@ -11,12 +12,12 @@ export function RatingScale({ label, choices, value, disabled, onChange }: {
       <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {choices.map((choice, index) => {
           const selected = index === value;
-          const foreground = selected ? c.white : c.text;
+          const foreground = selected ? c.onPicked : c.text;
           return (
             <Pressable key={choice} accessibilityRole="radio" accessibilityLabel={choice} disabled={disabled}
               accessibilityHint={selected && !disabled ? "Chạm lại để bỏ chọn" : undefined}
               accessibilityState={{ checked: selected, disabled }} onPress={() => onChange(index)}
-              style={({ pressed }) => [styles.level, { backgroundColor: selected ? c.ink : c.muted },
+              style={({ pressed }) => [styles.level, { backgroundColor: selected ? c.picked : c.muted },
                 (pressed || (disabled && !selected)) && { opacity: 0.6 }]}>
               <Text style={[styles.number, { color: foreground }]}>{index + 1}</Text>
               <Text style={[styles.name, { color: foreground }]}>{choice}</Text>

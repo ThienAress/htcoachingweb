@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { useInbox } from "../src/notifications/NotificationBell";
@@ -12,6 +12,7 @@ import { Action, Page, Notice } from "../src/ui/controls";
 import { hour, shiftDateKey, shortDate, vietnamDateKey } from "../src/ui/dates";
 import { Chip } from "../src/ui/Inputs";
 import { Header, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 import { layout, Pager, QueryContent } from "../src/ui/QueryContent";
 

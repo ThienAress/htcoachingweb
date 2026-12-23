@@ -1,6 +1,6 @@
 import type { CoachClient, ProgressDays } from "@htcoaching/contracts";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { ReportComments } from "../meals/MealComments";
 import { dayLabel } from "../progress/chart";
@@ -9,6 +9,7 @@ import { font, type, useTheme } from "../theme";
 import { Page } from "../ui/controls";
 import { Segments } from "../ui/Inputs";
 import { QueryContent } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { DayControls, WeekStrip } from "../ui/WeekStrip";
 import { ClientHero } from "./ClientHero";

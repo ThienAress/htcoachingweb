@@ -2,10 +2,11 @@ import type { LucideIcon } from "lucide-react-native";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Notice } from "../ui/controls";
 import { IconButton } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { Meter } from "../ui/Tracking";
 import { invalidNumber, numberText, numberValue, rangeMessage, type Numeric } from "./numbers";
 

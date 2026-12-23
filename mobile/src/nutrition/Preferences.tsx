@@ -2,13 +2,14 @@ import { mealPreferencesRequest, type MealPreferences, type MealSettings } from 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { Chip, Input } from "../ui/Inputs";
 import { ConfirmBox } from "./ConfirmBox";
+import { Text } from "../ui/Text";
 
 const statusLabels = { none_known: "Chưa biết dị ứng nào", declared: "Có dị ứng", unsure: "Chưa chắc" };
 const labels = {
@@ -28,9 +29,9 @@ export function PreferenceSummary({ value }: { value: Props["initial"] }) {
     <View>
       <Text style={type.label}>Điều kiện ăn</Text>
       <Text style={type.small}>{value.allergyStatus ? statusLabels[value.allergyStatus] : "Chưa xác nhận dị ứng."}</Text>
-      {!!exclusions.length && <Text style={type.small}>Loại trừ · {exclusions.join(", ")}</Text>}
+      {!!exclusions.length && <Text style={type.small}>Loại trừ: {exclusions.join(", ")}</Text>}
       {!!value.budgetVndPerDay && (
-        <Text style={type.small}>Tiền ăn mỗi ngày · {money(value.budgetVndPerDay)} đồng</Text>
+        <Text style={type.small}>Tiền ăn mỗi ngày: {money(value.budgetVndPerDay)} đồng</Text>
       )}
     </View>
   );

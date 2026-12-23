@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { type } from "../src/theme";
 import { Catalog, sessionRead } from "../src/ui/Catalog";
 import { layout } from "../src/ui/QueryContent";
+import { Text } from "../src/ui/Text";
 import { displayDay, planStatus } from "../src/workouts/labels";
 
 export default function WorkoutPlans() {

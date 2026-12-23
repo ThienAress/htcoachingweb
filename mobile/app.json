@@ -2,6 +2,7 @@
   "expo": {
     "name": "HT Coaching",
     "slug": "htcoaching",
+    "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
       "expo-secure-store",

@@ -1,14 +1,15 @@
 import type { NotificationPreferences, NotificationPreferencesRequest } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { PushSettings } from "../push/PushSettings";
-import { size, space, type } from "../theme";
+import { size, space, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { Toggle } from "../ui/Inputs";
 import { layout, QueryContent } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 
 const inApp = [
   ["inAppEnabled", "Bật thông báo trong ứng dụng"],
@@ -22,6 +23,7 @@ const byEmail = [
 ] as const;
 
 export function Preferences() {
+  const c = useTheme();
   const { session, profile } = useMember();
   const client = useQueryClient();
   const queryKey = ["notification-preferences", profile.id];
@@ -91,7 +93,7 @@ export function Preferences() {
             {!email && session.device && <PushSettings push={session.device.push} />}
             <Action label={email ? "Thông báo trong ứng dụng" : "Email thông báo"} disabled={busy}
               style={{ marginHorizontal: space.lg }} onPress={() => { reset(); setEmail(!email); }} />
-            <View style={layout.card}>
+            <View style={[layout.card, { backgroundColor: c.surface }]}>
               <Text style={type.heading} accessibilityRole="header">
                 {email ? "Email thông báo" : "Thông báo trong ứng dụng"}
               </Text>

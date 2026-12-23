@@ -1,11 +1,12 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { space, type, useTheme } from "../theme";
 import { Action, Loading, Notice } from "./controls";
 import { layout } from "./QueryContent";
+import { Text } from "./Text";
 
 export function TrackingHeader({ title }: { title: string }) {
   return (

@@ -1,7 +1,7 @@
 import { busyTimesQuery, type TrainingBooking } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { maskTime } from "../coach/time";
 import { Field } from "../meals/fields";
@@ -9,6 +9,7 @@ import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { shiftDateKey } from "../ui/dates";
 import { layout, QueryContent } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { displayDay } from "./labels";
 

@@ -1,9 +1,10 @@
 import WifiOff from "lucide-react-native/icons/wifi-off";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { dark, font, type, useTheme } from "../theme";
 import { hour } from "../ui/dates";
 import { Skeleton } from "../ui/controls";
 import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 export function OfflineMeals({ updatedAt }: { updatedAt: number }) {
   return (

@@ -1,7 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Image, type ImageProps } from "expo-image";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
 import { size, space, type, useTheme } from "../theme";
@@ -9,6 +9,7 @@ import { Action, Loading, Notice } from "./controls";
 import { useContentBottom } from "./insets";
 import { layout, Pager } from "./QueryContent";
 import { Header } from "./Surfaces";
+import { Text } from "./Text";
 import { TrackingHeader } from "./Tracking";
 
 // Chỉ giữ bản đã xem trong RAM của phiên. Lỗi quyền hoặc nội dung bị gỡ phải ẩn bản cũ.

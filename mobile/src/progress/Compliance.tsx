@@ -1,7 +1,8 @@
 import type { Progress } from "@htcoaching/contracts";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { Meter } from "../ui/Tracking";
 
 export function Compliance({ data }: { data: Progress }) {

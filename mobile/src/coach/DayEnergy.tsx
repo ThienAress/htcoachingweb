@@ -1,9 +1,10 @@
 import type { MealTotals } from "@htcoaching/contracts";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { font, type, useTheme } from "../theme";
 import { amount } from "../ui/Nutrition";
 import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 /** Tổng năng lượng khách đã ăn trong ngày, kèm vòng phần trăm khi có thực đơn được giao. */
 export function DayEnergy({ value, target }: { value: MealTotals; target: MealTotals | null }) {

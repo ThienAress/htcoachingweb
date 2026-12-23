@@ -3,7 +3,7 @@ import X from "lucide-react-native/icons/x";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { HabitList } from "../src/journal/HabitList";
 import { WellnessForm } from "../src/journal/WellnessForm";
@@ -16,6 +16,7 @@ import { dateTime, dayTitle } from "../src/ui/dates";
 import { Segments } from "../src/ui/Inputs";
 import { layout } from "../src/ui/QueryContent";
 import { IconButton, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { TrackingResult } from "../src/ui/Tracking";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 

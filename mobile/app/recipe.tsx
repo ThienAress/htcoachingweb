@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMealLaunch } from "../src/meals/MealLaunch";
 import { RecipeActions, RecipeBookmark, RecipeSource } from "../src/nutrition/RecipeActions";
 import { RecipeImage, recipeLabel, RecipeNutrition } from "../src/nutrition/RecipeInfo";
@@ -13,6 +13,7 @@ import { Action, Page } from "../src/ui/controls";
 import { NutrientGrid } from "../src/ui/Nutrition";
 import { layout } from "../src/ui/QueryContent";
 import { Header, IconButton, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 
 export default function Recipe() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -30,7 +31,7 @@ export default function Recipe() {
       <View style={{ padding: 20 }}>{status}</View>
     </Page>
   );
-  const details = [item.category, item.area].filter(Boolean).map(recipeLabel).join(" · ");
+  const details = [item.category, item.area].filter(Boolean).map(recipeLabel).join(", ");
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
       <View style={styles.cover}>
@@ -57,7 +58,7 @@ export default function Recipe() {
           <Text style={[type.title, { marginBottom: 4 }]} accessibilityRole="header">Nguyên liệu</Text>
           {!item.ingredients.length && <Text style={type.small}>Chưa có danh sách nguyên liệu.</Text>}
           {item.ingredients.map(({ name, measure }, index) => (
-            <View key={index} accessible accessibilityLabel={[name, measure].filter(Boolean).join(" · ")}
+            <View key={index} accessible accessibilityLabel={[name, measure].filter(Boolean).join(": ")}
               style={[styles.ingredient, index > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
               <Text style={[type.body, { fontSize: 16, flexShrink: 1 }]}>{name}</Text>
               {!!measure && <Text style={[type.label, { maxWidth: "50%", textAlign: "right" }]}>{measure}</Text>}
@@ -77,7 +78,7 @@ export default function Recipe() {
         )}
         <View style={layout.stack}>
           {!!details && <Text style={type.body}>{details}</Text>}
-          {!!item.tags.length && <Text style={type.small}>{item.tags.map(recipeLabel).join(" · ")}</Text>}
+          {!!item.tags.length && <Text style={type.small}>{item.tags.map(recipeLabel).join(", ")}</Text>}
           {item.nutrition && <RecipeNutrition value={item.nutrition} />}
           {mode !== "public" && <RecipeActions key={item.id} item={item} />}
           {item.sourceUrl && <RecipeSource key={item.sourceUrl} url={item.sourceUrl} />}

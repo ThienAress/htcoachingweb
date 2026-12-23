@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
 import { Choice, Field } from "../meals/fields";
 import { type } from "../theme";
 import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
 import { useCatalog } from "../ui/CatalogAccess";
 import { Action, Page } from "../ui/controls";
 import { layout, Pager } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { muscleLabel, sectionLabel } from "./labels";
 import { muscleGroups, workoutSections, type PlanEntry } from "./planner";

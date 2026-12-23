@@ -7,7 +7,7 @@ import Send from "lucide-react-native/icons/send";
 import Flag from "lucide-react-native/icons/flag";
 import { useRef, useState } from "react";
 import {
-  FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
@@ -18,6 +18,7 @@ import { shortDate } from "../ui/dates";
 import { ReadStatus } from "../ui/Catalog";
 import { Action, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { useAssistant } from "./useAssistant";
 
@@ -53,7 +54,7 @@ function Bubble({ message, actions, offline }: { message: Message; actions: Repo
   const mine = message.role === "user";
   const { messageId } = message;
   return (
-    <View style={mine ? [styles.mine, { backgroundColor: c.ink }] : styles.answer}>
+    <View style={mine ? [styles.mine, { backgroundColor: c.panel }] : styles.answer}>
       {!!message.text && <Text selectable style={[type.body, styles.text, mine && { color: c.white, lineHeight: 24 }]}>
         {message.text}
       </Text>}
@@ -75,6 +76,7 @@ function Bubble({ message, actions, offline }: { message: Message; actions: Repo
 }
 
 function History({ choose, back }: { choose: (id?: string) => void; back: () => void }) {
+  const c = useTheme();
   const { session, profile } = useMember();
   const history = useQuery({
     queryKey: ["assistant-history", profile.id], queryFn: session.assistant.list, networkMode: "always",
@@ -86,7 +88,7 @@ function History({ choose, back }: { choose: (id?: string) => void; back: () => 
       <ReadStatus query={history} loading="Đang tải lịch sử…" />
       {history.isSuccess && history.data.length === 0 && <Text style={type.body}>Bạn chưa có cuộc trò chuyện nào.</Text>}
       {history.isSuccess && history.data.map(item => (
-        <Pressable key={item.id} style={layout.card} accessibilityRole="button"
+        <Pressable key={item.id} style={[layout.card, { backgroundColor: c.surface }]} accessibilityRole="button"
           accessibilityLabel={"Mở cuộc trò chuyện " + item.title} onPress={() => choose(item.id)}>
           <Text style={type.heading}>{item.title}</Text>
           <Text style={type.small}>{shortDate.format(new Date(item.updatedAt))}</Text>
@@ -160,7 +162,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
                   <View style={layout.fill}>
                     <Text style={type.body}>Tìm kiếm thông minh</Text>
                     <Text style={type.small}>
-                      {cost} lượt mỗi câu hỏi{chat.remaining === undefined ? "" : " · Còn " + chat.remaining + " lượt"}
+                      {cost} lượt mỗi câu hỏi{chat.remaining === undefined ? "" : ", còn " + chat.remaining + " lượt"}
                     </Text>
                   </View>
                   <Toggle accessibilityLabel="Tìm kiếm thông minh" value={chat.search}

@@ -2,13 +2,14 @@ import type { ExerciseQuery } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Choice, Field } from "../src/meals/fields";
 import { radius, size, type } from "../src/theme";
 import { Catalog, CatalogImage, readable, sessionRead } from "../src/ui/Catalog";
 import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action } from "../src/ui/controls";
 import { layout } from "../src/ui/QueryContent";
+import { Text } from "../src/ui/Text";
 import { ExerciseSuggestion } from "../src/workouts/ExerciseSuggestion";
 import { muscleLabel } from "../src/workouts/labels";
 

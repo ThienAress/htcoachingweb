@@ -1,10 +1,11 @@
 import type { DailyHabit } from "@htcoaching/contracts";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { TaskDisc } from "../today/Barbell";
 import { IconButton } from "../ui/Surfaces";
 import { scheduleText } from "./schedule";
+import { Text } from "../ui/Text";
 
 function hint(habit: DailyHabit) {
   if (habit.status === "paused") return "Đã tạm dừng";

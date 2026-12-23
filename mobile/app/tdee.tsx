@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Totals } from "../src/meals/MealList";
 import { MacroFields } from "../src/nutrition/MacroFields";
 import { decimal, estimate, macros, manualTarget, targetKey } from "../src/nutrition/targets";
@@ -18,6 +18,7 @@ import { Action, Notice, Page } from "../src/ui/controls";
 import { Chip, Input, Segments, Stepper } from "../src/ui/Inputs";
 import { amount } from "../src/ui/Nutrition";
 import { Header, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 
 const fields = [
   ["age", "Tuổi", "tuổi"], ["height", "Chiều cao", "cm"], ["weight", "Cân nặng", "kg"],

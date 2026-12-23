@@ -1,9 +1,10 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { ConfirmBox } from "../nutrition/ConfirmBox";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 
 export function ConfirmMissing({ labels, send, cancel }: {
   labels: string[]; send: () => void; cancel: () => void;

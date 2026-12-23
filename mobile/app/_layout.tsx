@@ -20,6 +20,7 @@ import { createLocalQueue } from "../src/meals/localQueue";
 import { DeviceEvents } from "../src/push/DeviceEvents";
 import { PushRegistration } from "../src/push/registerPush";
 import { MealLaunchProvider } from "../src/meals/MealLaunch";
+import { useTheme } from "../src/theme";
 import { GlassMenu, type BlurTargets } from "../src/ui/GlassMenu";
 import { MenuVisible, ScreenFocus } from "../src/ui/insets";
 import { parentTab, tabLabels, type TabName } from "../src/ui/TabIcons";
@@ -49,12 +50,13 @@ function MemberTabs() {
   ));
   const [covered, setCovered] = useState(false);
   const unread = { "coach-meals": useUnreadMeals() > 0 };
+  const c = useTheme();
   const customer = mode === "customer";
   const coachHome = checkinEnabled ? "coach" : mealFeedEnabled ? "coach-meals" : "coach-clients";
   return (
     <MealLaunchProvider>
       {customer && <DeviceEvents />}
-      <Tabs backBehavior="history" screenOptions={{ headerShown: false }}
+      <Tabs backBehavior="history" screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg } }}
         screenLayout={({ route, children }) => (
           <MenuVisible.Provider value={!!parentTab(route.name, customer)}>
             <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>
@@ -97,6 +99,7 @@ function MemberTabs() {
         <Tabs.Screen name="workout-planner" options={{ title: "Tạo lịch tập PDF", href: null }} />
         <Tabs.Screen name="recipes" options={{ title: "Công thức nấu ăn", href: null }} />
         <Tabs.Screen name="recipe" options={{ title: "Cách chế biến", href: null }} />
+        <Tabs.Screen name="+not-found" options={{ title: "Không tìm thấy trang", href: null }} />
       </Tabs>
     </MealLaunchProvider>
   );
@@ -110,7 +113,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <AuthGate session={session}>
         <MemberTabs />
       </AuthGate>

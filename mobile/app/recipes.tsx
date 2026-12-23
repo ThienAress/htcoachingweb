@@ -4,7 +4,7 @@ import Funnel from "lucide-react-native/icons/funnel";
 import Heart from "lucide-react-native/icons/heart";
 import Search from "lucide-react-native/icons/search";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { RecipeFilters } from "../src/api/nutrition";
 import { Choice, Field } from "../src/meals/fields";
 import { RecipeCard, recipeLabel } from "../src/nutrition/RecipeInfo";
@@ -15,6 +15,7 @@ import { Action } from "../src/ui/controls";
 import { Chip } from "../src/ui/Inputs";
 import { layout } from "../src/ui/QueryContent";
 import { IconButton } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 
 function countryKey(value: string) {
   return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
@@ -77,8 +78,8 @@ export default function RecipeLibrary() {
   const clearable = !!country || Object.values(draft).some(Boolean) || Object.values(filters).some(Boolean);
   const showSaved = mode !== "public" && (
     <Chip multiple soft label="Đã lưu" selected={saved} onPress={() => chooseList(!saved)}
-      icon={<Heart size={18} color={saved ? c.white : c.text} fill={saved ? c.white : "none"} />}
-      style={{ backgroundColor: saved ? c.ink : c.bg, paddingHorizontal: 12, maxWidth: "52%" }} />
+      icon={<Heart size={18} color={saved ? c.onPicked : c.text} fill={saved ? c.onPicked : "none"} />}
+      style={{ backgroundColor: saved ? c.picked : c.bg, paddingHorizontal: 12, maxWidth: "52%" }} />
   );
   return (
     <Catalog title="Công thức" query={query} onPage={setPage}

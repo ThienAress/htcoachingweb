@@ -1,7 +1,7 @@
 import type { DeletionPreview } from "@htcoaching/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { SignInActions } from "../auth/LoginScreen";
@@ -11,6 +11,7 @@ import { Action, Notice, Page } from "../ui/controls";
 import { shortDate } from "../ui/dates";
 import { QueryContent } from "../ui/QueryContent";
 import { Header, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 

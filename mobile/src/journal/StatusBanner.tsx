@@ -1,7 +1,8 @@
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import FilePen from "lucide-react-native/icons/file-pen";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
+import { Text } from "../ui/Text";
 
 /** Trạng thái của cả phiếu, nằm trên cùng để biết ngay đã gửi hay chưa. */
 export function StatusBanner({ title, hint, draft }: { title: string; hint?: string; draft?: boolean }) {

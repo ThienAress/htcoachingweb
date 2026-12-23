@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
 import { measures } from "./weekly";
+import { Text } from "../ui/Text";
 
 const actions = {
   create: "Tạo bản nháp", update: "Lưu số đo", submit: "Gửi báo cáo",
@@ -36,14 +37,14 @@ export function WeeklyHistory({ dateKey }: { dateKey: string }) {
               {!history.items.length && <Text style={type.small}>Chưa có lần chỉnh sửa nào.</Text>}
               {history.items.map((entry, index) => (
                 <View key={entry.changedAt + index}>
-                  <Text style={type.label}>{actions[entry.action]} · {dateTime.format(new Date(entry.changedAt))}</Text>
+                  <Text style={type.label}>{actions[entry.action]}, {dateTime.format(new Date(entry.changedAt))}</Text>
                   {!!entry.reason && <Text style={type.body}>{entry.reason}</Text>}
                   {entry.changes.map(change => {
                     const item = measures.find(field => field.key === change.field);
                     if (!item) return null;
                     return (
                       <Text key={change.field} style={type.small}>
-                        {item.label} · {measurement(change.before, item.unit)} → {measurement(change.after, item.unit)}
+                        {item.label}: {measurement(change.before, item.unit)} → {measurement(change.after, item.unit)}
                       </Text>
                     );
                   })}

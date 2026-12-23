@@ -1,9 +1,10 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { color, space, type } from "../theme";
 import { Action, Loading, Notice } from "./controls";
+import { Text } from "./Text";
 
 type ResultProps<T> = {
   query: UseQueryResult<T>;

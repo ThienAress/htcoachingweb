@@ -1,8 +1,9 @@
 import X from "lucide-react-native/icons/x";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { IconButton } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 /** Đầu bảng kéo lên: hình bên trái (nếu có), tên, dòng phụ và nút đóng. */
 export function SheetTitle({ title, hint, leading, closeLabel, onClose, disabled }: {

@@ -2,12 +2,13 @@ import type { Training } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { type } from "../src/theme";
 import { Action, Page } from "../src/ui/controls";
 import { dateTime } from "../src/ui/dates";
 import { layout, Pager, QueryContent } from "../src/ui/QueryContent";
+import { Text } from "../src/ui/Text";
 
 const pageSize = 5;
 const sessionsLabel = (count: number | null) => count === null ? "—" : count + " buổi";

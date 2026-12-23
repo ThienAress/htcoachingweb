@@ -8,7 +8,7 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import UsersRound from "lucide-react-native/icons/users-round";
 import { useRef, useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import { CoachCard } from "../src/account/CoachCard";
 import { Devices, useDevices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
@@ -23,6 +23,7 @@ import { Avatar } from "../src/ui/Avatar";
 import { Notice, Page } from "../src/ui/controls";
 import { LibraryShortcuts } from "../src/ui/LibraryShortcuts";
 import { Header, ListRow, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 
 function NotificationRow() {
   const c = useTheme();

@@ -6,6 +6,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     return {
       name: "HT Coaching Staging",
       slug: "htcoaching-staging",
+      userInterfaceStyle: "automatic",
       version,
       platforms: ["ios", "android"],
       plugins: [["expo-router", { root: "staging" }]],

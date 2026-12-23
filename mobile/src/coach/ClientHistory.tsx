@@ -1,12 +1,13 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { Published } from "../progress/AssessmentReport";
 import { type } from "../theme";
 import { Action, Page } from "../ui/controls";
 import { Pager, QueryContent } from "../ui/QueryContent";
 import { Header, ListRow, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { WorkoutDate } from "../workouts/WorkoutDate";
 import { WorkoutDetail } from "../workouts/WorkoutDetail";
 import { WorkoutTag } from "../workouts/WorkoutTag";

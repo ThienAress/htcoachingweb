@@ -1,11 +1,12 @@
 import { StatusBar } from "expo-status-bar";
 import { useContext, useState, type ReactNode, type Ref, type ComponentRef } from "react";
 import {
-  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle,
+  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { font, radius, size, space, type, useTheme } from "../theme";
 import { PageBottom, ScreenFocus, useContentBottom } from "./insets";
+import { Text } from "./Text";
 
 type ActionProps = {
   label: string;
@@ -13,7 +14,7 @@ type ActionProps = {
   onPress: () => void;
   disabled?: boolean;
   busy?: boolean;
-  tone?: "primary" | "secondary" | "danger" | "ink" | "tint" | "link" | "white";
+  tone?: "primary" | "secondary" | "danger" | "ink" | "tint" | "link" | "white" | "dark";
   icon?: ReactNode;
   small?: boolean;
   big?: boolean;
@@ -28,7 +29,8 @@ export function Action({
   const blocked = !!(busy || disabled);
   const [backgroundColor, foreground] = {
     primary: [c.primary, c.onPrimary], secondary: [c.muted, c.text], danger: [c.dangerBg, c.danger],
-    ink: [c.ink, c.white], tint: [c.tint, c.onTint], link: ["transparent", c.primary], white: [c.white, c.ink],
+    ink: [c.picked, c.onPicked], tint: [c.tint, c.onTint], link: ["transparent", c.primary], white: [c.white, c.ink],
+    dark: [c.ink3, c.white],
   }[tone];
   return (
     <Pressable

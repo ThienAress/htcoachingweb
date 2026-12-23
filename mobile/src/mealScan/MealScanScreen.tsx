@@ -6,7 +6,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { useMealLaunch } from "../meals/MealLaunch";
@@ -18,6 +18,7 @@ import { layout } from "../ui/QueryContent";
 import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { preparePhoto } from "./preparePhoto";
 import { ScanResult } from "./ScanResult";
+import { Text } from "../ui/Text";
 
 type Analysis = { result: MealScanResult; preview?: string };
 type Row = { id: string; name: string; grams: string };
@@ -151,7 +152,7 @@ function Capture({ quota, refresh, onResult, onFailure }: {
   const locked = !!busy;
   return (
     <View style={layout.stack}>
-      <View style={layout.card}>
+      <View style={[layout.card, { backgroundColor: c.surface }]}>
         <Text style={type.heading}>Ảnh món ăn</Text>
         {photo ? <Image source={{ uri: photo.uri }} contentFit="contain" cachePolicy="none"
           accessible accessibilityLabel="Ảnh món ăn đã chọn" style={[styles.preview, { backgroundColor: c.muted }]} />
@@ -169,7 +170,7 @@ function Capture({ quota, refresh, onResult, onFailure }: {
       {offline && <Notice>Đang mất mạng. Hãy kết nối lại trước khi quét.</Notice>}
       {photo && (
         <>
-          <View style={layout.card}>
+          <View style={[layout.card, { backgroundColor: c.surface }]}>
             <Text style={type.heading}>Thành phần bổ sung</Text>
             <Text style={type.small}>Bạn có thể thêm tối đa 8 nguyên liệu khó nhìn thấy, như dầu ăn hoặc nước sốt.</Text>
             {rows.map((row, index) => {

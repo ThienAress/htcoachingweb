@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import ChefHat from "lucide-react-native/icons/chef-hat";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
+import { Text } from "./Text";
 
 const libraries = [
   { title: "Bài tập", label: "Hệ thống bài tập", route: "/exercises", Icon: Dumbbell, hint: "Tra kỹ thuật, tạo lịch" },

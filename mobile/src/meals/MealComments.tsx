@@ -2,7 +2,7 @@ import type { CoachingComment } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { CoachComment, CoachComposer } from "../coach/CommentParts";
@@ -14,6 +14,7 @@ import { Action, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
 import { Field } from "./fields";
+import { Text } from "../ui/Text";
 
 type Edit = { item: CoachingComment; remove: boolean };
 
@@ -95,7 +96,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             </Text>}
             {thread.items.map(item => coach ? <CoachComment key={item.id} item={item} me={profile.name} /> : (
               <View key={item.id} style={{ flexDirection: "row", gap: 12 }}>
-                <View style={{ backgroundColor: c.ink, width: 32, height: 32, borderRadius: 16,
+                <View style={{ backgroundColor: c.panel, width: 32, height: 32, borderRadius: 16,
                   alignItems: "center", justifyContent: "center" }}>
                   <MessageCircle color={c.white} size={18} />
                 </View>
@@ -106,7 +107,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
                   </Text>
                   <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
                   <Text style={type.small}>
-                    {dateTime.format(new Date(item.createdAt))}{item.editedAt ? " · Đã sửa" : ""}
+                    {dateTime.format(new Date(item.createdAt))}{item.editedAt ? ", đã sửa" : ""}
                   </Text>
                   {thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
                     <View style={layout.row}>

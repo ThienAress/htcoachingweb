@@ -2,7 +2,7 @@ import type { MealDay, PlannedMeal } from "@htcoaching/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
@@ -13,6 +13,7 @@ import { amount } from "../ui/Nutrition";
 import { Sheet } from "../ui/Surfaces";
 import { MealRow } from "./MealRow";
 import { Totals } from "./MealList";
+import { Text } from "../ui/Text";
 
 type Props = {
   day: MealDay;

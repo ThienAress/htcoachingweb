@@ -125,7 +125,7 @@ it("hiện macro cả món, nguyên liệu và hướng dẫn", async () => {
     ...recipe, nutrition: { ...totals, additional: [], sugars: 1, salt: 0.2 },
     ingredients: [{ name: "Ức gà", measure: "100 g" }], instructions: ["Nấu chín"],
   }));
-  expect(await screen.findByLabelText("Ức gà · 100 g")).toBeVisible();
+  expect(await screen.findByLabelText("Ức gà: 100 g")).toBeVisible();
   expect(screen.getByLabelText("125 kcal")).toBeVisible();
   expect(screen.getByText("1. Nấu chín")).toBeVisible();
 });
@@ -143,7 +143,7 @@ it("khóa tạo trước xác nhận, xác nhận lại trước khi lưu dị �
   await press("Lưu và soạn thực đơn");
   expect(update).not.toHaveBeenCalled();
   await press("Xác nhận");
-  expect(await screen.findByText("Loại trừ · Trứng")).toBeVisible();
+  expect(await screen.findByText("Loại trừ: Trứng")).toBeVisible();
   expect(update).toHaveBeenCalledWith(expect.objectContaining({ allergens: ["egg"] }));
 });
 

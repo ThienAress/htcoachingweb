@@ -1,7 +1,7 @@
 import type { CoachCheckin } from "@htcoaching/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { SignInActions } from "../auth/LoginScreen";
@@ -13,6 +13,7 @@ import { BottomSheet } from "../ui/Surfaces";
 import { CheckinForm } from "./CheckinForm";
 import { checkAccess, useCheckinMutation, useReceipt } from "./queries";
 import { SheetTitle } from "./SheetTitle";
+import { Text } from "../ui/Text";
 
 type Props = {
   item: CoachCheckin;

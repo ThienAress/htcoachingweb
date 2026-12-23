@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import { font, size, type, useTheme } from "../theme";
 import { fullDate, shiftDateKey } from "./dates";
 import { Action } from "./controls";
+import { Text } from "./Text";
 
 const labels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -48,16 +49,17 @@ export function WeekStrip({ dateKey, today, onChange, max, ink = false, counts, 
       {labels.map((label, i) => {
         const day = shiftDateKey(first, i);
         const selected = i === index;
-        const onInk = selected ? !ink : ink;
         const muted = !selected && day > today;
-        const color = onInk ? (muted ? c.onInk : c.white) : (muted ? c.secondary : c.ink);
+        const [backgroundColor, onPicked] = ink ? [c.white, c.ink] : [c.picked, c.onPicked];
+        const onInk = selected ? backgroundColor === c.ink : ink || c.picked !== c.ink;
+        const color = selected ? onPicked : muted ? (ink ? c.onInk : c.secondary) : ink ? c.white : c.text;
         const count = counts?.[day];
         const date = fullDate.format(new Date(day + "T12:00:00+07:00"));
         return (
           <Pressable key={day} accessibilityRole="button" disabled={!!max && day > max}
             accessibilityState={{ selected, disabled: !!max && day > max }}
             accessibilityLabel={date + (count ? ", đã xong " + count.done + " trên " + count.total + " việc" : "")}
-            style={[styles.day, { minWidth: cell }, selected && { backgroundColor: onInk ? c.ink : c.white }]}
+            style={[styles.day, { minWidth: cell }, selected && { backgroundColor }]}
             onPress={() => onChange(day)}>
             <Text style={[type.small, { lineHeight: 18, color }]}>{label}</Text>
             <Text style={[styles.date, { color }]}>{Number(day.slice(-2))}</Text>

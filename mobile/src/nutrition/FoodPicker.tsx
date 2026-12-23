@@ -4,7 +4,7 @@ import CircleCheckBig from "lucide-react-native/icons/circle-check-big";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
@@ -13,6 +13,7 @@ import { amount } from "../ui/Nutrition";
 import { layout, Pager } from "../ui/QueryContent";
 import { IconButton } from "../ui/Surfaces";
 import { macroText } from "./targets";
+import { Text } from "../ui/Text";
 
 type Props = {
   reviewedAt: string; selected: string[]; disabled: boolean; multiple?: boolean;

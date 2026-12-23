@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { font, useTheme } from "../theme";
 import { initials } from "./TabIcons";
+import { Text } from "./Text";
 
 type Props = { name: string; size?: 40 | 48 | 72; soft?: boolean; onInk?: boolean };
 
@@ -9,7 +10,7 @@ export function Avatar({ name, size = 48, soft, onInk }: Props) {
   const c = useTheme();
   return (
     <View style={[styles.box, { minWidth: size, minHeight: size, borderRadius: size / 2,
-      backgroundColor: onInk ? c.ink3 : soft ? c.muted : c.ink }]}>
+      backgroundColor: onInk ? c.ink3 : soft ? c.muted : c.panel }]}>
       <Text style={[styles.text, size === 72 && styles.large, { color: soft ? c.secondary : c.white }]}>{initials(name)}</Text>
     </View>
   );

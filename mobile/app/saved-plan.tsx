@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { PlanMeals } from "../src/nutrition/PlanMeals";
 import { type } from "../src/theme";
@@ -8,6 +8,7 @@ import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Action, Page } from "../src/ui/controls";
 import { EnergyCard } from "../src/ui/Nutrition";
 import { Header, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 
 export default function SavedPlan() {
   const { id } = useLocalSearchParams<{ id: string }>();

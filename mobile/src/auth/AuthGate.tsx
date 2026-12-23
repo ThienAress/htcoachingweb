@@ -2,14 +2,15 @@ import { roleLabels } from "@htcoaching/contracts";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Monitor from "lucide-react-native/icons/monitor";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
-import { color, size, space, type } from "../theme";
+import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
 import { Action, Loading, Notice, Page } from "../ui/controls";
 import { LoginScreen } from "./LoginScreen";
 import { MemberContext, type SignedIn } from "./member";
 import type { Session } from "./session";
+import { Text } from "../ui/Text";
 
 export { useMember } from "./member";
 
@@ -65,6 +66,7 @@ export function AuthGate({ children, session }: Props) {
 }
 
 function Capabilities({ children, profile, session }: SignedIn & { children: ReactNode }) {
+  const c = useTheme();
   const [customer, setCustomer] = useState(false);
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["coach-capabilities", profile.id],
@@ -99,7 +101,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     return (
       <Page>
         <View style={styles.staff}>
-          <Monitor color={color.primary} size={size.touch} />
+          <Monitor color={c.primary} size={size.touch} />
           <Text style={type.small}>{roleLabels[profile.role === "user" ? "trainer" : profile.role]}</Text>
           <Text style={type.screen} accessibilityRole="header">Tài khoản này làm việc trên web</Text>
           <Text style={type.body}>Check-in trên app chưa bật cho tài khoản của bạn. Hãy tiếp tục dùng bản web HT Coaching trên máy tính.</Text>
