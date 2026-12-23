@@ -1,7 +1,7 @@
 import type { CoachLesson } from "@htcoaching/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
@@ -23,6 +23,7 @@ import { TimeWarning } from "../workouts/TimeWarning";
 import { useTrainingNow } from "../workouts/useTrainingNow";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
+import { useKept, useKeptForm } from "./formWork";
 import { ClientPicker, LessonClient } from "./LessonClient";
 import { useMealAccessError } from "./mealAccess";
 
@@ -53,15 +54,15 @@ export function LessonForm({ lesson, close }: Props) {
   const offline = useOffline();
   const today = useVietnamToday();
   const now = useTrainingNow();
-  const [client, setClient] = useState<SelectedClient | undefined>(lesson?.client);
-  const [day, setDay] = useState(() => lesson ? lessonDay(lesson, today) : shiftDateKey(today, 1));
-  const [picked, setPicked] = useState(lesson?.startTime);
-  const [length, setLength] = useState(lesson ? duration(lesson) : 60);
-  const [kind, setKind] = useState(lesson?.exerciseType ?? types[0]!);
-  const [custom, setCustom] = useState(!types.includes(kind));
-  const [notes, setNotes] = useState(lesson?.notes ?? "");
+  const [client, setClient] = useKept<SelectedClient | undefined>("client", lesson?.client);
+  const [day, setDay] = useKept("day", () => lesson ? lessonDay(lesson, today) : shiftDateKey(today, 1));
+  const [picked, setPicked] = useKept("start", lesson?.startTime);
+  const [length, setLength] = useKept("length", lesson ? duration(lesson) : 60);
+  const [kind, setKind] = useKept("kind", lesson?.exerciseType ?? types[0]!);
+  const [custom, setCustom] = useKept("custom", !types.includes(kind));
+  const [notes, setNotes] = useKept("notes", lesson?.notes ?? "");
   const [panel, setPanel] = useState<"client" | "cancel" | "discard">();
-  const [touched, setTouched] = useState(false);
+  const [touched, setTouched] = useKept("touched", false);
   const busy = useClientRead(["busy", day], () => coachClients.busy(day));
   const times = otherTimes(busy.data ?? [], day, lesson && { ...lesson, occurrenceDateKey: lesson.dateKey ?? "" });
 
@@ -70,11 +71,13 @@ export function LessonForm({ lesson, close }: Props) {
   const slot = { occurrenceDateKey: day, startTime: start, endTime: end, notes: notes.trim() };
   const input = { ...slot, clientId: client?.id ?? "", exerciseType: kind.trim() };
   const body = JSON.stringify(input);
-  const [initial] = useState(body);
+  const [initial] = useKept("initial", body);
   const problem = timeError(slot, times, now, true) ?? (kind.trim() ? undefined : "Hãy nhập loại bài tập.");
 
   // Cùng nội dung thì giữ mã yêu cầu, để bấm lại sau khi mất mạng không tạo thêm buổi.
-  const key = useRef<{ body: string; id: string } | null>(null);
+  const { attempt } = useKeptForm("lesson");
+  const own = useRef<{ body: string; id: string } | null>(null);
+  const key = attempt as RefObject<typeof own.current> | undefined ?? own;
   const active = useRef(false);
   const change = useMutation({
     networkMode: "always",

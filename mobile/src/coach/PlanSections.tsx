@@ -13,6 +13,7 @@ import { sectionLabel } from "../workouts/labels";
 import { entryDetails, entrySections, newEntry, type EntrySection, type PlanEntry } from "../workouts/planner";
 import { WorkoutEntryEditor } from "../workouts/WorkoutEntryEditor";
 import { ConfirmSheet } from "./ConfirmSheet";
+import { KeptForm, useKeptForm } from "./formWork";
 import { newSection, planSections, type DraftExercise, type DraftSection } from "./planWork";
 import { SheetTitle } from "./SheetTitle";
 
@@ -49,7 +50,7 @@ function SectionSheet({ section, save, remove, close }: {
 }
 
 type Panel =
-  | { kind: "exercise"; entry: PlanEntry } | { kind: "section"; section?: DraftSection }
+  | { kind: "section"; section?: DraftSection }
   | { kind: "removeExercise"; section: DraftSection; exercise: DraftExercise } | { kind: "removeSection"; section: DraftSection };
 
 export function PlanSections({ sections, change, disabled }: {
@@ -57,6 +58,7 @@ export function PlanSections({ sections, change, disabled }: {
 }) {
   const c = useTheme();
   const [panel, setPanel] = useState<Panel>();
+  const { opened: editing, open: edit, close: closeEntry } = useKeptForm("planExercise");
   const close = () => setPanel(undefined);
 
   function update(next: DraftSection[]) {
@@ -65,7 +67,8 @@ export function PlanSections({ sections, change, disabled }: {
   }
   function saveEntry({ id, section: target, name, sets, reps, tempo, duration, tips }: PlanEntry) {
     const exercise = { key: id || randomUUID(), name, sets, reps, tempo, duration, coachingTips: tips };
-    update(sections.map(section => {
+    closeEntry();
+    change(sections.map(section => {
       const inside = section.exercises.some(item => item.key === id);
       if (section.key !== target) return inside ? { ...section, exercises: section.exercises.filter(item => item.key !== id) } : section;
       return { ...section, exercises: inside ? section.exercises.map(item => item.key === id ? exercise : item)
@@ -96,7 +99,7 @@ export function PlanSections({ sections, change, disabled }: {
               <View key={exercise.key} style={[styles.row, index > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
                 <View style={{ flex: 1 }}>
                   <ListRow flat title={exercise.name} hint={entryDetails(exercise) || undefined} label={"Sửa " + exercise.name}
-                    disabled={disabled} trailing={<></>} onPress={() => setPanel({ kind: "exercise", entry: {
+                    disabled={disabled} trailing={<></>} onPress={() => edit({ entry: {
                       ...exercise, id: exercise.key, group: "", section: section.key, tips: exercise.coachingTips,
                     } })}>
                     {!!exercise.coachingTips && <Text style={type.small}>{exercise.coachingTips}</Text>}
@@ -109,7 +112,7 @@ export function PlanSections({ sections, change, disabled }: {
               </View>
             ))}
             <Action label="Thêm bài" accessibilityLabel={"Thêm bài vào " + label} disabled={disabled} style={{ marginTop: 4 }}
-              icon={<Plus size={18} color={disabled ? c.secondary : c.text} />} onPress={() => setPanel({ kind: "exercise", entry: blank(section) })} />
+              icon={<Plus size={18} color={disabled ? c.secondary : c.text} />} onPress={() => edit({ entry: blank(section) })} />
           </View>
         );
       })}
@@ -117,8 +120,10 @@ export function PlanSections({ sections, change, disabled }: {
         <Action label="Thêm phần" tone="link" disabled={disabled} icon={<Plus size={18} color={c.primary} />}
           onPress={() => setPanel({ kind: "section" })} />
       )}
-      {panel?.kind === "exercise" && (
-        <WorkoutEntryEditor key={panel.entry.id} initial={panel.entry} sections={choices(sections)} onSave={saveEntry} onClose={close} />
+      {editing && (
+        <KeptForm name="planExercise">
+          <WorkoutEntryEditor key={editing.entry.id} initial={editing.entry} sections={choices(sections)} onSave={saveEntry} onClose={closeEntry} />
+        </KeptForm>
       )}
       {panel?.kind === "section" && (
         <SectionSheet section={panel.section} close={close} save={name => saveSection(name, panel.section)}

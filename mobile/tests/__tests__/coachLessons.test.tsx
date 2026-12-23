@@ -41,9 +41,15 @@ async function mount(write: (call: Write) => Response | Promise<Response> = () =
     if (path.startsWith("/coach-schedules?")) return ok({ page: 1, limit: 20, total: items.length, items });
     throw new Error("Yêu cầu ngoài kịch bản: " + path);
   });
-  await render(<AuthGate session={context.session}><CoachClients /></AuthGate>);
+  const view = (shown: boolean) => <AuthGate session={context.session}>{shown ? <CoachClients /> : null}</AuthGate>;
+  const { rerender } = await render(view(true));
   await tap("Lịch dạy");
-  return { ...context, calls };
+  /** Khóa máy hoặc sang app khác thì màn Khách đóng lại, mở app thì dựng lại từ đầu. */
+  const lock = async () => {
+    await rerender(view(false));
+    await rerender(view(true));
+  };
+  return { ...context, calls, lock };
 }
 const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
@@ -172,4 +178,44 @@ it("lịch cũ theo thứ trong tuần được gợi ý ngày gần nhất và 
   expect(await screen.findByLabelText("Xem hồ sơ " + an.name)).toBeVisible();
   await tap("Đổi hoặc hủy buổi 08:00 của " + an.name);
   expect(await screen.findByText(dayLabel(tomorrow))).toBeVisible();
+});
+
+it("khóa máy giữa chừng vẫn còn buổi đang đặt, gửi lại dùng đúng mã cũ", async () => {
+  let failures = 1;
+  const { calls, lock } = await mount(() => failures-- > 0 ? Promise.reject(new TypeError("mất mạng")) : ok(saved));
+  await tap("Đặt buổi");
+  await ready();
+  await fireEvent.press(screen.getByText("Chọn khách để đặt buổi"));
+  await tap("Chọn " + an.name);
+  await tap("15:00");
+  await tap("Khác");
+  await type("Tên loại bài tập", "Phục hồi vai");
+  await type("Ghi chú", "Mang dây kháng lực");
+  await tap("Lưu buổi dạy");
+  await waitFor(() => expect(calls).toHaveLength(1));
+  await lock();
+  expect(await screen.findByLabelText("Ghi chú")).toHaveDisplayValue("Mang dây kháng lực");
+  expect(screen.getByLabelText("Tên loại bài tập")).toHaveDisplayValue("Phục hồi vai");
+  await waitFor(() => expect(screen.getByLabelText("Lưu buổi dạy")).toBeEnabled());
+  await tap("Lưu buổi dạy");
+  expect(await screen.findByText(/^Đã đặt buổi cho Đặng Bảo Anh.*15:00 đến 16:00\.$/)).toBeVisible();
+  expect(calls).toHaveLength(2);
+  expect(calls[1]).toEqual(calls[0]);
+  await lock();
+  expect(await screen.findByLabelText("Lịch dạy")).toBeVisible();
+});
+
+it("khóa máy khi đang đổi buổi thì vẫn biết đã sửa gì, bỏ thì phải xác nhận rồi về lịch dạy", async () => {
+  const { calls, lock } = await mount();
+  await tap(editLabel);
+  await ready();
+  await type("Ghi chú", "Đổi sang tập vai");
+  await lock();
+  expect(await screen.findByLabelText("Ghi chú")).toHaveDisplayValue("Đổi sang tập vai");
+  await waitFor(() => expect(screen.getByLabelText("Lưu buổi dạy")).toBeEnabled());
+  await tap("Quay lại lịch dạy");
+  expect(await screen.findByText("Bỏ thông tin đã nhập?")).toBeVisible();
+  await fireEvent.press(screen.getByText("Bỏ thay đổi"));
+  expect(await screen.findByLabelText(editLabel)).toBeVisible();
+  expect(calls).toHaveLength(0);
 });

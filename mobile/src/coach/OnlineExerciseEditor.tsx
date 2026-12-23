@@ -14,6 +14,7 @@ import { EntryExercise, ExercisePicker, type PickedExercise } from "../workouts/
 import { muscleLabel } from "../workouts/labels";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { EntryCounter } from "../workouts/WorkoutEntryEditor";
+import { useKept } from "./formWork";
 import type { OnlineExercise } from "./onlineWork";
 
 const rests = ["30s", "60s", "90s", "120s"];
@@ -45,13 +46,13 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
   const { workouts } = useCatalog();
   const reduced = useReducedMotion();
   const { width, fontScale } = useWindowDimensions();
-  const [draft, setDraft] = useState({ ...initial, sets: String(initial.sets) });
-  const [picked, setPicked] = useState<{ muscle: string; imageUrl: string | null }>();
+  const [draft, setDraft] = useKept("draft", { ...initial, sets: String(initial.sets) });
+  const [picked, setPicked] = useKept<{ muscle: string; imageUrl: string | null } | undefined>("picked", undefined);
   /** Link lấy từ thư viện. Đổi sang bài không có video thì bỏ link này, còn link HLV tự dán thì giữ. */
-  const [filled, setFilled] = useState<string>();
+  const [filled, setFilled] = useKept<string | undefined>("filled", undefined);
   const [filling, setFilling] = useState(false);
   const [step, setStep] = useState<"pick" | "discard">();
-  const [changed, setChanged] = useState(false);
+  const [changed, setChanged] = useKept("changed", false);
   const saved = useRef(false);
   const compact = Math.min(width, size.content) / fontScale < 370;
   const sets = Number(draft.sets);

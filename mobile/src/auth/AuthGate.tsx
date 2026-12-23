@@ -4,6 +4,7 @@ import Monitor from "lucide-react-native/icons/monitor";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
+import { FormWorkProvider } from "../coach/formWork";
 import { MeasureWorkProvider } from "../coach/measureWork";
 import { OnlineWorkProvider } from "../coach/onlineWork";
 import { PlanWorkProvider } from "../coach/planWork";
@@ -127,7 +128,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     }}>
       <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
         <PlanWorkProvider><MeasureWorkProvider><OnlineWorkProvider>
-          <AssessWorkProvider><F1WorkProvider>{children}</F1WorkProvider></AssessWorkProvider>
+          <AssessWorkProvider><F1WorkProvider><FormWorkProvider>{children}</FormWorkProvider></F1WorkProvider></AssessWorkProvider>
         </OnlineWorkProvider></MeasureWorkProvider></PlanWorkProvider>
       </CatalogContext.Provider>
     </MemberContext.Provider>

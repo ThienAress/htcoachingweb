@@ -270,3 +270,22 @@ it("mất quyền xem khách khi đang soạn thì bỏ bài đang soạn và �
   await show(true);
   expect(await screen.findByText("Chưa có khách đang phụ trách.")).toBeVisible();
 });
+
+it("khóa máy khi đang nhập một bài vẫn còn phần vừa nhập, kể cả khi buổi chưa có gì", async () => {
+  const { calls, show } = await mount();
+  await tap("Soạn bài");
+  await tap("Thêm bài");
+  await type("Tên bài tập", "Wall Sit");
+  await tap("Nghỉ 90 giây");
+  await show(false);
+  await show(true);
+  expect(await screen.findByLabelText("Tên bài tập")).toHaveDisplayValue("Wall Sit");
+  await tap("Hủy");
+  expect(await screen.findByText("Bỏ thay đổi của bài tập này?")).toBeVisible();
+  await tap("Tiếp tục sửa");
+  await tap("Thêm vào buổi tập");
+  await type("Tên buổi tập", "Chân");
+  await tap("Gửi cho khách");
+  expect(await screen.findByText("Đã gửi bài tập " + dayLabel(today) + " cho Đặng Bảo Anh.")).toBeVisible();
+  expect(calls[0]!.body.exercises).toEqual([{ ...plain, id: null, name: "Wall Sit", rest: "90s" }]);
+});

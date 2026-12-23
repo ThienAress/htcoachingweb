@@ -1,6 +1,6 @@
 import "../mealDevice";
 import { appRoutes } from "../appRoutes";
-import { fireEvent, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
 import { administrator, both, checkin, coachMember, history, order, trainer } from "../coachFixtures";
 import { devices, ok } from "../fixtures";
 import { inbox, today, training } from "../customerFixtures";
@@ -148,4 +148,42 @@ it.each([true, false])("Khách của tôi có lối sang Khách F1 đúng theo g
   }
   await testRouter.navigate("/account");
   await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
+});
+
+it("sang tab khác hoặc khóa máy giữa chừng, quay lại vẫn còn buổi đang đặt", async () => {
+  const { AppState } = jest.requireActual<typeof import("react-native")>("react-native");
+  const listeners = new Set<(state: "active" | "background") => void>();
+  const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+    listeners.add(listener as never);
+    return { remove: () => { listeners.delete(listener as never); } } as never;
+  });
+  const become = (state: "active" | "background") => act(async () => { listeners.forEach(listener => listener(state)); });
+  const { send, fetchImpl } = coachMember({ ...trainer, clientsEnabled: true, checkinEnabled: true });
+  fetchImpl.mockImplementation((path: string) => {
+    if (path === "/orders/checkin-options") return ok([order]);
+    if (path === "/coach-clients") return ok([]);
+    if (path.startsWith("/coach-schedules/busy-times?")) return ok([]);
+    if (path.startsWith("/coach-schedules?")) return ok({ page: 1, limit: 20, total: 0, items: [] });
+    if (path === "/auth/logout") return ok({ loggedOut: true });
+    throw new Error("Yêu cầu ngoài kịch bản: " + path);
+  });
+  transport.mockImplementation((url, options) => send(String(url), options!));
+  await renderRouter(appRoutes());
+  expect(await screen.findByLabelText("Khách của tôi")).toBeVisible();
+  await testRouter.navigate("/coach-clients");
+  await fireEvent.press(await screen.findByLabelText("Lịch dạy"));
+  await fireEvent.press(await screen.findByLabelText("Đặt buổi"));
+  await fireEvent.changeText(await screen.findByLabelText("Ghi chú"), "Mang dây kháng lực");
+  await testRouter.navigate("/coach");
+  await waitFor(() => expect(screen.queryByLabelText("Ghi chú")).toBeNull());
+  await testRouter.navigate("/coach-clients");
+  expect(await screen.findByLabelText("Ghi chú")).toHaveDisplayValue("Mang dây kháng lực");
+  await become("background");
+  expect(screen.queryByLabelText("Ghi chú")).toBeNull();
+  await become("active");
+  expect(await screen.findByLabelText("Ghi chú")).toHaveDisplayValue("Mang dây kháng lực");
+  spy.mockRestore();
+  await testRouter.navigate("/account");
+  await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
+  expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
 });

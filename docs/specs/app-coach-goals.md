@@ -33,7 +33,7 @@ dịch vụ và dữ liệu, không đổi cấu trúc.
 - App cho chọn **Tuần này** hoặc **Tuần sau**. Tuần xa hơn đặt trên web.
 - Thói quen khách tự tạo rồi chia sẻ chỉ để xem. Xóa phải xác nhận, nhật ký cũ của khách giữ nguyên.
 - Mất mạng chỉ khóa nút lưu và giữ phần đang nhập. Đã nhập thì chạm ra ngoài không đóng bảng.
-- App xuống nền thì hồ sơ khách tháo ra như trước, phần đang nhập trong bảng mất.
+- App xuống nền hoặc sang tab khác thì hồ sơ khách tháo ra như trước. Phần đang nhập trong bảng giữ ở bộ nhớ của phiên đăng nhập (`FormWorkProvider`), mở lại là về đúng bảng đó. Khách đã đổi HLV thì bỏ.
 - Khách không còn thuộc HLV thì app đóng hồ sơ, không cho sửa tiếp.
 
 ## Kiểm chứng

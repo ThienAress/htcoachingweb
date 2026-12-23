@@ -1,6 +1,6 @@
 import type { CoachClient, ProgressDays } from "@htcoaching/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { OnlineDayComments, ReportComments } from "../meals/MealComments";
@@ -19,6 +19,7 @@ import { ClientAssessments } from "./ClientHistory";
 import { ClientHabits } from "./ClientHabits";
 import { useClientRead } from "./clientQueries";
 import { CoachingSummary, JournalSummary, ProgressSummary } from "./ClientSections";
+import { KeptForm, useClientForm, useKeptForm } from "./formWork";
 import { Meals } from "./MealDetail";
 import { lostAccess } from "./mealAccess";
 import { useMeasureWork } from "./measureWork";
@@ -67,25 +68,29 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
 }) {
   const { session, profile, mealFeedEnabled } = useMember();
   const cache = useQueryClient();
-  const [target, setTarget] = useState<{ open?: boolean; message?: string }>({});
+  const target = useKeptForm("target");
+  const { drop } = useClientForm();
+  const [message, setMessage] = useState<string>();
   const [days, setDays] = useState<ProgressDays>(30);
   const query = useClientRead([client.id, "overview", dateKey, days], () => session.coachClients.detail(client.id, dateKey, days));
   const lost = lostAccess(query.error);
+  // Không còn phụ trách khách này thì bỏ luôn bảng đang nhập dở.
+  useEffect(() => { if (lost) drop(); }, [lost, drop]);
   const dates = { dateKey, today, max: today, onChange: (day: string) => { if (day <= today) setDate(day); } };
   const refresh = () => cache.refetchQueries({ queryKey: ["coach-clients", profile.id, client.id], type: "active" }, { cancelRefetch: false });
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={refresh} hero={(
       <ClientHero name={lost ? undefined : client.name} fallback="Hồ sơ khách" backLabel={backLabel}
         hint={client.sessions ? "Còn " + client.sessions + " buổi" : undefined} onBack={close}>
-        <SectionPicker value={section} onChange={next => { setTarget({}); setSection(next); }} />
+        <SectionPicker value={section} onChange={next => { setMessage(undefined); setSection(next); }} />
       </ClientHero>
     )}>
       <View style={{ paddingTop: 12 }}><WeekStrip {...dates} plain /></View>
       <View style={styles.body}>
-        {!!target.message && <Notice success>{target.message}</Notice>}
+        {!!message && <Notice success>{message}</Notice>}
         {!lost && (
           <ClientAttention clientId={client.id} dateKey={dateKey} always={section === "health"}
-            openDay={day => { setTarget({}); setDate(day); setSection("journal"); }} />
+            openDay={day => { setMessage(undefined); setDate(day); setSection("journal"); }} />
         )}
         {section === "habits" && !lost ? <ClientHabits client={client} dateKey={dateKey} today={today} onEdit={onEdit} /> : (
           <QueryContent query={query} loading="Đang tải hồ sơ khách…">
@@ -100,7 +105,10 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
                     </Text>
                   </View>
                 )}
-                {section === "journal" && <JournalSummary data={data} setTarget={() => setTarget({ open: true })} />}
+                {section === "journal" && <JournalSummary data={data} setTarget={() => {
+                  setMessage(undefined);
+                  target.open({ client, day: dateKey === today ? undefined : dateKey });
+                }} />}
                 {section === "nutrition" && (data.nutrition ? (
                   <>
                     <Meals detail={data.nutrition} clientId={client.id} />
@@ -121,7 +129,11 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
           </QueryContent>
         )}
         <DayControls {...dates} />
-        {target.open && <TargetSheet client={client} onEdit={onEdit} close={message => setTarget({ message })} />}
+        {target.opened && !lost && (
+          <KeptForm name="target">
+            <TargetSheet client={client} onEdit={onEdit} close={saved => { target.close(); setMessage(saved); }} />
+          </KeptForm>
+        )}
       </View>
     </Page>
   );
@@ -129,12 +141,15 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
 
 export function ClientProfile(props: Props) {
   const today = useVietnamToday();
-  const [date, setDate] = useState<string>();
   const { client, onEdit } = props;
   // Phiếu đo hoặc bài tập đang soạn dở thì mở lại đúng chỗ đó.
   const measuring = useMeasureWork().work?.client.id === client.id;
-  const composing = useOnlineWork().work?.client.id === client.id;
-  const [section, setSection] = useState<Section>(props.initial ?? (measuring ? "progress" : composing ? "coaching" : "nutrition"));
+  const { form } = useClientForm();
+  const kept = form?.client.id === client.id ? form : undefined;
+  const composing = useOnlineWork().work?.client.id === client.id || kept?.name === "onlineExercise";
+  const [date, setDate] = useState(kept?.day);
+  const [section, setSection] = useState<Section>(props.initial ?? (measuring ? "progress" : composing ? "coaching"
+    : kept?.name === "habit" ? "habits" : kept ? "journal" : "nutrition"));
   const [panel, openPanel] = useState<Panel | undefined>(measuring ? { name: "measure" } : composing ? { name: "online" } : undefined);
   const close = () => openPanel(undefined);
   if (panel?.name === "measure") return <ClientAssessments client={client} onEdit={onEdit} close={close} />;

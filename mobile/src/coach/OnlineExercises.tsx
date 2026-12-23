@@ -16,6 +16,7 @@ import { TimeWarning } from "../workouts/TimeWarning";
 import { WorkoutTag } from "../workouts/WorkoutTag";
 import type { SelectedClient } from "./ClientProfile";
 import { ConfirmSheet } from "./ConfirmSheet";
+import { KeptForm, useKeptForm } from "./formWork";
 import { lostAccess } from "./mealAccess";
 import { OnlineExerciseEditor } from "./OnlineExerciseEditor";
 import { newExercise, type OnlineExercise } from "./onlineWork";
@@ -57,7 +58,9 @@ type Props = Day & {
 /** Danh sách bài của buổi, kèm kết quả khách đã gửi cho từng bài. */
 export function OnlineExercises({ exercises, saved, disabled, change, ...day }: Props) {
   const c = useTheme();
-  const [editing, setEditing] = useState<OnlineExercise>();
+  const form = useKeptForm("onlineExercise");
+  const editing = form.opened?.exercise;
+  const edit = (exercise: OnlineExercise) => form.open({ client: day.client, day: day.dateKey, exercise });
   const [removing, setRemoving] = useState<OnlineExercise>();
   const results = new Map(saved?.exercises.map(item => [item.id, item]));
   const names = exercises.map(({ name }) => name.toLowerCase());
@@ -65,7 +68,7 @@ export function OnlineExercises({ exercises, saved, disabled, change, ...day }: 
   const added = !exercises.some(({ key }) => key === editing?.key);
   function store(next: OnlineExercise) {
     change(added ? [...exercises, next] : exercises.map(item => item.key === next.key ? next : item));
-    setEditing(undefined);
+    form.close();
   }
   return (
     <View style={{ gap: 4 }}>
@@ -81,7 +84,7 @@ export function OnlineExercises({ exercises, saved, disabled, change, ...day }: 
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <ListRow flat title={item.name} hint={details(item)} label={"Sửa " + item.name} disabled={disabled} trailing={<></>}
-                  onPress={() => setEditing(item)} />
+                  onPress={() => edit(item)} />
               </View>
               {used ? <WorkoutTag inline label={result.completed ? "Đã tập" : "Chưa tập"} tone={result.completed ? "pass" : "assigned"} /> : (
                 <IconButton soft label={"Xóa " + item.name} disabled={disabled} onPress={() => setRemoving(item)}>
@@ -106,9 +109,13 @@ export function OnlineExercises({ exercises, saved, disabled, change, ...day }: 
       {repeated && <TimeWarning>{"Bài " + repeated.name + " đang có hai lần trong danh sách."}</TimeWarning>}
       {exercises.length < 50 && (
         <Action label="Thêm bài" disabled={disabled} style={{ marginTop: 8 }} icon={<Plus size={18} color={disabled ? c.secondary : c.text} />}
-          onPress={() => setEditing(newExercise())} />
+          onPress={() => edit(newExercise())} />
       )}
-      {editing && <OnlineExerciseEditor key={editing.key} initial={editing} added={added} onSave={store} onClose={() => setEditing(undefined)} />}
+      {editing && (
+        <KeptForm name="onlineExercise">
+          <OnlineExerciseEditor key={editing.key} initial={editing} added={added} onSave={store} onClose={form.close} />
+        </KeptForm>
+      )}
       {removing && (
         <ConfirmSheet title={"Xóa " + removing.name + " khỏi buổi tập?"} confirm="Xóa bài" cancel="Giữ lại" danger
           close={() => setRemoving(undefined)} onConfirm={() => {

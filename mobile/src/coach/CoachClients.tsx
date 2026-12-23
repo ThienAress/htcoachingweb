@@ -25,6 +25,7 @@ import { displayDay, exerciseType } from "../workouts/labels";
 import { ClientProfile, type SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
 import { CoachPlans } from "./CoachPlans";
+import { KeptForm, useClientForm, useKeptForm } from "./formWork";
 import { LessonForm } from "./LessonForm";
 import { useMeasureWork } from "./measureWork";
 import { useOnlineWork } from "./onlineWork";
@@ -176,18 +177,21 @@ export function CoachClients() {
   const { work: composing } = useOnlineWork();
   const [plans, setPlans] = useState<{ open: boolean; client?: SelectedClient }>({ open: !!work });
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const [client, select] = useState((measuring ?? composing)?.client);
-  const [form, setForm] = useState<{ lesson?: CoachLesson }>();
+  const lesson = useKeptForm("lesson");
+  const { form } = useClientForm();
+  const [page, setPage] = useState(lesson.opened?.page ?? 0);
+  const [client, select] = useState((measuring ?? composing ?? form)?.client);
   const [message, setMessage] = useState<string>();
   const [editing, setEditing] = useState(false);
   if (!clientsEnabled) return null;
   // Form đang nhập dở được giữ khi mất mạng, chỉ khóa nút lưu.
-  if (form) return (
-    <LessonForm lesson={form.lesson} close={saved => {
-      setForm(undefined);
-      setMessage(saved);
-    }} />
+  if (lesson.opened) return (
+    <KeptForm name="lesson">
+      <LessonForm lesson={lesson.opened.lesson} close={saved => {
+        lesson.close();
+        setMessage(saved);
+      }} />
+    </KeptForm>
   );
   // Giáo án đang soạn cũng vậy. Danh sách giáo án thì cần mạng như các màn khác.
   if (plans.open && (work || !offline)) return (
@@ -195,7 +199,7 @@ export function CoachClients() {
       backLabel={plans.client ? "Quay lại hồ sơ" : "Danh sách khách"} />
   );
   // Bảng mục tiêu, thói quen, phiếu đo hoặc bài tập đang soạn cũng giữ lại, nơi nhập tự khóa nút lưu.
-  if (offline && !editing && !measuring && !composing) return (
+  if (offline && !editing && !measuring && !composing && !form) return (
     <Page tab edge>
       <Header title="Khách của tôi" back={false} />
       <View style={styles.body}><Notice>Đang mất mạng. Hãy kết nối lại để xem thông tin khách.</Notice></View>
@@ -211,9 +215,9 @@ export function CoachClients() {
   }
   if (page) return (
     <Schedule key={page} page={page} setPage={leave} open={select} close={() => leave(0)} message={message}
-      edit={lesson => {
+      edit={item => {
         setMessage(undefined);
-        setForm({ lesson });
+        lesson.open({ lesson: item, page });
       }} />
   );
   return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)}

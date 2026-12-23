@@ -1,5 +1,5 @@
 import type { DailyHabit } from "@htcoaching/contracts";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { HabitEditor, type Definition } from "../journal/HabitEditor";
 import { type } from "../theme";
@@ -9,6 +9,7 @@ import { Segments } from "../ui/Inputs";
 import { BottomSheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { monday } from "../workouts/labels";
+import { useKept } from "./formWork";
 import { weekRange } from "./time";
 
 export type HabitInput = Pick<Definition, "title" | "category"> & { description: string; daysOfWeek: number[]; dateKey: string };
@@ -20,8 +21,8 @@ type Props = {
 /** HLV giao thói quen theo tuần, như trên web. Sửa thói quen của tuần cũ thì chuyển nó sang tuần đang chọn. */
 export function HabitSheet({ habit, today, busy, offline, failure, save, reset, remove, close }: Props) {
   const weeks = { now: monday(today), next: shiftDateKey(monday(today), 7) };
-  const [week, setWeek] = useState<keyof typeof weeks>(habit?.schedule.startDateKey === weeks.next ? "next" : "now");
-  const [touched, setTouched] = useState(false);
+  const [week, setWeek] = useKept<keyof typeof weeks>("week", habit?.schedule.startDateKey === weeks.next ? "next" : "now");
+  const [touched, setTouched] = useKept("touched", false);
   function change() {
     reset();
     setTouched(true);
