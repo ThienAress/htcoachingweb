@@ -25,6 +25,7 @@ import { Detail } from "./Detail";
 import { readiness, stages } from "./labels";
 import { Photos } from "./Photos";
 import { useF1List } from "./queries";
+import { Prediction } from "./Prediction";
 import { Report } from "./Report";
 import { Survey } from "./Survey";
 import { useF1Work } from "./work";
@@ -134,6 +135,9 @@ export function F1Customers({ leave }: { leave: () => void }) {
     </Page>
   );
   if (work.id && work.photos) return <Photos id={work.id} close={() => setWork({ photos: undefined })} />;
+  if (work.id && work.prediction) {
+    return <Prediction id={work.id} close={() => setWork({ prediction: undefined })} openReport={() => setWork({ prediction: undefined, report: true })} />;
+  }
   if (work.id && work.report) return <Report id={work.id} close={() => setWork({ report: undefined })} />;
   if (work.id) return (
     <Detail key={work.id} id={work.id} message={message} say={say} close={text => {

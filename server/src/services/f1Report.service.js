@@ -8,6 +8,14 @@ const problem = (status, code, message) => Object.assign(new Error(message), { s
 
 export const f1AnalysisAllowed = intake => Boolean(intake?.consent?.allowAiAnalysis && intake.consent.version);
 
+/**
+ * Chỉ tính lần hoàn tất khảo sát, quyết định của HLV và lần lưu đánh giá. Thêm ảnh tư thế cũng đổi `updatedAt` của khảo sát nhưng bộ luật
+ * không dùng ảnh.
+ */
+export const f1SourcesChangedAfter = ({ intake, assessment }, at) => Boolean(intake?.isDraft) || [
+  intake?.submittedAt ?? intake?.updatedAt, intake?.systemFlags?.reviewedAt, assessment?.updatedAt,
+].some(changed => changed > at);
+
 export async function readF1ReportSources(customerId) {
   const [intake, assessment, report] = await Promise.all([
     findLatestF1Intake(customerId), findLatestF1Assessment(customerId), F1AiReport.findOne({ customerId }).sort({ createdAt: -1 }),

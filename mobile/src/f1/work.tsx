@@ -14,6 +14,8 @@ type Work = {
   survey?: SurveyWork; assessment?: AssessmentWork; review?: Review;
   /** Đang xem phân tích tự động của khách đang mở. */
   report?: boolean;
+  /** Đang xem dự đoán kết quả của khách đang mở. */
+  prediction?: boolean;
   /** Đang xem ảnh tư thế của khách đang mở. */
   photos?: boolean;
 };

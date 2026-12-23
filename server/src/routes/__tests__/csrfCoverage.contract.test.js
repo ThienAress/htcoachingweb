@@ -315,6 +315,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/exercise-suggestions", "bearer"],
       ["post", "/f1-customers", "bearer"],
       ["post", "/f1-customers/:id/intake/submit", "bearer"],
+      ["post", "/f1-customers/:id/prediction", "bearer"],
       ["post", "/f1-customers/:id/report", "bearer"],
       ["post", "/f1-customers/:id/restore", "bearer"],
       ["post", "/meal-photos", "bearer"],

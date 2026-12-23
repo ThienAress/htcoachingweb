@@ -444,6 +444,10 @@ paths["/f1-customers/{id}/photos/{view}"].put.requestBody = onePhoto;
 paths["/f1-customers/{id}/photos/{view}/url"] = {
   get: operation("f1_customer.photo", bearer, "mealPhotoUrlResponse", null, contracts.f1PhotoParams),
 };
+paths["/f1-customers/{id}/prediction"] = {
+  get: operation("f1_customer.prediction", bearer, "f1PredictionResponse", null, contracts.workoutParams),
+  post: operation("f1_customer.create_prediction", bearer, "f1PredictionResponse", "f1PredictionRequest", contracts.workoutParams),
+};
 paths["/f1-customers/{id}/report"] = {
   get: operation("f1_customer.report", bearer, "f1ReportResponse", null, contracts.workoutParams),
   post: operation("f1_customer.create_report", bearer, "f1ReportResponse", "f1ReportRequest", contracts.workoutParams),

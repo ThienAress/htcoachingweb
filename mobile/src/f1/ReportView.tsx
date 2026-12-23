@@ -14,7 +14,8 @@ import { ratings } from "./assessmentLabels";
 import { goals, readiness } from "./labels";
 import { charts, pains, phases, reviews } from "./reportLabels";
 
-const goalLabels = Object.fromEntries(goals) as Record<string, string>;
+const goalLabels = new Map<string, string>(goals);
+export const goalLabel = (goal: F1Report["goal"]) => goal && goalLabels.get(goal) || "Chưa có";
 
 /** Phần dài và ít cần ngay thì gập lại, chạm để mở. */
 function Fold({ title, children }: { title: string; children: ReactNode }) {
@@ -41,16 +42,34 @@ function Chips({ items, tone }: { items: string[]; tone: "assigned" | "fail" }) 
   );
 }
 
-/** Khối đầu màn: giai đoạn nên bắt đầu, phần HLV cần đọc trước. */
-export function ReportHero({ report: { phase, conclusion } }: { report: F1Report }) {
+/** Khối đầu màn: phần HLV cần đọc trước. */
+export function Hero({ lead, title, text }: { lead: string; title: string; text?: string }) {
   const c = useTheme();
-  const start = phase && phases[phase];
   return (
     <Sheet ink style={styles.hero}>
-      <Text style={[type.body, { color: c.silver }]}>{start?.level ? "Nên bắt đầu ở " + start.level.toLowerCase() : "Kết luận"}</Text>
-      <Text accessibilityRole="header" style={[type.title, { color: c.white }]}>{start?.title ?? "Chưa có đề xuất"}</Text>
-      {!!conclusion && <Text style={[type.body, { color: c.silver }]}>{conclusion}</Text>}
+      <Text style={[type.body, { color: c.silver }]}>{lead}</Text>
+      <Text accessibilityRole="header" style={[type.title, { color: c.white }]}>{title}</Text>
+      {!!text && <Text style={[type.body, { color: c.silver }]}>{text}</Text>}
     </Sheet>
+  );
+}
+
+export function ReportHero({ report: { phase, conclusion } }: { report: F1Report }) {
+  const start = phase && phases[phase];
+  return <Hero lead={start?.level ? "Nên bắt đầu ở " + start.level.toLowerCase() : "Kết luận"} title={start?.title ?? "Chưa có đề xuất"} text={conclusion} />;
+}
+
+export function Facts({ facts }: { facts: readonly (readonly [string, string])[] }) {
+  const c = useTheme();
+  return (
+    <View style={styles.facts}>
+      {facts.map(([label, value]) => (
+        <View key={label} accessible accessibilityLabel={label + ": " + value} style={[styles.fact, { backgroundColor: c.muted }]}>
+          <Text style={type.small}>{label}</Text>
+          <Text style={[type.label, { color: c.text }]}>{value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -58,19 +77,12 @@ export function ReportView({ report }: { report: F1Report }) {
   const c = useTheme();
   const { reasons, plan, cautions, highlights, priorities, review, evidence, chart } = report;
   const facts = [
-    ["Mức sẵn sàng", readiness[report.readiness].label], ["Mục tiêu chính", report.goal ? goalLabels[report.goal] : "Chưa có"],
+    ["Mức sẵn sàng", readiness[report.readiness].label], ["Mục tiêu chính", goalLabel(report.goal)],
     ["Mức thể chất chung", report.level ? ratings[report.level].label : "Chưa có"], ["Cảnh báo đau", pains[report.pain]],
   ] as const;
   return (
     <>
-      <View style={styles.facts}>
-        {facts.map(([label, value]) => (
-          <View key={label} accessible accessibilityLabel={label + ": " + value} style={[styles.fact, { backgroundColor: c.muted }]}>
-            <Text style={type.small}>{label}</Text>
-            <Text style={[type.label, { color: c.text }]}>{value}</Text>
-          </View>
-        ))}
-      </View>
+      <Facts facts={facts} />
       {reasons.length > 0 && <Block title="Vì sao đề xuất giai đoạn này"><Lines items={reasons} /></Block>}
       <Block title="Điểm thể chất">
         {charts.map(([key, label]) => {

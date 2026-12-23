@@ -76,6 +76,8 @@ const expected = {
   "PUT /f1-customers/:id/photos/:view": "bearer",
   "DELETE /f1-customers/:id/photos/:view": "bearer",
   "GET /f1-customers/:id/photos/:view/url": "bearer",
+  "GET /f1-customers/:id/prediction": "bearer",
+  "POST /f1-customers/:id/prediction": "bearer",
   "GET /f1-customers/:id/report": "bearer",
   "POST /f1-customers/:id/report": "bearer",
   "GET /self-assessments": "bearer",
