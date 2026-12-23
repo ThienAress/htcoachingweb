@@ -1,9 +1,9 @@
 # Khách F1 trên app
 
-HLV có gói mở khu F1 vào **Khách của tôi**, bấm **Khách F1** để thêm khách, làm khảo sát ngay trước mặt khách và quyết định cho khách
-đánh giá thể chất. Theo trang Khách F1 trên web, dùng chung bản ghi `F1Customer` và `F1Intake`, không đổi cấu trúc.
+HLV có gói mở khu F1 vào **Khách của tôi**, bấm **Khách F1** để thêm khách, làm khảo sát ngay trước mặt khách, quyết định cho khách
+đánh giá thể chất rồi làm phiếu đánh giá. Theo trang Khách F1 trên web, dùng chung bản ghi `F1Customer`, `F1Intake` và `F1Assessment`, không đổi cấu trúc.
 
-Bản này gồm danh sách, thêm, hồ sơ, xóa và khôi phục, khảo sát sáu bước, quyết định của HLV. Ảnh tư thế, đánh giá thể chất, phân tích tự động,
+Bản này gồm danh sách, thêm, hồ sơ, xóa và khôi phục, khảo sát sáu bước, quyết định của HLV, đánh giá thể chất. Ảnh tư thế, phân tích tự động,
 dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web, app nói rõ ở hồ sơ.
 
 ## Hợp đồng dưới `/api/v1`
@@ -20,6 +20,8 @@ dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web, app n
 | PATCH `/f1-customers/:id/intake` | `f1IntakeDraftRequest`, đúng một phần của một bước | `f1IntakeResponse` |
 | POST `/f1-customers/:id/intake/submit` | `f1IntakeRequest` | `f1CustomerResponse` |
 | PUT `/f1-customers/:id/test-permission` | `f1TestPermissionRequest` | `f1CustomerResponse` |
+| GET `/f1-customers/:id/assessment` | `workoutParams` | `f1AssessmentResponse`: gợi ý bài, lưu ý, phiếu đã lưu hoặc `null` |
+| PUT `/f1-customers/:id/assessment` | `f1AssessmentRequest` | `f1AssessmentResponse` |
 
 - Cổng: cờ Khách của tôi (`APP_COACH_CLIENTS_ENABLED`, danh sách HLV), rồi gói còn hạn có quyền `f1CrmAi`. Kiểm lại ở từng lần gọi. Thiếu gói trả 403
   `TRAINER_ENTITLEMENT_REQUIRED`, không kèm lời mời mua gói. Quản trị viên dùng web.
@@ -29,6 +31,11 @@ dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web, app n
 - Hạn mức đếm mọi khách HLV đã tạo, kể cả đã xóa. Hết hạn mức trả 403 `F1_QUOTA_EXCEEDED`.
 - Xóa giữ 7 ngày. Khách đang ở mục đã xóa trả 409 `F1_CUSTOMER_SOFT_DELETED`, quá hạn khôi phục trả 410 `F1_RESTORE_EXPIRED`. Xóa và khôi phục có nhật ký kiểm toán.
 - Mức sẵn sàng, lý do hoãn và lưu ý do máy chủ tính khi hoàn tất khảo sát. App không gửi và không tự tính các mục này.
+- Đánh giá thể chất: app chỉ gửi kết quả thô của từng bài, máy chủ tự chấm điểm, mức từng mục và mức chung bằng `f1Scoring` trong contracts
+  (`f1Scoring.parity` so với cách tính của web). Chưa khảo sát xong trả `F1_INTAKE_REQUIRED`, đang hoãn trả `F1_ASSESSMENT_ON_HOLD`, mục không có bài nào
+  có kết quả trả `F1_ASSESSMENT_INCOMPLETE`. Mục cũ chỉ có mức, không có bài thì giữ nguyên khi app gửi danh sách rỗng.
+- `revision` là thời điểm lưu gần nhất. Gửi lại đúng nội dung vừa lưu thì trả bản đó, khác nội dung thì trả 409 `F1_ASSESSMENT_CHANGED`.
+- Lưu đánh giá đưa khách sang `assessment_completed`, trừ khách đã qua bước sau.
 - Web và app dùng chung `f1Customers.service`, `f1Intake.service`, `f1IntakeRules.service` và `f1Access.service`.
 
 ## Trên app
@@ -40,8 +47,13 @@ dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web, app n
 - Ba mục đồng ý để tắt sẵn, HLV hỏi khách rồi mới bật. Web bật sẵn.
 - Mất phản hồi khi tạo khách thì lần bấm sau dò lại danh sách trước, không tạo thêm để khỏi tốn hạn mức.
 - Khách bị tạm hoãn thì HLV phải tự chọn quyết định, app không chọn sẵn.
+- Đánh giá thể chất gồm sáu bước, đi tới lui tự do, chỉ số sai mới chặn. Mỗi mục tối đa ba bài, chọn từ gợi ý hoặc nhập bài riêng, điểm hiện ngay khi gõ.
+  Bước cuối liệt kê mục còn thiếu, chạm để mở đúng bước. Chỉ lưu một lần ở bước cuối, phần đang làm nằm trong bộ nhớ như khảo sát.
 
 ## Kiểm chứng
 
 `f1Customers.integration` kiểm Bearer, cờ, gói, IDOR ở mọi thao tác, trường thừa, hạn mức, lưu nháp, hoàn tất, quyết định, xóa và khôi phục. Các bộ F1 của web chạy
 lại nguyên vẹn sau khi chuyển phần xử lý sang service. Jest `f1Customers` kiểm mọi khổ màn, sáu bước, mất mạng, app xuống nền, mất phản hồi và mất quyền giữa chừng.
+
+`f1Assessments.integration` kiểm quyền, IDOR, tạm hoãn, thiếu kết quả, bản cũ, gửi lại, hai máy lưu cùng lúc và dữ liệu cũ của web. Jest `f1Assessment` kiểm mọi khổ màn,
+điểm tại chỗ, bài riêng, đổi khối lượng, số sai, mất mạng và bản đã đổi ở nơi khác.

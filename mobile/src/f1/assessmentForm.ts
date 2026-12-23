@@ -117,6 +117,6 @@ export function openAssessment(id: string, name: string, sheet: F1Assessment): A
 
 const range = (min: number, max: number) => min === max ? String(min) : min + "–" + max;
 export const targetText = (mode: F1TestMode, { setsMin, setsMax, valueMin, valueMax }: F1Target) =>
-  range(setsMin, setsMax) + " sets x " + range(valueMin, valueMax) + (mode === "time" ? " giây" : " reps");
+  range(setsMin, setsMax) + " hiệp, mỗi hiệp " + range(valueMin, valueMax) + (mode === "time" ? " giây" : " lần");
 export const topText = (mode: F1TestMode, { setsMax, valueMax }: F1Target) =>
-  setsMax + " sets x " + valueMax + (mode === "time" ? " giây" : " reps");
+  setsMax + " hiệp, mỗi hiệp " + valueMax + (mode === "time" ? " giây" : " lần");

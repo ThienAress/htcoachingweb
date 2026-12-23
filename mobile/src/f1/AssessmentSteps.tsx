@@ -103,7 +103,7 @@ export function SummaryStep({ work, disabled, checked, change, go }: StepProps) 
     <>
       <Section title="Tổng kết">
         <View style={{ borderRadius: 20, backgroundColor: c.muted }}>
-          <ListRow title="Mức thể chất chung" hint="Hệ thống tự tính" trailing={overall ? <WorkoutTag inline {...ratings[overall]} />
+          <ListRow title="Mức thể chất chung" hint={missing.length ? "Tạm tính, còn thiếu kết quả" : "Hệ thống tự tính"} trailing={overall ? <WorkoutTag inline {...ratings[overall]} />
             : <Text style={type.small}>Chưa đủ dữ liệu</Text>} />
           {f1Metrics.map(metric => {
             const { score, level } = metricGrade(work, metric);

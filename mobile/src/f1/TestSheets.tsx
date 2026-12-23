@@ -53,8 +53,11 @@ const keys = ["setsMin", "setsMax", "valueMin", "valueMax"] as const;
 type Key = (typeof keys)[number];
 const field = (label: string, max: number, unit: string) => ({ label, min: 1, max, unit, integer: true });
 const targetFields = (mode: F1TestMode): Record<Key, ReturnType<typeof field>> => {
-  const [unit, max] = mode === "time" ? ["giây", 3600] as const : ["reps", 1000] as const;
-  return { setsMin: field("Từ", 20, "sets"), setsMax: field("Đến", 20, "sets"), valueMin: field("Từ", max, unit), valueMax: field("Đến", max, unit) };
+  const [unit, max] = mode === "time" ? ["giây", 3600] as const : ["lần", 1000] as const;
+  return {
+    setsMin: field("Số hiệp từ", 20, "hiệp"), setsMax: field("Đến", 20, "hiệp"),
+    valueMin: field("Mỗi hiệp từ", max, unit), valueMax: field("Đến", max, unit),
+  };
 };
 
 function targetProblem(mode: F1TestMode, target: F1Target) {
@@ -77,7 +80,7 @@ export function EditTargets({ targets, save, close }: { targets: Targets; save: 
       <SheetTitle title="Khối lượng chấm điểm" closeLabel="Đóng" onClose={close}
         hint="Khách làm đủ mức cao nhất thì được 10 điểm. Các bài đã nhập sẽ được chấm lại." />
       {testModes.map(([mode, title]) => (
-        <View key={mode} accessibilityLabel={title} style={{ gap: 8 }}>
+        <View key={mode} accessibilityLabel={"Khối lượng " + title.toLowerCase()} style={{ gap: 8 }}>
           <Text accessibilityRole="header" style={[type.label, { color: c.text }]}>{title}</Text>
           <NumberGrid<Key> width={110} fields={targetFields(mode)} names={keys} form={{
             values: draft[mode], problems: {}, disabled: false, change: part => setDraft(old => ({ ...old, [mode]: { ...old[mode], ...part } })),

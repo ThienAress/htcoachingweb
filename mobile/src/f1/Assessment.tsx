@@ -48,6 +48,11 @@ export function Assessment({ work, close }: { work: AssessmentWork; close: (mess
     if (dirty) setAsking(true);
     else close();
   }
+  function back() {
+    if (busy) return;
+    if (step > 1) go(step - 1 as AssessmentStep);
+    else leave();
+  }
   function submit() {
     if (active.current || offline) return;
     setChecked(true);
@@ -59,7 +64,7 @@ export function Assessment({ work, close }: { work: AssessmentWork; close: (mess
   return (
     <Page tab edge key={step}>
       <Header title={"Đánh giá " + name} backLabel={step > 1 ? "Quay lại bước trước" : "Hồ sơ khách F1"}
-        onBack={() => { if (!busy) step > 1 ? go(step - 1 as AssessmentStep) : leave(); }} />
+        onBack={back} />
       <StepProgress label="Các bước đánh giá" steps={assessmentSteps} step={step} />
       <Sheet one flat style={{ gap: 28 }}>
         <StepView work={work} disabled={busy} checked={checked} go={go} change={part => {
