@@ -1,17 +1,19 @@
+import Check from "lucide-react-native/icons/check";
 import { Text, View } from "react-native";
 import { type, useTheme } from "../theme";
 
-type Props = { label: string; tone: "assigned" | "pass" | "fail"; inline?: boolean };
+type Props = { label: string; tone: "assigned" | "pass" | "fail"; inline?: boolean; check?: boolean };
 
-export function WorkoutTag({ label, tone, inline }: Props) {
+export function WorkoutTag({ label, tone, inline, check }: Props) {
   const c = useTheme();
   const [backgroundColor, color] = {
     assigned: [c.tint, c.onTint], pass: [c.successBg, c.success], fail: [c.warningBg, c.warning],
   }[tone];
   return (
     <View style={{ backgroundColor, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 9,
-      alignSelf: inline ? "center" : "flex-start", maxWidth: inline ? "36%" : "100%" }}>
-      <Text style={[type.caption, { color }]}>{label}</Text>
+      flexDirection: "row", alignItems: "center", gap: 4, alignSelf: inline ? "center" : "flex-start", maxWidth: inline ? "36%" : "100%" }}>
+      {check && <Check size={14} color={color} />}
+      <Text style={[type.caption, { color, flexShrink: 1 }]}>{label}</Text>
     </View>
   );
 }

@@ -5,6 +5,7 @@ export const trainerLabel = (name: string) => name && !/^HLV\b/i.test(name) ? "H
 export const displayDay = (dateKey: string) => dateKey.split("-").reverse().join("/");
 export const planStatus = { published: "Đã giao", completed: "Đã hoàn thành" };
 const sections: Record<string, string> = {
+  MAIN: "Bài tập chính", STRENGTH: "Tập sức mạnh (Strength)", "STRENGTH TRAINING": "Tập sức mạnh (Strength)",
   "WARM UP": "Khởi động", "STRENGTH PREPARATION": "Chuẩn bị sức mạnh",
   "ISOLATION TRAINING": "Bài tập cô lập", "COMPOUND TRAINING": "Bài tập đa khớp",
   "COOLDOWN / STRETCHING": "Thả lỏng và giãn cơ",

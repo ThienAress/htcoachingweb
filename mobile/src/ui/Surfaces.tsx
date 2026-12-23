@@ -4,7 +4,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import {
   Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
-  type StyleProp, type ViewStyle,
+  type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { size, type, useTheme } from "../theme";
@@ -49,9 +49,9 @@ export function IconButton({ label, onPress, disabled, busy, selected, children,
   );
 }
 
-export function Header({ title, actions, back = true, ink, onBack, style }: {
+export function Header({ title, actions, back = true, ink, onBack, style, titleStyle }: {
   title: string; actions?: ReactNode; back?: boolean; ink?: boolean; onBack?: () => void;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<ViewStyle>; titleStyle?: StyleProp<TextStyle>;
 }) {
   const c = useTheme();
   const foreground = ink ? c.white : c.text;
@@ -63,7 +63,7 @@ export function Header({ title, actions, back = true, ink, onBack, style }: {
           <ArrowLeft size={24} color={foreground} />
         </IconButton>
       )}
-      <Text accessibilityRole="header" style={[back ? type.heading : type.screen, { flex: 1, color: foreground }]}>
+      <Text accessibilityRole="header" style={[back ? type.heading : type.screen, { flex: 1, color: foreground }, titleStyle]}>
         {title}
       </Text>
       {actions}

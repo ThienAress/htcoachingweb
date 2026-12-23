@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type Ref, type ComponentRef } from "react";
 import {
-  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle,
+  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewProps, type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { font, radius, size, space, type, useTheme } from "../theme";
@@ -62,20 +62,22 @@ type PageProps = {
   edge?: boolean;
   hero?: ReactNode;
   heroColor?: string;
+  onScroll?: ScrollViewProps["onScroll"];
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   contentStyle?: StyleProp<ViewStyle>;
 };
 
 export function Page({
   children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false,
-  edge, hero, heroColor, scrollRef, contentStyle,
+  edge, hero, heroColor, scrollRef, onScroll, contentStyle,
 }: PageProps) {
   const c = useTheme();
   const bottom = useContentBottom();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: hero ? heroColor ?? c.ink : c.bg }}
       edges={tab ? ["left", "right", "top"] : undefined}>
-      <ScrollView ref={scrollRef} style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
+      <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={onScroll ? 64 : undefined}
+        style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={!keyboardAvoided}
         refreshControl={onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />
