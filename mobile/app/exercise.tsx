@@ -116,7 +116,7 @@ export default function ExerciseScreen() {
     ...sessionRead, queryKey: ["exercise", cacheKey, id], queryFn: () => workouts.exercise(id),
   });
   const item = readable(query);
-  const status = <ReadStatus query={query} loading="Đang tải hướng dẫn…" />;
+  const status = <ReadStatus query={query} loading="Đang tải hướng dẫn…" errorTitle="Chưa tải được hướng dẫn" />;
   if (!item) return (
     <Page tab edge>
       {query.isPending ? (

@@ -1,5 +1,5 @@
 import { shortDate } from "../ui/dates";
-import { entryDetails, groupEntries, type PlanEntry } from "./planner";
+import { entryDetails, groupEntries, sessionTitle, type PlanEntry } from "./planner";
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -20,7 +20,7 @@ export function workoutHtml(entries: PlanEntry[], created = new Date()) {
   const pages = groupEntries(entries).map(({ group, sections }) => `
     <article>
       <header><b>HT COACHING</b> <span>Ngày tạo: ${date}</span></header>
-      <h1>Lịch tập: ${escapeHtml(group)}</h1>
+      <h1>Lịch tập: ${escapeHtml(sessionTitle(group))}</h1>
       ${sections.map(({ label, exercises }) => `<section>
         <h2>${label}</h2>
         <ol>${exercises.map(exerciseRow).join("")}</ol>

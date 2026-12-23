@@ -15,7 +15,7 @@ import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { useReducedMotion } from "../ui/useAccessibility";
 import { EntryExercise, ExercisePicker } from "./EntryExercise";
 import { muscleLabel, sectionLabel } from "./labels";
-import { muscleGroups, workoutSections, type PlanEntry } from "./planner";
+import { muscleGroups, shortMuscle, workoutSections, type PlanEntry } from "./planner";
 
 type CounterProps = {
   compact: boolean;
@@ -78,7 +78,7 @@ function SessionName({ value, groups, change, compact }: {
       <View style={styles.choices}>
         {muscleGroups.map(group => (
           <Chip key={group} soft multiple accessibilityLabel={group} selected={selected.includes(group)}
-            label={group.replace(/^Cơ (.)/, (_, first: string) => first.toUpperCase())}
+            label={shortMuscle(group)}
             style={compact ? styles.pair : width >= 410 && styles.quarter} onPress={() => toggle(group)} />
         ))}
       </View>

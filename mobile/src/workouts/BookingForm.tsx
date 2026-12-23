@@ -137,7 +137,7 @@ export function BookingForm({
       <BookingHeader trainer={trainer} booking={booking} />
       <Sheet one flat style={{ gap: 24 }}>
         <BookingDays today={today} day={day} onPick={setDay} disabled={busy} />
-        {validDate && !!query.error && <ReadStatus query={query} loading="Đang kiểm tra giờ bận…" />}
+        {validDate && !!query.error && <ReadStatus query={query} loading="Đang kiểm tra giờ bận…" errorTitle="Chưa kiểm tra được lịch" />}
         <BookingClock day={day} now={now} times={times} ready={ready} loading={validDate && query.isPending} disabled={busy} start={start}
           length={length} end={end} onStart={changeStart} onEnd={changeEnd} onLength={changeLength} />
         <View style={{ gap: 6 }}>
