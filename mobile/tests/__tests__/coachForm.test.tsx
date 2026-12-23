@@ -4,7 +4,6 @@ import { RefreshControl } from "react-native";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import Coach from "../../app/coach";
 import { AuthGate } from "../../src/auth/AuthGate";
-import { size } from "../../src/theme";
 import { checkin, coachMember, order, trainer } from "../coachFixtures";
 import { fail, ok, pending } from "../fixtures";
 
@@ -17,7 +16,7 @@ async function open(list = [order]) {
   context.fetchImpl.mockResolvedValueOnce(ok(list));
   await render(<AuthGate session={context.session}><Coach /></AuthGate>);
   const row = await screen.findByLabelText(/Check-in cho Bảo Anh/);
-  expect(screen.getByText("BA").parent).toHaveStyle({ minWidth: 38, minHeight: 38 });
+  expect(screen.getByText("BA").parent).toHaveStyle({ minWidth: 48, minHeight: 48 });
   await fireEvent.press(row);
   return context.fetchImpl;
 }
@@ -25,34 +24,35 @@ async function open(list = [order]) {
 it.each(screenWidths)("chọn gói ở %i px, đổi ngày giờ và chọn nhiều nhóm cơ", async width => {
   setViewport(width);
   const fetchImpl = await open();
-  expect(screen.getAllByText(/Cá nhân 12 buổi · còn 4 buổi/)).toHaveLength(2);
-  expect(screen.getByLabelText("Tiếp tục")).toBeDisabled();
+  expect(screen.getAllByText(/Cá nhân 12 buổi, còn 4/)).toHaveLength(2);
+  expect(screen.getByLabelText("Check-in, còn 3 buổi")).toBeDisabled();
   for (const group of ["Ngực", "Lưng", "Chân", "Vai", "Tay", "Bụng", "Cardio", "Boxing"]) {
-    expect(screen.getByLabelText(group)).toHaveStyle({ minHeight: size.touch, flexBasis: "28%" });
+    expect(screen.getByLabelText(group)).toHaveStyle({ minHeight: 60, flexBasis: "22%" });
   }
   await fireEvent.press(screen.getByLabelText("Ngực"));
   await fireEvent.press(screen.getByLabelText("Lưng"));
   await fireEvent.press(screen.getByLabelText("Đổi thời gian"));
   const year = new Date().getUTCFullYear() + 1;
   await fireEvent.changeText(screen.getByLabelText("Ngày (ngày/tháng/năm)"), "3102" + year);
-  expect(screen.getByLabelText("Tiếp tục")).toBeDisabled();
+  expect(screen.getByLabelText("Check-in, còn 3 buổi")).toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText("Ngày (ngày/tháng/năm)"), "1502" + year);
   await fireEvent.changeText(screen.getByLabelText("Giờ (giờ:phút)"), "2501");
-  expect(screen.getByLabelText("Tiếp tục")).toBeDisabled();
+  expect(screen.getByLabelText("Check-in, còn 3 buổi")).toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText("Giờ (giờ:phút)"), "0701");
-  await fireEvent.press(screen.getByLabelText("Tiếp tục"));
-  expect(screen.getByText(/trừ 1 buổi/)).toBeVisible();
-  expect(screen.getByText("Ngực, Lưng")).toBeVisible();
   expect(fetchImpl).toHaveBeenCalledTimes(1);
   fetchImpl.mockResolvedValueOnce(ok({ checkin, idempotentReplay: false })).mockResolvedValueOnce(ok([]));
-  await fireEvent.press(screen.getByLabelText("Xác nhận check-in"));
-  expect(await screen.findByText(/Đã check-in cho Bảo Anh · còn 3 buổi/)).toBeVisible();
+  await fireEvent.press(screen.getByLabelText("Check-in, còn 3 buổi"));
+  expect(await screen.findByText("Đã check-in Bảo Anh")).toBeVisible();
+  expect(screen.getByText("Gói còn 3 buổi")).toBeVisible();
   expect(fetchImpl.mock.calls[1]![2]).toMatchObject({
     time: year + "-02-15T00:01:00.000Z", muscle: "Ngực, Lưng", orderId: order.id,
   });
   expect(screen.queryByText(new RegExp(order.id))).toBeNull();
-  await fireEvent.press(screen.getByLabelText("Sửa"));
+  await fireEvent.press(screen.getByLabelText("Sửa check-in của Bảo Anh"));
   expect(screen.getByLabelText("Nhóm cơ")).toHaveDisplayValue(checkin.muscle);
+  await fireEvent.press(screen.getByLabelText("Đóng phiếu check-in"));
+  await fireEvent.press(screen.getByLabelText("Ẩn thông báo check-in"));
+  await waitFor(() => expect(screen.queryByText("Đã check-in Bảo Anh")).toBeNull());
 });
 
 it("đang gửi chỉ trừ một lần, lỗi mạng giữ cả ghi chú và mã yêu cầu để thử lại thủ công", async () => {
@@ -62,8 +62,7 @@ it("đang gửi chỉ trừ một lần, lỗi mạng giữ cả ghi chú và m�
     .mockResolvedValueOnce(ok({ checkin, idempotentReplay: true })).mockResolvedValueOnce(ok([]));
   await fireEvent.press(screen.getByLabelText("Ngực"));
   await fireEvent.changeText(screen.getByLabelText("Ghi chú"), checkin.note);
-  await fireEvent.press(screen.getByLabelText("Tiếp tục"));
-  const confirm = screen.getByLabelText("Xác nhận check-in");
+  const confirm = screen.getByLabelText("Check-in, còn 3 buổi");
   await fireEvent.press(confirm);
   await fireEvent.press(confirm);
   expect(await screen.findByLabelText("Đang lưu…")).toBeDisabled();
@@ -74,8 +73,9 @@ it("đang gửi chỉ trừ một lần, lỗi mạng giữ cả ghi chú và m�
   expect(await screen.findByText(/Chưa kết nối được/)).toBeVisible();
   expect(screen.getByText(checkin.note)).toBeVisible();
   expect(fetchImpl).toHaveBeenCalledTimes(3);
+  expect(screen.queryByLabelText("Ghi chú")).toBeNull();
   await fireEvent.press(screen.getByLabelText("Thử lại"));
-  expect(await screen.findByText(/còn 3 buổi/)).toBeVisible();
+  expect(await screen.findByText("Gói còn 3 buổi")).toBeVisible();
   const payload = fetchImpl.mock.calls[1]![2];
   expect(payload.clientRequestId).toMatch(/^[a-f0-9-]{36}$/);
   expect(payload.note).toBe(checkin.note);
@@ -89,18 +89,20 @@ it("khóa gói vừa lưu khi danh sách chưa cập nhật và phát mã mới 
   const refresh = pending<Response>();
   fetchImpl.mockResolvedValueOnce(ok({ checkin, idempotentReplay: false })).mockReturnValueOnce(refresh.promise);
   await fireEvent.press(screen.getByLabelText("Chân"));
-  await fireEvent.press(screen.getByLabelText("Tiếp tục"));
-  await fireEvent.press(screen.getByLabelText("Xác nhận check-in"));
-  await screen.findByLabelText("Sửa");
+  await fireEvent.press(screen.getByLabelText("Check-in, còn 3 buổi"));
+  await screen.findByLabelText("Sửa check-in của Bảo Anh");
   expect(screen.getByLabelText(/Check-in cho Bảo Anh/)).toBeDisabled();
   await act(async () => refresh.resolve(ok([{ ...order, sessions: 3, checkedInTodayAt: checkin.time }])));
   await fireEvent.press(await screen.findByLabelText(/đã check-in hôm nay/));
   await fireEvent.press(screen.getByLabelText("Vai"));
   await fireEvent.press(screen.getByLabelText("Tiếp tục"));
+  expect(screen.getByText(/trừ 1 buổi, còn 2 buổi/)).toBeVisible();
+  expect(screen.getByText("Vai")).toBeVisible();
+  expect(fetchImpl).toHaveBeenCalledTimes(3);
   fetchImpl.mockResolvedValueOnce(ok({ checkin: { ...checkin, remainingSessions: 2 }, idempotentReplay: false }))
     .mockResolvedValueOnce(ok([]));
   await fireEvent.press(screen.getByLabelText("Vẫn check-in"));
-  expect(await screen.findByText(/Đã check-in cho Bảo Anh · còn 2 buổi/)).toBeVisible();
+  expect(await screen.findByText("Gói còn 2 buổi")).toBeVisible();
   expect(fetchImpl.mock.calls[3]![2].clientRequestId).not.toBe(fetchImpl.mock.calls[1]![2].clientRequestId);
 });
 

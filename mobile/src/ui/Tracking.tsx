@@ -16,19 +16,6 @@ export function TrackingHeader({ title }: { title: string }) {
   );
 }
 
-export function FitnessWelcome() {
-  return (
-    <View style={layout.card}>
-      <Text style={type.heading} accessibilityRole="header">Bắt đầu hành trình tập luyện của bạn</Text>
-      <Text style={type.body}>HT Fitness+ giúp bạn tự theo dõi khi muốn chủ động lịch tập.</Text>
-      <Text style={type.small}>Tự đánh giá và kiểm tra thể lực an toàn</Text>
-      <Text style={type.small}>Lên thực đơn và ghi nhanh bữa ăn</Text>
-      <Text style={type.small}>Ghi sức khỏe, thói quen và số đo tuần của bạn</Text>
-      <Text style={type.small}>Theo dõi cân nặng và số đo qua biểu đồ</Text>
-    </View>
-  );
-}
-
 type ResultProps<T> = {
   query: UseQueryResult<T>;
   loading: string;

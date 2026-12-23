@@ -1,53 +1,48 @@
-import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { color, radius, size, space, type } from "../theme";
+import type { CheckinOption } from "@htcoaching/contracts";
+import Check from "lucide-react-native/icons/check";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { font, type, useTheme } from "../theme";
+import { Avatar } from "../ui/Avatar";
+import { checkinTime } from "./time";
 
-type Props = {
-  name: string;
-  description: string;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  status?: "new" | "checked";
-};
+type Props = { order: CheckinOption; onPress: () => void; disabled?: boolean; divider?: boolean };
 
-export function CheckinRow({ name, description, label, onPress, disabled, status }: Props) {
-  const initials = name.trim().split(/\s+/).slice(-2)
-    .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("vi");
-  const checked = status === "checked";
+export function CheckinRow({ order, onPress, disabled, divider }: Props) {
+  const c = useTheme();
+  const { name, sessions, checkedInTodayAt } = order;
+  const last = sessions === 1;
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 350;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      disabled={disabled} accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}>
-      <View style={styles.avatar}><Text style={styles.letters}>{initials}</Text></View>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }}
+      accessibilityLabel={"Check-in cho " + name + ", " + order.package + ", còn " + sessions + " buổi" +
+        (checkedInTodayAt ? ", đã check-in hôm nay" : "")}
+      style={({ pressed }) => [styles.row, narrow && { gap: 10 }, divider && { borderTopWidth: 1, borderColor: c.border },
+        (pressed || disabled) && { opacity: 0.6 }]}>
+      <Avatar name={name} soft={!!checkedInTodayAt} />
       <View style={styles.content}>
-        <Text style={type.label}>{name}</Text>
-        <Text style={type.small}>{description}</Text>
+        <Text style={[type.label, styles.name]}>{name}</Text>
+        <Text style={[type.small, last && { fontFamily: font.semibold, color: c.danger }]}>{order.package}, còn {sessions}</Text>
       </View>
-      {status ? (
-        <Text style={[styles.badge, checked && styles.checked]}>{checked ? "Đã check-in" : "Check-in"}</Text>
-      ) : <ChevronRight color={color.secondary} size={20} />}
+      {checkedInTodayAt ? (
+        <View style={[styles.done, { backgroundColor: c.successBg }]}>
+          <Check size={14} color={c.success} strokeWidth={2.6} />
+          <Text style={[type.caption, { color: c.success }]}>{checkinTime(checkedInTodayAt).hour}</Text>
+        </View>
+      ) : (
+        <View style={[styles.action, { backgroundColor: c.primary }, narrow && { paddingHorizontal: 12 }]}>
+          <Text style={[styles.actionText, { color: c.onPrimary }]}>Check-in</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    minHeight: size.touch, flexDirection: "row", alignItems: "center", gap: space.md,
-    backgroundColor: color.surface, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: color.border, padding: space.md,
-  },
-  disabled: { opacity: 0.6 },
-  pressed: { backgroundColor: color.muted },
-  avatar: {
-    minWidth: 38, minHeight: 38, borderRadius: radius.xl, backgroundColor: color.subtle,
-    alignItems: "center", justifyContent: "center",
-  },
-  letters: { ...type.caption, color: color.primary },
-  content: { flex: 1, gap: space.xs },
-  badge: {
-    ...type.caption, color: color.surface, backgroundColor: color.primary,
-    borderRadius: radius.sm, padding: space.sm, textAlign: "center", maxWidth: "34%",
-  },
-  checked: { color: color.success, backgroundColor: color.successBg },
+  row: { minHeight: 80, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, marginHorizontal: 16 },
+  content: { flex: 1, minWidth: 0 },
+  name: { fontSize: 17, lineHeight: 24 },
+  done: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
+  action: { minHeight: 44, justifyContent: "center", borderRadius: 12, paddingHorizontal: 16 },
+  actionText: { fontFamily: font.bold, fontSize: 14, lineHeight: 20 },
 });

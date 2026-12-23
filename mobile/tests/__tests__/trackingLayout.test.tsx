@@ -39,7 +39,7 @@ it.each(screenWidths)("nút cùng hàng, vùng chạm và tọa độ trong bi�
   await renderTracking(<Progress />, () => ok(progress));
   const option = await screen.findByLabelText("Số đo cơ thể");
   expect(option).toHaveStyle({ minHeight: size.touch, flex: 1 });
-  expect(screen.getByLabelText("30 ngày")).toHaveStyle({ minHeight: size.touch, flexBasis: "28%" });
+  expect(await screen.findByLabelText("30 ngày")).toHaveStyle({ minHeight: size.touch, flexBasis: "28%" });
   const chart = screen.getByLabelText(/Biểu đồ cân nặng/);
   const measured = Math.min(width, 620) - 156;
   await fireEvent.layout(chart, { width: measured });

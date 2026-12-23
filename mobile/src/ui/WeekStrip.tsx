@@ -25,10 +25,12 @@ function DayProgress({ count, ink }: { count?: DayCount; ink: boolean }) {
 
 type DaysProps = {
   dateKey: string; today: string; onChange: (day: string) => void;
+  /** Ngày cuối được chọn, khi màn hình chỉ xem được việc đã qua. */
+  max?: string;
 };
 
-export function WeekStrip({ dateKey, today, onChange, ink = false, counts }: DaysProps & {
-  ink?: boolean; counts?: Record<string, DayCount | undefined>;
+export function WeekStrip({ dateKey, today, onChange, max, ink = false, counts, plain }: DaysProps & {
+  ink?: boolean; counts?: Record<string, DayCount | undefined>; plain?: boolean;
 }) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -52,13 +54,14 @@ export function WeekStrip({ dateKey, today, onChange, ink = false, counts }: Day
         const count = counts?.[day];
         const date = fullDate.format(new Date(day + "T12:00:00+07:00"));
         return (
-          <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected }}
+          <Pressable key={day} accessibilityRole="button" disabled={!!max && day > max}
+            accessibilityState={{ selected, disabled: !!max && day > max }}
             accessibilityLabel={date + (count ? ", đã xong " + count.done + " trên " + count.total + " việc" : "")}
             style={[styles.day, { minWidth: cell }, selected && { backgroundColor: onInk ? c.ink : c.white }]}
             onPress={() => onChange(day)}>
             <Text style={[type.small, { lineHeight: 18, color }]}>{label}</Text>
             <Text style={[styles.date, { color }]}>{Number(day.slice(-2))}</Text>
-            <DayProgress ink={onInk} count={count} />
+            {!plain && <DayProgress ink={onInk} count={count} />}
           </Pressable>
         );
       })}
@@ -66,13 +69,13 @@ export function WeekStrip({ dateKey, today, onChange, ink = false, counts }: Day
   );
 }
 
-export function DayControls({ dateKey, today, onChange }: DaysProps) {
+export function DayControls({ dateKey, today, onChange, max }: DaysProps) {
   return (
     <View style={styles.nav}>
       <Action label="Trước" small accessibilityLabel="Ngày trước" onPress={() => onChange(shiftDateKey(dateKey, -1))} />
       {dateKey === today ? <Text style={type.label}>Hôm nay</Text>
         : <Action small tone="link" label="Về hôm nay" onPress={() => onChange(today)} />}
-      <Action label="Sau" small accessibilityLabel="Ngày tiếp theo" onPress={() => onChange(shiftDateKey(dateKey, 1))} />
+      <Action label="Sau" small accessibilityLabel="Ngày tiếp theo" disabled={!!max && dateKey >= max} onPress={() => onChange(shiftDateKey(dateKey, 1))} />
     </View>
   );
 }

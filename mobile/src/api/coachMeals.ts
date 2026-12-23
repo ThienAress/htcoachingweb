@@ -11,14 +11,14 @@ function report(journalId: string) {
   return root + "/" + journalId;
 }
 
-export type MealFilters = { dateKey?: string; clientId?: string };
+export type MealFilters = { dateKey?: string; clientId?: string; unread?: boolean };
 
 export function createCoachMealsApi(request: Client) {
   return {
     async feed(page: number, filters: MealFilters) {
       const query = {
         page: String(page), limit: "20", ...(filters.dateKey && { dateKey: filters.dateKey }),
-        ...(filters.clientId && { clientId: filters.clientId }),
+        ...(filters.clientId && { clientId: filters.clientId }), ...(filters.unread && { unread: "1" }),
       };
       check(coachMealQuery.safeParse(query));
       return request(root + "?" + new URLSearchParams(query), coachMealFeedResponse);

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
+import { CoachComment, CoachComposer } from "../coach/CommentParts";
 import { useMealAccessError } from "../coach/mealAccess";
 import { type, useTheme } from "../theme";
 import { Sheet } from "../ui/Surfaces";
@@ -76,8 +77,13 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
     setBody(next?.item.body ?? "");
   }
   const busy = mutation.isPending || query.isFetching;
+  function send() {
+    if (sending.current) return;
+    sending.current = true;
+    mutation.mutate();
+  }
   return (
-    <Sheet style={{ padding: flat ? 0 : 16, gap: 12 }}>
+    <Sheet style={coach ? { gap: 12, backgroundColor: "transparent" } : { padding: flat ? 0 : 16, gap: 12 }}>
       <Text style={type.heading} accessibilityRole="header">
         {workout ? "Trao đổi về giáo án" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
@@ -87,7 +93,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             {!thread.items.length && <Text style={type.small}>
               {workout ? "Chưa có nhận xét về giáo án." : weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
             </Text>}
-            {thread.items.map(item => (
+            {thread.items.map(item => coach ? <CoachComment key={item.id} item={item} me={profile.name} /> : (
               <View key={item.id} style={{ flexDirection: "row", gap: 12 }}>
                 <View style={{ backgroundColor: c.ink, width: 32, height: 32, borderRadius: 16,
                   alignItems: "center", justifyContent: "center" }}>
@@ -102,7 +108,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
                   <Text style={type.small}>
                     {dateTime.format(new Date(item.createdAt))}{item.editedAt ? " · Đã sửa" : ""}
                   </Text>
-                  {!coach && thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
+                  {thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
                     <View style={layout.row}>
                       <Action label="Sửa trả lời" disabled={busy} onPress={() => change({ item, remove: false })} />
                       <Action label="Xoá trả lời" tone="danger" disabled={busy}
@@ -115,20 +121,20 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             <Pager page={page} onPage={setPage} count={Math.ceil(thread.pagination.total / thread.pagination.limit)}
               disabled={busy || !!edit} />
             {coach && !thread.canComment && <Text style={type.small}>Tạm dừng gửi nhận xét.</Text>}
-            {thread.canComment && (
+            {coach && mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
+            {coach && thread.canComment && (
+              <CoachComposer value={body} onChange={setBody} busy={busy} sending={mutation.isPending} onSend={send} />
+            )}
+            {!coach && thread.canComment && (
               <>
                 {edit?.remove ? <Text style={type.body}>Xoá câu trả lời này?</Text> : (
-                  <Field label={coach ? "Viết nhận xét" : edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
+                  <Field label={edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
                     value={body} maxLength={2000} editable={!busy} multiline onChangeText={setBody} />
                 )}
                 {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
-                <Action label={coach ? "Gửi nhận xét" : edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
+                <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
                   disabled={busy || (!edit?.remove && !body.trim())} busy={mutation.isPending}
-                  tone={edit?.remove ? "danger" : "primary"} onPress={() => {
-                    if (sending.current) return;
-                    sending.current = true;
-                    mutation.mutate();
-                  }} />
+                  tone={edit?.remove ? "danger" : "primary"} onPress={send} />
                 {edit && <Action label="Huỷ" disabled={busy} onPress={() => change()} />}
               </>
             )}

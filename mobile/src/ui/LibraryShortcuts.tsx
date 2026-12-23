@@ -1,27 +1,27 @@
 import { router } from "expo-router";
 import ChefHat from "lucide-react-native/icons/chef-hat";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { color, radius, size, space, type } from "../theme";
+import { type, useTheme } from "../theme";
 
 const libraries = [
-  { title: "Hệ thống bài tập", route: "/exercises", Icon: Dumbbell, hint: "Tra cứu kỹ thuật và tạo lịch tập PDF" },
-  { title: "Công thức nấu ăn", route: "/recipes", Icon: ChefHat, hint: "Tìm món, xem dinh dưỡng và lưu công thức" },
+  { title: "Bài tập", label: "Hệ thống bài tập", route: "/exercises", Icon: Dumbbell, hint: "Tra kỹ thuật, tạo lịch" },
+  { title: "Công thức", label: "Công thức nấu ăn", route: "/recipes", Icon: ChefHat, hint: "Món ăn và dinh dưỡng" },
 ] as const;
 
 export function LibraryShortcuts() {
+  const c = useTheme();
   return (
     <View style={styles.row}>
-      {libraries.map(({ title, route, Icon, hint }) => (
-        <Pressable key={route} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={hint}
+      {libraries.map(({ title, label, route, Icon, hint }) => (
+        <Pressable key={route} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}
           onPress={() => router.navigate(route)}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-          <View style={styles.icons}>
-            <Icon size={size.icon} color={color.primary} />
-            <ChevronRight size={20} color={color.secondary} />
+          style={({ pressed }) => [styles.tile, { backgroundColor: c.surface }, pressed && { opacity: 0.7 }]}>
+          <Icon size={26} color={c.primary} />
+          <View>
+            <Text style={type.label}>{title}</Text>
+            <Text style={type.small}>{hint}</Text>
           </View>
-          <Text style={type.label}>{title}</Text>
         </Pressable>
       ))}
     </View>
@@ -29,11 +29,6 @@ export function LibraryShortcuts() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: space.md, flexWrap: "wrap" },
-  link: {
-    flexBasis: 136, flexGrow: 1, minHeight: size.touch, padding: space.md, gap: space.sm,
-    borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
-  },
-  icons: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  pressed: { backgroundColor: color.subtle, borderColor: color.primary },
+  row: { flexDirection: "row", gap: 12, flexWrap: "wrap" },
+  tile: { flexBasis: 130, flexGrow: 1, gap: 8, padding: 16, borderRadius: 20 },
 });

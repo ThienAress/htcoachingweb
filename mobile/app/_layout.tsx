@@ -5,21 +5,23 @@ import { Oswald_600SemiBold } from "@expo-google-fonts/oswald/600SemiBold";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { BlurTargetView } from "expo-blur";
+import { useIsFocused } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { StatusBar } from "expo-status-bar";
-import { createRef, useState, type ComponentRef } from "react";
+import { createRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AppState, View } from "react-native";
 import { createClient } from "../src/api/client";
 import { AuthGate, useMember } from "../src/auth/AuthGate";
 import { Session } from "../src/auth/session";
 import { tokenStore } from "../src/auth/tokenStore";
+import { useUnreadMeals } from "../src/coach/useUnreadMeals";
 import { MobileDevice } from "../src/device";
 import { createLocalQueue } from "../src/meals/localQueue";
 import { DeviceEvents } from "../src/push/DeviceEvents";
 import { PushRegistration } from "../src/push/registerPush";
 import { MealLaunchProvider } from "../src/meals/MealLaunch";
 import { GlassMenu, type BlurTargets } from "../src/ui/GlassMenu";
-import { MenuVisible } from "../src/ui/insets";
+import { MenuVisible, ScreenFocus } from "../src/ui/insets";
 import { parentTab, tabLabels, type TabName } from "../src/ui/TabIcons";
 
 const client = createClient({
@@ -36,12 +38,17 @@ function tab(name: TabName) {
   return <Tabs.Screen key={name} name={name} options={{ title, tabBarAccessibilityLabel: title }} />;
 }
 
+function FocusedScreen({ children }: { children: ReactNode }) {
+  return <ScreenFocus.Provider value={useIsFocused()}>{children}</ScreenFocus.Provider>;
+}
+
 function MemberTabs() {
   const { mode, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
   const [targets] = useState<BlurTargets>(() => Object.fromEntries(
     [...Object.keys(tabLabels), "recipes", "exercises", "meal-plans", "progress"].map(name => [name, createRef<ComponentRef<typeof View>>()]),
   ));
   const [covered, setCovered] = useState(false);
+  const unread = { "coach-meals": useUnreadMeals() > 0 };
   const customer = mode === "customer";
   const coachHome = checkinEnabled ? "coach" : mealFeedEnabled ? "coach-meals" : "coach-clients";
   return (
@@ -51,11 +58,11 @@ function MemberTabs() {
         screenLayout={({ route, children }) => (
           <MenuVisible.Provider value={!!parentTab(route.name, customer)}>
             <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>
-              <View style={{ flex: 1 }} aria-hidden={covered}>{children}</View>
+              <View style={{ flex: 1 }} aria-hidden={covered}><FocusedScreen>{children}</FocusedScreen></View>
             </BlurTargetView>
           </MenuVisible.Provider>
         )}
-        tabBar={props => <GlassMenu {...props} targets={targets} onCover={setCovered} />}>
+        tabBar={props => <GlassMenu {...props} targets={targets} onCover={setCovered} unread={unread} />}>
         <Tabs.Protected guard={customer} redirectTo={coachHome}>
           {tab("index")}
           {tab("meals")}

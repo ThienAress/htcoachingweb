@@ -2,8 +2,9 @@ import type { Today } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import BookOpen from "lucide-react-native/icons/book-open";
-import Calculator from "lucide-react-native/icons/calculator";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
+import MessageCircle from "lucide-react-native/icons/message-circle";
+import Target from "lucide-react-native/icons/target";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
@@ -15,30 +16,29 @@ import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Page } from "../src/ui/controls";
 import { dayTitle } from "../src/ui/dates";
 import { ListRow, Sheet } from "../src/ui/Surfaces";
-import { FitnessWelcome } from "../src/ui/Tracking";
 import { DayControls, WeekStrip } from "../src/ui/WeekStrip";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 import { useWeekCounts } from "../src/today/useWeekCounts";
 
 function Onboarding({ status }: Today["eligibility"]) {
   const c = useTheme();
+  const { assistantEnabled } = useMember();
   if (status === "never_coached") {
     return (
       <>
         <Sheet>
           <ListRow title="Tính TDEE" hint="Biết mình cần bao nhiêu calo mỗi ngày"
-            leading={<Calculator size={24} color={c.primary} />} onPress={() => router.push("/tdee")} />
+            leading={<Target size={24} color={c.primary} />} onPress={() => router.push("/tdee")} />
           <ListRow title="Xem công thức" hint="Tìm món và xem cách nấu" label="Công thức nấu ăn" divider
             leading={<BookOpen size={24} color={c.primary} />} onPress={() => router.navigate("/recipes")} />
           <ListRow title="Xem bài tập" hint="Có hình hướng dẫn từng động tác" label="Hệ thống bài tập" divider
             leading={<Dumbbell size={24} color={c.primary} />} onPress={() => router.navigate("/exercises")} />
+          {assistantEnabled && <ListRow title="Hỏi Trợ lý HT" hint="Giải đáp về tập luyện và ăn uống" label="Trò chuyện với HT Assistant" divider
+            leading={<MessageCircle size={24} color={c.primary} />} onPress={() => router.push("/assistant")} />}
         </Sheet>
         <Text style={[type.body, { color: c.secondary }]}>
           Đã có gói huấn luyện mà không thấy lịch tập? Nhắn HLV để kiểm tra tài khoản.
         </Text>
-        <Text style={type.caption}>Chưa đăng ký</Text>
-        <FitnessWelcome />
-        <Shortcuts libraries={false} />
       </>
     );
   }
@@ -86,16 +86,16 @@ export default function TodayScreen() {
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }} hero={(
       <View style={styles.hero}>
-        <View style={styles.greeting}>
+        <View style={[styles.greeting, locked && { paddingBottom: 2 }]}>
           <View style={{ flex: 1 }}>
             {!locked && <Text accessibilityLiveRegion="polite" style={[type.body, { fontSize: 14, color: c.onInk }]}>
               {dayTitle.format(new Date(key + "T12:00:00+07:00"))}
             </Text>}
-            <Text style={[type.label, { fontSize: 17, lineHeight: 24, color: c.white }]}>
+            <Text style={locked ? [type.body, { color: c.onInk }] : [type.label, { fontSize: 17, lineHeight: 24, color: c.white }]}>
               {profile.name ? "Chào " + profile.name : "Xin chào"}
             </Text>
           </View>
-          <NotificationBell ink />
+          {!locked && <NotificationBell ink />}
         </View>
         {locked ? (
           <>
@@ -127,8 +127,8 @@ export default function TodayScreen() {
         <ReadStatus query={query} loading="Đang tải kế hoạch trong ngày…" />
         {day ? locked ? <Onboarding status={day.eligibility.status} /> : <Overview day={day} /> : <Shortcuts />}
         <ScanShortcut />
-        <DayControls {...dates} />
-        <Text style={type.small}>Xem lịch hoạt động hằng ngày theo giờ Việt Nam.</Text>
+        {!locked && <DayControls {...dates} />}
+        {!locked && <Text style={type.small}>Xem lịch hoạt động hằng ngày theo giờ Việt Nam.</Text>}
       </View>
     </Page>
   );

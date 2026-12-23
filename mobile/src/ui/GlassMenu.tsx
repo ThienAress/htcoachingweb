@@ -50,13 +50,14 @@ function RecordButton({ open, toggle, reduced }: { open: boolean; toggle: () => 
   );
 }
 
-function MenuItem({ name, selected, user, onPress, onLongPress, reduced }: {
-  name: TabName; selected: boolean; user: string; onPress: () => void; onLongPress: () => void; reduced: boolean;
+function MenuItem({ name, selected, user, dot, onPress, onLongPress, reduced }: {
+  name: TabName; selected: boolean; user: string; dot: boolean; onPress: () => void; onLongPress: () => void; reduced: boolean;
 }) {
   const c = useTheme();
   const focus = useTransition(selected, reduced, 380, 130);
   return (
     <Pressable accessibilityRole="tab" accessibilityLabel={tabLabels[name]} accessibilityState={{ selected }}
+      accessibilityValue={dot ? { text: "có báo cáo chưa xem" } : undefined}
       onPress={onPress} onLongPress={onLongPress} style={styles.item}>
       <Animated.View pointerEvents="none" style={[styles.selection, { backgroundColor: c.selected },
         reduced ? { opacity: selected ? 1 : 0 } : {
@@ -64,6 +65,7 @@ function MenuItem({ name, selected, user, onPress, onLongPress, reduced }: {
           transform: [{ scale: focus.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
         }]} />
       <TabIcon name={name} selected={selected} user={user} />
+      {dot && <View pointerEvents="none" style={[styles.dot, { backgroundColor: c.badge, borderColor: c.menuSurface }]} />}
     </Pressable>
   );
 }
@@ -91,8 +93,8 @@ function Bloom({ pulse, center }: { pulse: Animated.Value; center: number }) {
 
 export type BlurTargets = Record<string, RefObject<ComponentRef<typeof View> | null>>;
 
-export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCover }: BottomTabBarProps & {
-  targets: BlurTargets; onCover?: (covered: boolean) => void;
+export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCover, unread }: BottomTabBarProps & {
+  targets: BlurTargets; onCover?: (covered: boolean) => void; unread?: Partial<Record<TabName, boolean>>;
 }) {
   const { profile, mode, mealScanEnabled } = useMember();
   const c = useTheme();
@@ -168,6 +170,7 @@ export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCo
                   <RecordButton open={open} reduced={reduced} toggle={() => setMenuOn(open ? undefined : route.key)} />
                 )}
                 <MenuItem name={item.name} selected={active === item.name} user={profile.name} reduced={reduced}
+                  dot={!!unread?.[item.name]}
                   onLongPress={() => emitter.emit({ type: "tabLongPress", target: item.key })}
                   onPress={() => {
                     setMenuOn(undefined);
@@ -192,6 +195,8 @@ const styles = StyleSheet.create({
   slot: { flexGrow: 1, flexDirection: "row", alignItems: "center" },
   item: { flexGrow: 1, minWidth: size.touch, height: 52, alignItems: "center", justifyContent: "center" },
   selection: { position: "absolute", left: 3, right: 3, top: 0, bottom: 0, borderRadius: 26 },
+  dot: { position: "absolute", left: "50%", top: "50%", width: 12, height: 12, borderRadius: 6, borderWidth: 1.5,
+    marginLeft: 8, marginTop: 2 },
   record: { height: 70, width: 70, marginHorizontal: 6, borderWidth: 5, borderRadius: 35,
     alignItems: "center", justifyContent: "center" },
 });
