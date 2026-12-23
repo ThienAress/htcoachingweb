@@ -2,6 +2,7 @@ import type { Training } from "@htcoaching/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
+import ClipboardCheck from "lucide-react-native/icons/clipboard-check";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
@@ -9,6 +10,7 @@ import Video from "lucide-react-native/icons/video";
 import { useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
+import { useAssessmentVisible } from "../src/selfAssessment/access";
 import { font, type, useTheme } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Page, Skeleton } from "../src/ui/controls";
@@ -26,6 +28,7 @@ const links = [
   { label: "Thư viện bài tập", path: "/exercises", Icon: Dumbbell },
   { label: "Bài tập trực tuyến", path: "/online-workouts", Icon: Video },
 ] as const;
+const assessment = { label: "Đánh giá bản thân", path: "/self-assessment", Icon: ClipboardCheck } as const;
 
 function TrainingShortcuts() {
   const c = useTheme();
@@ -150,10 +153,11 @@ export default function TrainingScreen() {
   const data = readable(query);
   const sideBySide = width / fontScale >= 350;
   const details = !!data && data.total > data.checkins.length;
+  const assessing = useAssessmentVisible(!!data && data.packages.every(item => !item.sessions));
 
   function refresh() {
     void query.refetch();
-    for (const group of ["schedule", "workout-plans", "online-workouts"]) {
+    for (const group of ["schedule", "workout-plans", "online-workouts", "prompt-eligibility"]) {
       void cache.invalidateQueries({ queryKey: [group, profile.id] });
     }
   }
@@ -188,7 +192,7 @@ export default function TrainingScreen() {
           </View>
         )}
         <View style={{ flexDirection: sideBySide ? "row" : "column", flexWrap: sideBySide ? "wrap" : "nowrap", gap: 12 }}>
-          {links.map(({ label, path, Icon }) => (
+          {[...(assessing ? [assessment] : []), ...links].map(({ label, path, Icon }) => (
             <Pressable key={path} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(path)}
               style={({ pressed }) => [styles.link, sideBySide && styles.half, { backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 }]}>
               <Icon color={c.primary} size={24} />

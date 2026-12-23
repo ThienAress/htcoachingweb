@@ -113,7 +113,7 @@ it("hủy buổi phải xác nhận, chạm hai lần chỉ gửi một yêu c�
   await tap("Hủy buổi này");
   await tap("Xác nhận hủy buổi");
   await tap("Xác nhận hủy buổi");
-  expect(screen.getByLabelText("Xác nhận hủy buổi")).toBeDisabled();
+  await waitFor(() => expect(screen.getByLabelText("Xác nhận hủy buổi")).toBeDisabled());
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({ method: "DELETE", path: "/coach-schedules/" + lesson.id, body: { revision: 2 } });
   await act(async () => gate.resolve(ok(saved)));

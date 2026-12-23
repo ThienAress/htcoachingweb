@@ -402,6 +402,18 @@ paths["/coach-online-workouts/{clientId}/{dateKey}"] = {
   delete: operation("coach_online_workout.delete", bearer, "coachOnlineWorkoutRemovedResponse", null, contracts.coachOnlineWorkoutParams),
 };
 paths["/coach-online-workouts/{clientId}/{dateKey}"].put.responses[201] = { description: "Đã tạo", content: content("coachOnlineWorkoutResponse") };
+paths["/self-assessments"] = {
+  get: operation("self_assessment.list", bearer, "selfAssessmentsResponse", null, null, contracts.selfAssessmentQuery),
+};
+paths["/self-assessments/me"] = {
+  get: operation("self_assessment.read", bearer, "selfAssessmentResponse"),
+};
+paths["/self-assessments/me/draft"] = {
+  put: operation("self_assessment.draft", bearer, "selfAssessmentDraftResponse", "selfAssessmentDraftRequest"),
+};
+paths["/self-assessments/{id}/submit"] = {
+  post: operation("self_assessment.submit", bearer, "selfAssessmentCompletedResponse", null, contracts.selfAssessmentParams),
+};
 paths["/online-workouts"] = {
   get: operation("online_workout.list", bearer, "onlineWorkoutsResponse", null, null, contracts.onlineWorkoutQuery),
 };
