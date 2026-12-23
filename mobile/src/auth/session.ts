@@ -23,6 +23,7 @@ import { createCatalogReviewsApi } from "../api/catalogReviews";
 import { createNutritionApi } from "../api/nutrition";
 import { createAssistantApi } from "../api/assistant";
 import { createCustomerApi } from "../api/customer";
+import { createF1CustomersApi } from "../api/f1Customers";
 import { createJournalApi } from "../api/journal";
 import { createProgressApi } from "../api/progress";
 import type { MobileDevice } from "../device";
@@ -53,6 +54,7 @@ export class Session {
   readonly coachAssessments = createCoachAssessmentsApi(this.request.bind(this));
   readonly coachOnline = createCoachOnlineApi(this.request.bind(this));
   readonly coachMeals = createCoachMealsApi(this.request.bind(this));
+  readonly f1Customers = createF1CustomersApi(this.request.bind(this));
   readonly meals = createMealsApi(this.request.bind(this));
   readonly mealScans = createMealScansApi(this.request.bind(this));
   readonly workouts = createWorkoutsApi(this.request.bind(this));

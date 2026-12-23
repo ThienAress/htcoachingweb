@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 151 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 161 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -23,6 +23,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [HLV đặt mục tiêu và giao thói quen](app-coach-goals.md) | 6 | `Session.coachGoals` mở từ mục Nhật ký và Thói quen của hồ sơ khách |
 | [HLV nhập số đo cơ thể](app-coach-body-assessments.md) | 3 | `Session.coachAssessments` mở từ Tiến trình của hồ sơ khách |
 | [HLV soạn bài tập trực tuyến](app-coach-online-workouts.md) | 6 | `Session.coachOnline` mở từ Giáo án của hồ sơ khách |
+| [Khách F1](app-f1-customers.md) | 10 | `Session.f1Customers` mở từ Khách của tôi khi gói của HLV có khu F1 |
 | [Khách tập trực tuyến](app-online-workouts.md) | 5 | `Session.onlineWorkouts` mở từ Tập luyện |
 | [Đánh giá bản thân](app-self-assessments.md) | 4 | `Session.selfAssessments` mở từ Hôm nay và Tập luyện |
 
@@ -81,7 +82,7 @@ Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_
 Khi khôi phục phiên hoặc sau đăng nhập, app lấy hồ sơ từ `GET /api/v1/me` và quyền từ
 `GET /api/v1/coach-capabilities`. App mới gửi riêng cho đường dẫn này `X-App-Meal-Features: 1`
 để nhận `mealScanEnabled` và `mealFeedEnabled`, `X-App-Assistant: 1` để nhận `assistantEnabled`,
-`X-App-Coach-Clients: 1` để nhận `clientsEnabled`. Thiếu trường tương ứng
+`X-App-Coach-Clients: 1` để nhận `clientsEnabled`, `X-App-F1-Customers: 1` để nhận `f1Enabled`. Thiếu trường tương ứng
 thì app ẩn lối vào. Bản cũ dùng DTO strict tiếp tục nhận đúng các trường đã biết. Máy chủ
 kiểm quyền từ DB và cờ độc lập trên từng route nghiệp vụ.
 

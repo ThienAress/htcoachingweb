@@ -1,9 +1,11 @@
 import type { CoachClient, CoachLesson } from "@htcoaching/contracts";
+import { router } from "expo-router";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
+import UserPlus from "lucide-react-native/icons/user-round-plus";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
@@ -119,7 +121,7 @@ function ClientRow({ item, index, last, disabled, open }: {
 type DirectoryProps = { search: string; setSearch: (text: string) => void; open: OpenClient; schedule: () => void; plans: () => void };
 
 function Directory({ search, setSearch, open, schedule, plans }: DirectoryProps) {
-  const { session } = useMember();
+  const { session, f1Enabled } = useMember();
   const c = useTheme();
   const query = useClientRead(["list"], session.coachClients.list);
   const paddingBottom = useContentBottom();
@@ -138,6 +140,8 @@ function Directory({ search, setSearch, open, schedule, plans }: DirectoryProps)
                 icon={<CalendarDays size={20} color={c.text} />} onPress={schedule} />
               <Action label="Giáo án" style={[styles.shortcut, { backgroundColor: c.surface }]}
                 icon={<ClipboardList size={20} color={c.text} />} onPress={plans} />
+              {f1Enabled && <Action label="Khách F1" style={[styles.shortcut, { backgroundColor: c.surface }]}
+                icon={<UserPlus size={20} color={c.text} />} onPress={() => router.push("/f1-customers")} />}
             </View>
             <View style={styles.search}>
               <Input label="Tìm khách theo tên" hideLabel placeholder="Tìm khách theo tên" value={search} maxLength={100}

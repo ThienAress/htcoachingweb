@@ -28,7 +28,7 @@ function menu(active = "index", scan = true, coach = false) {
   return (
     <MemberContext.Provider value={{
       session, profile, mode: coach ? "coach" : "customer", canDelete: false, checkinEnabled: coach,
-      clientsEnabled: false, mealFeedEnabled: false, assistantEnabled: false, mealScanEnabled: scan,
+      f1Enabled: false, clientsEnabled: false, mealFeedEnabled: false, assistantEnabled: false, mealScanEnabled: scan,
     }}>
       <MealLaunchProvider><GlassMenu {...props} targets={{}} onCover={onCover} /></MealLaunchProvider>
     </MemberContext.Provider>

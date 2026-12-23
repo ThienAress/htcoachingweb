@@ -9,6 +9,13 @@ const remap = {
 
 const messages = {
   COACH_CLIENT_UNAVAILABLE: "Khách hàng không còn trong danh sách bạn phụ trách. Hãy tải lại danh sách.",
+  F1_CUSTOMER_NOT_FOUND: "Không tìm thấy khách F1 này trong danh sách của bạn. Hãy tải lại danh sách.",
+  F1_CUSTOMER_SOFT_DELETED: "Khách này đang ở mục Khách đã xóa. Hãy khôi phục trước khi tiếp tục.",
+  F1_CUSTOMER_NOT_DELETED: "Khách này đã có trong danh sách. Hãy tải lại.",
+  F1_RESTORE_EXPIRED: "Đã quá 7 ngày nên không khôi phục được khách này.",
+  F1_QUOTA_EXCEEDED: "Bạn đã tạo đủ số khách F1 theo gói hiện tại, tính cả khách đã xóa.",
+  F1_INTAKE_REQUIRED: "Cần hoàn tất khảo sát trước khi quyết định cho khách đánh giá.",
+  F1_CONSENT_REQUIRED: "Khách cần đồng ý lưu dữ liệu sức khỏe thì mới hoàn tất khảo sát được.",
   AI_CONVERSATION_NOT_FOUND: "Không tìm thấy cuộc trò chuyện.",
   AI_MESSAGE_NOT_FOUND: "Không tìm thấy câu trả lời để báo cáo.",
   SAVED_MEAL_PLAN_NOT_FOUND: "Không tìm thấy thực đơn đã lưu.",

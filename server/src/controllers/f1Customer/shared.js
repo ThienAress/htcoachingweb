@@ -7,7 +7,6 @@ import F1AiReport from "../../models/F1AiReport.js";
 import F1OutcomeForecast from "../../models/F1OutcomeForecast.js";
 import F1ResultPrediction from "../../models/F1ResultPrediction.js";
 import F1PhaseReview from "../../models/F1PhaseReview.js";
-import Counter from "../../models/Counter.js";
 
 export const F1_STATUSES = new Set([
   "new",
@@ -57,20 +56,6 @@ export const assertCustomerAccess = (
     error.expose = true;
     throw error;
   }
-};
-
-export const generateF1Code = async (session = null) => {
-  const counter = await Counter.findOneAndUpdate(
-    { key: "f1_customer" },
-    { $inc: { value: 1 } },
-    {
-      upsert: true,
-      returnDocument: "after",
-      setDefaultsOnInsert: true,
-      ...(session ? { session } : {}),
-    },
-  );
-  return `F1-${String(counter.value).padStart(4, "0")}`;
 };
 
 export const buildLifecycleSummary = async (customerId) => {

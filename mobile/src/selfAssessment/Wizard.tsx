@@ -9,6 +9,7 @@ import { lostAccess } from "../coach/mealAccess";
 import { SaveFailure } from "../journal/ReportFields";
 import { type, useTheme } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
+import { StepProgress } from "../ui/StepProgress";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
@@ -20,21 +21,6 @@ import {
 import { steps } from "./labels";
 import { Profile, Screening, Tests } from "./Steps";
 import { useAssessWork } from "./work";
-
-function Progress({ step }: { step: Step }) {
-  const c = useTheme();
-  return (
-    <View style={{ gap: 8, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 18 }}>
-      <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="progressbar" accessibilityLabel="Các bước đánh giá"
-        accessibilityValue={{ min: 0, max: steps.length, now: step }}>
-        {steps.map((title, index) => (
-          <View key={title} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: index < step ? c.brand : c.unlit }} />
-        ))}
-      </View>
-      <Text style={[type.body, { color: c.text }]}>Bước {step} trên {steps.length}: {steps[step - 1]}</Text>
-    </View>
-  );
-}
 
 function Hold({ busy, disabled, finish, back }: { busy: boolean; disabled: boolean; finish: () => void; back: () => void }) {
   const c = useTheme();
@@ -132,7 +118,7 @@ export function Wizard({ data, leave, showLatest, gone }: Props) {
     <Page tab edge key={step}>
       <Header title="Đánh giá bản thân" backLabel={step > 1 ? "Quay lại bước trước" : undefined}
         onBack={() => { if (!busy) { if (step > 1) go(step - 1 as Step); else leave(); } }} />
-      <Progress step={step} />
+      <StepProgress label="Các bước đánh giá" steps={steps} step={step} />
       <Sheet one flat style={{ gap: 28 }}>
         {step === 1 ? <Screening form={form} /> : step === 2 ? <Profile form={form} />
           : hold ? <Hold busy={busy} disabled={offline} finish={submit} back={() => go(1)} /> : <Tests form={form} light={light} />}

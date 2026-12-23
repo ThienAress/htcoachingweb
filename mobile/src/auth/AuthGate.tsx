@@ -7,6 +7,7 @@ import { userMessage } from "../api/client";
 import { MeasureWorkProvider } from "../coach/measureWork";
 import { OnlineWorkProvider } from "../coach/onlineWork";
 import { PlanWorkProvider } from "../coach/planWork";
+import { F1WorkProvider } from "../f1/work";
 import { AssessWorkProvider } from "../selfAssessment/work";
 import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
@@ -101,6 +102,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
   const checkinEnabled = mode === "coach" && data.checkinEnabled;
   const mealFeedEnabled = mode === "coach" && data.mealFeedEnabled === true;
   const clientsEnabled = mode === "coach" && !error && data.clientsEnabled === true;
+  const f1Enabled = clientsEnabled && data.f1Enabled === true;
   if (mode === "coach" ? !checkinEnabled && !mealFeedEnabled && !clientsEnabled : !data.customerMode) {
     return (
       <Page>
@@ -120,11 +122,12 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
   const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
     <MemberContext.Provider key={mode + canDelete} value={{
-      profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
+      profile, session, mode, canDelete, checkinEnabled, clientsEnabled, f1Enabled, mealFeedEnabled, mealScanEnabled, assistantEnabled,
+      switchMode,
     }}>
       <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
         <PlanWorkProvider><MeasureWorkProvider><OnlineWorkProvider>
-          <AssessWorkProvider>{children}</AssessWorkProvider>
+          <AssessWorkProvider><F1WorkProvider>{children}</F1WorkProvider></AssessWorkProvider>
         </OnlineWorkProvider></MeasureWorkProvider></PlanWorkProvider>
       </CatalogContext.Provider>
     </MemberContext.Provider>

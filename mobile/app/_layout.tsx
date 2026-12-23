@@ -48,7 +48,7 @@ function FocusedScreen({ children }: { children: ReactNode }) {
 }
 
 function MemberTabs() {
-  const { mode, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
+  const { mode, checkinEnabled, clientsEnabled, f1Enabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
   const [targets] = useState<BlurTargets>(() => Object.fromEntries(
     [...Object.keys(tabLabels), "recipes", "exercises", "meal-plans", "progress"].map(name => [name, createRef<ComponentRef<typeof View>>()]),
   ));
@@ -96,6 +96,9 @@ function MemberTabs() {
         <Tabs.Protected guard={checkinEnabled}>{tab("coach")}{tab("coach-history")}</Tabs.Protected>
         <Tabs.Protected guard={clientsEnabled}>
           {tab("coach-clients")}
+        </Tabs.Protected>
+        <Tabs.Protected guard={f1Enabled}>
+          <Tabs.Screen name="f1-customers" options={{ title: "Khách F1", href: null }} />
         </Tabs.Protected>
         <Tabs.Protected guard={mealFeedEnabled}>
           {tab("coach-meals")}

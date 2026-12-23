@@ -5,7 +5,7 @@ dạy sắp tới. Từ 23/12/2026 HLV đặt, đổi và hủy được buổi 
 như trang Lịch tập khách hàng của web (xem mục "Đặt, đổi và hủy buổi dạy"), và soạn, gửi, đánh giá
 [giáo án](app-coach-workout-plans.md), đặt [mục tiêu, thói quen](app-coach-goals.md), nhập
 [số đo cơ thể](app-coach-body-assessments.md), và soạn [bài tập trực tuyến theo ngày](app-coach-online-workouts.md) ngay trong hồ sơ khách.
-Các phần khác của hồ sơ chỉ đọc.
+Các phần khác của hồ sơ chỉ đọc. Gói có khu F1 thì màn này có thêm lối vào [Khách F1](app-f1-customers.md).
 
 ## Bật thử và thu hồi quyền
 

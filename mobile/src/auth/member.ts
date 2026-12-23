@@ -9,6 +9,7 @@ type Member = SignedIn & {
   checkinEnabled: boolean;
   mealFeedEnabled: boolean;
   clientsEnabled: boolean;
+  f1Enabled: boolean;
   mealScanEnabled: boolean;
   assistantEnabled: boolean;
   switchMode?: () => void;

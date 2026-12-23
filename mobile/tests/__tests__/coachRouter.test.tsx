@@ -127,3 +127,25 @@ it.each([false, true])("mở Khách của tôi riêng hoặc cùng bốn tab cò
   await testRouter.navigate("/account");
   await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
 });
+
+it.each([true, false])("Khách của tôi có lối sang Khách F1 đúng theo gói của HLV: %s", async f1Enabled => {
+  const { send, fetchImpl } = coachMember({ ...trainer, clientsEnabled: true, checkinEnabled: false, f1Enabled });
+  fetchImpl.mockImplementation((path: string) => {
+    if (path === "/coach-clients") return ok([]);
+    if (path === "/f1-customers") return ok([{ id: "a".repeat(24), code: "F1-0001", name: "Trần Bảo Anh", stage: "intake", readiness: "pending" }]);
+    if (path === "/auth/logout") return ok({ loggedOut: true });
+    throw new Error("Yêu cầu ngoài kịch bản: " + path);
+  });
+  transport.mockImplementation((url, options) => send(String(url), options!));
+  await renderRouter(appRoutes());
+  expect(await screen.findByText("Chưa có khách đang phụ trách.")).toBeVisible();
+  expect(!!screen.queryByLabelText("Khách F1")).toBe(f1Enabled);
+  if (f1Enabled) {
+    await fireEvent.press(screen.getByLabelText("Khách F1"));
+    expect(await screen.findByLabelText(/^Mở Trần Bảo Anh/)).toBeVisible();
+    await fireEvent.press(screen.getByLabelText("Khách của tôi"));
+    expect(await screen.findByText("Chưa có khách đang phụ trách.")).toBeVisible();
+  }
+  await testRouter.navigate("/account");
+  await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
+});
