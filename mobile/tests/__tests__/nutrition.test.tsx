@@ -87,7 +87,7 @@ it.each(screenWidths)("TDEE ngoại tuyến ở %i px, nhập số thập phân,
   await press("Không tập");
   await press("Giảm mỡ");
   await press("Tính nhu cầu năng lượng");
-  expect(await screen.findByText("Mục tiêu 1647 kcal mỗi ngày")).toBeVisible();
+  expect(await screen.findByLabelText("Mục tiêu 1647 kcal mỗi ngày")).toBeVisible();
   await press("Chọn ít tinh bột");
   expect(router.push).toHaveBeenCalledWith("/meal-builder");
   await press("Tự nhập dinh dưỡng");

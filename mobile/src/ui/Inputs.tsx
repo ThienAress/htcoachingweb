@@ -54,7 +54,7 @@ export function Chip({ selected, onPress, label, disabled, multiple, accessibili
 }
 
 export function Segments<T extends string>({ label, options, value, onChange, disabled }: {
-  label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void; disabled?: boolean;
+  label: string; options: readonly (readonly [T, string, string?])[]; value: T; onChange: (value: T) => void; disabled?: boolean;
 }) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -62,8 +62,8 @@ export function Segments<T extends string>({ label, options, value, onChange, di
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}
       style={[styles.segments, { backgroundColor: c.muted }, compact && { flexDirection: "column" }]}>
-      {options.map(([key, text]) => (
-        <Pressable key={key} accessibilityRole="radio" accessibilityLabel={text} disabled={disabled}
+      {options.map(([key, text, spoken]) => (
+        <Pressable key={key} accessibilityRole="radio" accessibilityLabel={spoken ?? text} disabled={disabled}
           accessibilityState={{ checked: value === key, disabled: !!disabled }} onPress={() => onChange(key)}
           style={[styles.segment, !compact && { flex: 1 }, value === key && { backgroundColor: c.surface }]}>
           <Text style={[styles.choice, { color: value === key ? c.text : c.secondary }]}>{text}</Text>
@@ -102,18 +102,18 @@ export function GramStepper({ label, inputLabel, value, onChange, onBlur, max, d
   );
 }
 
-export function Stepper({ label, value, onChange, min, max, step = 1, disabled, unit = "" }: {
+export function Stepper({ label, value, onChange, min, max, step = 1, disabled, unit = "", large }: {
   label: string; value: number; onChange: (amount: number) => void; min: number; max: number;
-  step?: number; disabled?: boolean; unit?: string;
+  step?: number; disabled?: boolean; unit?: string; large?: boolean;
 }) {
   const c = useTheme();
   return (
-    <View style={styles.stepper}>
+    <View style={[styles.stepper, large && { gap: 8 }]}>
       <IconButton label={"Giảm " + label} soft disabled={disabled || value <= min}
         onPress={() => onChange(Math.max(min, value - step))}>
         <Minus size={20} color={c.text} />
       </IconButton>
-      <Text accessibilityLiveRegion="polite" style={[type.label, { textAlign: "center", color: c.text }]}>
+      <Text accessibilityLiveRegion="polite" style={[large ? styles.largeValue : type.label, { textAlign: "center", color: c.text }]}>
         {value}{unit}
       </Text>
       <IconButton label={"Tăng " + label} soft disabled={disabled || value >= max}
@@ -140,5 +140,6 @@ const styles = StyleSheet.create({
   segments: { flexDirection: "row", borderRadius: 14, padding: 4 },
   segment: { justifyContent: "center", alignItems: "center", borderRadius: 11, minHeight: size.touch, padding: 6 },
   grams: { flexDirection: "row", gap: 5, alignItems: "center", borderWidth: 1, borderRadius: 12, paddingHorizontal: 8 },
+  largeValue: { fontFamily: font.display, fontSize: 24, lineHeight: 32, minWidth: 52, flexShrink: 1 },
   stepper: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, justifyContent: "space-between" },
 });
