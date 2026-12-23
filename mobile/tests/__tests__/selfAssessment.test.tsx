@@ -175,7 +175,7 @@ it("đang lưu thì khóa nút, lỗi mạng giữ nguyên phần đã nhập v�
   const { calls } = await mount(atStep({}), { write: () => count++ ? undefined : first.promise });
   await type("Số lần đứng lên (lần)", "18");
   await tap("Xem kết quả");
-  expect(await screen.findByLabelText("Xem kết quả")).toBeDisabled();
+  await waitFor(() => expect(screen.getByLabelText("Xem kết quả")).toBeDisabled());
   await tap("Quay lại bước trước");
   expect(screen.getByText("Bước 3 trên 3: Tự kiểm tra thể lực")).toBeVisible();
   await act(async () => first.resolve(fail(503, "TEMPORARY", "Máy chủ đang bận. Vui lòng thử lại.")));
