@@ -65,7 +65,7 @@ function ExerciseSteps({ steps }: { steps: ExerciseDetail["instructions"] }) {
               <Text style={[type.title, styles.number, { color: c.primary }]}>{index + 1}</Text>
               <View style={{ flex: 1 }}>
                 {active && (
-                  <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.primary }]}>
+                  <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.pressed }]}>
                     {label} / {steps.length}{item.title ? ": " + item.title : ""}
                   </Text>
                 )}
