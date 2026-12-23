@@ -21,6 +21,7 @@ import { registerCoachAssessmentRoutes } from "./coachBodyAssessments.v1.routes.
 import { registerCoachOnlineWorkoutRoutes } from "./coachOnlineWorkouts.v1.routes.js";
 import { registerCoachMealRoutes } from "./coachMeals.v1.routes.js";
 import { registerOnlineWorkoutRoutes } from "./onlineWorkouts.v1.routes.js";
+import { registerPracticeCenterRoutes } from "./practiceCenter.v1.routes.js";
 import { registerF1CustomerRoutes } from "./f1Customers.v1.routes.js";
 import { registerSelfAssessmentRoutes } from "./selfAssessments.v1.routes.js";
 import { registerAccountRoutes } from "./account.v1.routes.js";
@@ -43,6 +44,7 @@ export const createV1Router = (options = {}) => {
   registerCoachGoalRoutes(router);
   registerCoachAssessmentRoutes(router);
   registerCoachOnlineWorkoutRoutes(router);
+  registerPracticeCenterRoutes(router);
   registerF1CustomerRoutes(router);
   registerOnlineWorkoutRoutes(router);
   registerSelfAssessmentRoutes(router);

@@ -13,6 +13,7 @@ import { createCheckinsApi } from "../api/checkins";
 import { createCoachClientsApi } from "../api/coachClients";
 import { createCoachPlansApi } from "../api/coachPlans";
 import { createCoachGoalsApi } from "../api/coachGoals";
+import { createPracticeCenterApi } from "../api/practiceCenter";
 import { createCoachAssessmentsApi } from "../api/coachAssessments";
 import { createCoachOnlineApi } from "../api/coachOnline";
 import { createCoachMealsApi } from "../api/coachMeals";
@@ -54,6 +55,7 @@ export class Session {
   readonly coachAssessments = createCoachAssessmentsApi(this.request.bind(this));
   readonly coachOnline = createCoachOnlineApi(this.request.bind(this));
   readonly coachMeals = createCoachMealsApi(this.request.bind(this));
+  readonly practiceCenter = createPracticeCenterApi(this.request.bind(this));
   readonly f1Customers = createF1CustomersApi(this.request.bind(this));
   readonly meals = createMealsApi(this.request.bind(this));
   readonly mealScans = createMealScansApi(this.request.bind(this));
