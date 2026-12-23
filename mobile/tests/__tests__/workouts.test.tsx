@@ -63,12 +63,27 @@ it("mở giáo án từ danh sách theo đúng mã", async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: "/workout-plan", params: { id } });
 });
 
+it("buổi có giáo án: chạm mở giáo án, nhấn giữ vẫn xem được chi tiết buổi", async () => {
+  const item = {
+    id: "b".repeat(24), occurrenceDateKey: today, startTime: "18:00", endTime: "19:15", exerciseType: "Gym", status: "scheduled",
+    canEdit: false, canCancel: false, trainerName: "An", lastEditAt: null, revision: 0, notes: "",
+  };
+  await renderTracking(<Schedule />, path => path.startsWith("/workout-plans")
+    ? ok({ ...list, total: 1, items: [{ ...summary, dateKey: today }] }) : ok({ ...week, items: [item] }));
+  const card = await screen.findByLabelText(/^Buổi chân, .*18:00$/);
+  await fireEvent.press(card);
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/workout-plan", params: { id } });
+  expect(screen.queryByText(/19:15/)).toBeNull();
+  await fireEvent(card, "longPress");
+  expect(await screen.findByText(/19:15/)).toBeVisible();
+});
+
 it("giáo án hiển thị số lần, ghi chú, hướng dẫn, nhận xét và ẩn dữ liệu khi mất quyền", async () => {
   const read = jest.fn().mockResolvedValueOnce(ok(plan)).mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(fail(404, "WORKOUT_PLAN_NOT_FOUND", "Không còn giáo án."));
   const send = await renderTracking(<Plan />, path => path.startsWith("/workout-plans/") ? read() : undefined);
   expect(await screen.findByText("Goblet Squat")).toBeVisible();
-  expect(screen.getByText(/3 sets · 8 reps · RPE 7 · RIR 3/)).toBeVisible();
+  expect(screen.getByText(/3 sets 8 reps RPE 7 RIR 3/)).toBeVisible();
   expect(screen.getByText(/Giảm tạ/)).toBeVisible();
   expect(screen.getByText("Thở đều")).toBeVisible();
   await click("Xem hướng dẫn Goblet Squat");
@@ -127,7 +142,7 @@ it("đặt lịch không gửi hai lần, thử lại cùng mã sau khi mất ph
     return ok(week);
   });
   await click("Đặt lịch tập");
-  expect(await screen.findByText(/10:00–11:00/)).toBeVisible();
+  expect(await screen.findByText(/10:00 đến 11:00/)).toBeVisible();
   await fireEvent.changeText(screen.getByLabelText("Giờ bắt đầu"), "1734");
   expect(screen.getByLabelText("Kiểm tra lịch")).toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText("Giờ bắt đầu"), "1730");
@@ -138,7 +153,7 @@ it("đặt lịch không gửi hai lần, thử lại cùng mã sau khi mất ph
   first.resolve(fail(503, "UNAVAILABLE", "Chưa nhận được phản hồi."));
   expect(await screen.findByText("Chưa nhận được phản hồi.")).toBeVisible();
   await click("Xác nhận đặt lịch");
-  expect(await screen.findByText("Đã đặt lịch tập.")).toBeVisible();
+  expect(await screen.findByText("Đã đặt lịch")).toBeVisible();
   expect(saves[0]).toMatchObject({ clientRequestId: expect.any(String), startTime: "17:30" });
   expect(saves[1]).toEqual(saves[0]);
 });
@@ -157,11 +172,13 @@ it("đổi lịch tự đặt theo phiên bản và không báo trống khi tả
     return ok({ ...week, startDateKey: monday, items: [row] });
   });
   if (monday !== startDateKey) await click("Tuần sau");
-  await click("Đổi lịch");
+  await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*09:00$/));
+  await click("Đổi giờ");
   expect(await screen.findByText("Vui lòng thử lại.")).toBeVisible();
   expect(screen.getByLabelText("Kiểm tra lịch")).toBeDisabled();
   await click("Thử lại");
   expect(await screen.findByText("HLV chưa có lịch bận trong ngày.")).toBeVisible();
+  await click("Chỉnh giờ kết thúc");
   await fireEvent.changeText(screen.getByLabelText("Giờ kết thúc"), "1015");
   await click("Kiểm tra lịch");
   await click("Xác nhận đổi lịch");
@@ -179,13 +196,16 @@ it("đổi tuần và xác nhận hủy, gửi đúng phiên bản", async () =>
     if (method === "DELETE") return ok({ id, occurrenceDateKey: today, idempotentReplay: false });
     return ok({ ...week, items: path.endsWith(startDateKey) ? [row] : [] });
   });
+  await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*18:00$/));
   expect(await screen.findByText("Sân sau")).toBeVisible();
-  expect(screen.getByLabelText("Đổi lịch")).toBeDisabled();
+  expect(screen.getByLabelText("Đổi giờ")).toBeDisabled();
+  await click("Đóng");
   await click("Tuần sau");
   expect(await screen.findByText("Tuần này chưa có lịch tập.")).toBeVisible();
   await click("Tuần này");
-  await waitFor(() => expect(screen.getByLabelText("Hủy lịch")).toBeEnabled());
-  await click("Hủy lịch");
+  await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*18:00$/));
+  await waitFor(() => expect(screen.getByLabelText("Hủy buổi này")).toBeEnabled());
+  await click("Hủy buổi này");
   await click("Xác nhận hủy lịch");
   expect(await screen.findByText("Đã hủy lịch tập.")).toBeVisible();
   expect(send).toHaveBeenCalledWith(expect.stringContaining("/training-bookings/" + id), expect.objectContaining({

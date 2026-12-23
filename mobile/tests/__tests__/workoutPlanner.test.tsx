@@ -76,14 +76,14 @@ it.each(screenWidths)("thêm, sửa, đổi phần và xóa bài trong nhóm k�
   await fill("Thời lượng", "1 phút");
   await fill("Lưu ý", "Giữ lưng ổn định");
   await press("Thêm vào lịch");
-  expect(await screen.findByText("1 buổi · 1 bài tập")).toBeVisible();
-  expect(screen.getByText("3 hiệp · 10 lần · Nhịp 2-1-1 · Thời lượng 1 phút")).toBeVisible();
+  expect(await screen.findByText("1 buổi, 1 bài tập")).toBeVisible();
+  expect(screen.getByText("3 sets, 10 reps, Nhịp 2-1-1, Thời lượng 1 phút")).toBeVisible();
   await press("Sửa Bench Press");
   await press("Khởi động");
   expect(screen.queryByLabelText("Số lần lặp (Reps)")).toBeNull();
   expect(screen.queryByLabelText("Nhịp độ (Tempo)")).toBeNull();
   await press("Lưu thay đổi");
-  expect(await screen.findByText("3 hiệp · Thời lượng 1 phút")).toBeVisible();
+  expect(await screen.findByText("3 sets, Thời lượng 1 phút")).toBeVisible();
   expect(screen.getByText("Giữ lưng ổn định")).toBeVisible();
   await press("Xóa Bench Press");
   await press("Giữ lại");
@@ -129,7 +129,7 @@ it("tìm bài từ thư viện, thử lại, mở trang 2, giữ bản nháp khi
   await fill("Tên bài tập", "Lat Pulldown");
   await fill("Tên buổi tập", "Tập với máy");
   await press("Thêm vào lịch");
-  expect(await screen.findByText("2 buổi · 2 bài tập")).toBeVisible();
+  expect(await screen.findByText("2 buổi, 2 bài tập")).toBeVisible();
   await press("Xóa toàn bộ lịch");
   await press("Xác nhận xóa");
   expect(await screen.findByLabelText("Xuất lịch tập PDF")).toBeDisabled();
@@ -227,4 +227,49 @@ it("Android giữ tệp cho ứng dụng nhận rồi xóa bản tạm sau khi c
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("cộng trừ số hiệp, giữ nguyên khoảng số lần tự nhập trong lịch và PDF", async () => {
+  await renderTracking(<Planner />, () => undefined);
+  await press("Thêm bài tập");
+  await fill("Tên bài tập", "Squat");
+  await press("Chân");
+  await press("Cơ mông");
+  await press("Thêm một hiệp");
+  await press("Bớt một lần");
+  expect(screen.getByLabelText("Số hiệp (Sets)")).toHaveDisplayValue("4");
+  expect(screen.getByLabelText("Số lần lặp (Reps)")).toHaveDisplayValue("9");
+  await fill("Số lần lặp (Reps)", "8–12");
+  expect(screen.getByLabelText("Bớt một lần")).toBeDisabled();
+  expect(screen.getByLabelText("Thêm một lần")).toBeDisabled();
+  await press("Thêm vào lịch");
+  expect(await screen.findByText("4 sets, 8–12 reps")).toBeVisible();
+  await press("Xuất lịch tập PDF");
+  await waitFor(() => expect(printToFileAsync).toHaveBeenCalledTimes(1));
+  const html = jest.mocked(printToFileAsync).mock.calls[0]?.[0]?.html;
+  expect(html).toContain("Lịch tập: Chân, mông");
+  expect(html).toContain("Bài tập đa khớp");
+  expect(html).toContain("4 sets, 8–12 reps");
+  expect(html).not.toContain("COMPOUND TRAINING");
+});
+
+it("quay lại trên Android đóng danh sách chọn bài trước khi hỏi bỏ bản nháp", async () => {
+  await renderTracking(<Planner />, () => ok({ items: [], page: 1, total: 0, limit: 20, muscleGroups: [] }));
+  async function back(label: string) {
+    let modal = await screen.findByLabelText(label);
+    while (!modal.props.onRequestClose && modal.parent) modal = modal.parent;
+    expect(modal.props.onRequestClose).toEqual(expect.any(Function));
+    await fireEvent(modal, "requestClose");
+  }
+  await press("Thêm bài tập");
+  await fill("Tên bài tập", "Dumbbell Row");
+  await press("Chọn từ thư viện");
+  await back("Nhập tên bài");
+  expect(screen.getByLabelText("Tên bài tập")).toHaveDisplayValue("Dumbbell Row");
+  await back("Hủy");
+  await back("Tiếp tục sửa");
+  expect(screen.getByLabelText("Tên bài tập")).toHaveDisplayValue("Dumbbell Row");
+  await back("Hủy");
+  await press("Bỏ thay đổi");
+  expect(screen.getByLabelText("Xuất lịch tập PDF")).toBeDisabled();
 });

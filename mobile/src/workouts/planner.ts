@@ -1,6 +1,6 @@
 import { muscleLabel, sectionLabel } from "./labels";
 
-export const muscleGroups = ["chest", "shoulder", "back", "leg", "cardio"].map(muscleLabel);
+export const muscleGroups = ["leg", "glutes", "chest", "back", "shoulder", "arms", "abs", "cardio"].map(muscleLabel);
 
 export const workoutSections = [
   { name: "WARM UP", hint: "Làm nóng toàn bộ cơ thể trước khi tập.", timed: true },
@@ -15,6 +15,8 @@ export type PlanEntry = {
   group: string;
   section: typeof workoutSections[number]["name"];
   name: string;
+  muscle?: string;
+  imageUrl?: string | null;
   sets: string;
   reps: string;
   tempo: string;
@@ -23,16 +25,24 @@ export type PlanEntry = {
 };
 
 export function newEntry(group = "", name = ""): PlanEntry {
-  return { id: "", group, name, section: "COMPOUND TRAINING", sets: "", reps: "", tempo: "", duration: "", tips: "" };
+  return { id: "", group, name, section: "COMPOUND TRAINING", sets: "3", reps: "10", tempo: "", duration: "", tips: "" };
+}
+
+// "Chân + Cơ mông" đọc gọn thành "Chân, mông". Tên buổi tự đặt giữ nguyên.
+export const shortMuscle = (group: string) => group.replace(/^Cơ (.)/, (_, first: string) => first.toUpperCase());
+export function sessionTitle(group: string) {
+  const muscles = group.split(" + ");
+  if (!muscles.every(muscle => muscleGroups.includes(muscle))) return group;
+  return muscles.map((muscle, index) => index ? shortMuscle(muscle).toLowerCase() : shortMuscle(muscle)).join(", ");
 }
 
 export function entryDetails(entry: PlanEntry) {
   return [
-    entry.sets && entry.sets + " hiệp",
-    entry.reps && entry.reps + " lần",
+    entry.sets && entry.sets + " sets",
+    entry.reps && entry.reps + " reps",
     entry.tempo && "Nhịp " + entry.tempo,
     entry.duration && "Thời lượng " + entry.duration,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(", ");
 }
 
 export function groupEntries(entries: PlanEntry[]) {
