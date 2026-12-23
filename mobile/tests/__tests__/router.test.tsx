@@ -77,8 +77,10 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     expect(screen.getByText(/lịch tập và hướng dẫn/)).toBeVisible();
     expect(await screen.findByText("Gói tập của tôi")).toBeVisible();
     await testRouter.navigate("/account");
+    await fireEvent.press(await screen.findByText("Thiết bị đăng nhập"));
     expect(await screen.findByText("Thiết bị này")).toBeVisible();
-    expect(screen.getByText(profile.name)).toBeVisible();
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
+    expect(await screen.findByText(profile.name)).toBeVisible();
     expect(screen.getByText("A").parent).toHaveStyle({ minWidth: 72, minHeight: 72 });
     expect(screen.getByText("Khách hàng")).toBeVisible();
     await fireEvent.press(screen.getByText("Đăng xuất trên thiết bị này"));

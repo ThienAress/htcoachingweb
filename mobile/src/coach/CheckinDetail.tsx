@@ -1,16 +1,18 @@
 import type { CoachCheckin } from "@htcoaching/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { SignInActions } from "../auth/LoginScreen";
-import { type } from "../theme";
-import { Action, Notice, Page } from "../ui/controls";
+import { type, useTheme } from "../theme";
+import { Avatar } from "../ui/Avatar";
+import { Action, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
-import { layout } from "../ui/QueryContent";
+import { BottomSheet } from "../ui/Surfaces";
 import { CheckinForm } from "./CheckinForm";
 import { checkAccess, useCheckinMutation, useReceipt } from "./queries";
+import { SheetTitle } from "./SheetTitle";
 
 type Props = {
   item: CoachCheckin;
@@ -19,6 +21,7 @@ type Props = {
 };
 
 export function CheckinDetail({ item, close, onSaved }: Props) {
+  const c = useTheme();
   const { session, canDelete, profile } = useMember();
   const client = useQueryClient();
   const { replace } = useReceipt();
@@ -50,62 +53,65 @@ export function CheckinDetail({ item, close, onSaved }: Props) {
       onSaved={updated => onSaved("Đã lưu thay đổi check-in của " + updated.name)} />;
   }
 
+  const facts = [
+    ["Thời gian", dateTime.format(new Date(item.time))], ["Nhóm cơ", item.muscle],
+    ["Ghi chú", item.note || "Không có ghi chú"], ["Còn lại sau buổi này", item.remainingSessions + " buổi"],
+  ] as const;
   return (
-    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={back}>
-      <Page>
-        <Text style={type.title} accessibilityRole="header">{confirm ? "Xóa check-in này?" : "Thông tin check-in"}</Text>
-        <View style={layout.card}>
-          <Text style={type.heading}>{item.name}</Text>
-          <Text style={type.body}>{item.package}</Text>
-          <Text style={layout.accent}>{dateTime.format(new Date(item.time))}</Text>
-          <Text style={type.label}>Nhóm cơ</Text>
-          <Text style={type.body}>{item.muscle}</Text>
-          <Text style={type.label}>Ghi chú</Text>
-          <Text style={type.body}>{item.note || "Không có ghi chú"}</Text>
-          <Text style={type.label}>Còn lại sau buổi này</Text>
-          <Text style={type.body}>{item.remainingSessions} buổi</Text>
-        </View>
-        {canDelete && confirm ? (
-          <>
-            <Notice>Xóa check-in sẽ hoàn 1 buổi cho khách. Bạn không thể hoàn tác.</Notice>
-            {reauth ? (
-              <>
-                <Text style={type.heading}>Đăng nhập lại để xóa</Text>
-                <Text style={type.body}>Dùng đúng tài khoản quản trị để xác nhận xóa buổi tập này.</Text>
-                <SignInActions adminSession={session} onBusyChange={setSigningIn} onLogin={async login => {
+    <BottomSheet label={confirm ? "Xóa check-in này?" : "Thông tin check-in"} close={back}>
+      <SheetTitle title={confirm ? "Xóa check-in này?" : item.name} hint={confirm ? item.name + ", " + item.package : item.package}
+        leading={confirm ? undefined : <Avatar name={item.name} />} closeLabel="Đóng thông tin check-in" disabled={busy} onClose={close} />
+      <View style={[styles.facts, { backgroundColor: c.muted }]}>
+        {facts.map(([title, value]) => (
+          <View key={title}>
+            <Text style={type.small}>{title}</Text>
+            <Text style={type.label}>{value}</Text>
+          </View>
+        ))}
+      </View>
+      {canDelete && confirm ? (
+        <>
+          <Notice>Xóa check-in sẽ hoàn 1 buổi cho khách. Bạn không thể hoàn tác.</Notice>
+          {reauth ? (
+            <>
+              <Text style={type.heading}>Đăng nhập lại để xóa</Text>
+              <Text style={type.body}>Dùng đúng tài khoản quản trị để xác nhận xóa buổi tập này.</Text>
+              <SignInActions adminSession={session} onBusyChange={setSigningIn} onLogin={async login => {
+                if (!active.current) return;
+                try {
+                  await session.reauthenticate(login);
                   if (!active.current) return;
-                  try {
-                    await session.reauthenticate(login);
-                    if (!active.current) return;
-                    void client.invalidateQueries({ queryKey: ["devices", profile.id] });
-                    remove.submit();
-                  } catch (error) {
-                    checkAccess(error, session);
-                    throw error;
-                  }
-                }} />
-              </>
-            ) : (
-              <>
-                {remove.error && <Notice>{userMessage(remove.error)}</Notice>}
-                <Action label={remove.busy ? "Đang xóa…" : "Xác nhận xóa"} tone="danger"
-                  busy={busy} onPress={remove.submit} />
-              </>
-            )}
-            <Action label="Giữ lại" disabled={busy} onPress={back} />
-          </>
-        ) : (
-          <>
-            <Action label="Sửa check-in" tone="primary" onPress={() => setEdit(true)} />
-            {canDelete ? (
-              <Action label="Xóa check-in" tone="danger" onPress={() => setConfirm(true)} />
-            ) : (
-              <Text style={type.small}>Chọn nhầm khách? Báo quản trị viên xóa check-in để hoàn lại buổi cho khách.</Text>
-            )}
-            <Action label="Quay lại" onPress={back} />
-          </>
-        )}
-      </Page>
-    </Modal>
+                  void client.invalidateQueries({ queryKey: ["devices", profile.id] });
+                  remove.submit();
+                } catch (error) {
+                  checkAccess(error, session);
+                  throw error;
+                }
+              }} />
+            </>
+          ) : (
+            <>
+              {remove.error && <Notice>{userMessage(remove.error)}</Notice>}
+              <Action label={remove.busy ? "Đang xóa…" : "Xác nhận xóa"} tone="danger"
+                busy={busy} onPress={remove.submit} />
+            </>
+          )}
+          <Action label="Giữ lại" disabled={busy} onPress={back} />
+        </>
+      ) : (
+        <>
+          <Action big label="Sửa check-in" tone="primary" onPress={() => setEdit(true)} />
+          {canDelete ? (
+            <Action label="Xóa check-in" tone="danger" onPress={() => setConfirm(true)} />
+          ) : (
+            <Text style={type.small}>Chọn nhầm khách? Báo quản trị viên xóa check-in để hoàn lại buổi cho khách.</Text>
+          )}
+        </>
+      )}
+    </BottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  facts: { gap: 12, padding: 16, borderRadius: 16 },
+});

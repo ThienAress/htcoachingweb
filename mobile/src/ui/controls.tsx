@@ -1,10 +1,11 @@
-import { useState, type ReactNode, type Ref, type ComponentRef } from "react";
+import { StatusBar } from "expo-status-bar";
+import { useContext, useState, type ReactNode, type Ref, type ComponentRef } from "react";
 import {
   ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { font, radius, size, space, type, useTheme } from "../theme";
-import { PageBottom, useContentBottom } from "./insets";
+import { PageBottom, ScreenFocus, useContentBottom } from "./insets";
 
 type ActionProps = {
   label: string;
@@ -12,7 +13,7 @@ type ActionProps = {
   onPress: () => void;
   disabled?: boolean;
   busy?: boolean;
-  tone?: "primary" | "secondary" | "danger" | "ink" | "tint" | "link";
+  tone?: "primary" | "secondary" | "danger" | "ink" | "tint" | "link" | "white";
   icon?: ReactNode;
   small?: boolean;
   big?: boolean;
@@ -27,7 +28,7 @@ export function Action({
   const blocked = !!(busy || disabled);
   const [backgroundColor, foreground] = {
     primary: [c.primary, c.onPrimary], secondary: [c.muted, c.text], danger: [c.dangerBg, c.danger],
-    ink: [c.ink, c.white], tint: [c.tint, c.onTint], link: ["transparent", c.primary],
+    ink: [c.ink, c.white], tint: [c.tint, c.onTint], link: ["transparent", c.primary], white: [c.white, c.ink],
   }[tone];
   return (
     <Pressable
@@ -72,9 +73,11 @@ export function Page({
 }: PageProps) {
   const c = useTheme();
   const bottom = useContentBottom();
+  const focused = useContext(ScreenFocus);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: hero ? heroColor ?? c.ink : c.bg }}
       edges={tab ? ["left", "right", "top"] : undefined}>
+      {!!hero && focused && <StatusBar style="light" />}
       <ScrollView ref={scrollRef} style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={!keyboardAvoided}
         refreshControl={onRefresh ? (

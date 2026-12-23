@@ -1,6 +1,6 @@
 import "../mealDevice";
 import { appRoutes } from "../appRoutes";
-import { fireEvent, renderRouter, screen, testRouter } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
 import { administrator, both, checkin, coachMember, history, order, trainer } from "../coachFixtures";
 import { devices, ok } from "../fixtures";
 import { inbox, today, training } from "../customerFixtures";
@@ -55,7 +55,9 @@ it.each([trainer, administrator, both])("khởi động và điều hướng đ�
   await testRouter.navigate("/coach-history");
   expect(await screen.findByLabelText(new RegExp("Xem check-in của " + checkin.name))).toBeVisible();
   await testRouter.navigate("/account");
+  await fireEvent.press(await screen.findByText("Thiết bị đăng nhập"));
   expect(await screen.findByText("Thiết bị này")).toBeVisible();
+  await fireEvent.press(screen.getByLabelText("Quay lại"));
   expect(!!screen.queryByText("Trang quản trị trên web")).toBe(rights.canDelete);
   expect(!!screen.queryByText("Xoá tài khoản")).toBe(rights.customerMode);
   if (rights === both) {
@@ -71,11 +73,30 @@ it.each([trainer, administrator, both])("khởi động và điều hướng đ�
   expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
 });
 
+it("menu báo có báo cáo bữa ăn chưa xem và bỏ dấu khi đã xem hết", async () => {
+  const { send, fetchImpl } = coachMember({ ...trainer, mealFeedEnabled: true, checkinEnabled: true });
+  let unread = 2;
+  fetchImpl.mockImplementation((path: string) => {
+    if (path === "/orders/checkin-options") return ok([order]);
+    if (path.startsWith("/coach-meals?")) return ok({ items: [], total: 0, unread, page: 1, limit: 20 });
+    throw new Error("Yêu cầu ngoài kịch bản");
+  });
+  transport.mockImplementation((url, options) => send(String(url), options!));
+  await renderRouter(appRoutes());
+  await waitFor(() => expect(screen.getByLabelText("Bữa ăn khách")).toHaveAccessibilityValue({ text: "có báo cáo chưa xem" }));
+  unread = 0;
+  await testRouter.navigate("/coach-meals");
+  expect(await screen.findByLabelText("Chưa xem, 0")).toBeVisible();
+  expect(screen.getByLabelText("Bữa ăn khách")).not.toHaveAccessibilityValue({ text: "có báo cáo chưa xem" });
+  await testRouter.navigate("/account");
+  await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
+});
+
 it.each([true, false])("mở tab bữa ăn khách độc lập với cờ check-in %s", async checkinEnabled => {
   const { send, fetchImpl } = coachMember({ ...trainer, mealFeedEnabled: true, checkinEnabled });
   fetchImpl.mockImplementation((path: string) => {
     if (path === "/orders/checkin-options") return ok([order]);
-    if (path.startsWith("/coach-meals?")) return ok({ items: [], total: 0, page: 1, limit: 20 });
+    if (path.startsWith("/coach-meals?")) return ok({ items: [], total: 0, unread: 0, page: 1, limit: 20 });
     throw new Error("Yêu cầu ngoài kịch bản");
   });
   transport.mockImplementation((url, options) => send(String(url), options!));

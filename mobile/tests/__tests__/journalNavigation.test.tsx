@@ -34,7 +34,7 @@ it("chào mừng khi chưa đăng ký mà không dẫn ra trang giá", async () 
     ...today, accessMode: "blocked", eligibility: { status: "never_coached" }, capabilities: { canViewSources: false },
   }));
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
-  expect(await screen.findByText("Bắt đầu hành trình tập luyện của bạn")).toBeVisible();
+  expect(await screen.findByText("Bắt đầu với phần miễn phí")).toBeVisible();
   expect(screen.queryByText(/Xem gói|quét món ăn/i)).toBeNull();
   expect(link).not.toHaveBeenCalled();
 });

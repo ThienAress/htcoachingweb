@@ -1,12 +1,12 @@
 import "../mealDevice";
 import type { CoachClientOverview } from "@htcoaching/contracts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { RefreshControl } from "react-native";
+import { BackHandler, RefreshControl } from "react-native";
 import { expectKeyboardScroll, restoreViewport, screenWidths, setViewport } from "../viewports";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { CoachClients } from "../../src/coach/CoachClients";
-import { size } from "../../src/theme";
 import { shiftDateKey, vietnamDateKey } from "../../src/ui/dates";
+import { ScreenFocus } from "../../src/ui/insets";
 import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { assessments, progress, target, week } from "../journalFixtures";
@@ -15,12 +15,13 @@ jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
 
 const client = { id: "a".repeat(24), name: "Đặng Bảo Anh" };
+const listed = { ...client, sessions: 6 };
 const id = "b".repeat(24);
 const photoId = "c".repeat(24);
 const today = vietnamDateKey();
 const root = "/coach-clients";
 const path = root + "/" + client.id;
-const view = "Xem hồ sơ " + client.name;
+const view = "Xem hồ sơ " + client.name + ", còn 6 buổi";
 const detail: CoachClientOverview = {
   client, dateKey: today, target, progress,
   weekly: { status: "submitted", weekStartDateKey: week.weekStartDateKey, body: { ...week.body, weightKg: 63.5 } },
@@ -33,8 +34,8 @@ const detail: CoachClientOverview = {
     wellness: { sleepHours: 7.5, waterMl: 1500, steps: 5000, energy: 8, pain: 0, hunger: 3, soreness: 1, stress: null },
   },
   nutrition: {
-    id, entries: [{ name: "Bún cá", foods: [], description: "Thêm rau", photoId }],
-    dailyTotals: { protein: 25, fat: 10, carb: 50, calories: 390 },
+    id, entries: [{ name: "Bún cá", foods: [], description: "Thêm rau", photoId, recordedAt: today + "T05:10:00.000Z", calories: 390 }],
+    dailyTotals: { protein: 25, fat: 10, carb: 50, calories: 390 }, target: { protein: 100, fat: 50, carb: 200, calories: 1560 },
   },
   coachingDay: {
     title: "Buổi sức mạnh", completed: true, note: "Nghỉ giữa hiệp", feedback: "Đủ sức",
@@ -51,7 +52,7 @@ async function mount(override?: (url: string) => Response | Promise<Response> | 
   context.fetchImpl.mockImplementation((url: string) => {
     const response = override?.(url);
     if (response) return response;
-    if (url === root) return ok([client]);
+    if (url === root) return ok([listed]);
     if (url.startsWith(path + "?")) return ok(detail);
     if (url === photo) return ok({ url: "https://media.invalid/photo", expiresInSeconds: 300 });
     if (url.startsWith("/coach-schedules?")) return ok({ ...page, items: [lesson] });
@@ -84,22 +85,27 @@ it.each(screenWidths)("tìm tên không dấu, chuyển ngày và xem riêng cá
   await fireEvent.changeText(input, "khác");
   expect(await screen.findByText("Không tìm thấy khách phù hợp.")).toBeVisible();
   await fireEvent.changeText(input, "dang bao");
-  expect(await screen.findByLabelText(view)).toHaveStyle({ minHeight: size.button });
+  expect(await screen.findByLabelText(view)).toHaveStyle({ minHeight: 64 });
+  expect(screen.getByText("Còn 6 buổi")).toBeVisible();
   await tap(view);
+  await tap("Nhật ký");
   expect(await screen.findByText("Vừa chạy về")).toBeVisible();
-  expect(screen.getByLabelText("Ngày sau")).toBeDisabled();
+  expect(screen.getByText("1,5 lít")).toBeVisible();
+  expect(screen.getByLabelText("Ngày tiếp theo")).toBeDisabled();
   await tap("Ngày trước");
-  await tap("Hôm nay");
+  await tap("Về hôm nay");
   await tap("Thói quen");
-  expect(screen.getByText("Đi bộ sáng")).toBeVisible();
-  expect(screen.getByText("Khách chia sẻ · Thứ hai")).toBeVisible();
+  expect(await screen.findByText("Đi bộ sáng")).toBeVisible();
+  expect(screen.getByText("Khách chia sẻ, Thứ hai")).toBeVisible();
   await tap("Dinh dưỡng");
   const picture = await waitFor(() => screen.getByLabelText("Xem ảnh Bún cá"), { timeout: 10_000 });
+  expect(screen.getByLabelText("Đã ăn 25% mục tiêu")).toBeVisible();
+  expect(screen.getByText("390 / 1.560 kcal")).toBeVisible();
   expect(screen.queryByLabelText("Gửi nhận xét")).toBeNull();
   await fireEvent.press(picture);
   await tap("Đóng ảnh");
   await tap("Sức khỏe");
-  expect(screen.getByText("Chỉ số sức khỏe")).toBeVisible();
+  expect(screen.getByText("Giấc ngủ")).toBeVisible();
   await tap("90 ngày");
   await tap("Tiến trình");
   expect(screen.getByText("Báo cáo tuần")).toBeVisible();
@@ -122,7 +128,7 @@ it.each(screenWidths)("tìm tên không dấu, chuyển ngày và xem riêng cá
 
 it("đang tải, thử lại, danh sách trống, kéo làm mới, lịch cũ bắt đầu từ thứ hai", async () => {
   const first = pending<Response>();
-  const list = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(ok([])).mockReturnValue(ok([client]));
+  const list = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(ok([])).mockReturnValue(ok([listed]));
   await mount(url => url === root ? list() : undefined);
   expect(await screen.findByText("Đang tải danh sách khách…")).toBeVisible();
   await act(async () => first.resolve(fail(503, "UNAVAILABLE", "Chưa tải được danh sách.")));
@@ -131,13 +137,46 @@ it("đang tải, thử lại, danh sách trống, kéo làm mới, lịch cũ b�
   await refresh();
   expect(await screen.findByLabelText(view)).toBeVisible();
   await tap("Lịch dạy");
-  expect(await screen.findByText("Thứ hai · 08:00 – 09:00")).toBeVisible();
-  expect(screen.getByText("Tập sức mạnh")).toBeVisible();
-  await tap(view);
+  expect(await screen.findByText("Thứ hai")).toBeVisible();
+  expect(screen.getByText("08:00 đến 09:00, Tập sức mạnh")).toBeVisible();
+  await tap("Xem hồ sơ " + client.name);
+  await tap("Nhật ký");
   expect(await screen.findByText("Vừa chạy về")).toBeVisible();
   await tap("Lịch dạy");
   await tap("Danh sách khách");
   expect(await screen.findByLabelText(view)).toBeVisible();
+});
+
+it("nút Quay lại của Android về từng bước, và nhường cho tab khác khi màn bị ẩn", async () => {
+  const listeners: (() => unknown)[] = [];
+  const spy = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_, listener) => {
+    const press = () => listener(null as never);
+    listeners.push(press);
+    return { remove: () => { listeners.splice(listeners.indexOf(press), 1); } };
+  });
+  const back = () => act(async () => { expect(listeners.at(-1)?.()).toBe(true); });
+  const { session } = await mount();
+  expect(await screen.findByLabelText(view)).toBeVisible();
+  expect(listeners).toHaveLength(0);
+  await tap(view);
+  await tap("Giáo án");
+  await tap("Xem giáo án đã giao");
+  expect(await screen.findByText("Giáo án đã giao")).toBeVisible();
+  await back();
+  expect(await screen.findByText("Xem giáo án đã giao")).toBeVisible();
+  const page = (focused: boolean) => (
+    <ScreenFocus.Provider value={focused}><AuthGate session={session}><CoachClients /></AuthGate></ScreenFocus.Provider>
+  );
+  await screen.rerender(page(true));
+  await tap(view);
+  expect(listeners).toHaveLength(1);
+  await screen.rerender(page(false));
+  expect(listeners).toHaveLength(0);
+  await screen.rerender(page(true));
+  await back();
+  expect(await screen.findByLabelText(view)).toBeVisible();
+  expect(listeners).toHaveLength(0);
+  spy.mockRestore();
 });
 
 it("ẩn dữ liệu cũ khi mất kết nối hoặc HLV mất phân công", async () => {
@@ -145,6 +184,7 @@ it("ẩn dữ liệu cũ khi mất kết nối hoặc HLV mất phân công", as
     .mockReturnValueOnce(ok(detail)).mockReturnValue(fail(404, "COACH_CLIENT_UNAVAILABLE", "Không còn phụ trách khách này."));
   await mount(url => url.startsWith(path + "?") ? read() : undefined);
   await tap(view);
+  await tap("Nhật ký");
   expect(await screen.findByText("Vừa chạy về")).toBeVisible();
   await refresh();
   expect(await screen.findByText(/Kiểm tra Wi-Fi/)).toBeVisible();
@@ -154,10 +194,11 @@ it("ẩn dữ liệu cũ khi mất kết nối hoặc HLV mất phân công", as
   await refresh();
   expect(await screen.findByText("Không còn phụ trách khách này.")).toBeVisible();
   expect(screen.queryByText("Vừa chạy về")).toBeNull();
+  expect(screen.queryByText(client.name)).toBeNull();
 });
 
 it("đóng tab sau khi quyền bị thu hồi và chặn mã đường dẫn sai trước khi gọi", async () => {
-  const list = jest.fn().mockReturnValueOnce(ok([client])).mockReturnValue(fail(403, "APP_COACH_CLIENTS_DISABLED", "Chưa bật."));
+  const list = jest.fn().mockReturnValueOnce(ok([listed])).mockReturnValue(fail(403, "APP_COACH_CLIENTS_DISABLED", "Chưa bật."));
   const { session, capabilities, fetchImpl } = await mount(() => list());
   expect(await screen.findByLabelText(view)).toBeVisible();
   await expect(session.coachClients.link(client.id, id, "../")).rejects.toMatchObject({ status: 400 });
@@ -174,10 +215,11 @@ it("hồ sơ trống, lịch trống và báo cáo không có số đo", async (
   const empty = { ...detail, journal: null, habits: [], nutrition: null, weekly: null, coachingDay: null };
   await mount(url => {
     if (url.startsWith(path + "?")) return ok(empty);
-    if (url === root) return ok([client]);
+    if (url === root) return ok([listed]);
     return ok({ ...page, total: 0, items: [] });
   });
   await tap(view);
+  await tap("Nhật ký");
   expect(await screen.findByText("Khách chưa gửi nhật ký ngày này.")).toBeVisible();
   await tap("Thói quen");
   expect(screen.getByText("Chưa có thói quen được giao hoặc chia sẻ.")).toBeVisible();

@@ -23,29 +23,30 @@ it.each(screenWidths)("trục số co theo khung và giữ điểm đã chọn k
     { dateKey: "2026-12-14", value: 20 },
   ];
   await render(<TrendChart title="Số đo" readings={readings} format={String} />);
-  expect(screen.getByText("15").parent).toHaveStyle({ width: "30%" });
+  // Cỡ chữ 1,3: hai chữ số cần ít nhất 28 px nhân 1,3.
+  expect(screen.getByText("15").parent).toHaveStyle({ width: 28 * 1.3 });
   const chart = screen.getByLabelText(/Biểu đồ số đo/);
   await fireEvent.layout(chart, { width: 150 });
   await fireEvent.press(chart, { nativeEvent: { locationX: 8 } });
   await fireEvent.layout(chart, { width: 300 });
-  expect(screen.getByText("01/12/2026 · 10")).toBeVisible();
+  expect(screen.getByText("01/12/2026: 10")).toBeVisible();
   await fireEvent.press(chart, { nativeEvent: { locationX: 100 } });
-  expect(screen.getByText("01/12/2026 · 10")).toBeVisible();
+  expect(screen.getByText("01/12/2026: 10")).toBeVisible();
 });
 
 it.each(screenWidths)("nút cùng hàng, vùng chạm và tọa độ trong biểu đồ ở %i px", async width => {
   setViewport(width);
   await renderTracking(<Progress />, () => ok(progress));
   const option = await screen.findByLabelText("Số đo cơ thể");
-  expect(option).toHaveStyle({ minHeight: size.touch, flexBasis: "42%", alignSelf: "stretch" });
-  expect(screen.getByLabelText("30 ngày")).toHaveStyle({ minHeight: size.touch, flexBasis: "28%" });
+  expect(option).toHaveStyle({ minHeight: size.touch, flex: 1 });
+  expect(await screen.findByLabelText("30 ngày")).toHaveStyle({ minHeight: size.touch, flexBasis: "28%" });
   const chart = screen.getByLabelText(/Biểu đồ cân nặng/);
   const measured = Math.min(width, 620) - 156;
   await fireEvent.layout(chart, { width: measured });
   await fireEvent.press(chart, { nativeEvent: { locationX: 9 } });
-  expect(screen.getByText(/01\/12\/2026 · 64 kg/)).toBeVisible();
+  expect(screen.getByText(/01\/12\/2026: 64 kg/)).toBeVisible();
   await fireEvent.press(chart, { nativeEvent: { locationX: measured - 8 } });
-  expect(screen.getByText(/14\/12\/2026 · 63,5 kg/)).toBeVisible();
+  expect(screen.getByText(/14\/12\/2026: 63,5 kg/)).toBeVisible();
   const model = chartModel([
     { dateKey: "2026-12-15", value: 7 },
     { dateKey: "2026-12-01", value: 0 },

@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import RotateCw from "lucide-react-native/icons/rotate-cw";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "../api/client";
 import { useMember } from "../auth/member";
@@ -45,10 +46,21 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
     void link.refetch();
   }
   function photo(large: boolean) {
+    const small = tile && !large;
+    if (small && (link.isFetching || link.isPending)) return (
+      <View style={[styles.tile, styles.state]} accessible accessibilityLabel="Đang tải ảnh…"><ActivityIndicator color={color.primary} /></View>
+    );
     if (link.isFetching || link.isPending) return <Loading label="Đang tải ảnh…" />;
     if (link.error instanceof ApiError && link.error.status === 404) {
-      return <Text style={type.small}>{coachJournalId ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
+      const gone = <Text style={[type.small, small && styles.center]}>{coachJournalId ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
+      return small ? <View style={[styles.tile, styles.state]}>{gone}</View> : gone;
     }
+    if (small && (link.isError || failed)) return (
+      <Pressable accessibilityRole="button" accessibilityLabel="Thử tải lại ảnh" onPress={retry} style={[styles.tile, styles.state]}>
+        <RotateCw size={20} color={color.text} />
+        <Text style={[type.small, styles.center]}>Không tải được ảnh</Text>
+      </Pressable>
+    );
     if (link.isError || failed) return (
       <View style={styles.problem}>
         <Text style={type.small}>Không tải được ảnh</Text>
@@ -95,6 +107,8 @@ const styles = StyleSheet.create({
   full: { flex: 1, width: "100%" },
   cover: { width: "100%", height: "100%" },
   tile: { width: 104, height: 104, borderRadius: 18 },
+  state: { backgroundColor: color.muted, alignItems: "center", justifyContent: "center", gap: 6, padding: 8 },
+  center: { textAlign: "center" },
   thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.md, backgroundColor: color.muted },
   problem: { maxWidth: 130, gap: space.sm, padding: space.sm },
 });

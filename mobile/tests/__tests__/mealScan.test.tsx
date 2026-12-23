@@ -57,7 +57,7 @@ it.each([false, true])("lối vào trên Hôm nay theo cờ %s, kể cả tài k
     ...today, eligibility: { status: "never_coached" }, accessMode: "blocked", capabilities: { canViewSources: false },
   }));
   await show(<Today />);
-  await screen.findByText("Bắt đầu hành trình tập luyện của bạn");
+  await screen.findByText("Bắt đầu với phần miễn phí");
   if (enabled) {
     await tap("Quét món ăn");
     expect(router.push).toHaveBeenCalledWith("/meal-scan");

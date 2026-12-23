@@ -58,7 +58,8 @@ export function Segments<T extends string>({ label, options, value, onChange, di
 }) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const compact = Math.min(width, size.content) / fontScale < options.length * 110;
+  const longest = Math.max(...options.map(([, text]) => text.length));
+  const compact = Math.min(width, size.content) - 48 < options.length * (longest * 8 * fontScale + 12);
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}
       style={[styles.segments, { backgroundColor: c.muted }, compact && { flexDirection: "column" }]}>

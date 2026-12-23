@@ -47,7 +47,7 @@ it("Hôm nay tải lại sau lỗi, đúng thứ tự, xem ngày kế và ngày 
   expect(await screen.findByText("Hoàn thiện nhật ký trong ngày")).toBeVisible();
   expect(screen.queryByText("Tập luyện")).toBeNull();
   await fireEvent.press(screen.getByText("Về hôm nay"));
-  expect(await screen.findByText("Chưa đăng ký")).toBeVisible();
+  expect(await screen.findByText("Bắt đầu với phần miễn phí")).toBeVisible();
   expect(screen.queryByText("Buổi tiếp theo")).toBeNull();
   expect(read).toHaveBeenLastCalledWith(expect.stringContaining("/today/" + vietnamDateKey()));
 });

@@ -11,18 +11,19 @@ import { fail, ok, pending } from "../fixtures";
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 
 afterEach(restoreViewport);
+const dailyTotals = { protein: 25, carb: 50, fat: 10, calories: 390 };
 const summary = {
   id: "a".repeat(24), clientId: "b".repeat(24), clientName: "Bảo Anh", dateKey: "2026-12-18",
   submittedAt: "2026-12-18T12:04:00.000Z", meals: ["Bún riêu", "Cơm"], isRead: false,
 };
-const feed = { items: [summary], total: 1, page: 1, limit: 20 };
 const photoId = "c".repeat(24);
-const dailyTotals = { protein: 25, carb: 50, fat: 10, calories: 390 };
+const listed = { ...summary, dailyTotals, photos: [{ id: photoId, name: "Bún riêu", url: "https://media.invalid/feed" }] };
+const feed = { items: [listed], total: 1, unread: 1, page: 1, limit: 20 };
 const detail = {
-  ...summary, dailyTotals, canReadComments: true,
+  ...summary, dailyTotals, target: null, canReadComments: true,
   entries: [
-    { name: "Bún riêu", description: "Thêm rau", foods: [], photoId },
-    { name: "Cơm", description: "", foods: [{ label: "Cá kho", amountGrams: 120, nutrition: dailyTotals }] },
+    { name: "Bún riêu", description: "Nhiều rau sống", foods: [], photoId, recordedAt: summary.submittedAt, calories: null },
+    { name: "Cơm", description: "", foods: [{ label: "Cá kho", amountGrams: 120, nutrition: dailyTotals }], recordedAt: null, calories: 390 },
   ],
 };
 const target = "/coach-meals/" + summary.id;
@@ -61,11 +62,12 @@ it.each(screenWidths)("danh sách, ảnh riêng tư và khẩu phần ở %i px"
   // Khi cache Jest trống, React Native nạp thêm module ở lần mở danh sách và ảnh đầu tiên.
   const card = await waitFor(() => screen.getByLabelText(label), { timeout: 10_000 });
   expect(card).toHaveStyle({ minHeight: size.touch });
-  expect(screen.getByText("18/12/2026")).toBeVisible();
-  expect(screen.getByText(/Chưa xem/)).toBeVisible();
+  expect(card).toHaveAccessibleName(/18\/12\/2026, Chưa xem, Bún riêu, Cơm, 390 kcal, đạm 25 g/);
+  expect(screen.getByText("390 kcal, đạm 25 g")).toBeVisible();
+  expect(screen.getByText("Chưa xem")).toBeVisible();
   await fireEvent.press(card);
   const photo = await waitFor(() => screen.getByLabelText("Xem ảnh Bún riêu"), { timeout: 10_000 });
-  expect(screen.getByText("Thêm rau")).toBeVisible();
+  expect(screen.getByText("Nhiều rau sống")).toBeVisible();
   expect(screen.getByText(/120 g Cá kho/)).toBeVisible();
   expect(screen.getAllByText("390 kcal")).toHaveLength(2);
   expect(await screen.findByLabelText("Gửi nhận xét")).toBeDisabled();
@@ -91,6 +93,7 @@ it("chờ tải, thử lại, trang trống, kéo làm mới và lọc theo ngà
   await fireEvent.press(await screen.findByLabelText(label));
   await fireEvent.press(await screen.findByLabelText("Chỉ xem bữa ăn của Bảo Anh"));
   await waitFor(() => expect(list).toHaveBeenCalledWith(expect.stringContaining("clientId=" + summary.clientId)));
+  await fireEvent.press(screen.getByLabelText("Chọn ngày"));
   const input = screen.getByLabelText("Ngày (ngày/tháng/năm)");
   await fireEvent.changeText(input, "31022026");
   expect(screen.getByLabelText("Lọc theo ngày")).toBeDisabled();
@@ -99,6 +102,9 @@ it("chờ tải, thử lại, trang trống, kéo làm mới và lọc theo ngà
   await waitFor(() => expect(list).toHaveBeenCalledWith(expect.stringContaining("dateKey=2026-12-18")));
   await fireEvent.press(screen.getByLabelText("Xoá bộ lọc"));
   await waitFor(() => expect(list).toHaveBeenLastCalledWith("/coach-meals?page=1&limit=20"));
+  await fireEvent.press(await screen.findByLabelText("Chưa xem, 1"));
+  await waitFor(() => expect(list).toHaveBeenLastCalledWith("/coach-meals?page=1&limit=20&unread=1"));
+  await fireEvent.press(screen.getByLabelText("Tất cả"));
 });
 
 it("giữ nháp và mã gửi khi mất mạng, chặn bấm lặp và làm mới luồng sau thành công", async () => {
@@ -111,6 +117,10 @@ it("giữ nháp và mã gửi khi mất mạng, chặn bấm lặp và làm mớ
   });
   await fireEvent.press(await screen.findByLabelText(label));
   const field = await screen.findByLabelText("Viết nhận xét");
+  await fireEvent.press(screen.getByLabelText("Thêm rau"));
+  await fireEvent.press(screen.getByLabelText("Bớt tinh bột"));
+  await fireEvent.press(screen.getByLabelText("Thêm rau"));
+  expect(field).toHaveDisplayValue("Thêm rau. Bớt tinh bột");
   await fireEvent.changeText(field, "  Đủ chất rồi! ");
   const button = screen.getByLabelText("Gửi nhận xét");
   await fireEvent.press(button);
@@ -141,7 +151,7 @@ it("chỉ đánh dấu thông báo khi bấm, ẩn luồng khi người xem ch�
   const mark = await screen.findByLabelText("Đánh dấu đã xem");
   expect(isRead).toBe(false);
   await fireEvent.press(mark);
-  expect(await screen.findByText("Đã xem")).toBeVisible();
+  expect(await screen.findByText("Bạn đã xem ngày này")).toBeVisible();
   expect(fetchImpl.mock.calls.every(([path]) => !path.includes("/comments"))).toBe(true);
   expect(screen.queryByLabelText("Viết nhận xét")).toBeNull();
 });
@@ -159,7 +169,8 @@ it("ẩn dữ liệu và ảnh khi mất quyền giữa hai lần tải, giữ n
   expect(screen.getByLabelText("Viết nhận xét")).toHaveDisplayValue("Chờ gửi");
   await refresh();
   expect(await screen.findByText("Không tìm thấy báo cáo.")).toBeVisible();
-  expect(screen.queryByText("Thêm rau")).toBeNull();
+  expect(screen.queryByText(summary.clientName)).toBeNull();
+  expect(screen.queryByText("Nhiều rau sống")).toBeNull();
   expect(screen.queryByLabelText("Xem ảnh Bún riêu")).toBeNull();
   expect(screen.queryByLabelText("Viết nhận xét")).toBeNull();
 });

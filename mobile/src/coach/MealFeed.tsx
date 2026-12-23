@@ -1,34 +1,34 @@
 import { todayParams, type CoachMealSummary } from "@htcoaching/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
 import { useEffect, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, StyleSheet, Text, View } from "react-native";
 import type { MealFilters } from "../api/coachMeals";
 import { useMember } from "../auth/AuthGate";
-import { Field } from "../meals/fields";
-import { color, size, space, type } from "../theme";
+import { type, useTheme } from "../theme";
 import { Action, Page } from "../ui/controls";
-import { layout, Pager, QueryContent } from "../ui/QueryContent";
+import { Chip, Input } from "../ui/Inputs";
+import { Pager, QueryContent } from "../ui/QueryContent";
+import { BottomSheet, Header, IconButton } from "../ui/Surfaces";
+import { useVietnamToday } from "../ui/useVietnamToday";
+import { displayDay } from "../workouts/labels";
+import { MealCard } from "./MealCard";
 import { MealDetail } from "./MealDetail";
 import { useMealAccessError } from "./mealAccess";
+import { SheetTitle } from "./SheetTitle";
 import { maskTime } from "./time";
 
-const displayDay = (day: string) => day.split("-").reverse().join("/");
-
-function MealCard({ item, open }: { item: CoachMealSummary; open: () => void }) {
-  const status = item.isRead === null ? "" : item.isRead ? "Đã xem" : "Chưa xem";
-  const meals = item.meals.join(" · ");
-  const title = "Xem bữa ăn của " + item.clientName + " ngày " + displayDay(item.dateKey);
+function DaySheet({ dateKey, apply, close }: { dateKey?: string; apply: (day: string) => void; close: () => void }) {
+  const [input, setInput] = useState(dateKey ? displayDay(dateKey) : "");
+  const day = input.split("/").reverse().join("-");
+  const valid = todayParams.safeParse({ dateKey: day }).success;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[title, status, meals].filter(Boolean).join(", ")}
-      onPress={open} style={({ pressed }) => [layout.card, styles.card, pressed && styles.pressed]}>
-      <View style={styles.content}>
-        <Text style={type.label}>{item.clientName}</Text>
-        <Text style={type.body}>{meals}</Text>
-        {!!status && <Text style={item.isRead ? type.small : layout.accent}>{status}</Text>}
-      </View>
-      <ChevronRight size={20} color={color.secondary} />
-    </Pressable>
+    <BottomSheet label="Xem bữa ăn theo ngày" close={close}>
+      <SheetTitle title="Xem theo ngày" closeLabel="Đóng chọn ngày" onClose={close} />
+      <Input label="Ngày" accessibilityLabel="Ngày (ngày/tháng/năm)" value={input} placeholder="ngày/tháng/năm"
+        keyboardType="number-pad" maxLength={10} onChangeText={text => setInput(maskTime(text, "/"))} />
+      <Action big label="Lọc theo ngày" tone="primary" disabled={!valid || day === dateKey} onPress={() => apply(day)} />
+    </BottomSheet>
   );
 }
 
@@ -37,53 +37,68 @@ type ListProps = {
   filters: MealFilters;
   filter: (next: MealFilters) => void;
   setPage: (page: number) => void;
-  open: (id: string) => void;
+  open: (item: CoachMealSummary) => void;
 };
 
 function MealList({ page, filters, filter, setPage, open }: ListProps) {
   const { profile, session } = useMember();
-  const [input, setInput] = useState(filters.dateKey ? displayDay(filters.dateKey) : "");
-  const dateKey = input.split("/").reverse().join("-");
-  const valid = todayParams.safeParse({ dateKey }).success;
+  const c = useTheme();
+  const today = useVietnamToday();
+  const [choosing, setChoosing] = useState(false);
+  const { clientId, dateKey, unread } = filters;
+  const cache = useQueryClient();
   const query = useQuery({
     queryKey: ["coach-meals", profile.id, "list", page, filters],
     queryFn: () => session.coachMeals.feed(page, filters),
     networkMode: "always",
   });
   useMealAccessError(query.error);
-  const client = filters.clientId && !query.isError ? query.data?.items[0]?.clientName : undefined;
-  const filtered = !!(filters.clientId || filters.dateKey);
+  const data = query.isError ? undefined : query.data;
+  const waiting = clientId || dateKey ? undefined : data?.unread;
+  useEffect(() => {
+    if (waiting !== undefined) cache.setQueryData(["coach-meals", profile.id, "unread"], waiting);
+  }, [cache, profile.id, waiting]);
+  const summary = [
+    clientId && (data?.items[0]?.clientName ?? "một khách"), dateKey && "ngày " + displayDay(dateKey),
+  ].filter(Boolean).join(", ");
+  const empty = summary || page > 1 ? "Không có báo cáo phù hợp."
+    : unread ? "Bạn đã xem hết báo cáo bữa ăn." : "Chưa có báo cáo bữa ăn.";
   return (
-    <Page tab refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
-      <Text style={type.screen} accessibilityRole="header">Bữa ăn khách</Text>
-      <View style={layout.stack}>
-        <Field label="Ngày (ngày/tháng/năm)" value={input} placeholder="Tất cả các ngày"
-          keyboardType="number-pad" maxLength={10} onChangeText={text => setInput(maskTime(text, "/"))} />
-        <View style={layout.row}>
-          <Action label="Lọc theo ngày" disabled={!valid || dateKey === filters.dateKey}
-            onPress={() => filter({ ...filters, dateKey })} />
-          {(filtered || !!input) && <Action label="Xoá bộ lọc" onPress={() => { setInput(""); filter({}); }} />}
-        </View>
-        {filters.clientId && <Text style={layout.accent}>{client || "Đang lọc theo khách"}</Text>}
-      </View>
-      <QueryContent query={query} loading="Đang tải bữa ăn khách…">
-        {({ items, total, limit }) => (
-          <>
-            {!items.length && (
-              <Text style={type.body}>{filtered || page > 1 ? "Không có báo cáo phù hợp." : "Chưa có báo cáo bữa ăn."}</Text>
+    <>
+      <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
+        <Header title="Bữa ăn khách" back={false} actions={(
+          <IconButton label="Chọn ngày" selected={!!dateKey} onPress={() => setChoosing(true)}>
+            <CalendarDays size={22} color={dateKey ? c.primary : c.text} />
+          </IconButton>
+        )} />
+        <View style={styles.body}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Lọc báo cáo">
+            <Chip label={"Chưa xem" + (data ? ", " + data.unread : "")} selected={!!unread}
+              onPress={() => filter({ ...filters, unread: true })} />
+            <Chip label="Tất cả" selected={!unread} onPress={() => filter({ clientId, dateKey })} />
+          </View>
+          {!!summary && (
+            <View style={styles.filter}>
+              <Text style={[type.label, styles.summary, { color: c.primary }]}>Đang xem {summary}</Text>
+              <Action small label="Xoá bộ lọc" style={{ backgroundColor: c.surface }} onPress={() => filter({})} />
+            </View>
+          )}
+          <QueryContent query={query} loading="Đang tải bữa ăn khách…">
+            {({ items, total, limit }) => (
+              <>
+                {!items.length && <Text style={[type.body, { paddingHorizontal: 4 }]}>{empty}</Text>}
+                {items.map(item => <MealCard key={item.id} item={item} today={today} open={() => open(item)} />)}
+                <Pager page={page} count={Math.max(1, Math.ceil(total / limit))} onPage={setPage} disabled={query.isFetching} />
+              </>
             )}
-            {items.map((item, index) => (
-              <View key={item.id} style={layout.stack}>
-                {item.dateKey !== items[index - 1]?.dateKey &&
-                  <Text style={type.heading} accessibilityRole="header">{displayDay(item.dateKey)}</Text>}
-                <MealCard item={item} open={() => open(item.id)} />
-              </View>
-            ))}
-            <Pager page={page} count={Math.max(1, Math.ceil(total / limit))} onPage={setPage} disabled={query.isFetching} />
-          </>
-        )}
-      </QueryContent>
-    </Page>
+          </QueryContent>
+        </View>
+      </Page>
+      {choosing && <DaySheet dateKey={dateKey} close={() => setChoosing(false)} apply={day => {
+        setChoosing(false);
+        filter({ ...filters, dateKey: day });
+      }} />}
+    </>
   );
 }
 
@@ -92,7 +107,7 @@ export function MealFeed() {
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<MealFilters>({});
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<CoachMealSummary>();
   useEffect(() => {
     const listener = AppState.addEventListener("change", state => {
       if (state === "active") void cache.invalidateQueries({ queryKey: ["coach-meals", profile.id] });
@@ -106,14 +121,15 @@ export function MealFeed() {
   }
   if (!mealFeedEnabled) return null;
   if (selected) return (
-    <MealDetail key={selected} journalId={selected} close={() => setSelected(undefined)}
+    <MealDetail key={selected.id} report={selected} close={() => setSelected(undefined)}
       byClient={clientId => filter({ clientId })} />
   );
   return <MealList page={page} filters={filters} filter={filter} setPage={setPage} open={setSelected} />;
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: size.touch, flexDirection: "row", alignItems: "center" },
-  content: { flex: 1, gap: space.xs },
-  pressed: { backgroundColor: color.muted },
+  body: { gap: 16, paddingHorizontal: 16 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
+  filter: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 },
+  summary: { flexShrink: 1 },
 });

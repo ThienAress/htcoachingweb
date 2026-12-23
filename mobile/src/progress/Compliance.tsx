@@ -1,10 +1,11 @@
 import type { Progress } from "@htcoaching/contracts";
-import { Text, View } from "react-native";
-import { type } from "../theme";
-import { layout } from "../ui/QueryContent";
+import { StyleSheet, Text, View } from "react-native";
+import { font, type, useTheme } from "../theme";
+import { Sheet } from "../ui/Surfaces";
 import { Meter } from "../ui/Tracking";
 
 export function Compliance({ data }: { data: Progress }) {
+  const c = useTheme();
   const values = data.compliance;
   const self = data.accessMode === "self_managed";
   const rows = [
@@ -17,20 +18,30 @@ export function Compliance({ data }: { data: Progress }) {
     { label: self ? "Thói quen cá nhân" : "Thói quen được giao", value: values.habitCompliance },
   ];
   return (
-    <View style={layout.card}>
-      <Text style={type.heading} accessibilityRole="header">Mức độ thực hiện</Text>
-      {rows.map(({ label, value: { percent, numerator, denominator } }) => (
-        <View key={label} style={layout.stack}>
-          <View style={layout.row}>
-            <Text style={type.label}>{label}</Text>
-            <Text style={type.small}>{percent === null ? "Chưa có dữ liệu" : `${percent}% · ${numerator}/${denominator}`}</Text>
+    <View style={{ gap: 8 }}>
+      <Sheet>
+        {rows.map(({ label, value: { percent, numerator, denominator } }, index) => (
+          <View key={label} style={[styles.row, index > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
+            <View style={styles.head}>
+              <View style={{ flex: 1 }}>
+                <Text style={type.label}>{label}</Text>
+                <Text style={type.small}>{percent === null ? "Chưa có dữ liệu" : `${numerator} trên ${denominator} lần`}</Text>
+              </View>
+              {percent !== null && <Text style={[styles.percent, { color: c.text }]}>{percent}%</Text>}
+            </View>
+            <Meter label={label} percent={percent} />
           </View>
-          <Meter label={label} percent={percent} />
-        </View>
-      ))}
+        ))}
+      </Sheet>
       <Text style={type.small}>{self
         ? "Tỷ lệ tính trên bữa ăn và thói quen bạn đã ghi nhận."
         : "Tỷ lệ chỉ tính lịch, kế hoạch và thói quen áp dụng trong kỳ."}</Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { gap: 10, paddingVertical: 16, marginHorizontal: 16 },
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  percent: { fontFamily: font.display, fontSize: 24, lineHeight: 32 },
+});

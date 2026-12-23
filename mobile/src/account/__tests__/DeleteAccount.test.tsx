@@ -27,6 +27,10 @@ const noLoss = { ...preview, walletBalance: 0, packages: [], fitnessPlus: null }
 
 async function open(initial = preview) {
   const { session, store, fetchImpl } = member();
+  jest.spyOn(session.customer, "training").mockResolvedValue({ packages: [], checkins: [], total: 0 });
+  jest.spyOn(session.customer, "notifications").mockResolvedValue({
+    items: [], unreadCount: 0, pagination: { page: 1, limit: 20, total: 0 },
+  });
   fetchImpl.mockResolvedValueOnce(ok({ sessions: devices })).mockResolvedValueOnce(ok(initial));
   await render(<AuthGate session={session}><Account /></AuthGate>);
   await fireEvent.press(await screen.findByText("Xoá tài khoản"));
@@ -69,7 +73,7 @@ it.each(["Google", "Apple"])("đăng nhập lại bằng %s và xác nhận theo
   }));
   last.resolve(ok({ deleted: true }));
   expect(await screen.findByText("Tài khoản đã được xoá.")).toBeVisible();
-  expect(screen.getByText("Đăng nhập")).toBeVisible();
+  expect(screen.getByText("Tiếp tục với Google")).toBeVisible();
   expect(store.clear).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalledTimes(2);
 });

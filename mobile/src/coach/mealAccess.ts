@@ -3,6 +3,11 @@ import { useEffect } from "react";
 import { ApiError } from "../api/client";
 import { useMember } from "../auth/member";
 
+/** HLV không còn được xem khách hoặc báo cáo này, nên phải ẩn cả tên đã tải trước đó. */
+export function lostAccess(error: unknown) {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404);
+}
+
 export function useMealAccessError(error: unknown, reportId?: string, clientId?: string) {
   const cache = useQueryClient();
   const { profile, mode } = useMember();

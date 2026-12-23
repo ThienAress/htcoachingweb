@@ -1,23 +1,46 @@
 import { roleLabels } from "@htcoaching/contracts";
+import { router } from "expo-router";
+import Bell from "lucide-react-native/icons/bell";
+import CircleUserRound from "lucide-react-native/icons/circle-user-round";
+import ExternalLink from "lucide-react-native/icons/external-link";
 import LogOut from "lucide-react-native/icons/log-out";
+import Smartphone from "lucide-react-native/icons/smartphone";
+import Trash2 from "lucide-react-native/icons/trash-2";
+import UsersRound from "lucide-react-native/icons/users-round";
 import { useRef, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
-import { Devices } from "../src/account/Devices";
+import { CoachCard } from "../src/account/CoachCard";
+import { Devices, useDevices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
+import { PlanCard } from "../src/account/PlanCard";
 import { userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { appleCredentials } from "../src/auth/providers";
 import { useAppleAvailable } from "../src/auth/useAppleAvailable";
-import { color, radius, size, space, type } from "../src/theme";
-import { Action, Notice, Page } from "../src/ui/controls";
+import { useInbox } from "../src/notifications/NotificationBell";
+import { type, useTheme } from "../src/theme";
+import { Avatar } from "../src/ui/Avatar";
+import { Notice, Page } from "../src/ui/controls";
 import { LibraryShortcuts } from "../src/ui/LibraryShortcuts";
+import { Header, ListRow, Sheet } from "../src/ui/Surfaces";
+
+function NotificationRow() {
+  const c = useTheme();
+  const unread = useInbox().data?.unreadCount;
+  return (
+    <ListRow title="Thông báo" leading={<Bell size={24} color={c.secondary} />} onPress={() => router.push("/notifications")}
+      hint={unread === undefined ? "Nhắc nhật ký, báo cáo và nhận xét" : unread ? unread + " thông báo chưa đọc" : "Đã đọc hết"} />
+  );
+}
 
 export default function Account() {
+  const c = useTheme();
   const { profile, session, mode, canDelete, switchMode } = useMember();
   const apple = useAppleAvailable();
+  const devices = useDevices(profile.id, session);
   const [busy, setBusy] = useState<"link" | "logout">();
   const [linked, setLinked] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [view, setView] = useState<"devices" | "delete">();
   const [message, setMessage] = useState("");
   const sending = useRef(false);
 
@@ -48,53 +71,72 @@ export default function Account() {
 
   const role = mode === "coach" && profile.role === "user" ? "trainer" : profile.role;
   const name = profile.name.trim() || roleLabels[role];
-  if (deleting) return <DeleteAccount onCancel={() => setDeleting(false)} />;
+  if (view === "delete") return <DeleteAccount onCancel={() => setView(undefined)} />;
+  if (view === "devices") {
+    return (
+      <Page tab edge refreshing={devices.isRefetching} onRefresh={() => { void devices.refetch(); }}>
+        <Header title="Thiết bị đăng nhập" onBack={() => setView(undefined)} />
+        <View style={styles.body}><Devices accountId={profile.id} session={session} /></View>
+      </Page>
+    );
+  }
+  const other = mode === "coach" ? "Chuyển sang Khách" : "Chuyển sang HLV";
+  const count = devices.data?.length;
   return (
-    <Page tab>
-      <Text style={type.screen} accessibilityRole="header">Tài khoản</Text>
-      <View style={styles.identity}>
-        <View style={styles.avatar}>
-          <Text style={styles.initial}>{Array.from(name)[0]?.toLocaleUpperCase("vi")}</Text>
+    <Page tab edge>
+      <Header title="Tài khoản" back={false} />
+      <View style={styles.body}>
+        <View style={styles.identity}>
+          <Avatar name={name} size={72} />
+          <View style={{ flex: 1 }}>
+            <Text style={type.title}>{name}</Text>
+            <Text style={[type.body, { color: c.secondary }]}>{roleLabels[role]}</Text>
+            {!!profile.email && <Text style={type.small} selectable>{profile.email}</Text>}
+          </View>
         </View>
-        <View style={styles.profile}>
-          <Text style={type.heading}>{name}</Text>
-          <Text style={type.small} selectable>{profile.email || "Chưa có địa chỉ email"}</Text>
-          <Text style={styles.role}>{roleLabels[role]}</Text>
-        </View>
+        {mode === "customer" && <PlanCard />}
+        {mode === "coach" && <><CoachCard /><LibraryShortcuts /></>}
+        {message ? <Notice>{message}</Notice> : null}
+        {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
+        <Sheet>
+          {mode === "customer" && <NotificationRow />}
+          <ListRow title="Thiết bị đăng nhập" divider={mode === "customer"} disabled={!!busy}
+            hint={count === undefined ? "Xem nơi đang đăng nhập" : count + " thiết bị"}
+            leading={<Smartphone size={24} color={c.secondary} />} onPress={() => setView("devices")} />
+          {apple && !linked && (
+            <ListRow title="Liên kết tài khoản Apple" divider busy={busy === "link"} disabled={!!busy}
+              leading={<CircleUserRound size={24} color={c.secondary} />} onPress={() => { void link(); }} />
+          )}
+        </Sheet>
+        {(switchMode || canDelete) && (
+          <Sheet>
+            {switchMode && (
+              <ListRow title={other} hint={mode === "coach" ? "Xem lịch tập, bữa ăn của chính bạn" : "Check-in và xem khách của bạn"}
+                leading={<UsersRound size={24} color={c.secondary} />} disabled={!!busy} onPress={switchMode} />
+            )}
+            {canDelete && (
+              <ListRow title="Trang quản trị trên web" hint="Mở bằng trình duyệt" divider={!!switchMode} disabled={!!busy}
+                leading={<ExternalLink size={24} color={c.secondary} />} onPress={() => {
+                  void Linking.openURL("https://htcoachingweb.io.vn/admin/dashboard")
+                    .catch(() => setMessage("Chưa mở được trang quản trị. Vui lòng thử lại."));
+                }} />
+            )}
+          </Sheet>
+        )}
+        <Sheet>
+          <ListRow title="Đăng xuất trên thiết bị này" busy={busy === "logout"} disabled={!!busy} trailing={<View />}
+            leading={<LogOut size={24} color={c.text} />} onPress={logout} />
+          {profile.role === "user" && (
+            <ListRow title="Xoá tài khoản" danger divider disabled={!!busy} trailing={<View />}
+              leading={<Trash2 size={24} color={c.danger} />} onPress={() => setView("delete")} />
+          )}
+        </Sheet>
       </View>
-      {mode === "coach" && <LibraryShortcuts />}
-      {message ? <Notice>{message}</Notice> : null}
-      {switchMode && (
-        <Action label={mode === "coach" ? "Chuyển sang Khách" : "Chuyển sang HLV"}
-          disabled={!!busy} onPress={switchMode} />
-      )}
-      {canDelete && (
-        <Action label="Trang quản trị trên web" disabled={!!busy} onPress={() => {
-          void Linking.openURL("https://htcoachingweb.io.vn/admin/dashboard")
-            .catch(() => setMessage("Chưa mở được trang quản trị. Vui lòng thử lại."));
-        }} />
-      )}
-      {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
-      {apple && !linked && (
-        <Action label="Liên kết tài khoản Apple" onPress={link} busy={busy === "link"} disabled={!!busy} />
-      )}
-      <Devices accountId={profile.id} session={session} disabled={!!busy} />
-      <Action label="Đăng xuất trên thiết bị này" tone="danger" busy={busy === "logout"} disabled={!!busy} onPress={logout}
-        icon={<LogOut size={20} color={color.danger} />} />
-      {profile.role === "user" && (
-        <Action label="Xoá tài khoản" tone="danger" disabled={!!busy} onPress={() => setDeleting(true)} />
-      )}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  identity: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.sm },
-  avatar: {
-    minWidth: size.thumb, minHeight: size.thumb, borderRadius: radius.xl, backgroundColor: color.subtle,
-    alignItems: "center", justifyContent: "center",
-  },
-  initial: { ...type.screen, color: color.primary },
-  profile: { flex: 1, gap: space.xs },
-  role: { ...type.caption, color: color.primary },
+  body: { gap: 20, paddingHorizontal: 16 },
+  identity: { flexDirection: "row", alignItems: "center", gap: 16, padding: 4 },
 });

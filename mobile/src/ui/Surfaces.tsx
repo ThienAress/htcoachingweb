@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { size, type, useTheme } from "../theme";
 import { PageBottom } from "./insets";
 import { useReducedMotion } from "./useAccessibility";
+import { useAndroidBack } from "./useAndroidBack";
 
 type Container = { children: ReactNode; style?: StyleProp<ViewStyle> };
 
@@ -49,16 +50,17 @@ export function IconButton({ label, onPress, disabled, busy, selected, children,
   );
 }
 
-export function Header({ title, actions, back = true, ink, onBack, style }: {
-  title: string; actions?: ReactNode; back?: boolean; ink?: boolean; onBack?: () => void;
+export function Header({ title, actions, back = true, ink, onBack, backLabel = "Quay lại", style }: {
+  title: string; actions?: ReactNode; back?: boolean; ink?: boolean; onBack?: () => void; backLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
   const foreground = ink ? c.white : c.text;
+  useAndroidBack(back ? onBack : undefined);
   return (
     <View style={[styles.header, back && styles.childHeader, style]}>
       {back && (
-        <IconButton label="Quay lại" ink={ink} style={{ backgroundColor: "transparent" }}
+        <IconButton label={backLabel} ink={ink} style={{ backgroundColor: "transparent" }}
           onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/"))}>
           <ArrowLeft size={24} color={foreground} />
         </IconButton>
@@ -74,11 +76,11 @@ export function Header({ title, actions, back = true, ink, onBack, style }: {
 type RowProps = {
   title: string; hint?: string; leading?: ReactNode; trailing?: ReactNode; children?: ReactNode;
   divider?: boolean; flat?: boolean; style?: StyleProp<ViewStyle>; label?: string;
-  onPress?: () => void; disabled?: boolean; busy?: boolean;
+  onPress?: () => void; disabled?: boolean; busy?: boolean; danger?: boolean;
 };
 
 export function ListRow({
-  title, hint, leading, trailing, children, divider, flat, style, label, onPress, disabled, busy,
+  title, hint, leading, trailing, children, divider, flat, style, label, onPress, disabled, busy, danger,
 }: RowProps) {
   const c = useTheme();
   const row = [styles.row, flat && { paddingHorizontal: 0 }, style];
@@ -87,7 +89,7 @@ export function ListRow({
       {divider && <View style={[styles.rule, { backgroundColor: c.border, left: flat ? 0 : 16, right: flat ? 0 : 16 }]} />}
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[type.label, { color: c.text }]}>{title}</Text>
+        <Text style={[type.label, { color: danger ? c.danger : c.text }]}>{title}</Text>
         {!!hint && <Text style={[type.small, { color: c.secondary }]}>{hint}</Text>}
         {children}
       </View>

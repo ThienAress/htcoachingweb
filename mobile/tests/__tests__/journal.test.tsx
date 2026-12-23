@@ -36,8 +36,8 @@ it("lưu thói quen không báo đã lưu hay khóa phần sức khỏe đang nh
   expect(write.mock.calls[0][0].patch).not.toHaveProperty("wellness");
   expect(screen.queryByText("Đã lưu")).toBeNull();
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
-  await waitFor(() => expect(screen.getByLabelText("Lưu sức khỏe")).toBeEnabled());
-  await tap("Lưu sức khỏe");
+  await waitFor(() => expect(screen.getByLabelText("Lưu nhật ký")).toBeEnabled());
+  await tap("Lưu nhật ký");
   expect(await screen.findByText("Đã lưu")).toBeVisible();
   expect(write.mock.calls[1][0]).toMatchObject({
     expectedRevision: 1, patch: { wellness: { sleepHours: 7.5 } },
@@ -78,18 +78,18 @@ it("nhập theo mục tiêu, cảnh báo, xác nhận thiếu, lỗi giữ nháp
     if (path.endsWith("/timeline")) return ok(timeline);
     if (method === "POST") return write(path, input);
   });
-  expect(await screen.findByText(target.note)).toBeVisible();
+  expect(await screen.findByText("HLV dặn: " + target.note)).toBeVisible();
   expect(await screen.findByText("Đã nhận xét")).toBeVisible();
   await fill("Giấc ngủ (giờ)", "7,5");
-  await fill("Nước uống (ml)", "2200");
-  expect(screen.getByText("2,2 / 2 lít")).toBeVisible();
+  await fill("Nước uống (lít)", "2,2");
+  expect(screen.getByText("Mục tiêu 2 lít")).toBeVisible();
   expect(screen.getByLabelText("Mục tiêu nước uống").props.accessibilityValue.now).toBe(100);
   await tap("Đau nhiều");
   expect(screen.getByText(/Mức đau cao/)).toBeVisible();
   await fill("Vị trí đau", "Vai");
   await fill("Ghi chú cho HLV", "Xin góp ý");
   await tap("Gửi nhật ký ngày");
-  expect(screen.getByText(/Năng lượng, Cảm giác đói, Căng thẳng, Đau mỏi/)).toBeVisible();
+  expect(screen.getByText(/năng lượng, cảm giác đói, căng thẳng, đau mỏi/)).toBeVisible();
   expect(write).not.toHaveBeenCalled();
   await tap("Vẫn gửi");
   expect(await screen.findByText("Chưa lưu được.")).toBeVisible();
@@ -116,11 +116,12 @@ it("dùng một lượt cập nhật sau nộp, không ghi đè thói quen hay b
   await tap("Cập nhật sức khỏe");
   await fill("Số bước", "200001");
   expect(screen.getByLabelText("Gửi cập nhật")).toBeDisabled();
-  await fill("Số bước", "1800");
+  await fill("Số bước", "1.800");
   await tap("Gửi cập nhật");
   await tap("Vẫn gửi");
   expect(await screen.findByText(/đã dùng lượt cập nhật duy nhất/i)).toBeVisible();
   expect(write.mock.calls[0][0]).toBe(root + "/corrections");
+  expect(write.mock.calls[0][1].patch.wellness.steps).toBe(1800);
   expect(Object.keys(write.mock.calls[0][1].patch).sort()).toEqual(["notes", "wellness"]);
   expect(screen.queryByLabelText("Cập nhật sức khỏe")).toBeNull();
 });
@@ -136,7 +137,7 @@ it("tự theo dõi chỉ lưu cá nhân, cập nhật nhiều lần, hủy khôi
     if (path === root) return ok(self);
   });
   await fill("Giấc ngủ (giờ)", "8");
-  await tap("Lưu sức khỏe");
+  await tap("Lưu nhật ký");
   await tap("Cập nhật sức khỏe");
   await fill("Giấc ngủ (giờ)", "7");
   await tap("Hủy cập nhật sức khỏe");
@@ -170,7 +171,10 @@ it("đánh dấu nguyên tử, lý do sau nộp và quy tắc thói quen HLV", a
   });
   const mark = await screen.findByLabelText("Đã làm, Đi bộ");
   expect(mark).toBeDisabled();
+  await tap("Tùy chọn cho Đi bộ");
+  expect(screen.getByLabelText("Bỏ qua, Đi bộ")).toBeDisabled();
   expect(screen.queryByLabelText("Sửa Đi bộ")).toBeNull();
+  await tap("Đóng tùy chọn");
   await fill("Lý do chỉnh sửa thói quen sau khi gửi", "Vừa tập");
   await fireEvent.press(mark);
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
@@ -199,15 +203,17 @@ it("tạo thói quen tự theo dõi, chọn ngày, sửa, tạm dừng, tiếp t
   await fill("Tên thói quen", "Đi bộ");
   await tap("T2");
   await tap("Tạo thói quen");
+  await tap("Tùy chọn cho Đi bộ");
   await tap("Sửa Đi bộ");
   expect(writes.mock.calls[0][2]).toMatchObject({
     visibility: "private", title: "Đi bộ", schedule: { startDateKey: day.dateKey, daysOfWeek: [1, 2, 3, 4, 5, 6] },
   });
   await fill("Mô tả", "Sau ăn");
   await tap("Cập nhật thói quen");
-  await tap("Tạm dừng Đi bộ");
-  await tap("Tiếp tục Đi bộ");
-  await tap("Lưu trữ Đi bộ");
+  for (const action of ["Tạm dừng", "Tiếp tục", "Lưu trữ"]) {
+    await tap("Tùy chọn cho Đi bộ");
+    await tap(action + " Đi bộ");
+  }
   expect(writes).toHaveBeenCalledTimes(4);
   await tap("Xác nhận lưu trữ");
   expect(await screen.findByText("Chưa có thói quen trong ngày.")).toBeVisible();

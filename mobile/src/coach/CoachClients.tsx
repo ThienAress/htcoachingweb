@@ -1,59 +1,95 @@
-import type { CoachLesson } from "@htcoaching/contracts";
+import type { CoachClient, CoachLesson } from "@htcoaching/contracts";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
+import Search from "lucide-react-native/icons/search";
+import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
-import { Field } from "../meals/fields";
-import { color, space, type } from "../theme";
+import { size, type, useTheme } from "../theme";
+import { Avatar } from "../ui/Avatar";
 import { Action, Notice, Page } from "../ui/controls";
-import { layout, Pager, QueryContent } from "../ui/QueryContent";
+import { Input } from "../ui/Inputs";
 import { useContentBottom } from "../ui/insets";
+import { Pager, QueryContent } from "../ui/QueryContent";
+import { Header, IconButton, ListRow, Sheet } from "../ui/Surfaces";
 import { useOffline } from "../ui/useOffline";
+import { useVietnamToday } from "../ui/useVietnamToday";
 import { displayDay, exerciseType } from "../workouts/labels";
-import { ClientProfile } from "./ClientProfile";
+import { ClientProfile, type SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
-import { weekdays } from "./time";
+import { dayHeading, weekdays } from "./time";
 
 const searchKey = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/đ/g, "d").trim().replace(/\s+/g, " ");
 
-type OpenClient = (clientId: string) => void;
+type OpenClient = (client: SelectedClient) => void;
 
-function Lesson({ lesson, open }: { lesson: CoachLesson; open: OpenClient }) {
-  const date = lesson.dateKey ? displayDay(lesson.dateKey) : weekdays[lesson.dayOfWeek];
-  const activity = lesson.exerciseType === "Strength" ? "Tập sức mạnh" : exerciseType(lesson.exerciseType);
-  return (
-    <View style={layout.card}>
-      <Text style={layout.accent}>{date} · {lesson.startTime} – {lesson.endTime}</Text>
-      <Text style={type.heading}>{lesson.client.name}</Text>
-      <Text style={type.body}>{activity}</Text>
-      {!!lesson.notes && <Text style={type.small}>{lesson.notes}</Text>}
-      <Action label="Xem hồ sơ" accessibilityLabel={"Xem hồ sơ " + lesson.client.name} onPress={() => open(lesson.client.id)} />
-    </View>
-  );
+function byDay(items: CoachLesson[], today: string) {
+  const days: { title: string; lessons: CoachLesson[] }[] = [];
+  for (const lesson of items) {
+    const title = lesson.dateKey ? dayHeading(displayDay(lesson.dateKey), today) : weekdays[lesson.dayOfWeek]!;
+    const last = days.at(-1);
+    if (last?.title === title) last.lessons.push(lesson);
+    else days.push({ title, lessons: [lesson] });
+  }
+  return days;
 }
 
 type ScheduleProps = { page: number; setPage: (page: number) => void; open: OpenClient; close: () => void };
 
 function Schedule({ page, setPage, open, close }: ScheduleProps) {
   const { session } = useMember();
+  const today = useVietnamToday();
   const query = useClientRead(["schedule", page], () => session.coachClients.schedules(page));
   return (
-    <Page tab refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}>
-      <View style={layout.row}>
-        <Text style={type.screen} accessibilityRole="header">Lịch dạy</Text>
-        <Action label="Danh sách khách" onPress={close} />
+    <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}>
+      <Header title="Lịch dạy" backLabel="Danh sách khách" onBack={close} />
+      <View style={styles.body}>
+        <QueryContent query={query} loading="Đang tải lịch dạy…">
+          {({ items, total, limit }) => (
+            <>
+              {items.length === 0 && <Text style={[type.body, styles.edge]}>Chưa có buổi dạy sắp tới.</Text>}
+              {byDay(items, today).map(({ title, lessons }) => (
+                <View key={lessons[0]!.id} style={{ gap: 8 }}>
+                  <Text style={[type.heading, styles.edge]} accessibilityRole="header">{title}</Text>
+                  <Sheet>
+                    {lessons.map((lesson, index) => {
+                      const activity = lesson.exerciseType === "Strength" ? "Tập sức mạnh" : exerciseType(lesson.exerciseType);
+                      return (
+                        <ListRow key={lesson.id} divider={index > 0} title={lesson.client.name}
+                          label={"Xem hồ sơ " + lesson.client.name} leading={<Avatar name={lesson.client.name} />}
+                          hint={[lesson.startTime + " đến " + lesson.endTime, activity].filter(Boolean).join(", ")}
+                          onPress={() => open(lesson.client)}>
+                          {!!lesson.notes && <Text style={type.small}>{lesson.notes}</Text>}
+                        </ListRow>
+                      );
+                    })}
+                  </Sheet>
+                </View>
+              ))}
+              <Pager page={page} count={Math.max(1, Math.ceil(total / limit))} onPage={setPage} disabled={query.isFetching} />
+            </>
+          )}
+        </QueryContent>
       </View>
-      <QueryContent query={query} loading="Đang tải lịch dạy…">
-        {({ items, total, limit }) => (
-          <>
-            {items.length === 0 && <Text style={type.body}>Chưa có buổi dạy sắp tới.</Text>}
-            {items.map(lesson => <Lesson key={lesson.id} lesson={lesson} open={open} />)}
-            <Pager page={page} count={Math.max(1, Math.ceil(total / limit))} onPage={setPage} disabled={query.isFetching} />
-          </>
-        )}
-      </QueryContent>
     </Page>
+  );
+}
+
+function ClientRow({ item, index, last, disabled, open }: {
+  item: CoachClient; index: number; last: boolean; disabled: boolean; open: OpenClient;
+}) {
+  const c = useTheme();
+  const left = "Còn " + item.sessions + " buổi";
+  const low = item.sessions === 1;
+  return (
+    <View style={[{ backgroundColor: c.surface }, index === 0 && styles.first, last && styles.last]}>
+      <ListRow divider={index > 0} title={item.name} label={"Xem hồ sơ " + item.name + ", " + left.toLowerCase()} leading={<Avatar name={item.name} />}
+        disabled={disabled} onPress={() => open(item)}>
+        <Text style={[low ? type.caption : type.small, { color: low ? c.primary : c.secondary }]}>{left}</Text>
+      </ListRow>
+    </View>
   );
 }
 
@@ -61,34 +97,42 @@ type DirectoryProps = { search: string; setSearch: (text: string) => void; open:
 
 function Directory({ search, setSearch, open, schedule }: DirectoryProps) {
   const { session } = useMember();
+  const c = useTheme();
   const query = useClientRead(["list"], session.coachClients.list);
   const paddingBottom = useContentBottom();
   const key = searchKey(search);
   const results = query.isSuccess ? query.data.filter(item => searchKey(item.name).includes(key)) : [];
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top", "left", "right"]}>
       <FlatList data={results} keyExtractor={item => item.id} contentContainerStyle={[styles.content, { paddingBottom }]}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}
         ListHeaderComponent={(
-          <View style={layout.stack}>
-            <View style={layout.row}>
-              <Text style={type.screen} accessibilityRole="header">Khách của tôi</Text>
-              <Action label="Lịch dạy" onPress={schedule} />
+          <View>
+            <Header title="Khách của tôi" back={false} style={styles.header} actions={(
+              <Action small label="Lịch dạy" style={{ backgroundColor: c.surface }} icon={<CalendarDays size={18} color={c.text} />}
+                onPress={schedule} />
+            )} />
+            <View style={styles.search}>
+              <Input label="Tìm khách theo tên" hideLabel placeholder="Tìm khách theo tên" value={search} maxLength={100}
+                onChangeText={setSearch} returnKeyType="search" autoCorrect={false} boxStyle={!!search && { paddingRight: 2 }}
+                leading={<Search size={20} color={c.secondary} />} trailing={!!search && (
+                  <IconButton label="Xóa ô tìm" onPress={() => setSearch("")} style={{ backgroundColor: "transparent" }}>
+                    <X size={20} color={c.secondary} />
+                  </IconButton>
+                )} />
+              <QueryContent query={query} loading="Đang tải danh sách khách…">
+                {() => (key || !results.length) && (
+                  <Text style={[type.small, styles.edge]} accessibilityLiveRegion="polite">
+                    {results.length ? results.length + " khách" : key ? "Không tìm thấy khách phù hợp." : "Chưa có khách đang phụ trách."}
+                  </Text>
+                )}
+              </QueryContent>
             </View>
-            <Field label="Tìm khách theo tên" value={search} maxLength={100} onChangeText={setSearch}
-              returnKeyType="search" autoCorrect={false} />
-            {!!search && <Action label="Xóa ô tìm" onPress={() => setSearch("")} />}
-            <QueryContent query={query} loading="Đang tải danh sách khách…">
-              {() => <Text style={type.small} accessibilityLiveRegion="polite">
-                {results.length ? results.length + " khách" : key ? "Không tìm thấy khách phù hợp." : "Chưa có khách đang phụ trách."}
-              </Text>}
-            </QueryContent>
           </View>
         )}
-        renderItem={({ item }) => (
-          <Action label={item.name} accessibilityLabel={"Xem hồ sơ " + item.name}
-            disabled={query.isFetching} onPress={() => open(item.id)} />
+        renderItem={({ item, index }) => (
+          <ClientRow item={item} index={index} last={index === results.length - 1} disabled={query.isFetching} open={open} />
         )} />
     </SafeAreaView>
   );
@@ -99,17 +143,27 @@ export function CoachClients() {
   const offline = useOffline();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [clientId, select] = useState<string>();
+  const [client, select] = useState<SelectedClient>();
   if (!clientsEnabled) return null;
-  if (offline) return <Page tab><Notice>Đang mất mạng. Hãy kết nối lại để xem thông tin khách.</Notice></Page>;
-  if (clientId) return (
-    <ClientProfile clientId={clientId} close={() => select(undefined)} backLabel={page ? "Lịch dạy" : "Danh sách khách"} />
+  if (offline) return (
+    <Page tab edge>
+      <Header title="Khách của tôi" back={false} />
+      <View style={styles.body}><Notice>Đang mất mạng. Hãy kết nối lại để xem thông tin khách.</Notice></View>
+    </Page>
+  );
+  if (client) return (
+    <ClientProfile client={client} close={() => select(undefined)} backLabel={page ? "Lịch dạy" : "Danh sách khách"} />
   );
   if (page) return <Schedule key={page} page={page} setPage={setPage} open={select} close={() => setPage(0)} />;
   return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)} />;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg },
-  content: { flexGrow: 1, width: "100%", maxWidth: 620, alignSelf: "center", padding: space.xl, gap: space.md },
+  body: { gap: 20, paddingHorizontal: 16, paddingTop: 4 },
+  edge: { paddingHorizontal: 4 },
+  content: { flexGrow: 1, width: "100%", maxWidth: size.content, alignSelf: "center", paddingHorizontal: 16 },
+  header: { paddingHorizontal: 4, flexWrap: "wrap" },
+  search: { gap: 12, paddingBottom: 16, paddingHorizontal: 4 },
+  first: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
 });

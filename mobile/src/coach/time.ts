@@ -1,4 +1,4 @@
-import { vietnamDateKey } from "../ui/dates";
+import { shiftDateKey, vietnamDateKey } from "../ui/dates";
 
 export const weekdays = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"];
 
@@ -9,6 +9,23 @@ const clock = new Intl.DateTimeFormat("vi-VN", {
 export function checkinTime(time: string) {
   const date = new Date(time);
   return { day: vietnamDateKey(date).split("-").reverse().join("/"), hour: clock.format(date) };
+}
+
+/** "15/02/2026" thành "hôm nay", "hôm qua", "ngày mai" hoặc giữ nguyên ngày. */
+export function dayName(day: string, today = vietnamDateKey()) {
+  const key = day.split("/").reverse().join("-");
+  return key === today ? "hôm nay" : key === shiftDateKey(today, -1) ? "hôm qua"
+    : key === shiftDateKey(today, 1) ? "ngày mai" : day;
+}
+
+const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: "UTC", weekday: "long" });
+
+/** "21/12/2026" thành "Hôm nay", "Hôm qua" hoặc "Thứ Hai, 21/12"; ngày khác năm giữ cả năm. */
+export function dayHeading(day: string, today: string) {
+  const near = dayName(day, today);
+  if (near !== day) return near[0]!.toUpperCase() + near.slice(1);
+  const key = day.split("/").reverse().join("-");
+  return weekday.format(new Date(key + "T00:00:00Z")) + ", " + (key.slice(0, 4) === today.slice(0, 4) ? day.slice(0, 5) : day);
 }
 
 export function maskTime(value: string, separator: "/" | ":") {

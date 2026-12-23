@@ -1,25 +1,61 @@
 import type { CheckinOption, CoachCheckin } from "@htcoaching/contracts";
+import Search from "lucide-react-native/icons/search";
+import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
-import { Field } from "../meals/fields";
-import { type } from "../theme";
-import { Action, Loading, Notice, Page } from "../ui/controls";
-import { fullDate } from "../ui/dates";
-import { layout, QueryContent } from "../ui/QueryContent";
+import { type, useTheme } from "../theme";
+import { Loading, Page } from "../ui/controls";
+import { dayTitle } from "../ui/dates";
+import { Input } from "../ui/Inputs";
+import { useContentBottom } from "../ui/insets";
+import { QueryContent } from "../ui/QueryContent";
+import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { CheckinForm } from "./CheckinForm";
+import { CheckinReceipt } from "./CheckinReceipt";
 import { CheckinRow } from "./CheckinRow";
 import { useCheckinQuery, useReceipt } from "./queries";
 
+function Orders({ orders, search, busy, open }: {
+  orders: CheckinOption[]; search: string; busy: boolean; open: (order: CheckinOption) => void;
+}) {
+  if (!orders.length) {
+    return (
+      <Sheet style={styles.empty}>
+        <Text style={type.heading}>{search ? "Không tìm thấy khách nào." : "Chưa có khách để check-in"}</Text>
+        <Text style={type.body}>Khách có gói đã được xác nhận và còn buổi sẽ hiện ở đây.</Text>
+      </Sheet>
+    );
+  }
+  const waiting = orders.filter(order => !order.checkedInTodayAt);
+  const done = orders.filter(order => order.checkedInTodayAt);
+  return (
+    <>
+      <View style={styles.title}>
+        <Text style={type.heading} accessibilityRole="header">{search ? "Kết quả tìm" : "Khách còn buổi"}</Text>
+        <Text style={type.small}>Đã check-in {done.length}</Text>
+      </View>
+      <Sheet>
+        {[...waiting, ...done].map((order, index) => (
+          <CheckinRow key={order.id} order={order} divider={index > 0} disabled={busy} onPress={() => open(order)} />
+        ))}
+      </Sheet>
+      {orders.length === 30 && <Text style={type.small}>Nhập tên hoặc email để tìm thêm gói tập.</Text>}
+    </>
+  );
+}
+
 export function CheckinOrders() {
-  const { profile, session: { checkins } } = useMember();
+  const c = useTheme();
+  const { session: { checkins } } = useMember();
   const today = useVietnamToday();
+  const bottom = useContentBottom();
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [target, setTarget] = useState<CheckinOption | CoachCheckin>();
   const [edited, setEdited] = useState(false);
-  const { receipt } = useReceipt();
+  const { receipt, replace } = useReceipt();
   const query = useCheckinQuery(["options", today, search], () => checkins.options(search));
   useEffect(() => {
     const timeout = setTimeout(() => setSearch(input.trim()), 300);
@@ -27,49 +63,38 @@ export function CheckinOrders() {
   }, [input]);
 
   return (
-    <Page key={receipt?.id} tab refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
-      <View>
-        <Text style={type.screen} accessibilityRole="header">Check-in</Text>
-        <Text style={type.small}>{fullDate.format(new Date(today + "T12:00:00+07:00"))} · {profile.name}</Text>
-      </View>
-      {receipt && (
-        <View style={layout.stack}>
-          <Notice success>{edited ? "Đã lưu thay đổi check-in của " + receipt.name
-            : "Đã check-in cho " + receipt.name + " · còn " + receipt.remainingSessions + " buổi"}</Notice>
-          <Action label="Sửa" onPress={() => setTarget(receipt)} />
-        </View>
-      )}
-      <View style={layout.stack}>
-        <Field label="Tìm khách theo tên hoặc email" value={input} maxLength={50} autoCorrect={false}
-          onChangeText={setInput} onSubmitEditing={() => setSearch(input.trim())} returnKeyType="search" />
-        {input ? <Action label="Xóa ô tìm" onPress={() => { setInput(""); setSearch(""); }} /> : null}
-      </View>
-      {input.trim() !== search ? <Loading label="Đang tìm khách…" /> : (
-        <QueryContent query={query} loading="Đang tải gói tập…">
-          {orders => orders.length ? (
-            <View style={layout.stack}>
-              {orders.map(order => {
-                const description = order.package + " · còn " + order.sessions + " buổi";
-                const status = order.checkedInTodayAt ? "checked" : "new";
-                const suffix = order.checkedInTodayAt ? ", đã check-in hôm nay" : "";
-                return (
-                  <CheckinRow key={order.id} name={order.name} description={description}
-                    label={"Check-in cho " + order.name + ", " + description + suffix}
-                    disabled={query.isFetching} status={status} onPress={() => setTarget(order)} />
-                );
-              })}
-              {orders.length === 30 && <Text style={type.small}>Nhập tên hoặc email để tìm thêm gói tập.</Text>}
-            </View>
-          ) : (
-            <View style={layout.card}>
-              <Text style={type.heading}>{search ? "Không tìm thấy khách nào." : "Chưa có khách để check-in"}</Text>
-              <Text style={type.body}>Khách có gói đã được xác nhận và còn buổi sẽ hiện ở đây.</Text>
-            </View>
+    <View style={{ flex: 1 }}>
+      <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}
+        contentStyle={receipt && { paddingBottom: bottom + 84 }}>
+        <Header title="Check-in" back={false} style={styles.header} />
+        <Text style={[type.small, styles.date]}>{dayTitle.format(new Date(today + "T12:00:00+07:00"))}</Text>
+        <View style={styles.body}>
+          <Input hideLabel label="Tìm khách theo tên hoặc email" placeholder="Tìm khách theo tên, email" value={input}
+            maxLength={50} autoCorrect={false} autoCapitalize="none" returnKeyType="search" onChangeText={setInput}
+            onSubmitEditing={() => setSearch(input.trim())} leading={<Search size={20} color={c.secondary} />}
+            boxStyle={input ? { paddingRight: 4 } : undefined}
+            trailing={input ? (
+              <IconButton label="Xóa ô tìm" onPress={() => { setInput(""); setSearch(""); }}><X size={20} color={c.text} /></IconButton>
+            ) : undefined} />
+          {input.trim() !== search ? <Loading label="Đang tìm khách…" /> : (
+            <QueryContent query={query} loading="Đang tải gói tập…">
+              {orders => <Orders orders={orders} search={search} busy={query.isFetching} open={setTarget} />}
+            </QueryContent>
           )}
-        </QueryContent>
-      )}
+        </View>
+      </Page>
+      {receipt && <CheckinReceipt receipt={receipt} edited={edited} onEdit={() => setTarget(receipt)}
+        onClose={() => replace(receipt.id, null)} />}
       {target && <CheckinForm target={target} onCancel={() => setTarget(undefined)}
         onSaved={() => { setEdited("time" in target); setTarget(undefined); }} />}
-    </Page>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { paddingBottom: 0 },
+  date: { paddingHorizontal: 20, paddingBottom: 12 },
+  body: { gap: 16, paddingHorizontal: 16 },
+  title: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 },
+  empty: { gap: 6, padding: 18 },
+});
