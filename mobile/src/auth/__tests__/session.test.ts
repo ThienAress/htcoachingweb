@@ -287,3 +287,15 @@ it("khóa giao diện khi xóa kho thất bại và cho thử lại ngay cả kh
   expect(calls("/auth/logout")).toHaveLength(1);
   expect(store.clear).toHaveBeenCalledTimes(2);
 });
+
+it("đăng nhập qua trình duyệt đổi mã lấy phiên app, không dùng để xác nhận quản trị viên", async () => {
+  const body = { code: "c".repeat(43), codeVerifier: "v".repeat(64), clientType: "ios" } as const;
+  const { session, store, fetchImpl, calls } = setup();
+  fetchImpl.mockResolvedValueOnce(ok(tokens(1))).mockResolvedValueOnce(ok({ ...profile, role: "admin" }));
+  await session.login({ provider: "browser", body });
+  expect(JSON.parse(String(calls("/auth/browser")[0]?.[1]?.body))).toEqual(body);
+  expect(store.save.mock.calls).toEqual([[tokens(1).refreshToken]]);
+  await expect(session.reauthenticate({ provider: "browser", body })).rejects.toThrow("tài khoản quản trị");
+  expect(calls("/auth/browser")).toHaveLength(1);
+  expect(calls("/auth/reauthentications")).toHaveLength(0);
+});

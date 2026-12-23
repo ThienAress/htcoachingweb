@@ -47,6 +47,9 @@ Khi đã có development build, dùng `npm start` để chạy Metro rồi mở 
 Xem nhanh bằng Expo Go: từ gốc repo chạy `node mobile/start-staging.cjs`. Bản này chỉ mở thư viện bài tập và công thức
 đọc từ API công khai của staging, không đăng nhập.
 
+Thử cả app bằng Expo Go: chạy `node mobile/start-staging.cjs app`. Bản này đăng nhập Google qua trình duyệt và dùng
+dữ liệu thật của staging. Xem [điều kiện và giới hạn](../docs/specs/app-browser-login-staging.md).
+
 `eas.json` khai báo ba profile development, preview và production. Phiên bản runtime theo phiên bản app
 trong `package.json`. Các bước kiểm tra dưới đây chạy cục bộ.
 

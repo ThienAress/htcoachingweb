@@ -1,9 +1,9 @@
 import {
-  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, avatarResponse, googleLoginRequest,
+  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, avatarResponse, browserLoginRequest, googleLoginRequest,
   deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
   reauthenticationRequest, revokeOthersResponse, revokeSessionResponse,
   sessionParams, sessionsResponse,
-  type AppleLoginRequest, type AuthData, type GoogleLoginRequest, type Me, type RefreshReason,
+  type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
 import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
@@ -23,7 +23,10 @@ import type { TokenStore } from "./tokenStore";
 
 export type Login =
   | { provider: "google"; body: GoogleLoginRequest }
-  | { provider: "apple"; body: AppleLoginRequest };
+  | { provider: "apple"; body: AppleLoginRequest }
+  | { provider: "browser"; body: BrowserLoginRequest };
+
+const loginRequests = { google: googleLoginRequest, apple: appleLoginRequest, browser: browserLoginRequest };
 
 type State =
   | { phase: "loading" }
@@ -198,8 +201,7 @@ export class Session {
   }
 
   private async authenticate(login: Login) {
-    const schema = login.provider === "apple" ? appleLoginRequest : googleLoginRequest;
-    const input = schema.safeParse(login.body);
+    const input = loginRequests[login.provider].safeParse(login.body);
     if (!input.success) throw new ApiError();
     return this.send("/auth/" + login.provider, authResponse, { method: "POST", body: input.data });
   }
@@ -224,6 +226,7 @@ export class Session {
   }
 
   private async verifyAdmin(login: Login) {
+    if (login.provider === "browser") throw new ApiError("Hãy đăng nhập lại bằng đúng tài khoản quản trị.");
     const proof = login.provider === "google"
       ? { provider: login.provider, idToken: login.body.idToken, nonce: login.body.nonce }
       : { provider: login.provider, identityToken: login.body.identityToken, rawNonce: login.body.rawNonce };

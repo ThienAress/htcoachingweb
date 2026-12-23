@@ -1,10 +1,11 @@
 // Dùng Expo Go trên cùng mạng với máy phát triển. Expo CLI nhận tài khoản của người chạy.
+// Mặc định chỉ mở thư viện công khai. Thêm "app" để chạy cả app, đăng nhập Google qua trình duyệt.
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
 process.chdir(__dirname);
 Object.assign(process.env, {
-  HT_EXPO_GO_STAGING: "1",
+  HT_EXPO_GO_STAGING: process.argv[2] === "app" ? "app" : "1",
   EXPO_NO_DOTENV: "1",
   EXPO_NO_CLIENT_ENV_VARS: "1",
   EXPO_NO_TYPESCRIPT_SETUP: "1",

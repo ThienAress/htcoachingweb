@@ -78,6 +78,7 @@ và [cấu hình đăng nhập](../../server/src/config/providerAuth.js) theo nh
 | --- | --- |
 | Máy chủ và phiên | `NODE_ENV`, `APP_ENV`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `CLIENT_URL`, `PUBLIC_API_ORIGIN`, `ALLOWED_ORIGINS`, `LOG_HASH_SECRET`, `OPS_METRICS_TOKEN` |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID` |
+| Đăng nhập thử trong Expo Go, chỉ staging | `APP_BROWSER_LOGIN_ENABLED` |
 | Apple | `APPLE_SIGN_IN_ENABLED`, `APPLE_BUNDLE_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_TOKEN_ENCRYPTION_KEY` |
 | Push có xác thực, email và tác vụ nền | `EXPO_ACCESS_TOKEN`, `RESEND_API_KEY`, `BACKGROUND_JOBS_ENABLED` |
 | Ảnh riêng tư và lịch dọn | `F1_MEDIA_STORAGE_PROVIDER`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ACCOUNT_DELETION_MEDIA_INTERVAL_MS`, `ACCOUNT_DELETION_MEDIA_CLAIM_TIMEOUT_MS` |
@@ -129,7 +130,9 @@ cỡ chữ, hướng màn hình và kết quả cho từng màn. Đính kèm ả
 
 - **Expo Go** — Từ gốc repo chạy `node mobile/start-staging.cjs`, mở mã QR trong Expo Go. Chỉ thử thư viện
   bài tập, công thức (gồm trang chi tiết), TDEE và soạn buổi tập. Chế độ này không đăng nhập.
-- **Development build** — Mở bản dựng phát triển để thử đăng nhập và mọi màn cần tài khoản theo đúng vai trò.
+- **Expo Go có đăng nhập** — Chạy `node mobile/start-staging.cjs app` để thử cả app với tài khoản staging.
+  Cách bật và giới hạn nằm trong [đăng nhập qua trình duyệt](../specs/app-browser-login-staging.md).
+- **Development build** — Mở bản dựng phát triển để thử nút Google và Apple native, thông báo đẩy và xác nhận quản trị viên.
   Expo Go thiếu module Google native. Với chức năng AI, dùng môi trường giả lập đã duyệt.
 
 Thử từng dòng bên dưới ở cỡ chữ hệ thống **mặc định và 1,3×** trên ít nhất một Android rộng 360 px,

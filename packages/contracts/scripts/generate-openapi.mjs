@@ -38,6 +38,7 @@ function operation(operationId, security, response, request, params, query) {
 
 paths["/auth/google"] = { post: operation("auth.google", [], "authResponse", "googleLoginRequest") };
 paths["/auth/apple"] = { post: operation("auth.apple", [], "authResponse", "appleLoginRequest") };
+paths["/auth/browser"] = { post: operation("auth.browser", [], "authResponse", "browserLoginRequest") };
 paths["/auth/identities/apple"] = {
   post: operation("auth.apple.link", bearer, "appleLinkResponse", "appleLinkRequest"),
 };

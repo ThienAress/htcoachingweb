@@ -109,6 +109,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "delete /coaching-comments/{commentId}": ["commentRemoveRequest", "commentResponse"],
     "post /auth/google": ["googleLoginRequest", "authResponse"],
     "post /auth/apple": ["appleLoginRequest", "authResponse"],
+    "post /auth/browser": ["browserLoginRequest", "authResponse"],
     "post /auth/identities/apple": ["appleLinkRequest", "appleLinkResponse"],
     "post /auth/refresh": ["refreshRequest", "authResponse"],
     "post /auth/reauthentications": ["reauthenticationRequest", "authResponse"],

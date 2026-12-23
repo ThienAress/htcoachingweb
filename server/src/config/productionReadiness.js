@@ -1,5 +1,6 @@
 import { resolveGeminiMealScanDataUseMode } from "./geminiMealScanDataUse.js";
 import { isAuthCutoverMaintenanceEnabled } from "./authCutover.js";
+import { isAppBrowserLoginEnabled, isBrowserLoginRequested } from "./appBrowserLogin.js";
 import { readAppCheckinConfig } from "./appCheckin.js";
 import { readAppCoachMealFeedConfig } from "./appCoachMealFeed.js";
 import { resolveMealScanProvider } from "./mealScanProvider.js";
@@ -566,6 +567,15 @@ export const validateProductionEnvironment = (
   });
   validateBooleanSetting(env, findings, "APP_CHECKIN_ENABLED");
   validateBooleanSetting(env, findings, "APP_MEAL_SCAN_ENABLED");
+  validateBooleanSetting(env, findings, "APP_BROWSER_LOGIN_ENABLED");
+  if (isBrowserLoginRequested(env) && !isAppBrowserLoginEnabled(env)) {
+    addFinding(
+      findings,
+      "errors",
+      "APP_BROWSER_LOGIN_STAGING_ONLY",
+      "APP_BROWSER_LOGIN_ENABLED is only allowed when APP_ENV is staging.",
+    );
+  }
   validateBooleanSetting(env, findings, "APP_COACH_MEAL_FEED_ENABLED");
   if (!readAppCoachMealFeedConfig(env).validIds) {
     addFinding(

@@ -1,11 +1,11 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 97 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 98 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
 | --- | ---: | --- |
-| Xác thực, quản lý phiên, đọc hồ sơ và đổi ảnh đại diện | 10 | `Session`, `/auth`, `GET /me` và `PUT /me/avatar` |
+| Xác thực, quản lý phiên, đọc hồ sơ và đổi ảnh đại diện | 11 | `Session`, `/auth`, `GET /me` và `PUT /me/avatar`. [`POST /auth/browser`](app-browser-login-staging.md) chỉ mở trên staging |
 | [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md) | 10 | `Session.customer`, `Session.reauthenticate`, `Session.deleteAccount` |
 | [Bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md) | 15 | `Session.meals` và `MobileDevice` |
 | [Hạn mức và phân tích ảnh món ăn](app-meal-scan.md) | 2 | `Session.mealScans` gọi `quota`, `analyze` |
