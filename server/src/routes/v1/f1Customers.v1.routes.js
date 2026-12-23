@@ -1,13 +1,17 @@
 import {
-  f1AssessmentRequest, f1CustomerRequest, f1ReportRequest, f1IntakeDraftRequest, f1IntakeRequest, f1TestPermissionRequest, workoutParams,
+  f1AssessmentRequest, f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1PhotoParams, f1ReportRequest, f1TestPermissionRequest,
+  workoutParams,
 } from "@htcoaching/contracts";
+import multer from "multer";
 import {
   create, list, listDeleted, read, readIntake, remove, restore, reviewTestPermission, saveIntake, submitIntake,
 } from "../../controllers/v1/f1Customers.v1.controller.js";
 import { readAssessment, writeAssessment } from "../../controllers/v1/f1Assessments.v1.controller.js";
+import { deletePhoto, listPhotos, readPhoto, savePhoto } from "../../controllers/v1/f1Photos.v1.controller.js";
 import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.controller.js";
-import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
+import { f1PhotoUploadLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { hasF1Entitlement } from "../../services/f1Access.service.js";
+import { MAX_MEAL_PHOTO_BYTES } from "../../services/mealPhoto.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { coachInput } from "./coachClients.v1.routes.js";
 import { defineRoute } from "./defineRoute.js";
@@ -28,6 +32,17 @@ function f1Input(schemas) {
     });
   };
 }
+
+const readFile = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_MEAL_PHOTO_BYTES, files: 1, fields: 0, parts: 2 },
+}).single("photo");
+const photoInput = f1Input({ params: f1PhotoParams });
+/** Chỉ đọc tệp sau khi đã kiểm quyền. Tệp quá lớn hoặc sai cách gửi thì để trống, dịch vụ trả lỗi ảnh chưa hợp lệ. */
+const photoUpload = (req, res, next) => photoInput(req, res, () => readFile(req, res, error => {
+  req.photo = error ? undefined : req.file?.buffer;
+  next();
+}));
 
 const view = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1ReadLimiter };
 const write = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1WriteLimiter };
@@ -79,6 +94,22 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/assessment", operation: "f1_customer.save_assessment",
     validate: f1Input({ params: workoutParams, body: f1AssessmentRequest }), handler: writeAssessment,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/photos", operation: "f1_customer.photos",
+    validate: f1Input({ params: workoutParams }), handler: listPhotos,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/photos/:view", operation: "f1_customer.save_photo",
+    userLimiter: [v1WriteLimiter, f1PhotoUploadLimiter], validate: photoUpload, handler: savePhoto,
+  });
+  defineRoute(router, {
+    ...write, method: "delete", path: "/f1-customers/:id/photos/:view", operation: "f1_customer.delete_photo",
+    validate: photoInput, handler: deletePhoto,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/photos/:view/url", operation: "f1_customer.photo",
+    validate: photoInput, handler: readPhoto,
   });
   defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/report", operation: "f1_customer.report",

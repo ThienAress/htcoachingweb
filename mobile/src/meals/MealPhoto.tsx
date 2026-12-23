@@ -1,3 +1,4 @@
+import type { MealPhotoLink } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
@@ -12,21 +13,26 @@ import { radius, size, space, type, useTheme } from "../theme";
 import { Action, Loading } from "../ui/controls";
 import { Text } from "../ui/Text";
 
-type PhotoProps = { cover?: boolean; tile?: boolean; id: string; label: string; coachJournalId?: string; coachClientId?: string };
+type PhotoProps = {
+  cover?: boolean; tile?: boolean; id: string; label: string; coachJournalId?: string; coachClientId?: string;
+  /** Ảnh riêng tư ngoài nhật ký ăn: khóa bộ nhớ đệm và cách lấy đường dẫn tạm. */
+  source?: { key: string[]; load: () => Promise<MealPhotoLink> };
+};
 
-export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientId }: PhotoProps) {
+export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientId, source }: PhotoProps) {
   const { session, profile } = useMember();
   const c = useTheme();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retried, setRetried] = useState(false);
   function loadPhoto() {
+    if (source) return source.load();
     if (!coachJournalId) return session.meals.link(id);
     if (coachClientId) return session.coachClients.link(coachClientId, coachJournalId, id);
     return session.coachMeals.link(coachJournalId, id);
   }
   const link = useQuery({
-    queryKey: coachClientId ? ["coach-clients", profile.id, coachClientId, "photo", coachJournalId, id]
+    queryKey: source ? source.key : coachClientId ? ["coach-clients", profile.id, coachClientId, "photo", coachJournalId, id]
       : coachJournalId ? ["coach-meals", profile.id, coachJournalId, "photo", id] : ["meal-photo", profile.id, id],
     queryFn: loadPhoto,
     staleTime: 270_000,
@@ -54,7 +60,7 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
     );
     if (link.isFetching || link.isPending) return <Loading label="Đang tải ảnh…" />;
     if (link.error instanceof ApiError && link.error.status === 404) {
-      const gone = <Text style={[type.small, small && styles.center]}>{coachJournalId ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
+      const gone = <Text style={[type.small, small && styles.center]}>{coachJournalId || source ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
       return small ? <View style={[styles.tile, styles.state, { backgroundColor: c.muted }]}>{gone}</View> : gone;
     }
     if (small && (link.isError || failed)) return (
@@ -89,7 +95,7 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
         <SafeAreaView style={[styles.viewer, { backgroundColor: c.bg }]}>
           <View style={styles.content}>
             <View style={styles.top}>
-              <Text accessibilityRole="header" style={[type.heading, styles.name]}>{label}</Text>
+              <Text accessibilityRole="header" style={[type.heading, styles.name]}>{label.slice(0, 1).toUpperCase() + label.slice(1)}</Text>
               <Action label="Đóng" accessibilityLabel="Đóng ảnh" onPress={() => setOpen(false)}
                 icon={<X color={c.text} size={20} />} />
             </View>

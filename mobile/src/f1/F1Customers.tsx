@@ -23,6 +23,7 @@ import { CreateForm, emptyCustomer } from "./CreateForm";
 import { Deleted } from "./Deleted";
 import { Detail } from "./Detail";
 import { readiness, stages } from "./labels";
+import { Photos } from "./Photos";
 import { useF1List } from "./queries";
 import { Report } from "./Report";
 import { Survey } from "./Survey";
@@ -132,6 +133,7 @@ export function F1Customers({ leave }: { leave: () => void }) {
       <View style={{ paddingHorizontal: 16 }}><Notice>Đang mất mạng. Hãy kết nối lại để xem khách F1.</Notice></View>
     </Page>
   );
+  if (work.id && work.photos) return <Photos id={work.id} close={() => setWork({ photos: undefined })} />;
   if (work.id && work.report) return <Report id={work.id} close={() => setWork({ report: undefined })} />;
   if (work.id) return (
     <Detail key={work.id} id={work.id} message={message} say={say} close={text => {

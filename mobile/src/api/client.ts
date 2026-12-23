@@ -40,7 +40,8 @@ export type ResponseSchema<T> = StreamReader<T> | {
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: object;
-  photo?: { uri: string; clientKey?: string; scan?: MealScanRequest };
+  /** `slow`: máy chủ xử lý và cất nhiều bản của ảnh nên cần chờ lâu hơn. */
+  photo?: { uri: string; clientKey?: string; scan?: MealScanRequest; slow?: boolean };
   video?: { uri: string; name: string; type: string };
   accessToken?: string;
   signal?: AbortSignal;
@@ -120,7 +121,7 @@ export function createClient(config: Config) {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener("abort", abort);
-    const timeout = setTimeout(abort, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : 15_000);
+    const timeout = setTimeout(abort, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : photo?.slow ? 45_000 : 15_000);
     try {
       const transport = streaming && !config.fetchImpl ? (await import("expo/fetch")).fetch : send;
       if (controller.signal.aborted) throw new ApiError("Đã dừng yêu cầu.");

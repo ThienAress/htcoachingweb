@@ -4,8 +4,8 @@ HLV có gói mở khu F1 vào **Khách của tôi**, bấm **Khách F1** để t
 đánh giá thể chất, làm phiếu đánh giá rồi xem phân tích tự động. Theo trang Khách F1 trên web, dùng chung bản ghi `F1Customer`, `F1Intake`,
 `F1Assessment` và `F1AiReport`, không đổi cấu trúc.
 
-Bản này gồm danh sách, thêm, hồ sơ, xóa và khôi phục, khảo sát sáu bước, quyết định của HLV, đánh giá thể chất, phân tích tự động. Ảnh tư thế,
-dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
+Bản này gồm danh sách, thêm, hồ sơ, xóa và khôi phục, khảo sát sáu bước, quyết định của HLV, ảnh tư thế, đánh giá thể chất, phân tích tự động.
+Dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
 
 ## Hợp đồng dưới `/api/v1`
 
@@ -23,6 +23,10 @@ dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
 | PUT `/f1-customers/:id/test-permission` | `f1TestPermissionRequest` | `f1CustomerResponse` |
 | GET `/f1-customers/:id/assessment` | `workoutParams` | `f1AssessmentResponse`: gợi ý bài, lưu ý, phiếu đã lưu hoặc `null` |
 | PUT `/f1-customers/:id/assessment` | `f1AssessmentRequest` | `f1AssessmentResponse` |
+| GET `/f1-customers/:id/photos` | `workoutParams` | `f1PhotosResponse`: khách đã đồng ý lưu ảnh chưa, mỗi góc một ảnh mới nhất |
+| PUT `/f1-customers/:id/photos/:view` | `f1PhotoParams`, một tệp `photo` tối đa 5 MB | `f1PhotosResponse` |
+| DELETE `/f1-customers/:id/photos/:view` | `f1PhotoParams` | `f1PhotosResponse` |
+| GET `/f1-customers/:id/photos/:view/url` | `f1PhotoParams` | `mealPhotoUrlResponse`, đường dẫn tạm 5 phút |
 | GET `/f1-customers/:id/report` | `workoutParams` | `f1ReportResponse`: khách đã đồng ý phân tích chưa, bản mới nhất hoặc `null` |
 | POST `/f1-customers/:id/report` | `f1ReportRequest` | `f1ReportResponse` |
 
@@ -39,11 +43,15 @@ dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
   có kết quả trả `F1_ASSESSMENT_INCOMPLETE`. Mục cũ chỉ có mức, không có bài thì giữ nguyên khi app gửi danh sách rỗng.
 - `revision` là thời điểm lưu gần nhất. Gửi lại đúng nội dung vừa lưu thì trả bản đó, khác nội dung thì trả 409 `F1_ASSESSMENT_CHANGED`.
 - Lưu đánh giá đưa khách sang `assessment_completed`, trừ khách đã qua bước sau.
+- Ảnh tư thế dùng chung kho riêng tư và hàng đợi xóa với web (`f1MediaLifecycle.service`). Khách chưa đồng ý lưu ảnh trả 403 `F1_PHOTO_CONSENT_REQUIRED`,
+  tệp hỏng hoặc quá lớn trả 400 `INVALID_F1_PHOTO`. Mỗi lần mở ảnh ghi nhật ký kiểm toán `read_f1_media`.
+- Mặt trước và mặt bên lưu thêm bản `before_` như web, để phần dự đoán kết quả có ảnh gốc. Ảnh mới thay ảnh cũ của cùng góc, web thì giữ tối đa ba ảnh.
 - Phân tích tự động chạy bộ luật NASM trên máy chủ (`f1ReportEngine.service`, dùng chung với web), không gọi AI. Thiếu khảo sát trả `F1_INTAKE_REQUIRED`,
   thiếu đánh giá trả `F1_ASSESSMENT_REQUIRED`, khách chưa đồng ý trả 403 `F1_ANALYSIS_CONSENT_REQUIRED`.
 - Câu chữ trong phân tích là tiếng Việt viết sẵn từ máy chủ. Mã chưa có tên tiếng Việt thì bỏ, không trả xuống app.
 - Tạo phân tích khi dữ liệu chưa đổi thì trả bản đã có. `regenerate: true` tạo bản mới. Gửi lại cùng `requestId` trả đúng bản cũ, mã đã dùng cho khách khác trả 409
-  `REQUEST_ID_REUSED`. `outdated` là khảo sát hoặc đánh giá đã đổi sau lần phân tích.
+  `REQUEST_ID_REUSED`. `outdated` là đã hoàn tất lại khảo sát, đổi quyết định hoặc lưu lại đánh giá
+  sau lần phân tích. Thêm ảnh tư thế không tính.
 - Phân tích lại đưa khách sang `ai_report_generated`, trừ khách đã vào lộ trình hoặc đã lưu trữ. Web luôn đổi trạng thái.
 - Web và app dùng chung `f1Customers.service`, `f1Intake.service`, `f1IntakeRules.service` và `f1Access.service`.
 
@@ -66,6 +74,9 @@ lại nguyên vẹn sau khi chuyển phần xử lý sang service. Jest `f1Custo
 
 `f1Assessments.integration` kiểm quyền, IDOR, tạm hoãn, thiếu kết quả, bản cũ, gửi lại, hai máy lưu cùng lúc và dữ liệu cũ của web. Jest `f1Assessment` kiểm mọi khổ màn,
 điểm tại chỗ, bài riêng, đổi khối lượng, số sai, mất mạng và bản đã đổi ở nơi khác.
+
+`f1Photos.integration` kiểm quyền, IDOR, đồng ý, tệp sai, kho lỗi, gửi lại, đổi và xóa ảnh, nhật ký xem. Jest `f1Photos` kiểm mọi khổ màn, chưa đồng ý, bỏ chọn và
+lưu lỗi.
 
 `f1Reports.integration` kiểm quyền, IDOR, thiếu dữ liệu, thiếu đồng ý, gửi lại, mã của khách khác, không lộ mã kỹ thuật và bản cũ thiếu tóm tắt. Jest `f1Report` kiểm mọi
 khổ màn, mất phản hồi, phân tích lại, dữ liệu đã đổi và khách chưa đồng ý.
