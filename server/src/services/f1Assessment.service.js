@@ -25,7 +25,7 @@ const protocol = (mode, target) => ({
   ...target, mode, unit: mode === "time" ? "seconds" : "reps",
   label: range(target.setsMin, target.setsMax) + " hiệp × " + range(target.valueMin, target.valueMax) + (mode === "time" ? " giây" : " reps"),
 });
-const targetOf = saved => {
+export const f1TargetOf = saved => {
   const { setsMin, setsMax, valueMin, valueMax } = saved ?? {};
   return [setsMin, setsMax, valueMin, valueMax].every(Number.isFinite) ? { setsMin, setsMax, valueMin, valueMax } : null;
 };
@@ -37,7 +37,7 @@ export function f1AssessmentTests(metric, item) {
     if (f1ResultMetrics.includes(metric)) return { ...base, result: finite(result) };
     const mode = inputMode || null;
     return {
-      ...base, mode, sets: finite(sets), value: finite(mode === "time" ? durationSec : mode ? reps : null), target: mode ? targetOf(selectedProtocol) : null,
+      ...base, mode, sets: finite(sets), value: finite(mode === "time" ? durationSec : mode ? reps : null), target: mode ? f1TargetOf(selectedProtocol) : null,
     };
   });
 }

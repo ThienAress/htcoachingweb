@@ -127,7 +127,7 @@ export function Detail({ id, message, say, close }: Props) {
     active.current = true;
     mutation.mutate(customer);
   }
-  function open(part: { report: true } | { photos: true } | { prediction: true }) {
+  function open(part: { report: true } | { photos: true } | { prediction: true } | { stages: true }) {
     say();
     setWork(part);
   }
@@ -198,7 +198,10 @@ export function Detail({ id, message, say, close }: Props) {
                         <ListRow divider title="Phân tích tự động" label="Xem phân tích tự động" disabled={busy} onPress={openReport} />
                       )}
                       {stage === "done" && (
-                        <ListRow divider title="Dự đoán kết quả" label="Xem dự đoán kết quả" disabled={busy} onPress={() => open({ prediction: true })} />
+                        <>
+                          <ListRow divider title="Dự đoán kết quả" label="Xem dự đoán kết quả" disabled={busy} onPress={() => open({ prediction: true })} />
+                          <ListRow divider title="Đánh giá cuối giai đoạn" label="Mở đánh giá cuối giai đoạn" disabled={busy} onPress={() => open({ stages: true })} />
+                        </>
                       )}
                     </View>
                   </View>

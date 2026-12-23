@@ -24,7 +24,7 @@ const blockers: Record<NonNullable<F1PredictionState["blocker"]>, string> = {
 };
 
 /** Lộ trình và số đo dự kiến do máy chủ tính theo khung NASM, cùng cách tính với web. App chỉ hiển thị. */
-export function Prediction({ id, close, openReport }: { id: string; close: () => void; openReport: () => void }) {
+export function Prediction({ id, close, openReport, openStages }: { id: string; close: () => void; openReport: () => void; openStages: () => void }) {
   const c = useTheme();
   const { session: { f1Customers } } = useMember();
   const query = useF1Read([id, "prediction"], () => f1Customers.prediction(id));
@@ -74,14 +74,15 @@ export function Prediction({ id, close, openReport }: { id: string; close: () =>
                   </>
                 )}
                 {laterStages > 0 && (
-                  <Notice>{"Khách đã mở thêm " + laterStages + " giai đoạn trên web. Kết quả thực tế và các giai đoạn đó xem trên web."}</Notice>
+                  <Notice>{"Khách đã mở thêm " + laterStages + " giai đoạn. Kết quả thực tế và các giai đoạn đó nằm ở Đánh giá cuối giai đoạn."}</Notice>
                 )}
                 <PredictionView prediction={prediction} />
+                <Action big tone={laterStages || !outdated ? "primary" : "secondary"} label="Đánh giá cuối giai đoạn" disabled={busy} onPress={openStages} />
                 <Text style={type.small}>
                   Dự đoán ngày {shortDate.format(new Date(createdAt))}. Đây là ước tính tham khảo. Kết quả thực tế phụ thuộc vào mức tuân thủ tập luyện,
                   dinh dưỡng, giấc ngủ và cơ địa từng người.
                 </Text>
-                {locked ? <Text style={type.small}>Lộ trình này đã được chỉnh hoặc đánh giá trên web nên trên app chỉ xem được.</Text> : !outdated && action}
+                {locked ? <Text style={type.small}>Lộ trình này đã được chỉnh hoặc đánh giá nên không tạo lại được.</Text> : !outdated && action}
               </>
             );
           }}

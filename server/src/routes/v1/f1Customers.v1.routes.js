@@ -1,12 +1,13 @@
 import {
-  f1AssessmentRequest, f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1PhotoParams, f1PredictionRequest, f1ReportRequest,
-  f1TestPermissionRequest, workoutParams,
+  f1AssessmentRequest, f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhotoParams,
+  f1PredictionRequest, f1ReportRequest, f1StageGoalsRequest, f1TestPermissionRequest, workoutParams,
 } from "@htcoaching/contracts";
 import multer from "multer";
 import {
   create, list, listDeleted, read, readIntake, remove, restore, reviewTestPermission, saveIntake, submitIntake,
 } from "../../controllers/v1/f1Customers.v1.controller.js";
 import { readAssessment, writeAssessment } from "../../controllers/v1/f1Assessments.v1.controller.js";
+import { readPhaseReviews, savePhaseReview, saveStageGoals } from "../../controllers/v1/f1PhaseReviews.v1.controller.js";
 import { deletePhoto, listPhotos, readPhoto, savePhoto } from "../../controllers/v1/f1Photos.v1.controller.js";
 import { createPrediction, readPrediction } from "../../controllers/v1/f1Predictions.v1.controller.js";
 import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.controller.js";
@@ -95,6 +96,18 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/assessment", operation: "f1_customer.save_assessment",
     validate: f1Input({ params: workoutParams, body: f1AssessmentRequest }), handler: writeAssessment,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/phase-reviews", operation: "f1_customer.phase_reviews",
+    validate: f1Input({ params: workoutParams }), handler: readPhaseReviews,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage", operation: "f1_customer.save_phase_review",
+    validate: f1Input({ params: f1PhaseReviewParams, body: f1PhaseReviewRequest }), handler: savePhaseReview,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage/goals", operation: "f1_customer.save_stage_goals",
+    validate: f1Input({ params: f1PhaseReviewParams, body: f1StageGoalsRequest }), handler: saveStageGoals,
   });
   defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/photos", operation: "f1_customer.photos",

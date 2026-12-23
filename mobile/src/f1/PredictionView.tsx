@@ -19,10 +19,11 @@ export function PredictionHero({ prediction: { stages, target } }: { prediction:
   return <Hero lead="Lộ trình dự kiến" title={amount(weeks) + " tuần, " + stages.length + " giai đoạn"} text={target?.summary} />;
 }
 
+type Row = { label: string; unit: string; from: string; to: string; note: string };
+
 /** Số đo dự kiến cuối giai đoạn so với lúc ban đầu. Khoảng ước tính luôn đi kèm để HLV không hứa một con số chắc chắn. */
 function Results({ stage: { metrics, level }, start }: { stage: F1PredictionStage; start: F1Prediction["level"] }) {
-  const c = useTheme();
-  const rows = metrics.map(({ key, now, expected, change, range }) => {
+  const rows: Row[] = metrics.map(({ key, now, expected, change, range }) => {
     const [label, unit] = measures[key];
     const moved = !change ? "Giữ nguyên" : (change < 0 ? "Giảm " : "Tăng ") + amount(Math.abs(change)) + unit;
     return {
@@ -31,6 +32,11 @@ function Results({ stage: { metrics, level }, start }: { stage: F1PredictionStag
     };
   });
   if (level) rows.push({ label: "Mức thể chất", unit: "", from: start && start !== level ? ratings[start].label : "", to: ratings[level].label, note: "" });
+  return <MeasureRows rows={rows} />;
+}
+
+export function MeasureRows({ rows }: { rows: readonly Row[] }) {
+  const c = useTheme();
   return (
     <View style={[styles.rows, { backgroundColor: c.muted }]}>
       {rows.map(({ label, unit, from, to, note }, index) => (
@@ -70,7 +76,8 @@ function Schedule({ schedule: { sessions, minutes, method, days, note } }: { sch
   );
 }
 
-function Stage({ stage, start }: { stage: F1PredictionStage; start: F1Prediction["level"] }) {
+/** `opened` là giai đoạn đã mở sau một lần đánh giá, số đo bắt đầu là số đo thực tế của lần đó. */
+export function Stage({ stage, start, opened }: { stage: F1PredictionStage; start: F1Prediction["level"]; opened?: boolean }) {
   const c = useTheme();
   return (
     <>
@@ -78,7 +85,7 @@ function Stage({ stage, start }: { stage: F1PredictionStage; start: F1Prediction
         <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>{"Giai đoạn " + stage.order + ": " + phaseNames[stage.phase]}</Text>
         <Text style={type.label}>{amount(stage.weeks) + " tuần"}</Text>
         {!!stage.objective && <Text style={[type.body, { color: c.text }]}>{stage.objective}</Text>}
-        {stage.order > 1 && <Text style={type.small}>Giai đoạn này mở sau khi bạn đánh giá cuối giai đoạn trước trên web.</Text>}
+        {stage.order > 1 && !opened && <Text style={type.small}>Giai đoạn này mở sau khi bạn đánh giá cuối giai đoạn trước.</Text>}
       </View>
       {stage.metrics.length > 0 && <Block title="Số đo dự kiến cuối giai đoạn"><Results stage={stage} start={start} /></Block>}
       {stage.schedule && <Schedule schedule={stage.schedule} />}

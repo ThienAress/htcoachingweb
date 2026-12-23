@@ -83,14 +83,10 @@ const numbers = (value, fields) => Object.fromEntries(fields.map(field => [field
 /** Ô chọn còn trống được lưu là chuỗi rỗng, app nhận null. */
 const choices = (value, fields) => Object.fromEntries(fields.map(field => [field, value?.[field] || null]));
 
-function survey(intake, customer) {
-  const info = intake?.customerInfo ?? customer;
-  const { healthScreening: health, lifestyleNutrition: life, trainingProfileGoal: goal, consent } = intake ?? {};
+/** Ba nhóm được cập nhật lại khi mở giai đoạn mới, nên dùng chung với đánh giá cuối giai đoạn. */
+export function surveySections(source) {
+  const { healthScreening: health, lifestyleNutrition: life, trainingProfileGoal: goal } = source ?? {};
   return {
-    started: !!intake, submitted: !!intake && !intake.isDraft, step: intake?.draftStep ?? 1,
-    customerInfo: {
-      ...words(info, ["fullName", "occupation", "phone", "email"]), ...numbers(info, ["age"]), ...choices(info, ["gender"]),
-    },
     healthScreening: {
       hasPainNow: health?.hasPainNow ?? false, painLocation: health?.painLocation ?? [], painLevel: health?.painLevel ?? 0,
       ...words(health, ["injuries", "currentConditions", "surgeries", "medications", "doctorRestrictions"]),
@@ -100,12 +96,24 @@ function survey(intake, customer) {
       ...numbers(life, ["mealsPerDay", "sleepHours"]), ...choices(life, ["stressLevel", "workActivityLevel"]),
       ...words(life, ["foodAllergies"]), usuallyEatOut: life?.usuallyEatOut ?? false, drinkEnoughWater: life?.drinkEnoughWater ?? false,
     },
-    bodyMetrics: numbers(intake?.bodyMetrics, ["heightCm", "weightKg", "bodyFatPercent", "waistCm", "hipCm", "restingHeartRate"]),
     trainingProfileGoal: {
       currentlyTraining: goal?.currentlyTraining ?? false, sportsHistory: goal?.sportsHistory ?? [],
       ...numbers(goal, ["trainingDaysPerWeek", "sessionDurationMinutes", "targetWeightKg"]),
       ...choices(goal, ["trainingExperience", "primaryGoal"]), ...words(goal, ["breakDuration", "targetTimeframe"]),
     },
+  };
+}
+
+function survey(intake, customer) {
+  const info = intake?.customerInfo ?? customer;
+  const { consent } = intake ?? {};
+  return {
+    started: !!intake, submitted: !!intake && !intake.isDraft, step: intake?.draftStep ?? 1,
+    customerInfo: {
+      ...words(info, ["fullName", "occupation", "phone", "email"]), ...numbers(info, ["age"]), ...choices(info, ["gender"]),
+    },
+    ...surveySections(intake),
+    bodyMetrics: numbers(intake?.bodyMetrics, ["heightCm", "weightKg", "bodyFatPercent", "waistCm", "hipCm", "restingHeartRate"]),
     consent: {
       allowDataStorage: consent?.allowDataStorage ?? false, allowMediaStorage: consent?.allowMediaStorage ?? false,
       allowAiAnalysis: consent?.allowAiAnalysis ?? false,

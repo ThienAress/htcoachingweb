@@ -38,7 +38,7 @@ export type SurveyForm = {
   values: SurveyValues; problems: SurveyProblems; disabled: boolean; change: (part: Partial<SurveyValues>) => void;
 };
 
-function surveyValues({ customerInfo, healthScreening, lifestyleNutrition, bodyMetrics, trainingProfileGoal, consent }: F1Intake): SurveyValues {
+export function surveyValues({ customerInfo, healthScreening, lifestyleNutrition, bodyMetrics, trainingProfileGoal, consent }: F1Intake): SurveyValues {
   const body = Object.fromEntries(Object.entries(bodyMetrics).map(([key, value]) => [key, numberText(value)]));
   return {
     ...customerInfo, age: numberText(customerInfo.age),
@@ -98,24 +98,29 @@ export const toDraft = (step: SurveyStep, survey: F1IntakeRequest) => {
 export const stepChanged = (step: SurveyStep, a: F1IntakeRequest, b: F1IntakeRequest) =>
   JSON.stringify(toDraft(step, a)) !== JSON.stringify(toDraft(step, b));
 
-/** Tham số draft chỉ bắt lỗi khiến máy chủ không lưu được, còn bấm tiếp thì đòi đủ mục bắt buộc của bước đó. */
-export function surveyProblems(step: SurveyStep, values: SurveyValues, draft = false): SurveyProblems {
-  const root = roots[step - 1]!;
-  const survey = toSurvey(values);
+type Issue = { path: PropertyKey[]; code: string; message: string };
+/** Lỗi của một phần: số ngoài khoảng, rồi tới các lỗi mà hợp đồng với máy chủ bắt được. */
+export function partProblems(root: string, part: object, values: SurveyValues, issues: readonly Issue[] = []): SurveyProblems {
   const found: SurveyProblems = {};
-  for (const key of Object.keys(survey[root])) {
-    if (!(key in surveyNumbers)) continue;
+  for (const [key, value] of Object.entries(part)) {
+    if (!(key in surveyNumbers) || value === null) continue;
     const name = key as SurveyNumber;
     const { label, min, max } = surveyNumbers[name];
-    const used = survey[root][name as never] !== null;
-    if (used && invalidNumber(values[name], surveyNumbers[name])) found[name] = label + " cần từ " + min + " đến " + max + ".";
+    if (invalidNumber(values[name], surveyNumbers[name])) found[name] = label + " cần từ " + min + " đến " + max + ".";
   }
-  const issues = (draft ? f1IntakeDraftRequest.safeParse(toDraft(step, survey)) : f1IntakeRequest.safeParse(survey)).error?.issues ?? [];
   for (const { path, code, message } of issues) {
     const key = path[1] as keyof SurveyValues;
     if (path[0] === root) found[key] ??= code === "custom" ? message : "Nội dung này quá dài, hãy viết ngắn lại.";
   }
   return found;
+}
+
+/** Tham số draft chỉ bắt lỗi khiến máy chủ không lưu được, còn bấm tiếp thì đòi đủ mục bắt buộc của bước đó. */
+export function surveyProblems(step: SurveyStep, values: SurveyValues, draft = false): SurveyProblems {
+  const root = roots[step - 1]!;
+  const survey = toSurvey(values);
+  const checked = draft ? f1IntakeDraftRequest.safeParse(toDraft(step, survey)) : f1IntakeRequest.safeParse(survey);
+  return partProblems(root, survey[root], values, checked.error?.issues);
 }
 
 export type SurveyWork = {

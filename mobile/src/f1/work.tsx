@@ -1,6 +1,8 @@
 import type { F1CustomerRequest, F1TestPermissionRequest } from "@htcoaching/contracts";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { AssessmentWork } from "./assessmentForm";
+import type { ReviewWork } from "./stageForm";
+import type { GoalsWork } from "./StageGoals";
 import type { SurveyWork } from "./surveyForm";
 
 export type NewCustomer = Record<Exclude<keyof F1CustomerRequest, "gender">, string> & { gender: F1CustomerRequest["gender"] | null };
@@ -16,6 +18,10 @@ type Work = {
   report?: boolean;
   /** Đang xem dự đoán kết quả của khách đang mở. */
   prediction?: boolean;
+  /** Đang xem các giai đoạn đã đánh giá của khách đang mở. */
+  stages?: boolean;
+  /** Phiếu đánh giá cuối giai đoạn và phiếu mục tiêu đang nhập dở. */
+  stageReview?: ReviewWork; stageGoals?: GoalsWork;
   /** Đang xem ảnh tư thế của khách đang mở. */
   photos?: boolean;
 };

@@ -15,6 +15,7 @@ export * from "./coachBodyAssessments.js";
 export * from "./coachOnlineWorkouts.js";
 export * from "./f1Assessments.js";
 export * from "./f1Customers.js";
+export * from "./f1PhaseReviews.js";
 export * from "./f1Photos.js";
 export * from "./f1Predictions.js";
 export * from "./f1Reports.js";

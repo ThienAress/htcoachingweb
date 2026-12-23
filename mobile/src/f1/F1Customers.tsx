@@ -27,6 +27,9 @@ import { Photos } from "./Photos";
 import { useF1List } from "./queries";
 import { Prediction } from "./Prediction";
 import { Report } from "./Report";
+import { StageGoals } from "./StageGoals";
+import { StageReview } from "./StageReview";
+import { Stages } from "./Stages";
 import { Survey } from "./Survey";
 import { useF1Work } from "./work";
 
@@ -122,6 +125,18 @@ export function F1Customers({ leave }: { leave: () => void }) {
       say(text);
     }} />
   );
+  if (work.stageReview) return (
+    <StageReview work={work.stageReview} close={text => {
+      setWork({ stageReview: undefined });
+      say(text);
+    }} />
+  );
+  if (work.stageGoals) return (
+    <StageGoals work={work.stageGoals} close={text => {
+      setWork({ stageGoals: undefined });
+      say(text);
+    }} />
+  );
   if (work.form) return (
     <CreateForm values={work.form} close={() => setWork({ form: undefined, sent: undefined })} created={({ id, name }, again) => {
       setWork({ form: undefined, sent: undefined, id });
@@ -135,9 +150,16 @@ export function F1Customers({ leave }: { leave: () => void }) {
     </Page>
   );
   if (work.id && work.photos) return <Photos id={work.id} close={() => setWork({ photos: undefined })} />;
-  if (work.id && work.prediction) {
-    return <Prediction id={work.id} close={() => setWork({ prediction: undefined })} openReport={() => setWork({ prediction: undefined, report: true })} />;
-  }
+  if (work.id && work.stages) return (
+    <Stages id={work.id} message={message} close={() => {
+      setWork({ stages: undefined });
+      say();
+    }} />
+  );
+  if (work.id && work.prediction) return (
+    <Prediction id={work.id} close={() => setWork({ prediction: undefined })} openReport={() => setWork({ prediction: undefined, report: true })}
+      openStages={() => setWork({ prediction: undefined, stages: true })} />
+  );
   if (work.id && work.report) return <Report id={work.id} close={() => setWork({ report: undefined })} />;
   if (work.id) return (
     <Detail key={work.id} id={work.id} message={message} say={say} close={text => {

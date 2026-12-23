@@ -57,7 +57,7 @@ function InfoStep({ form }: Step) {
   );
 }
 
-function HealthStep({ form }: Step) {
+export function HealthStep({ form }: Step) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const { values, problems, disabled, change } = form;
@@ -96,7 +96,7 @@ function HealthStep({ form }: Step) {
   );
 }
 
-function LifestyleStep({ form }: Step) {
+export function LifestyleStep({ form }: Step) {
   const { values, disabled, change } = form;
   return (
     <Section title="Lối sống và dinh dưỡng" hint="Mục nào khách chưa rõ thì để trống.">
@@ -133,6 +133,31 @@ function BodyStep({ form }: Step) {
   );
 }
 
+function GoalSection({ form }: Step) {
+  const { values, problems, disabled, change } = form;
+  return (
+    <Section title="Mục tiêu">
+      <Choices title="Mục tiêu chính" options={goals} value={values.primaryGoal} disabled={disabled} problem={problems.primaryGoal}
+        onChange={primaryGoal => change({ primaryGoal })} />
+      <Numbers form={form} names={["targetWeightKg"]} />
+      <Field form={form} name="targetTimeframe" label="Thời gian mong muốn" placeholder="Ví dụ: 3 tháng, 6 tháng" max={60} />
+    </Section>
+  );
+}
+
+/** Mục tiêu cho giai đoạn mới. Không hỏi lại lịch sử tập cũ, giống web. */
+export function GoalStep({ form }: Step) {
+  return (
+    <>
+      <GoalSection form={form} />
+      <Section title="Tập luyện">
+        <Flag form={form} name="currentlyTraining" title="Khách có tập đều mỗi tuần không?" />
+        {form.values.currentlyTraining && <Numbers form={form} names={["trainingDaysPerWeek", "sessionDurationMinutes"]} />}
+      </Section>
+    </>
+  );
+}
+
 function TrainingStep({ form }: Step) {
   const { values, problems, disabled, change } = form;
   const { currentlyTraining: training, trainingExperience: experience } = values;
@@ -147,12 +172,7 @@ function TrainingStep({ form }: Step) {
         {past && !training && <Field form={form} name="breakDuration" label="Đã nghỉ tập bao lâu" placeholder="Ví dụ: 6 tháng" max={60} />}
         {past && <Field form={form} name="sportsHistory" label="Các môn đã từng tập" placeholder="Ví dụ: Gym, chạy bộ, boxing" max={400} />}
       </Section>
-      <Section title="Mục tiêu">
-        <Choices title="Mục tiêu chính" options={goals} value={values.primaryGoal} disabled={disabled} problem={problems.primaryGoal}
-          onChange={primaryGoal => change({ primaryGoal })} />
-        <Numbers form={form} names={["targetWeightKg"]} />
-        <Field form={form} name="targetTimeframe" label="Thời gian mong muốn" placeholder="Ví dụ: 3 tháng, 6 tháng" max={60} />
-      </Section>
+      <GoalSection form={form} />
     </>
   );
 }

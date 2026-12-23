@@ -344,6 +344,8 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/daily-journals/:dateKey/nutrition/assignment", "bearer"],
       ["put", "/exercises/:exerciseId/reviews/me", "bearer"],
       ["put", "/f1-customers/:id/assessment", "bearer"],
+      ["put", "/f1-customers/:id/phase-reviews/:stage", "bearer"],
+      ["put", "/f1-customers/:id/phase-reviews/:stage/goals", "bearer"],
       ["put", "/f1-customers/:id/photos/:view", "bearer"],
       ["put", "/f1-customers/:id/test-permission", "bearer"],
       ["put", "/me/avatar", "bearer"],

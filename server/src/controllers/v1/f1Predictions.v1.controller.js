@@ -18,7 +18,7 @@ function scheduleDto(schedule) {
   };
 }
 
-function stageDto(stage, index, { designed, baseline, checkpoint }) {
+export function stageDto(stage, index, { designed, baseline, checkpoint }) {
   const { projected, projectedRange, deltaFromBaseline, summary } = checkpoint ?? {};
   const focus = translateTrainingFocus(stage.keyFocus);
   return {

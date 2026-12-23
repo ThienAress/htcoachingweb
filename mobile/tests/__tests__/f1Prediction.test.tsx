@@ -55,7 +55,7 @@ it.each(screenWidths)("tạo dự đoán rồi đọc từng giai đoạn, ở %
   expect(screen.getByLabelText("Mức thể chất: từ Dưới trung bình tới Trung bình")).toBeVisible();
   await tap("Giai đoạn 2");
   expect(await screen.findByText("Giai đoạn 2: Sức mạnh bền (Strength Endurance)")).toBeVisible();
-  expect(screen.getByText("Giai đoạn này mở sau khi bạn đánh giá cuối giai đoạn trước trên web.")).toBeVisible();
+  expect(screen.getByText("Giai đoạn này mở sau khi bạn đánh giá cuối giai đoạn trước.")).toBeVisible();
   expect(screen.queryByText("Trọng tâm chính")).toBeNull();
   expect(writes).toEqual([{ requestId: expect.any(String), regenerate: false }]);
   await tap("Hồ sơ khách F1");
@@ -98,8 +98,8 @@ it("lộ trình HLV tự thiết kế trên web thì chỉ xem, có lịch tập
   expect(await screen.findByText("3 buổi mỗi tuần, 60 phút mỗi buổi, Upper / Lower")).toBeVisible();
   expect(screen.getByLabelText("T2: buổi tập")).toBeVisible();
   expect(screen.getByLabelText("CN: nghỉ")).toBeVisible();
-  expect(screen.getByText(/^Khách đã mở thêm 2 giai đoạn trên web/)).toBeVisible();
-  expect(screen.getByText(/trên app chỉ xem được/)).toBeVisible();
+  expect(screen.getByText(/^Khách đã mở thêm 2 giai đoạn\./)).toBeVisible();
+  expect(screen.getByText("Lộ trình này đã được chỉnh hoặc đánh giá nên không tạo lại được.")).toBeVisible();
   expect(screen.queryByLabelText("Dự đoán lại")).toBeNull();
   expect(screen.queryByLabelText("Chọn giai đoạn")).toBeNull();
 });

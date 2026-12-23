@@ -13,7 +13,7 @@ const metric = z.strictObject({
   now: value, expected: z.number(), change: value,
   range: z.strictObject({ min: z.number(), max: z.number() }).nullable(),
 });
-const stage = z.strictObject({
+export const f1PredictionStage = z.strictObject({
   order: z.int().positive(), phase: z.enum(["phase_1", "phase_2", "phase_3", "phase_4", "phase_5"]), weeks: z.number().nonnegative(),
   objective: z.string(), reason: z.string(), focus: lines, changes: lines, exit: lines,
   /** Lịch tập khi HLV tự thiết kế giai đoạn trên web. Bảy ngày từ thứ Hai. */
@@ -33,7 +33,7 @@ const prediction = z.strictObject({
   /** Số giai đoạn sau giai đoạn 1 đã mở trên web. */
   laterStages: z.int().nonnegative(),
   goal: z.enum(["fat_loss", "weight_gain", "muscle_gain", "maintenance"]).nullable(), weightKg: value, bodyFatPercent: value, level,
-  stages: z.array(stage),
+  stages: z.array(f1PredictionStage),
   target: z.strictObject({
     weightKg: value, timeframe: z.string(), percent: z.number().min(0).max(100).nullable(), onTime: z.boolean().nullable(), summary: z.string(),
   }).nullable(),
@@ -49,5 +49,5 @@ export const f1PredictionResponse = successEnvelope(z.strictObject({
 export const f1PredictionRequest = f1ReportRequest;
 
 export type F1Prediction = z.infer<typeof prediction>;
-export type F1PredictionStage = z.infer<typeof stage>;
+export type F1PredictionStage = z.infer<typeof f1PredictionStage>;
 export type F1PredictionState = z.infer<typeof f1PredictionResponse>["data"];
