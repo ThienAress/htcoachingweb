@@ -31,7 +31,7 @@ export function WeekHeader({ start, today, change }: {
         <Text style={[type.title, { textAlign: "center", lineHeight: 28, color: c.text }]}>
           {current ? range : displayDay(start) + " đến " + displayDay(end)}
         </Text>
-        <Text style={[type.small, { textAlign: "center", color: current ? c.secondary : c.primary }]}>
+        <Text style={[type.small, { textAlign: "center", color: current ? c.secondary : c.pressed }]}>
           {current ? "Tuần này" : "Về tuần này"}
         </Text>
       </Pressable>
@@ -49,7 +49,10 @@ function BookingCard({ item, open, now }: { item: TrainingBooking; now: number; 
   const done = item.status === "completed";
   const past = Date.parse(item.occurrenceDateKey + "T" + item.startTime + ":00+07:00") <= now;
   const status = done ? "Đã check-in" : past ? "Đã qua" : "Sắp tới";
-  const hint = [item.startTime, trainerLabel(item.trainerName)].filter(Boolean).join(", ");
+  const trainer = trainerLabel(item.trainerName);
+  const hint = [item.startTime, trainer].filter(Boolean).join(", ");
+  const details = ["Kết thúc lúc " + item.endTime, trainer, status,
+    plan && "Chạm để mở giáo án. Nhấn giữ để xem chi tiết buổi tập."].filter(Boolean).join(", ");
 
   function show() {
     if (plan) router.push({ pathname: "/workout-plan", params: { id: plan.id } });
@@ -58,7 +61,7 @@ function BookingCard({ item, open, now }: { item: TrainingBooking; now: number; 
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title + ", " + dayLabel(item.occurrenceDateKey) + ", " + item.startTime}
-      accessibilityHint={hint + ", " + status} onPress={show}
+      accessibilityHint={details} onPress={show} onLongPress={plan ? () => open(item) : undefined}
       style={({ pressed }) => [styles.booking, { backgroundColor: c.muted, opacity: pressed ? 0.75 : 1 },
         item.canCancel && { borderWidth: 2, borderColor: c.brand, paddingVertical: 12, paddingHorizontal: 14 }]}>
       <View style={{ flexGrow: 1, flexBasis: 142 }}>

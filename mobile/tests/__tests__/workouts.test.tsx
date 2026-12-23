@@ -63,6 +63,21 @@ it("mở giáo án từ danh sách theo đúng mã", async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: "/workout-plan", params: { id } });
 });
 
+it("buổi có giáo án: chạm mở giáo án, nhấn giữ vẫn xem được chi tiết buổi", async () => {
+  const item = {
+    id: "b".repeat(24), occurrenceDateKey: today, startTime: "18:00", endTime: "19:15", exerciseType: "Gym", status: "scheduled",
+    canEdit: false, canCancel: false, trainerName: "An", lastEditAt: null, revision: 0, notes: "",
+  };
+  await renderTracking(<Schedule />, path => path.startsWith("/workout-plans")
+    ? ok({ ...list, total: 1, items: [{ ...summary, dateKey: today }] }) : ok({ ...week, items: [item] }));
+  const card = await screen.findByLabelText(/^Buổi chân, .*18:00$/);
+  await fireEvent.press(card);
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: "/workout-plan", params: { id } });
+  expect(screen.queryByText(/19:15/)).toBeNull();
+  await fireEvent(card, "longPress");
+  expect(await screen.findByText(/19:15/)).toBeVisible();
+});
+
 it("giáo án hiển thị số lần, ghi chú, hướng dẫn, nhận xét và ẩn dữ liệu khi mất quyền", async () => {
   const read = jest.fn().mockResolvedValueOnce(ok(plan)).mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(fail(404, "WORKOUT_PLAN_NOT_FOUND", "Không còn giáo án."));
