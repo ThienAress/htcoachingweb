@@ -31,7 +31,7 @@ function Review({ review }: { review: CatalogReview }) {
 type Props = {
   target: ReviewTarget;
   id: string;
-  children?: (summary?: { total: number; averageRating: number }) => ReactNode;
+  children?: (summary: { total: number; averageRating: number } | undefined, loading: boolean) => ReactNode;
 };
 
 export function CatalogReviews({ target, id, children }: Props) {
@@ -46,8 +46,9 @@ export function CatalogReviews({ target, id, children }: Props) {
   const [notice, setNotice] = useState("");
   const sending = useRef(false);
   const key = ["catalog-reviews", profile.id, target, id];
+  // Màn bài tập hiện điểm ngay như web. Công thức chỉ tải khi mở phần đánh giá.
   const query = useQuery({
-    ...sessionRead, queryKey: [...key, page], enabled: expanded,
+    ...sessionRead, queryKey: [...key, page], enabled: expanded || target === "exercises",
     queryFn: () => session.reviews.list(target, id, page),
   });
   const data = readable(query);
@@ -86,7 +87,7 @@ export function CatalogReviews({ target, id, children }: Props) {
   const label = expanded ? "Thu gọn đánh giá" : collapsed && own ? "Sửa đánh giá" : "Xem và viết đánh giá";
   return (
     <>
-      {children?.(expanded ? undefined : data)}
+      {children?.(data, query.isPending)}
       {collapsed ? (
         <Action label={own ? "Sửa đánh giá" : "Viết đánh giá"} accessibilityLabel={label} onPress={() => setExpanded(true)} />
       ) : (
