@@ -4,23 +4,16 @@ import { buildTrainerPlanUpdate, hasClientProgress } from "../utils/coachingPlan
 import { readAssignedClient } from "./coachClients.service.js";
 import { removeCoachingDay } from "./coachingDay.service.js";
 import { serializeCoachingPlanMedia } from "./coachingPrivateMedia.service.js";
+import { onlineExercise, onlineWorkoutPage, restOf } from "./onlineWorkoutDay.service.js";
 
 const fail = (status, code) => Object.assign(new Error(), { status, code });
 const forClient = (actor, clientId, run) => readAssignedClient(actor, { clientId }, {}, run);
-// Web dùng ô `weight` cho thời gian nghỉ và coi giá trị cũ "Tạ vừa sức" là 60 giây.
-const restOf = weight => !weight || weight === "Tạ vừa sức" ? "60s" : weight;
 
 async function detail(day) {
   const { title, note, clientFeedbackText, clientStatus, exercises } = await serializeCoachingPlanMedia(day);
   return {
     dateKey: day.dateString, revision: day.__v ?? 0, title, note: note || "", completed: clientStatus === "completed",
-    feedback: clientFeedbackText || "",
-    exercises: exercises.map(item => ({
-      id: String(item._id), name: item.name, sets: item.sets ?? 0, reps: item.reps || "", rest: restOf(item.weight),
-      videoUrl: item.videoUrl || "", videoUrl2: item.videoUrl2 || "", completed: Boolean(item.completed),
-      feedback: item.clientFeedbackNote || "",
-      feedbackVideoUrl: item.clientFeedbackVideo?.startsWith("https://") ? item.clientFeedbackVideo : null,
-    })),
+    feedback: clientFeedbackText || "", exercises: exercises.map(onlineExercise),
   };
 }
 
@@ -31,21 +24,8 @@ async function ownDay(actor, { clientId, dateKey }) {
   return day;
 }
 
-export const listOnlineWorkouts = (actor, { clientId, page = 1, limit = 20 }) => forClient(actor, clientId, async () => {
-  const filter = { userId: clientId, trainerId: actor.id };
-  const [days, total] = await Promise.all([
-    CoachingDay.find(filter).select("dateString title clientStatus exercises.completed")
-      .sort({ date: -1, _id: -1 }).skip((page - 1) * limit).limit(Number(limit)).lean(),
-    CoachingDay.countDocuments(filter),
-  ]);
-  return {
-    page: Number(page), limit: Number(limit), total,
-    items: days.map(({ dateString, title, clientStatus, exercises = [] }) => ({
-      dateKey: dateString, title, completed: clientStatus === "completed", exerciseCount: exercises.length,
-      completedCount: exercises.filter(item => item.completed).length,
-    })),
-  };
-});
+export const listOnlineWorkouts = (actor, { clientId, ...paging }) => forClient(actor, clientId, () =>
+  onlineWorkoutPage({ userId: clientId, trainerId: actor.id }, paging));
 
 export const readOnlineWorkout = (actor, params) => forClient(actor, params.clientId, async () => {
   const day = await ownDay(actor, params);

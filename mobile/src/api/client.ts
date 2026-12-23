@@ -41,6 +41,7 @@ export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: object;
   photo?: { uri: string; clientKey?: string; scan?: MealScanRequest };
+  video?: { uri: string; name: string; type: string };
   accessToken?: string;
   signal?: AbortSignal;
 };
@@ -82,7 +83,7 @@ export function createClient(config: Config) {
   return async function request<T>(
     path: string,
     schema: ResponseSchema<T>,
-    { method = "GET", body, accessToken, photo, signal }: RequestOptions = {},
+    { method = "GET", body, accessToken, photo, video, signal }: RequestOptions = {},
   ): Promise<T> {
     const streaming = "readStream" in schema;
     if (signal?.aborted) throw new ApiError("Đã dừng yêu cầu.");
@@ -105,6 +106,10 @@ export function createClient(config: Config) {
         form.append("declaredIngredients", JSON.stringify(photo.scan.declaredIngredients ?? []));
       }
       payload = form;
+    } else if (video) {
+      const form = new FormData() as FormData & { append(key: string, part: typeof video): void };
+      form.append("video", video);
+      payload = form;
     } else if (body) {
       headers["Content-Type"] = "application/json";
       payload = JSON.stringify(body);
@@ -114,7 +119,7 @@ export function createClient(config: Config) {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener("abort", abort);
-    const timeout = setTimeout(abort, streaming ? 90_000 : photo?.scan ? 75_000 : 15_000);
+    const timeout = setTimeout(abort, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : 15_000);
     try {
       const transport = streaming && !config.fetchImpl ? (await import("expo/fetch")).fetch : send;
       if (controller.signal.aborted) throw new ApiError("Đã dừng yêu cầu.");

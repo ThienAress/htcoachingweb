@@ -5,6 +5,7 @@ import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
+import Video from "lucide-react-native/icons/video";
 import { useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
@@ -23,6 +24,7 @@ const pageSize = 5;
 const links = [
   { label: "Giáo án của tôi", path: "/workout-plans", Icon: ClipboardList },
   { label: "Thư viện bài tập", path: "/exercises", Icon: Dumbbell },
+  { label: "Bài tập trực tuyến", path: "/online-workouts", Icon: Video },
 ] as const;
 
 function TrainingShortcuts() {
@@ -151,7 +153,7 @@ export default function TrainingScreen() {
 
   function refresh() {
     void query.refetch();
-    for (const group of ["schedule", "workout-plans"]) {
+    for (const group of ["schedule", "workout-plans", "online-workouts"]) {
       void cache.invalidateQueries({ queryKey: [group, profile.id] });
     }
   }
@@ -185,10 +187,10 @@ export default function TrainingScreen() {
             {data.packages.map((item, index) => <Package key={index} item={item} details={details} />)}
           </View>
         )}
-        <View style={{ flexDirection: sideBySide ? "row" : "column", gap: 12 }}>
+        <View style={{ flexDirection: sideBySide ? "row" : "column", flexWrap: sideBySide ? "wrap" : "nowrap", gap: 12 }}>
           {links.map(({ label, path, Icon }) => (
             <Pressable key={path} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(path)}
-              style={({ pressed }) => [styles.link, sideBySide && { flex: 1 }, { backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 }]}>
+              style={({ pressed }) => [styles.link, sideBySide && styles.half, { backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 }]}>
               <Icon color={c.primary} size={24} />
               <Text style={[type.body, { color: c.text, flex: 1, fontFamily: font.semibold }]}>
                 {label.replace(/ (\S+)$/, "\u00a0$1")}
@@ -210,6 +212,7 @@ const styles = StyleSheet.create({
   bar: { marginTop: 14, borderRadius: 3, overflow: "hidden", height: 26, flexDirection: "row", gap: 4 },
   link: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
     borderRadius: 18, minHeight: 72 },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: "40%" },
   historyTitle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 4, flexWrap: "wrap" },
 });

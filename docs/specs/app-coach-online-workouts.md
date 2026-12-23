@@ -30,7 +30,8 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
 - Đổi ngày hoặc rời màn khi đang soạn dở thì hỏi trước. Mất mạng chỉ khóa nút gửi. Mất quyền xem khách thì bỏ bài đang soạn.
 - Chọn bài từ thư viện thì điền luôn video mẫu. Đổi sang bài không có video thì bỏ link vừa điền, còn link HLV tự dán thì giữ.
 - App lấy lại đường dẫn ngay trước khi mở video khách quay.
-- Chưa có trên app: HLV tải tệp video mẫu lên (web cho tới 25 MB), và màn làm bài của khách.
+- Khách tập và gửi video ở [màn riêng của khách](app-online-workouts.md).
+- Chưa có trên app: HLV tải tệp video mẫu lên (web cho tới 25 MB), và HLV trả lời phần trao đổi của ngày tập.
 
 ## Kiểm chứng
 

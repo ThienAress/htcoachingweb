@@ -4,17 +4,14 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
-import { type, useTheme } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Page, Skeleton } from "../src/ui/controls";
-import { dayTitle } from "../src/ui/dates";
 import { Header } from "../src/ui/Surfaces";
-import { Text } from "../src/ui/Text";
 import { monday, trainerLabel } from "../src/workouts/labels";
 import { WorkoutDetail } from "../src/workouts/WorkoutDetail";
+import { WorkoutHero } from "../src/workouts/WorkoutHero";
 
 function PlanHeader({ plan }: { plan: WorkoutPlan }) {
-  const c = useTheme();
   const { profile, session } = useMember();
   const start = monday(plan.dateKey);
   const week = useQuery({
@@ -24,7 +21,6 @@ function PlanHeader({ plan }: { plan: WorkoutPlan }) {
   const bookings = readable(week)?.items.filter(item =>
     item.occurrenceDateKey === plan.dateKey && item.status === "scheduled" && item.trainerName === plan.trainerName);
   const time = bookings?.length === 1 ? bookings[0]?.startTime : undefined;
-  const day = dayTitle.format(new Date(plan.dateKey + "T00:00:00Z"));
   const trainer = trainerLabel(plan.trainerName);
   const assessed = !!plan.overallAssessment || plan.sections.some(section => section.exercises.some(item =>
     item.assessment || item.setsAssessment || item.repsAssessment || item.tempoAssessment || item.failReason));
@@ -32,21 +28,7 @@ function PlanHeader({ plan }: { plan: WorkoutPlan }) {
     ? ["Đã tập", assessed ? (trainer || "HLV") + " đã chấm" : trainer].filter(Boolean).join(", ")
     : [[plan.exerciseCount + " bài", time].filter(Boolean).join(", "), trainer].filter(Boolean).join(" cùng ");
 
-  return (
-    <>
-      <Header ink title={day[0]?.toUpperCase() + day.slice(1)} titleStyle={[type.body, { color: c.silver }]} />
-      <View style={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <Text accessibilityRole="header" style={[type.screen, { color: c.white, fontSize: 38, lineHeight: 50 }]}>
-          {plan.title}
-        </Text>
-        <Text style={[type.body, { color: c.silver }]}>{subtitle}</Text>
-        {!!plan.trainerNote && (
-          <Text style={[type.body, { color: c.white, backgroundColor: c.ink3, paddingVertical: 12,
-            paddingHorizontal: 14, marginTop: 14, borderRadius: 14 }]}>{plan.trainerNote}</Text>
-        )}
-      </View>
-    </>
-  );
+  return <WorkoutHero dateKey={plan.dateKey} title={plan.title} subtitle={subtitle} note={plan.trainerNote} />;
 }
 
 export default function WorkoutPlanScreen() {

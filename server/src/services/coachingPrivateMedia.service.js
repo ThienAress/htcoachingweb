@@ -83,7 +83,7 @@ export const createCoachingCloudinaryUploadOptions = (
   const identity = authenticated
     ? [
         normalizeSegment(req.user?.id, "client"),
-        normalizeSegment(req.params?.dateString, "date"),
+        normalizeSegment(req.params?.dateString ?? req.params?.dateKey, "date"),
         normalizeSegment(req.params?.exerciseId, "exercise"),
       ].join("-")
     : normalizeSegment(req.user?.id, "trainer");

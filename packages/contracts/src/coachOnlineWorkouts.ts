@@ -16,20 +16,20 @@ export const onlineVideoUrl = text(2048).regex(/^(?:$|\/uploads\/|https?:\/\/[^\
 export const coachOnlineWorkoutParams = z.strictObject({ clientId: id, dateKey });
 export const coachOnlineWorkoutQuery = mealPageQuery.extend({ clientId: id });
 
-const summary = z.strictObject({
+export const onlineWorkoutSummary = z.strictObject({
   dateKey, title: z.string(), completed: z.boolean(), exerciseCount: count, completedCount: count,
 });
 /** `feedbackVideoUrl` là đường dẫn ký tạm, hết hạn sau vài phút nên đọc lại ngay trước khi mở. */
-const exercise = z.strictObject({
+export const onlineWorkoutExercise = z.strictObject({
   id, name: z.string(), sets: z.number(), reps: z.string(), rest: z.string(), videoUrl: z.string(), videoUrl2: z.string(),
   completed: z.boolean(), feedback: z.string(), feedbackVideoUrl: media,
 });
 const workout = z.strictObject({
   dateKey, revision: count, title: z.string(), note: z.string(), completed: z.boolean(), feedback: z.string(),
-  exercises: z.array(exercise),
+  exercises: z.array(onlineWorkoutExercise),
 });
 export const coachOnlineWorkoutsResponse = successEnvelope(z.strictObject({
-  page: z.int().positive(), limit: z.int().min(1).max(50), total: count, items: z.array(summary).max(50),
+  page: z.int().positive(), limit: z.int().min(1).max(50), total: count, items: z.array(onlineWorkoutSummary).max(50),
 }));
 export const coachOnlineWorkoutResponse = successEnvelope(workout.nullable());
 export const coachOnlineWorkoutRemovedResponse = successEnvelope(z.strictObject({ dateKey }));
@@ -46,6 +46,6 @@ export const coachOnlineWorkoutRequest = z.strictObject({
   }),
 });
 
-export type CoachOnlineWorkoutSummary = z.infer<typeof summary>;
+export type CoachOnlineWorkoutSummary = z.infer<typeof onlineWorkoutSummary>;
 export type CoachOnlineWorkout = z.infer<typeof workout>;
 export type CoachOnlineWorkoutRequest = z.infer<typeof coachOnlineWorkoutRequest>;

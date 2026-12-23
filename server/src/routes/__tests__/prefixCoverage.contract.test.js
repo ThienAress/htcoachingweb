@@ -41,6 +41,7 @@ describe("prefixes that other code depends on", () => {
     expect(paths).toContain("/api/v1/coach-habits");
     expect(paths).toContain("/api/v1/coach-body-assessments/:clientId");
     expect(paths).toContain("/api/v1/coach-online-workouts/:clientId/:dateKey");
+    expect(paths).toContain("/api/v1/online-workouts/:dateKey");
     expect(paths).toContain("/api/v1/coach-wellness-targets/:clientId");
     expect(paths).toContain("/api/v1/ai-conversations/:id/reports");
     expect(paths).toContain("/api/v1/ai-chat-capabilities");
