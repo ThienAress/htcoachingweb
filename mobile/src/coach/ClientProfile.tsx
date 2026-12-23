@@ -21,6 +21,8 @@ import { CoachingSummary, JournalSummary, ProgressSummary } from "./ClientSectio
 import { Meals } from "./MealDetail";
 import { lostAccess } from "./mealAccess";
 import { useMeasureWork } from "./measureWork";
+import { OnlineDays } from "./OnlineDays";
+import { useOnlineWork } from "./onlineWork";
 import { TargetSheet } from "./TargetSheet";
 
 const sections = [
@@ -28,6 +30,8 @@ const sections = [
   ["progress", "Tiến trình"], ["habits", "Thói quen"], ["health", "Sức khỏe"],
 ] as const;
 type Section = typeof sections[number][0];
+/** Màn con mở đè lên hồ sơ: kết quả đo, hoặc bài tập trực tuyến (có `day` thì mở thẳng ngày đó). */
+type Panel = { name: "measure" } | { name: "online"; day?: string };
 const ranges = [["7", "7 ngày"], ["30", "30 ngày"], ["90", "90 ngày"], ["180", "180 ngày"]] as const;
 export type SelectedClient = Pick<CoachClient, "id" | "name"> & { sessions?: number };
 type Props = {
@@ -56,8 +60,8 @@ function SectionPicker({ value, onChange }: { value: Section; onChange: (section
   );
 }
 
-function Overview({ client, close, backLabel, openPlans, onEdit, section, setSection, openMeasurements, dateKey, setDate, today }: Props & {
-  section: Section; setSection: (section: Section) => void; openMeasurements: () => void;
+function Overview({ client, close, backLabel, openPlans, onEdit, section, setSection, openPanel, dateKey, setDate, today }: Props & {
+  section: Section; setSection: (section: Section) => void; openPanel: (panel: Panel) => void;
   dateKey: string; setDate: (date: string) => void; today: string;
 }) {
   const { session, profile, mealFeedEnabled } = useMember();
@@ -101,8 +105,11 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
                     {mealFeedEnabled && <ReportComments key={data.nutrition.id} coach targetId={data.nutrition.id} />}
                   </>
                 ) : <Text style={type.body}>Chưa có bữa ăn đã gửi trong ngày.</Text>)}
-                {section === "coaching" && <CoachingSummary data={data} open={openPlans} />}
-                {section === "progress" && <ProgressSummary data={data} open={openMeasurements} />}
+                {section === "coaching" && (
+                  <CoachingSummary data={data} open={openPlans} openDays={() => openPanel({ name: "online" })}
+                    editDay={() => openPanel({ name: "online", day: dateKey })} />
+                )}
+                {section === "progress" && <ProgressSummary data={data} open={() => openPanel({ name: "measure" })} />}
                 {section === "health" && <WellnessCharts wellness={data.progress.wellness} />}
               </>
             )}
@@ -118,14 +125,17 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
 export function ClientProfile(props: Props) {
   const today = useVietnamToday();
   const [date, setDate] = useState<string>();
-  const { work } = useMeasureWork();
-  // Phiếu đo đang nhập dở thì mở lại đúng chỗ đó.
-  const measuring = work?.client.id === props.client.id;
-  const [section, setSection] = useState<Section>(props.initial ?? (measuring ? "progress" : "nutrition"));
-  const [measurements, setMeasurements] = useState(measuring);
-  if (measurements) return <ClientAssessments client={props.client} onEdit={props.onEdit} close={() => setMeasurements(false)} />;
+  const { client, onEdit } = props;
+  // Phiếu đo hoặc bài tập đang soạn dở thì mở lại đúng chỗ đó.
+  const measuring = useMeasureWork().work?.client.id === client.id;
+  const composing = useOnlineWork().work?.client.id === client.id;
+  const [section, setSection] = useState<Section>(props.initial ?? (measuring ? "progress" : composing ? "coaching" : "nutrition"));
+  const [panel, openPanel] = useState<Panel | undefined>(measuring ? { name: "measure" } : composing ? { name: "online" } : undefined);
+  const close = () => openPanel(undefined);
+  if (panel?.name === "measure") return <ClientAssessments client={client} onEdit={onEdit} close={close} />;
+  if (panel) return <OnlineDays client={client} onEdit={onEdit} close={close} day={panel.day} />;
   return (
-    <Overview {...props} section={section} setSection={setSection} openMeasurements={() => setMeasurements(true)}
+    <Overview {...props} section={section} setSection={setSection} openPanel={openPanel}
       dateKey={date ?? today} setDate={value => setDate(value === today ? undefined : value)} today={today} />
   );
 }

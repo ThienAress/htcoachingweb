@@ -1,0 +1,27 @@
+import { coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRequest } from "@htcoaching/contracts";
+import { list, read, remove, save } from "../../controllers/v1/coachOnlineWorkouts.v1.controller.js";
+import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
+import { coachInput } from "./coachClients.v1.routes.js";
+import { defineRoute } from "./defineRoute.js";
+
+const reading = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1ReadLimiter };
+const writing = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1WriteLimiter };
+
+export function registerCoachOnlineWorkoutRoutes(router) {
+  defineRoute(router, {
+    ...reading, method: "get", path: "/coach-online-workouts", operation: "coach_online_workout.list",
+    validate: coachInput({ query: coachOnlineWorkoutQuery }), handler: list,
+  });
+  defineRoute(router, {
+    ...reading, method: "get", path: "/coach-online-workouts/:clientId/:dateKey", operation: "coach_online_workout.read",
+    validate: coachInput({ params: coachOnlineWorkoutParams }), handler: read,
+  });
+  defineRoute(router, {
+    ...writing, method: "put", path: "/coach-online-workouts/:clientId/:dateKey", operation: "coach_online_workout.save",
+    validate: coachInput({ params: coachOnlineWorkoutParams, body: coachOnlineWorkoutRequest }), handler: save,
+  });
+  defineRoute(router, {
+    ...writing, method: "delete", path: "/coach-online-workouts/:clientId/:dateKey", operation: "coach_online_workout.delete",
+    validate: coachInput({ params: coachOnlineWorkoutParams }), handler: remove,
+  });
+}

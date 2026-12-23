@@ -275,6 +275,7 @@ describe("ADR 0005 Phase 0A", () => {
       v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
       ["delete", "/check-ins/:id", "bearer"],
+      ["delete", "/coach-online-workouts/:clientId/:dateKey", "bearer"],
       ["delete", "/coach-schedules/:id", "bearer"],
       ["delete", "/coach-workout-plans/:id", "bearer"],
       ["delete", "/coaching-comments/:commentId", "bearer"],
@@ -317,6 +318,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/check-ins/:id", "bearer"],
       ["put", "/coach-body-assessments/:clientId/:weekStartDateKey", "bearer"],
       ["put", "/coach-habits/:id", "bearer"],
+      ["put", "/coach-online-workouts/:clientId/:dateKey", "bearer"],
       ["put", "/coach-schedules/:id", "bearer"],
       ["put", "/coach-wellness-targets/:clientId", "bearer"],
       ["put", "/coach-workout-plans/:id", "bearer"],

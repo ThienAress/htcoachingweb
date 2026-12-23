@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { AppState, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { MeasureWorkProvider } from "../coach/measureWork";
+import { OnlineWorkProvider } from "../coach/onlineWork";
 import { PlanWorkProvider } from "../coach/planWork";
 import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
@@ -121,7 +122,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
       profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
     }}>
       <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
-        <PlanWorkProvider><MeasureWorkProvider>{children}</MeasureWorkProvider></PlanWorkProvider>
+        <PlanWorkProvider><MeasureWorkProvider><OnlineWorkProvider>{children}</OnlineWorkProvider></MeasureWorkProvider></PlanWorkProvider>
       </CatalogContext.Provider>
     </MemberContext.Provider>
   );

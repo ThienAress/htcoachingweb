@@ -1,16 +1,18 @@
 import CircleCheck from "lucide-react-native/icons/circle-check";
+import Clock from "lucide-react-native/icons/clock";
 import FilePen from "lucide-react-native/icons/file-pen";
 import { StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { Text } from "../ui/Text";
 
-/** Trạng thái của cả phiếu, nằm trên cùng để biết ngay đã gửi hay chưa. */
-export function StatusBanner({ title, hint, draft }: { title: string; hint?: string; draft?: boolean }) {
+/** Trạng thái của cả phiếu, nằm trên cùng để biết ngay đã gửi hay chưa. `waiting`: đã gửi, đang chờ khách. */
+export function StatusBanner({ title, hint, draft, waiting }: { title: string; hint?: string; draft?: boolean; waiting?: boolean }) {
   const c = useTheme();
-  const Icon = draft ? FilePen : CircleCheck;
-  const foreground = draft ? c.text : c.success;
+  const Icon = waiting ? Clock : draft ? FilePen : CircleCheck;
+  const plain = draft || waiting;
+  const foreground = plain ? c.text : c.success;
   return (
-    <View style={[styles.banner, { backgroundColor: draft ? c.muted : c.successBg }]}>
+    <View style={[styles.banner, { backgroundColor: plain ? c.muted : c.successBg }]}>
       <Icon size={22} color={foreground} />
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: foreground }]}>{title}</Text>

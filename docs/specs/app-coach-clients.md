@@ -3,9 +3,9 @@
 HLV có thể tìm khách theo tên, xem hồ sơ theo ngày Việt Nam và mở hồ sơ ngay từ buổi
 dạy sắp tới. Từ 23/12/2026 HLV đặt, đổi và hủy được buổi dạy trên app
 như trang Lịch tập khách hàng của web (xem mục "Đặt, đổi và hủy buổi dạy"), và soạn, gửi, đánh giá
-[giáo án](app-coach-workout-plans.md), đặt [mục tiêu, thói quen](app-coach-goals.md) và nhập
-[số đo cơ thể](app-coach-body-assessments.md) ngay trong hồ sơ khách.
-Các phần khác của hồ sơ chỉ đọc. Lịch huấn luyện từng ngày vẫn nhập ở trang HLV trên web.
+[giáo án](app-coach-workout-plans.md), đặt [mục tiêu, thói quen](app-coach-goals.md), nhập
+[số đo cơ thể](app-coach-body-assessments.md), và soạn [bài tập trực tuyến theo ngày](app-coach-online-workouts.md) ngay trong hồ sơ khách.
+Các phần khác của hồ sơ chỉ đọc.
 
 ## Bật thử và thu hồi quyền
 

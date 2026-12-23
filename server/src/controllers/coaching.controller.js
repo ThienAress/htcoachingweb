@@ -7,10 +7,7 @@ import { buildTrainerPlanUpdate } from "../utils/coachingPlan.js";
 import { incrementMetric } from "../observability/metrics.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
 import { safeLog } from "../utils/safeLogger.js";
-import { isTodayPlatformEnabled } from "../config/todayPlatform.js";
-import {
-  deleteCoachingCommentsForTargets,
-} from "../services/coachingCommentPrivacy.service.js";
+import { removeCoachingDay } from "../services/coachingDay.service.js";
 import { enqueueAccountDeletionMedia } from "../services/accountDeletionMedia.service.js";
 import {
   collectCoachingMediaDeletionInventory,
@@ -362,8 +359,6 @@ export const upsertCoachingDay = async (req, res) => {
 
 // 7. Xoá giáo án của một ngày tập cụ thể
 export const deleteCoachingDay = async (req, res) => {
-  const todayPlatformEnabled = isTodayPlatformEnabled();
-  const session = await mongoose.startSession();
   try {
     const { userId, dateString } = req.params;
 
@@ -384,35 +379,7 @@ export const deleteCoachingDay = async (req, res) => {
       deleteFilter.trainerId = req.user.id;
     }
 
-    let deleted = null;
-    await session.withTransaction(async () => {
-      deleted = await CoachingDay.findOneAndDelete(deleteFilter).session(
-        session,
-      );
-      if (!deleted) return;
-      const mediaInventory = collectCoachingMediaDeletionInventory(deleted);
-      if (mediaInventory.unsupported.length > 0) {
-        throw Object.assign(
-          new Error("Cần xác minh nguồn video trước khi xóa giáo án"),
-          { status: 409, code: "COACHING_MEDIA_OWNERSHIP_REQUIRED" },
-        );
-      }
-      await enqueueAccountDeletionMedia({
-        targetUserId: deleted.userId,
-        assets: mediaInventory.assets,
-        session,
-      });
-      if (todayPlatformEnabled) {
-        await deleteCoachingCommentsForTargets({
-          targets: [{
-            targetType: "coaching_day",
-            targetId: deleted._id,
-          }],
-          session,
-        });
-      }
-    });
-
+    const deleted = await removeCoachingDay(deleteFilter);
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Không tìm thấy giáo án tập để xóa" });
     }
@@ -429,8 +396,6 @@ export const deleteCoachingDay = async (req, res) => {
       message:
         err.status && err.message ? err.message : "Lỗi xóa giáo án tập luyện",
     });
-  } finally {
-    await session.endSession();
   }
 };
 
