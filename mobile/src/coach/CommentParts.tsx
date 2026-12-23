@@ -1,12 +1,13 @@
 import type { CoachingComment } from "@htcoaching/contracts";
 import Send from "lucide-react-native/icons/send";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Action } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { Input } from "../ui/Inputs";
 import { IconButton, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 const authors = { user: "Khách hàng", admin: "Quản trị viên", trainer: "Huấn luyện viên" };
 const replies = ["Đủ đạm rồi", "Thêm rau", "Bớt tinh bột"];

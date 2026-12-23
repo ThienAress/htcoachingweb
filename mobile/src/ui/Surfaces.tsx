@@ -3,12 +3,13 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import {
-  Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
   type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { size, type, useTheme } from "../theme";
 import { PageBottom } from "./insets";
+import { Text } from "./Text";
 import { useReducedMotion } from "./useAccessibility";
 import { useAndroidBack } from "./useAndroidBack";
 
@@ -20,7 +21,7 @@ export function Sheet({ children, style, ink, one, flat }: Container & {
   const c = useTheme();
   const bottom = useContext(PageBottom);
   return (
-    <View style={[styles.sheet, { backgroundColor: ink ? c.ink : c.surface },
+    <View style={[styles.sheet, { backgroundColor: ink ? c.panel : c.surface },
       one && styles.one, one && bottom > 0 && { marginBottom: -bottom, paddingBottom: bottom }, flat && { marginTop: 0 }, style]}>
       {children}
     </View>

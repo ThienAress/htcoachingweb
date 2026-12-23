@@ -2,10 +2,11 @@ import type { CoachMealSummary } from "@htcoaching/contracts";
 import { Image } from "expo-image";
 import Utensils from "lucide-react-native/icons/utensils";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { amount } from "../ui/Nutrition";
+import { Text } from "../ui/Text";
 import { displayDay } from "../workouts/labels";
 import { dayHeading } from "./time";
 

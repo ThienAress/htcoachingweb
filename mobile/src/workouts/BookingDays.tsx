@@ -3,7 +3,7 @@ import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { memo, useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { size, type, useTheme } from "../theme";
 import { readable, sessionRead } from "../ui/Catalog";
@@ -12,6 +12,7 @@ import { shiftDateKey } from "../ui/dates";
 import { BottomSheet, IconButton } from "../ui/Surfaces";
 import { dayLabel, weekLabel } from "./bookingTime";
 import { monday } from "./labels";
+import { Text } from "../ui/Text";
 
 type Props = { day: string; today: string; onPick: (date: string) => void; disabled: boolean };
 
@@ -99,9 +100,9 @@ export const BookingDays = memo(function BookingDays({ day, today, onPick, disab
             <Pressable key={date} accessibilityRole="button" accessibilityLabel={label(date)}
               accessibilityState={{ disabled: disabled || past, selected: active }} disabled={disabled || past}
               onPress={() => pick(date)}
-              style={[styles.day, { width: step - 6, backgroundColor: active ? c.ink : taken ? "transparent" : c.muted }]}>
-              <Text style={[type.small, { color: active ? c.white : c.secondary }]}>{weekLabel(date)}</Text>
-              <Text style={[type.title, { fontSize: 20, lineHeight: 28, color: active ? c.white : taken || past ? c.secondary : c.text }]}>
+              style={[styles.day, { width: step - 6, backgroundColor: active ? c.picked : taken ? "transparent" : c.muted }]}>
+              <Text style={[type.small, { color: active ? c.onPicked : c.secondary }]}>{weekLabel(date)}</Text>
+              <Text style={[type.title, { fontSize: 20, lineHeight: 28, color: active ? c.onPicked : taken || past ? c.secondary : c.text }]}>
                 {Number(date.slice(-2))}
               </Text>
               {taken && <Dot />}
@@ -142,10 +143,10 @@ export const BookingDays = memo(function BookingDays({ day, today, onPick, disab
               return (
                 <Pressable key={date} disabled={off} onPress={() => pick(date)} accessibilityRole="button"
                   accessibilityLabel={label(date)} accessibilityState={{ selected: active, disabled: off }}
-                  style={[styles.cell, { width: cell, backgroundColor: active ? c.ink : c.surface }]}>
-                  {columns < 7 && <Text style={[type.small, { color: active ? c.white : c.secondary }]}>{weekLabel(date)}</Text>}
+                  style={[styles.cell, { width: cell, backgroundColor: active ? c.picked : c.surface }]}>
+                  {columns < 7 && <Text style={[type.small, { color: active ? c.onPicked : c.secondary }]}>{weekLabel(date)}</Text>}
                   <Text style={[off || taken ? type.body : type.label,
-                    { color: active ? c.white : off || taken ? c.secondary : c.text, opacity: off ? 0.55 : 1 }]}>
+                    { color: active ? c.onPicked : off || taken ? c.secondary : c.text, opacity: off ? 0.55 : 1 }]}>
                     {Number(date.slice(-2))}
                   </Text>
                   {taken && <Dot />}

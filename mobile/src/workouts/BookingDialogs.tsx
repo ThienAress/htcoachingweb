@@ -1,13 +1,14 @@
 import Check from "lucide-react-native/icons/check";
 import Repeat from "lucide-react-native/icons/repeat";
 import X from "lucide-react-native/icons/x";
-import { Text, View } from "react-native";
-import { type, useTheme } from "../theme";
+import { View } from "react-native";
+import { light, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { BottomSheet } from "../ui/Surfaces";
 import { BookingSummary } from "./BookingSummary";
 import { dayLabel, type Slot } from "./bookingTime";
 import { trainerLabel } from "./labels";
+import { Text } from "../ui/Text";
 
 type Props = {
   slot: Slot;
@@ -58,7 +59,7 @@ export function BookingDone({ slot, trainer, back, another }: {
       <View style={{ alignItems: "center" }}>
         <View style={{ backgroundColor: c.brand, width: 84, height: 84, borderRadius: 42, alignItems: "center",
           justifyContent: "center", marginVertical: 2 }}>
-          <View style={{ width: 62, height: 62, borderRadius: 31, borderWidth: 4, borderColor: c.pressed,
+          <View style={{ width: 62, height: 62, borderRadius: 31, borderWidth: 4, borderColor: light.pressed,
             alignItems: "center", justifyContent: "center" }}>
             <Check size={42} color={c.ink} strokeWidth={3.5} />
           </View>

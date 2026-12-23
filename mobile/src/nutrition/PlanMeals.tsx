@@ -2,9 +2,10 @@ import type { PlannedMeal } from "@htcoaching/contracts";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { amount, MacroLabels } from "../ui/Nutrition";
+import { Text } from "../ui/Text";
 
 function Breakdown({ meal, divider }: { meal: PlannedMeal; divider: boolean }) {
   const [expanded, setExpanded] = useState(false);

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/member";
 import { Input } from "../ui/Inputs";
@@ -8,6 +8,7 @@ import { Sheet } from "../ui/Surfaces";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 
 export function ExerciseSuggestion() {

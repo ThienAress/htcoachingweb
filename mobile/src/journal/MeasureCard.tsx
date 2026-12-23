@@ -1,6 +1,7 @@
-import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { invalidNumber, rangeMessage, type Numeric } from "./numbers";
+import { Text } from "../ui/Text";
 
 export function MeasureCard({ spec, value, previous, disabled, change }: {
   spec: Numeric & { unit: string }; value: string; previous?: string; disabled: boolean; change: (next: string) => void;

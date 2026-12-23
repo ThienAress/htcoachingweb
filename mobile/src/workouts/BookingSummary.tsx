@@ -1,7 +1,8 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { type, useTheme } from "../theme";
 import { duration, shortDay, weekday, type Interval } from "./bookingTime";
 import { trainerLabel } from "./labels";
+import { Text } from "../ui/Text";
 
 type Props = { slot: Interval & { occurrenceDateKey: string }; trainer: string };
 

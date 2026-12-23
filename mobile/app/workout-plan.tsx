@@ -2,13 +2,14 @@ import type { WorkoutPlan } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { type, useTheme } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Page, Skeleton } from "../src/ui/controls";
 import { dayTitle } from "../src/ui/dates";
 import { Header } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { monday, trainerLabel } from "../src/workouts/labels";
 import { WorkoutDetail } from "../src/workouts/WorkoutDetail";
 

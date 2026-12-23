@@ -5,13 +5,14 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import { useRef, useState } from "react";
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions,
+  KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions,
 } from "react-native";
 import { ConfirmBox } from "../nutrition/ConfirmBox";
 import { font, size, type, useTheme } from "../theme";
 import { Action, Page } from "../ui/controls";
 import { Chip, Input } from "../ui/Inputs";
 import { Header, IconButton, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { useReducedMotion } from "../ui/useAccessibility";
 import { EntryExercise, ExercisePicker } from "./EntryExercise";
 import { muscleLabel, sectionLabel } from "./labels";

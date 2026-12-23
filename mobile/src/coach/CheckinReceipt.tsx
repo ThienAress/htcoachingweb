@@ -1,11 +1,12 @@
 import type { CoachCheckin } from "@htcoaching/contracts";
 import X from "lucide-react-native/icons/x";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { size, type, useTheme } from "../theme";
 import { TaskDisc } from "../today/Barbell";
 import { Action } from "../ui/controls";
 import { useContentBottom } from "../ui/insets";
 import { IconButton } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 type Props = { receipt: CoachCheckin; edited: boolean; onEdit: () => void; onClose: () => void };
 
@@ -15,7 +16,7 @@ export function CheckinReceipt({ receipt, edited, onEdit, onClose }: Props) {
   const bottom = useContentBottom() - 12;
   return (
     <View style={[styles.place, { bottom }]} pointerEvents="box-none">
-      <View style={[styles.card, { backgroundColor: c.ink }]}>
+      <View style={[styles.card, { backgroundColor: c.panel }]}>
         <TaskDisc done />
         <View style={styles.text} accessibilityLiveRegion="polite" accessibilityRole="alert">
           <Text style={[type.label, { color: c.white }]}>{edited ? "Đã lưu thay đổi của " : "Đã check-in "}{receipt.name}</Text>

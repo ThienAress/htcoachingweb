@@ -1,11 +1,12 @@
 import type { WeeklyPeriod } from "@htcoaching/contracts";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { Chip } from "../ui/Inputs";
 import { BottomSheet } from "../ui/Surfaces";
 import { dayMonth, monthOf } from "./weekly";
+import { Text } from "../ui/Text";
 
 export function PeriodPicker({ periods, value, close, onChange }: {
   periods: WeeklyPeriod[]; value: string; close: () => void; onChange: (key: string) => void;

@@ -1,7 +1,7 @@
 import type { ExerciseDetail } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
 import { useCatalog } from "../ui/CatalogAccess";
@@ -9,6 +9,7 @@ import { Action } from "../ui/controls";
 import { Input } from "../ui/Inputs";
 import { Pager } from "../ui/QueryContent";
 import { ListRow, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { ExerciseThumbnail } from "./ExerciseMedia";
 import { muscleLabel } from "./labels";

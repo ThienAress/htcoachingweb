@@ -1,11 +1,12 @@
 import type { CatalogRecipeItem, RecipeDetail } from "@htcoaching/contracts";
 import { router } from "expo-router";
 import ChefHat from "lucide-react-native/icons/chef-hat";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { type, useTheme } from "../theme";
 import { CatalogImage } from "../ui/Catalog";
 import { layout } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 
 const translations: Record<string, string> = {
   Beef: "Thịt bò", Chicken: "Thịt gà", Dessert: "Tráng miệng", Lamb: "Thịt cừu", Miscellaneous: "Món khác",
@@ -73,9 +74,9 @@ export function RecipeNutrition({ value }: { value: NonNullable<RecipeDetail["nu
   return (
     <View style={layout.stack}>
       <Text style={type.heading} accessibilityRole="header">Dinh dưỡng cả món</Text>
-      <Text style={type.body}>Đường {format.format(value.sugars)} g · Muối {format.format(value.salt)} g</Text>
+      <Text style={type.body}>Đường {format.format(value.sugars)} g, muối {format.format(value.salt)} g</Text>
       {value.additional.map(({ label, unit, value: amount }, index) => (
-        <Text key={index} style={type.small}>{label} · {format.format(amount)} {unit === "mcg" ? "µg" : unit}</Text>
+        <Text key={index} style={type.small}>{label}: {format.format(amount)} {unit === "mcg" ? "µg" : unit}</Text>
       ))}
       <Text style={type.small}>Số liệu cho toàn bộ công thức. Giá trị thực tế có thể thay đổi theo nguyên liệu và cách chế biến.</Text>
     </View>

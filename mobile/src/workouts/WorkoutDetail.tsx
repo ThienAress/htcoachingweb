@@ -2,7 +2,7 @@ import type { WorkoutPlan } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Fragment, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { ReportComments } from "../meals/MealComments";
 import { type, useTheme } from "../theme";
@@ -11,6 +11,7 @@ import { layout } from "../ui/QueryContent";
 import { ExerciseThumbnail } from "./ExerciseMedia";
 import { displayDay, planStatus, sectionLabel } from "./labels";
 import { WorkoutTag } from "./WorkoutTag";
+import { Text } from "../ui/Text";
 
 type Entry = WorkoutPlan["sections"][number]["exercises"][number];
 const marks = { pass: "Đạt", fail: "Cần cải thiện", "": "" };
@@ -106,7 +107,7 @@ export function WorkoutDetail({ plan, customer, limit = 0 }: {
           {section.exercises.map((item, row) => customer ? (
             <PlanEntry key={row} item={item} limit={limit} />
           ) : (
-            <View style={layout.card} key={row}><EntryText item={item} customer={false} /></View>
+            <View style={[layout.card, { backgroundColor: c.surface }]} key={row}><EntryText item={item} customer={false} /></View>
           ))}
         </Fragment>
       ))}

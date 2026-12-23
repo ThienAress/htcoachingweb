@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useMember } from "../auth/member";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { Chip, Input as Field } from "../ui/Inputs";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 
 export { Field };
 

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { HistoryFilters } from "../api/checkins";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
@@ -7,6 +7,7 @@ import { vietnamDateKey } from "../ui/dates";
 import { Chip, Input } from "../ui/Inputs";
 import { BottomSheet } from "../ui/Surfaces";
 import { SheetTitle } from "./SheetTitle";
+import { Text } from "../ui/Text";
 
 export const initialFilters: HistoryFilters = { page: 1, limit: 10 };
 

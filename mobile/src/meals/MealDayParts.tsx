@@ -3,12 +3,13 @@ import BookOpen from "lucide-react-native/icons/book-open";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import Camera from "lucide-react-native/icons/camera";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { fullDate, shiftDateKey } from "../ui/dates";
 import { MealCover } from "../ui/QuickSheet";
 import { BottomSheet, Header, IconButton, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { WeekStrip } from "../ui/WeekStrip";
 
 export function MealHeader({ calendar }: { calendar: () => void }) {

@@ -2,7 +2,7 @@ import type { TrainingBooking } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useCallback, useEffect, useState } from "react";
-import { BackHandler, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { BackHandler, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
@@ -10,6 +10,7 @@ import { Action, Notice, Page } from "../ui/controls";
 import { shiftDateKey } from "../ui/dates";
 import { Input } from "../ui/Inputs";
 import { BottomSheet, Header, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { BookingClock } from "./BookingClock";
 import { BookingDays } from "./BookingDays";
@@ -45,7 +46,7 @@ function BookingHeader({ trainer, booking }: Pick<Props, "trainer" | "booking">)
   const initials = trainer.trim().split(/\s+/).slice(-2).map(word => word[0]).join("").toUpperCase();
   return (
     <View style={[styles.header, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-      <View style={[styles.avatar, { backgroundColor: c.ink }]}>
+      <View style={[styles.avatar, { backgroundColor: c.panel }]}>
         <Text style={[type.label, { color: c.white }]}>{initials}</Text>
       </View>
       <View style={{ flex: 1 }}>

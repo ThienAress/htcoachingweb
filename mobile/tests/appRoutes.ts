@@ -27,5 +27,6 @@ export function appRoutes() {
     notifications: jest.requireActual("../app/notifications").default,
     journal: jest.requireActual("../app/journal").default,
     progress: jest.requireActual("../app/progress").default,
+    "+not-found": jest.requireActual("../app/+not-found").default,
   };
 }

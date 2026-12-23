@@ -1,12 +1,13 @@
 import type { BodyAssessment } from "@htcoaching/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { Chip, Segments } from "../ui/Inputs";
 import { BottomSheet, ListRow, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { TrackingResult } from "../ui/Tracking";
 import { BodyRegions, regions, type Region } from "./BodyRegions";
 import { changeLabel, dayLabel, headLabel, withUnit } from "./chart";

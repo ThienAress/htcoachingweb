@@ -1,9 +1,10 @@
 import type { CheckinOption } from "@htcoaching/contracts";
 import Check from "lucide-react-native/icons/check";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { checkinTime } from "./time";
+import { Text } from "../ui/Text";
 
 type Props = { order: CheckinOption; onPress: () => void; disabled?: boolean; divider?: boolean };
 

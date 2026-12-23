@@ -1,9 +1,10 @@
 import type { MealTotals } from "@htcoaching/contracts";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { dark, font, size, type, useTheme } from "../theme";
 import { Sheet } from "./Surfaces";
+import { Text } from "./Text";
 
 const formatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 export const amount = (value: number) => formatter.format(value);

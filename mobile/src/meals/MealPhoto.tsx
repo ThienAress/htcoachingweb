@@ -3,18 +3,20 @@ import { Image } from "expo-image";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "../api/client";
 import { useMember } from "../auth/member";
 import { useMealAccessError } from "../coach/mealAccess";
-import { color, radius, size, space, type } from "../theme";
+import { radius, size, space, type, useTheme } from "../theme";
 import { Action, Loading } from "../ui/controls";
+import { Text } from "../ui/Text";
 
 type PhotoProps = { cover?: boolean; tile?: boolean; id: string; label: string; coachJournalId?: string; coachClientId?: string };
 
 export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientId }: PhotoProps) {
   const { session, profile } = useMember();
+  const c = useTheme();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retried, setRetried] = useState(false);
@@ -48,16 +50,16 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
   function photo(large: boolean) {
     const small = tile && !large;
     if (small && (link.isFetching || link.isPending)) return (
-      <View style={[styles.tile, styles.state]} accessible accessibilityLabel="Đang tải ảnh…"><ActivityIndicator color={color.primary} /></View>
+      <View style={[styles.tile, styles.state, { backgroundColor: c.muted }]} accessible accessibilityLabel="Đang tải ảnh…"><ActivityIndicator color={c.primary} /></View>
     );
     if (link.isFetching || link.isPending) return <Loading label="Đang tải ảnh…" />;
     if (link.error instanceof ApiError && link.error.status === 404) {
       const gone = <Text style={[type.small, small && styles.center]}>{coachJournalId ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
-      return small ? <View style={[styles.tile, styles.state]}>{gone}</View> : gone;
+      return small ? <View style={[styles.tile, styles.state, { backgroundColor: c.muted }]}>{gone}</View> : gone;
     }
     if (small && (link.isError || failed)) return (
-      <Pressable accessibilityRole="button" accessibilityLabel="Thử tải lại ảnh" onPress={retry} style={[styles.tile, styles.state]}>
-        <RotateCw size={20} color={color.text} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Thử tải lại ảnh" onPress={retry} style={[styles.tile, styles.state, { backgroundColor: c.muted }]}>
+        <RotateCw size={20} color={c.text} />
         <Text style={[type.small, styles.center]}>Không tải được ảnh</Text>
       </Pressable>
     );
@@ -68,7 +70,7 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
       </View>
     );
     return (
-      <Image accessible accessibilityLabel={"Ảnh " + label} style={large ? styles.full : cover ? styles.cover : [styles.thumb, tile && styles.tile]}
+      <Image accessible accessibilityLabel={"Ảnh " + label} style={large ? styles.full : cover ? styles.cover : [styles.thumb, { backgroundColor: c.muted }, tile && styles.tile]}
         contentFit={large ? "contain" : "cover"} cachePolicy="memory" source={{ uri: link.data.url }}
         recyclingKey={id} onError={renew} onLoad={() => setRetried(false)} />
     );
@@ -84,12 +86,12 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
         </Pressable>
       ) : photo(false)}
       <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <SafeAreaView style={styles.viewer}>
+        <SafeAreaView style={[styles.viewer, { backgroundColor: c.bg }]}>
           <View style={styles.content}>
             <View style={styles.top}>
               <Text accessibilityRole="header" style={[type.heading, styles.name]}>{label}</Text>
               <Action label="Đóng" accessibilityLabel="Đóng ảnh" onPress={() => setOpen(false)}
-                icon={<X color={color.text} size={20} />} />
+                icon={<X color={c.text} size={20} />} />
             </View>
             {open && photo(true)}
           </View>
@@ -100,15 +102,15 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
 }
 
 const styles = StyleSheet.create({
-  viewer: { flex: 1, backgroundColor: color.bg, padding: space.lg },
+  viewer: { flex: 1, padding: space.lg },
   content: { flex: 1, width: "100%", maxWidth: 620, alignSelf: "center", gap: space.lg },
   top: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
   full: { flex: 1, width: "100%" },
   cover: { width: "100%", height: "100%" },
   tile: { width: 104, height: 104, borderRadius: 18 },
-  state: { backgroundColor: color.muted, alignItems: "center", justifyContent: "center", gap: 6, padding: 8 },
+  state: { alignItems: "center", justifyContent: "center", gap: 6, padding: 8 },
   center: { textAlign: "center" },
-  thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.md, backgroundColor: color.muted },
+  thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.md },
   problem: { maxWidth: 130, gap: space.sm, padding: space.sm },
 });

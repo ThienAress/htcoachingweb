@@ -1,11 +1,12 @@
 import type { TrainingBooking } from "@htcoaching/contracts";
-import { Text, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { BottomSheet } from "../ui/Surfaces";
 import { BookingSummary } from "./BookingSummary";
 import { exerciseType } from "./labels";
+import { Text } from "../ui/Text";
 
 type Props = {
   item: TrainingBooking;

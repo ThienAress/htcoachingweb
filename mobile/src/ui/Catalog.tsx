@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Image, type ImageProps } from "expo-image";
 import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
 import { size, type, useTheme } from "../theme";
@@ -10,6 +10,7 @@ import { Action, Loading, Notice } from "./controls";
 import { useContentBottom } from "./insets";
 import { layout, Pager } from "./QueryContent";
 import { Header } from "./Surfaces";
+import { Text } from "./Text";
 
 // Chỉ giữ bản đã xem trong RAM của phiên. Lỗi quyền hoặc nội dung bị gỡ phải ẩn bản cũ.
 export const sessionRead = { networkMode: "always", gcTime: 5 * 60_000 } as const;

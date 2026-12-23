@@ -2,7 +2,7 @@ import type { CheckinOption, CoachCheckin } from "@htcoaching/contracts";
 import { randomUUID } from "expo-crypto";
 import Clock from "lucide-react-native/icons/clock";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
@@ -14,6 +14,7 @@ import { BottomSheet } from "../ui/Surfaces";
 import { useCheckinMutation, useReceipt } from "./queries";
 import { SheetTitle } from "./SheetTitle";
 import { checkinTime, dayName, maskTime, parseTime } from "./time";
+import { Text } from "../ui/Text";
 
 const groups = ["Ngực", "Lưng", "Chân", "Vai", "Tay", "Bụng", "Cardio", "Boxing"];
 

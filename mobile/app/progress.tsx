@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, View, type ScrollView } from "react-native";
+import { Pressable, StyleSheet, View, type ScrollView } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { AssessmentReport, useLatestAssessment } from "../src/progress/AssessmentReport";
 import { Compliance } from "../src/progress/Compliance";
@@ -13,6 +13,7 @@ import { type, useTheme } from "../src/theme";
 import { Action, Page } from "../src/ui/controls";
 import { Chip, Segments } from "../src/ui/Inputs";
 import { Header } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { TrackingResult } from "../src/ui/Tracking";
 
 const sections = [
@@ -34,7 +35,7 @@ function CompositionCard({ onPress }: { onPress: () => void }) {
   const hint = useLatestAssessment();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Phân bố thành phần cơ thể" accessibilityHint={hint}
-      onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: c.ink }, pressed && { opacity: 0.8 }]}>
+      onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: c.panel }, pressed && { opacity: 0.8 }]}>
       <ClipboardList size={28} color={c.brand} />
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: c.white }]}>Phân bố thành phần cơ thể</Text>

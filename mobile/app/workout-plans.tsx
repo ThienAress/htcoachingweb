@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
-import { type ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { type ScrollView, View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { type, useTheme } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Page } from "../src/ui/controls";
 import { Pager } from "../src/ui/QueryContent";
 import { Header, ListRow, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { displayDay, trainerLabel } from "../src/workouts/labels";
 import { WorkoutDate } from "../src/workouts/WorkoutDate";
 import { WorkoutTag } from "../src/workouts/WorkoutTag";

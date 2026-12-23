@@ -6,13 +6,14 @@ import ClipboardPlus from "lucide-react-native/icons/clipboard-plus";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
 import Star from "lucide-react-native/icons/star";
 import { useRef, useState, type ReactNode } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { type, useTheme } from "../src/theme";
 import { CatalogImage, readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { useCatalog } from "../src/ui/CatalogAccess";
 import { CatalogReviews } from "../src/ui/CatalogReviews";
 import { Action, Notice, Page, Skeleton } from "../src/ui/controls";
 import { Header, IconButton, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { useOffline } from "../src/ui/useOffline";
 import { Difficulty } from "../src/workouts/ExerciseMedia";
 import { muscleLabel } from "../src/workouts/labels";
@@ -130,7 +131,8 @@ export default function ExerciseScreen() {
   );
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
-      <View style={[styles.cover, { backgroundColor: c.surface }]}>
+      {/* Ảnh minh họa có nền trắng sẵn nên phần viền cũng để trắng ở cả hai nền. */}
+      <View style={[styles.cover, { backgroundColor: item.imageUrl ? c.white : c.surface }]}>
         <CatalogImage uri={item.imageUrl} style={styles.photo} contentFit="contain"
           accessibilityLabel={"Minh họa " + item.name} fallback={<Dumbbell color={c.secondary} size={76} />} />
         <View style={styles.actions}>

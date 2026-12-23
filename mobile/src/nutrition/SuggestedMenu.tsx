@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { font, type, useTheme } from "../theme";
@@ -16,6 +16,7 @@ import { MacroFields } from "./MacroFields";
 import { PlanMeals } from "./PlanMeals";
 import { SaveDraft } from "./SaveDraft";
 import { asText, macros, macroText, manualTarget } from "./targets";
+import { Text } from "../ui/Text";
 
 type Props = {
   initial?: MealTotals; reviewedAt: string; remaining: number | null;

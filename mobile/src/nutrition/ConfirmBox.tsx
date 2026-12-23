@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 export function ConfirmBox({ text, error, cancel, busy, onCancel, children }: {
   text: string; error?: string; cancel: string; busy: boolean; onCancel: () => void; children: ReactNode;

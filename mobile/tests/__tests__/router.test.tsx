@@ -76,6 +76,10 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     await testRouter.navigate("/training");
     expect(screen.getByLabelText("Lịch tập")).toBeVisible();
     expect(await screen.findByText(training.packages[0]!.package)).toBeVisible();
+    await testRouter.navigate("/khong-co");
+    expect(await screen.findByText("Không tìm thấy trang")).toBeVisible();
+    await fireEvent.press(screen.getByText("Về trang chủ"));
+    expect(await screen.findByText(/lịch hoạt động hằng ngày/)).toBeVisible();
     await testRouter.navigate("/account");
     await fireEvent.press(await screen.findByText("Thiết bị đăng nhập"));
     expect(await screen.findByText("Thiết bị này")).toBeVisible();

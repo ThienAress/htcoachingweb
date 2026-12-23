@@ -1,10 +1,11 @@
 import Constants from "expo-constants";
 import { useState, useSyncExternalStore } from "react";
-import { Linking, Text, View } from "react-native";
-import { type } from "../theme";
+import { Linking, View } from "react-native";
+import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import type { PushRegistration } from "./registerPush";
+import { Text } from "../ui/Text";
 
 const labels = {
   granted: "Đã cấp quyền",
@@ -14,11 +15,12 @@ const labels = {
 };
 
 export function PushSettings({ push }: { push: PushRegistration }) {
+  const c = useTheme();
   const { permission, busy, message } = useSyncExternalStore(push.subscribe, push.snapshot);
   const [error, setError] = useState("");
   const description = Constants.expoConfig?.extra?.notificationPermission;
   return (
-    <View style={layout.card}>
+    <View style={[layout.card, { backgroundColor: c.surface }]}>
       <Text style={type.heading} accessibilityRole="header">Thông báo trên thiết bị</Text>
       <Text style={layout.accent} accessibilityLiveRegion="polite">{labels[permission]}</Text>
       {permission === "undetermined" && (

@@ -2,6 +2,8 @@
   "expo": {
     "name": "HT Coaching",
     "slug": "htcoaching",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
     "plugins": [
       "expo-router",
       "expo-secure-store",
@@ -9,7 +11,16 @@
       "expo-sqlite",
       "expo-image",
       "expo-sharing",
-      ["expo-notifications", { "defaultChannel": "htcoaching" }],
+      ["expo-splash-screen", {
+        "image": "./assets/images/icon-android.png",
+        "imageWidth": 288,
+        "backgroundColor": "#111111"
+      }],
+      ["expo-notifications", {
+        "defaultChannel": "htcoaching",
+        "icon": "./assets/images/icon-thong-bao.png",
+        "color": "#ff5a00"
+      }],
       ["expo-image-picker", {
         "cameraPermission": "Cho phép HT Coaching chụp ảnh để bạn ghi lại bữa ăn trong ngày.",
         "photosPermission": "Cho phép HT Coaching dùng ảnh bạn chọn để đính kèm vào bữa ăn.",

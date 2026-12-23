@@ -1,12 +1,13 @@
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { size, type, useTheme } from "../theme";
 import { layout } from "../ui/QueryContent";
 import { IconButton } from "../ui/Surfaces";
 import { chartModel, dayLabel, numberLabel, type Reading } from "./chart";
+import { Text } from "../ui/Text";
 
 type Props = {
   title: string;

@@ -116,7 +116,7 @@ it("hiện thẻ, chia sẻ liên kết chuẩn và thử mở lại nguồn g�
     .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   const go = jest.spyOn(Linking, "openURL").mockRejectedValueOnce(new Error()).mockResolvedValue(undefined);
   await renderTracking(<Recipe />, () => ok(recipe));
-  expect(await screen.findByText("Bữa sáng · Món nước")).toBeVisible();
+  expect(await screen.findByText("Bữa sáng, Món nước")).toBeVisible();
   await press("Chia sẻ liên kết");
   await press("Thử chia sẻ lại");
   expect(share).toHaveBeenLastCalledWith({ message: "https://htcoachingweb.io.vn/cong-thuc-nau-an/pho-ga/" });

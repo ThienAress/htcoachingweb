@@ -1,6 +1,7 @@
-import { Text, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { type, useTheme } from "../theme";
 import { displayDay } from "./labels";
+import { Text } from "../ui/Text";
 
 export function WorkoutDate({ day }: { day: string }) {
   const c = useTheme();

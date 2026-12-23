@@ -1,11 +1,12 @@
 import type { MealScanResult } from "@htcoaching/contracts";
 import { useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { type, useTheme } from "../theme";
 import { Action } from "../ui/controls";
 import { GramStepper } from "../ui/Inputs";
 import { MealEstimate } from "../ui/Nutrition";
 import { layout } from "../ui/QueryContent";
+import { Text } from "../ui/Text";
 
 const scenarios = {
   plated_meal: "Phần ăn riêng", shared_meal: "Món ăn chung", packaged_food: "Thực phẩm đóng gói",
@@ -19,8 +20,8 @@ type Range = Macros["calories"];
 const keys = Object.keys(nutrients) as (keyof Macros)[];
 const format = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const number = (n: number) => format.format(n);
-const compact = (m: Macros) => number(m.calories.estimate) + " kcal · Đạm " + number(m.protein.estimate) +
-  " g · Tinh bột " + number(m.carb.estimate) + " g · Béo " + number(m.fat.estimate) + " g";
+const compact = (m: Macros) => number(m.calories.estimate) + " kcal, đạm " + number(m.protein.estimate) +
+  " g, tinh bột " + number(m.carb.estimate) + " g, béo " + number(m.fat.estimate) + " g";
 
 function portion(value: string | undefined, initial: number) {
   const amount = Number(value?.replace(",", "."));
@@ -110,7 +111,7 @@ export function ScanResult({ result, record, repeat, canScan }: {
         <Text style={type.small}>{result.disclaimer}</Text>
         <Text style={type.small}>{result.allergyDisclaimer}</Text>
         {scenario !== "unknown" && <Text style={type.small}>{scenarios[scenario]}
-          {servingsVisible > 1 ? " · " + servingsVisible + " phần ăn" : ""}</Text>}
+          {servingsVisible > 1 ? ", " + servingsVisible + " phần ăn" : ""}</Text>}
         <View style={layout.row}>
           {keys.map(key => {
             const value = total[key];
@@ -125,7 +126,7 @@ export function ScanResult({ result, record, repeat, canScan }: {
             );
           })}
         </View>
-        <Text style={type.label}>Cân bằng dinh dưỡng · {score}/10 · {label}</Text>
+        <Text style={type.label}>Cân bằng dinh dưỡng: {score}/10, {label}</Text>
         <Text style={type.small}>Điểm dựa trên tỷ lệ năng lượng từ đạm, tinh bột và chất béo.</Text>
       </View>
       {result.declaredIngredients.length > 0 && (
@@ -133,8 +134,8 @@ export function ScanResult({ result, record, repeat, canScan }: {
           <Text style={type.heading}>Thành phần đã khai báo</Text>
           {result.declaredIngredients.map((item, index) => (
             <View key={index}>
-              <Text style={type.label}>{item.name} · {number(item.grams)} g</Text>
-              <Text style={type.small}>{item.includedInTotal ? "Đã tính · " + compact(item)
+              <Text style={type.label}>{item.name}: {number(item.grams)} g</Text>
+              <Text style={type.small}>{item.includedInTotal ? "Đã tính: " + compact(item)
                 : "Thiếu dữ liệu dinh dưỡng, chưa tính vào tổng."}</Text>
             </View>
           ))}
@@ -142,7 +143,7 @@ export function ScanResult({ result, record, repeat, canScan }: {
       )}
       {items.map(item => (
         <View key={item.id} style={{ gap: 4 }}>
-          <Text style={type.label}>{item.label} · {number(item.grams)} g</Text>
+          <Text style={type.label}>{item.label}: {number(item.grams)} g</Text>
           <Text style={type.body}>{compact(item)}</Text>
           {!!item.note && <Text style={type.small}>{item.note}</Text>}
         </View>

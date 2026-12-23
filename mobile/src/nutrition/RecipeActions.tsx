@@ -5,13 +5,14 @@ import Copy from "lucide-react-native/icons/copy";
 import Heart from "lucide-react-native/icons/heart";
 import Share2 from "lucide-react-native/icons/share-2";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Linking, Share, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Share, View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/member";
 import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import { IconButton } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 
 export function RecipeBookmark({ item, slug }: { item: RecipeDetail; slug: string }) {

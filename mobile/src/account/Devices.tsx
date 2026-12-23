@@ -3,13 +3,14 @@ import type { DeviceSession } from "@htcoaching/contracts";
 import Monitor from "lucide-react-native/icons/monitor";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { useRef } from "react";
-import { AccessibilityInfo, Alert, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import type { Session } from "../auth/session";
 import { type, useTheme } from "../theme";
 import { Action, Loading, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 
 const platform = { web: "Trình duyệt web", ios: "Ứng dụng iPhone", android: "Ứng dụng Android" };
 

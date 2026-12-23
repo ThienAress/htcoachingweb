@@ -1,6 +1,7 @@
 import Check from "lucide-react-native/icons/check";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { type, useTheme } from "../theme";
+import { Text } from "../ui/Text";
 
 type Props = { label: string; tone: "assigned" | "pass" | "fail"; inline?: boolean; check?: boolean };
 

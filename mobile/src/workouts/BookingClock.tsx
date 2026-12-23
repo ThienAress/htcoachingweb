@@ -1,12 +1,13 @@
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { maskTime } from "../coach/time";
 import { size, type, useTheme } from "../theme";
 import { Input } from "../ui/Inputs";
 import { IconButton } from "../ui/Surfaces";
 import { clockTime, conflict, minutes, startError, type Interval } from "./bookingTime";
+import { Text } from "../ui/Text";
 
 type Props = {
   day: string;
@@ -78,13 +79,13 @@ export function BookingClock({
           const expired = !!startError(day, time, now);
           const locked = !ready || disabled || taken || expired;
           const active = time === start && !locked;
-          const tint = active ? c.white : locked ? c.secondary : c.text;
+          const tint = active ? c.onPicked : locked ? c.secondary : c.text;
           return (
             <Pressable key={time} accessibilityRole="button" accessibilityLabel={time}
               accessibilityHint={taken ? "HLV đã có lịch" : undefined}
               accessibilityState={{ disabled: locked, selected: active }} disabled={locked}
               onPress={() => onStart(time)} style={[styles.time, { flexBasis: columns === 4 ? "22%" : "46%",
-                backgroundColor: active ? c.ink : taken ? "transparent" : c.muted }]}>
+                backgroundColor: active ? c.picked : taken ? "transparent" : c.muted }]}>
               <Text style={[taken ? type.body : type.label, { color: tint, fontSize: 16,
                 textDecorationLine: taken ? "line-through" : "none", opacity: expired && !taken ? 0.6 : 1 }]}
                 onLayout={value === 360 ? event => setHourWidth(event.nativeEvent.layout.width) : undefined}>

@@ -3,11 +3,12 @@ import Camera from "lucide-react-native/icons/camera";
 import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import Pencil from "lucide-react-native/icons/pencil";
 import ScanLine from "lucide-react-native/icons/scan-line";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import { useMealLaunch } from "../meals/MealLaunch";
 import { font, type, useTheme } from "../theme";
 import { ListRow, SlideIn } from "./Surfaces";
+import { Text } from "./Text";
 import { meal } from "./welcomeArt";
 
 export function MealCover() {

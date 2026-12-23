@@ -1,6 +1,7 @@
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { font, type, useTheme } from "../theme";
+import { Text } from "../ui/Text";
 
 export type Change = { text: string; good: boolean };
 

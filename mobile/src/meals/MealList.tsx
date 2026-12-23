@@ -6,7 +6,7 @@ import { IconButton } from "../ui/Surfaces";
 import Pencil from "lucide-react-native/icons/pencil";
 import Clock from "lucide-react-native/icons/clock";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { hour } from "../ui/dates";
 import { amount } from "../ui/Nutrition";
@@ -18,6 +18,7 @@ import type { Editor } from "./MealCapture";
 import { MealPhoto } from "./MealPhoto";
 import type { MealQueue } from "./queue";
 import type { Job, MealJob } from "./storage";
+import { Text } from "../ui/Text";
 
 const labels = { eaten: "Đã ăn", skipped: "Bỏ bữa", changed: "Đã điều chỉnh" };
 
@@ -54,7 +55,7 @@ function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
       {entry.description ? <Text style={[type.body, { color: c.secondary }]}>{entry.description}</Text> : null}
       {entry.actualFoods.map(item => (
         <Text style={[type.body, { color: c.secondary }]} key={item.foodId}>
-          {item.label} · {amount(item.amountGrams)} g
+          {item.label}: {amount(item.amountGrams)} g
         </Text>
       ))}
       {entry.note ? <Text style={type.small}>{entry.note}</Text> : null}
@@ -69,7 +70,7 @@ function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
         {edit && <Pencil size={16} color={c.secondary} />}
       </View>
       {eaten && <Text style={type.small}>
-        Đạm {amount(eaten.protein)} g · Tinh bột {amount(eaten.carb)} g · Béo {amount(eaten.fat)} g
+        Đạm {amount(eaten.protein)} g, tinh bột {amount(eaten.carb)} g, béo {amount(eaten.fat)} g
       </Text>}
     </>
   );

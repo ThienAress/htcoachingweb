@@ -1,9 +1,10 @@
 import type { DailyHabit, HabitCreateRequest } from "@htcoaching/contracts";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { Chip, Input, Toggle } from "../ui/Inputs";
+import { Text } from "../ui/Text";
 
 const categories = [
   ["recovery", "Phục hồi"], ["nutrition", "Dinh dưỡng"], ["movement", "Vận động"],

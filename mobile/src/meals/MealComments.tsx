@@ -4,7 +4,7 @@ import { randomUUID } from "expo-crypto";
 import MessageCircle from "lucide-react-native/icons/message-circle";
 import Send from "lucide-react-native/icons/send";
 import { useRef, useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { CoachComment, CoachComposer } from "../coach/CommentParts";
@@ -17,6 +17,7 @@ import { Input } from "../ui/Inputs";
 import { IconButton, Sheet } from "../ui/Surfaces";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
 import { Field } from "./fields";
+import { Text } from "../ui/Text";
 
 type Edit = { item: CoachingComment; remove: boolean };
 
@@ -105,7 +106,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
                 {workout && coachName && (item.isMine || item.actorRole === "trainer") ? (
                   <Avatar name={item.isMine ? profile.name : coachName} size={40} soft={item.isMine} />
                 ) : (
-                  <View style={{ backgroundColor: c.ink, width: workout ? 40 : 32, height: workout ? 40 : 32, borderRadius: 20,
+                  <View style={{ backgroundColor: c.panel, width: workout ? 40 : 32, height: workout ? 40 : 32, borderRadius: 20,
                     alignItems: "center", justifyContent: "center" }}>
                     <MessageCircle color={c.white} size={18} />
                   </View>

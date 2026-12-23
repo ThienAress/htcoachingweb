@@ -1,8 +1,9 @@
 import type { BodyAssessment } from "@htcoaching/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 import { font, type, useTheme } from "../theme";
 import type { Change } from "./Metric";
+import { Text } from "../ui/Text";
 
 export type Region = keyof BodyAssessment["segments"];
 export const regions = [
@@ -51,12 +52,12 @@ export function BodyRegions({ selected, onSelect, value, change }: Props) {
           return (
             <Pressable key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
               accessibilityValue={{ text: value(key) + (moved ? ", " + moved.text : "") }} onPress={() => onSelect(key)}
-              style={[styles.option, { backgroundColor: on ? c.ink : c.muted }]}>
+              style={[styles.option, { backgroundColor: on ? c.picked : c.muted }]}>
               <View style={styles.line}>
-                <Text style={[styles.name, { color: on ? c.white : c.text }]}>{label}</Text>
-                <Text style={[styles.amount, { color: on ? c.white : c.text }]}>{value(key)}</Text>
+                <Text style={[styles.name, { color: on ? c.onPicked : c.text }]}>{label}</Text>
+                <Text style={[styles.amount, { color: on ? c.onPicked : c.text }]}>{value(key)}</Text>
               </View>
-              {moved && <Text style={[type.small, { color: on ? c.white : moved.good ? c.success : c.secondary }]}>{moved.text}</Text>}
+              {moved && <Text style={[type.small, { color: on ? c.onPicked : moved.good ? c.success : c.secondary }]}>{moved.text}</Text>}
             </Pressable>
           );
         })}

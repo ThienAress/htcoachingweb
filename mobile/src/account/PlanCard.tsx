@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { font, type, useTheme } from "../theme";
+import { Text } from "../ui/Text";
 
 /** Số buổi còn lại của các gói đang tập. Chưa có gói hoặc chưa tải được thì không chiếm chỗ. */
 export function PlanCard() {
@@ -14,7 +15,7 @@ export function PlanCard() {
   if (!active.length) return null;
   const left = active.reduce((sum, item) => sum + (item.sessions ?? 0), 0);
   return (
-    <View style={[styles.card, { backgroundColor: c.ink }]} accessible>
+    <View style={[styles.card, { backgroundColor: c.panel }]} accessible>
       <View style={styles.name}>
         <Text style={[type.body, { color: c.silver }]}>{active.length > 1 ? active.length + " gói đang tập" : "Gói đang tập"}</Text>
         <Text style={[type.heading, { color: c.white }]}>{active.map(item => item.package).join(", ")}</Text>

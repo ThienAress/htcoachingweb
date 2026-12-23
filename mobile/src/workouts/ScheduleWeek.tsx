@@ -2,7 +2,7 @@ import type { TrainingBooking } from "@htcoaching/contracts";
 import { router } from "expo-router";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
 import { readable } from "../ui/Catalog";
 import { dateTime, shiftDateKey } from "../ui/dates";
@@ -12,6 +12,7 @@ import { displayDay, exerciseType, monday, trainerLabel } from "./labels";
 import { usePlanForDay } from "./usePlanForDay";
 import { useTrainingNow } from "./useTrainingNow";
 import { WorkoutTag } from "./WorkoutTag";
+import { Text } from "../ui/Text";
 
 export function WeekHeader({ start, today, change }: {
   start: string; today: string; change: (day: string) => void;

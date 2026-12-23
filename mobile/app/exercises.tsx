@@ -7,13 +7,14 @@ import Funnel from "lucide-react-native/icons/funnel";
 import Search from "lucide-react-native/icons/search";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { type, useTheme } from "../src/theme";
 import { Catalog, readable, sessionRead } from "../src/ui/Catalog";
 import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action } from "../src/ui/controls";
 import { Chip, Input } from "../src/ui/Inputs";
 import { BottomSheet, IconButton } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { Difficulty, ExerciseThumbnail } from "../src/workouts/ExerciseMedia";
 import { ExerciseSuggestion } from "../src/workouts/ExerciseSuggestion";
 import { muscleLabel } from "../src/workouts/labels";
@@ -79,7 +80,7 @@ function LibraryLinks() {
   return (
     <View style={{ gap: 12, paddingTop: 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Tạo lịch tập PDF"
-        onPress={() => router.push("/workout-planner")} style={[styles.planner, { backgroundColor: c.ink }]}>
+        onPress={() => router.push("/workout-planner")} style={[styles.planner, { backgroundColor: c.panel }]}>
         <ClipboardList size={26} color={c.brand} />
         <View style={{ flex: 1 }}>
           <Text style={[type.heading, { fontSize: 16, color: c.white }]}>Tạo lịch tập của bạn</Text>
@@ -141,8 +142,8 @@ export default function ExerciseLibrary() {
                 </IconButton>
               )} />
             <IconButton label="Bộ lọc" selected={!!selected.length} onPress={() => setExpanded(true)}
-              style={[styles.filter, !!selected.length && { backgroundColor: c.ink }]}>
-              <Funnel size={22} color={selected.length ? c.white : c.text} />
+              style={[styles.filter, !!selected.length && { backgroundColor: c.picked }]}>
+              <Funnel size={22} color={selected.length ? c.onPicked : c.text} />
             </IconButton>
           </View>
           <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}

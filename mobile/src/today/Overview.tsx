@@ -6,7 +6,7 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import MessageCircle from "lucide-react-native/icons/message-circle";
 import ScanLine from "lucide-react-native/icons/scan-line";
 import TrendingUp from "lucide-react-native/icons/trending-up";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../auth/member";
 import { font, size, type, useTheme } from "../theme";
 import { readable } from "../ui/Catalog";
@@ -15,6 +15,7 @@ import { hour, vietnamDateKey } from "../ui/dates";
 import { amount } from "../ui/Nutrition";
 import { layout } from "../ui/QueryContent";
 import { ListRow, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { Meter } from "../ui/Tracking";
 import { exerciseType, muscleLabel } from "../workouts/labels";
 import { SessionArt } from "./SessionArt";
@@ -108,7 +109,7 @@ function Tasks({ day }: { day: Today }) {
       </Sheet>
       {coachNote && (
         <ListRow flat title="Nhận xét của HLV" hint={coachNote.body} style={{ paddingVertical: 0, marginHorizontal: 4 }}
-          leading={<View style={[styles.avatar, { backgroundColor: c.ink }]}><MessageCircle color={c.white} size={22} /></View>}
+          leading={<View style={[styles.avatar, { backgroundColor: c.panel }]}><MessageCircle color={c.white} size={22} /></View>}
           onPress={mealsOpen} />
       )}
     </>
@@ -142,7 +143,7 @@ export function Overview({ day }: { day: Today }) {
             <SessionArt />
             <Text style={[type.title, styles.exercise, { color: c.white }]}>{exerciseType(schedule.exerciseType)}</Text>
             <Text style={[type.body, { color: c.white }]}>
-              {schedule.startTime}–{schedule.endTime}{schedule.notes && " · " + schedule.notes}
+              {schedule.startTime} đến {schedule.endTime}{schedule.notes && ", " + schedule.notes}
             </Text>
           </Pressable>
         </View>

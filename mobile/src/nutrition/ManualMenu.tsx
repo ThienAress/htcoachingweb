@@ -4,7 +4,7 @@ import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { Chip, GramStepper, Input } from "../ui/Inputs";
@@ -13,6 +13,7 @@ import { IconButton } from "../ui/Surfaces";
 import { FoodPicker } from "./FoodPicker";
 import { SaveDraft } from "./SaveDraft";
 import { decimal, macroText } from "./targets";
+import { Text } from "../ui/Text";
 
 type Portion = { id: string; label: string; nutrients: MealTotals; grams: string };
 type DraftMeal = { name: string; foods: Portion[]; type: SavedPlanRequest["meals"][number]["type"] };

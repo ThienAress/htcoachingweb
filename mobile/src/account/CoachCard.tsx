@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { useClientRead } from "../coach/clientQueries";
 import { useCheckinQuery } from "../coach/queries";
 import { font, type, useTheme } from "../theme";
 import { vietnamDateKey } from "../ui/dates";
+import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 
 function Figure({ value, label }: { value?: number; label: string }) {
@@ -37,7 +38,7 @@ export function CoachCard() {
   const { clientsEnabled, checkinEnabled } = useMember();
   if (!clientsEnabled && !checkinEnabled) return null;
   return (
-    <View style={[styles.card, { backgroundColor: c.ink }]}>
+    <View style={[styles.card, { backgroundColor: c.panel }]}>
       {clientsEnabled && <Clients />}
       {clientsEnabled && checkinEnabled && <View style={{ width: 1, backgroundColor: c.ink3 }} />}
       {checkinEnabled && <Checkins />}

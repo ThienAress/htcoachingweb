@@ -2,7 +2,7 @@ import type { Progress } from "@htcoaching/contracts";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { measures } from "../journal/weekly";
 import { goals, optionIndex, optionValue, ratings, type Rating } from "../journal/wellness";
 import { type, useTheme } from "../theme";
@@ -10,6 +10,7 @@ import { ListRow, Sheet } from "../ui/Surfaces";
 import { amountLabel, changeLabel, dayLabel, headLabel, withUnit } from "./chart";
 import { MetricHead, MetricRow, type Change } from "./Metric";
 import { TrendChart } from "./TrendChart";
+import { Text } from "../ui/Text";
 
 type Body = Progress["bodyProgress"];
 type Slots = { children?: ReactNode; onPick?: () => void };

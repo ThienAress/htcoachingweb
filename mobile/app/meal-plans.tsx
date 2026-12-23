@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import Plus from "lucide-react-native/icons/plus";
 import Utensils from "lucide-react-native/icons/utensils";
 import { useRef, useState, type ComponentRef } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Modal, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
 import { PlanMeals } from "../src/nutrition/PlanMeals";
 import { targetKey } from "../src/nutrition/targets";
@@ -14,6 +14,7 @@ import { Action, Page } from "../src/ui/controls";
 import { EnergyCard } from "../src/ui/Nutrition";
 import { Pager } from "../src/ui/QueryContent";
 import { Header, ListRow, Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
 import { useReducedMotion } from "../src/ui/useAccessibility";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 
@@ -63,7 +64,6 @@ function SavedPlans({ close }: { close?: () => void }) {
 
 function TodayPlans() {
   const { session, profile } = useMember();
-  const c = useTheme();
   const reduced = useReducedMotion();
   const today = useVietnamToday();
   const [saved, setSaved] = useState(false);
@@ -86,8 +86,8 @@ function TodayPlans() {
           {(!query.isPending || energy) && (
             <EnergyCard large value={energy}
               label={energy && !goal ? "Tổng thực đơn hôm nay" : "Năng lượng cần mỗi ngày (TDEE)"}>
-              <Action label={goal ? "Tính lại TDEE" : "Tính TDEE"} small tone="ink"
-                style={{ backgroundColor: c.ink3 }} onPress={calculate} />
+              <Action label={goal ? "Tính lại TDEE" : "Tính TDEE"} small tone="dark"
+                onPress={calculate} />
             </EnergyCard>
           )}
           {day && (

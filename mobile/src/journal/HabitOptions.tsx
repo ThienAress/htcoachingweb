@@ -1,9 +1,10 @@
 import type { DailyHabit } from "@htcoaching/contracts";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { scheduleText } from "./schedule";
+import { Text } from "../ui/Text";
 
 type Props = {
   habit: DailyHabit; self: boolean; disabled: boolean; markDisabled: boolean; needsReason: boolean; pending: boolean;

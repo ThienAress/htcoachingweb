@@ -19,7 +19,7 @@ export function Difficulty({ value }: { value: number }) {
     <View accessible accessibilityRole="image" accessibilityLabel={"Độ phức tạp " + value + " trên 5"}
       style={{ flexDirection: "row", gap: 3 }}>
       {[1, 2, 3, 4, 5].map(level => (
-        <View key={level} style={[styles.bar, { backgroundColor: value >= level ? c.primary : c.silver }]} />
+        <View key={level} style={[styles.bar, { backgroundColor: value >= level ? c.primary : c.unlit }]} />
       ))}
     </View>
   );

@@ -33,7 +33,7 @@ it("Hôm nay tải lại sau lỗi, đúng thứ tự, xem ngày kế và ngày 
   expect(await screen.findByText("Chưa mở được ngày này.")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Deadlift")).toBeVisible();
-  expect(screen.getByText(/09:00–10:00 · Tại phòng tập/)).toBeVisible();
+  expect(screen.getByText(/09:00 đến 10:00, Tại phòng tập/)).toBeVisible();
   expect(screen.getByText(/Một phần dữ liệu/)).toBeVisible();
   expect(screen.getByText(/75%/)).toBeVisible();
   expect(screen.getByText("Đang thực hiện")).toBeVisible();

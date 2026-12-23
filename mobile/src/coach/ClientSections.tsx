@@ -1,6 +1,6 @@
 import type { CoachClientOverview } from "@htcoaching/contracts";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { measures } from "../journal/weekly";
 import { goals, ratings } from "../journal/wellness";
 import { dayLabel, withUnit } from "../progress/chart";
@@ -8,6 +8,7 @@ import { Compliance } from "../progress/Compliance";
 import { BodyCharts } from "../progress/ProgressCharts";
 import { type, useTheme } from "../theme";
 import { ListRow, Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
 import { WorkoutTag } from "../workouts/WorkoutTag";
 import { weekdays } from "./time";
 
