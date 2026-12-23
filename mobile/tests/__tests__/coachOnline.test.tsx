@@ -188,7 +188,7 @@ it("xóa cả ngày thì cảnh báo mất phần khách đã gửi", async () =
   await tap("Xác nhận: Xóa");
   expect(await screen.findByText("Đã xóa bài tập " + dayLabel(today) + ".")).toBeVisible();
   expect(calls).toMatchObject([{ method: "DELETE", path: day(today) }]);
-  expect(screen.getByText("Chưa giao ngày nào cho Đặng Bảo Anh. Bấm Soạn bài để bắt đầu.")).toBeVisible();
+  expect(await screen.findByText("Chưa giao ngày nào cho Đặng Bảo Anh. Bấm Soạn bài để bắt đầu.")).toBeVisible();
 });
 
 it("đổi ngày hoặc rời màn khi đang soạn thì hỏi trước, chưa sửa gì thì đi luôn", async () => {
