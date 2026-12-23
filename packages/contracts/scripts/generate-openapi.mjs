@@ -433,6 +433,17 @@ paths["/f1-customers/{id}/assessment"] = {
   get: operation("f1_customer.assessment", bearer, "f1AssessmentResponse", null, contracts.workoutParams),
   put: operation("f1_customer.save_assessment", bearer, "f1AssessmentResponse", "f1AssessmentRequest", contracts.workoutParams),
 };
+paths["/f1-customers/{id}/photos"] = {
+  get: operation("f1_customer.photos", bearer, "f1PhotosResponse", null, contracts.workoutParams),
+};
+paths["/f1-customers/{id}/photos/{view}"] = {
+  put: operation("f1_customer.save_photo", bearer, "f1PhotosResponse", null, contracts.f1PhotoParams),
+  delete: operation("f1_customer.delete_photo", bearer, "f1PhotosResponse", null, contracts.f1PhotoParams),
+};
+paths["/f1-customers/{id}/photos/{view}"].put.requestBody = onePhoto;
+paths["/f1-customers/{id}/photos/{view}/url"] = {
+  get: operation("f1_customer.photo", bearer, "mealPhotoUrlResponse", null, contracts.f1PhotoParams),
+};
 paths["/f1-customers/{id}/report"] = {
   get: operation("f1_customer.report", bearer, "f1ReportResponse", null, contracts.workoutParams),
   post: operation("f1_customer.create_report", bearer, "f1ReportResponse", "f1ReportRequest", contracts.workoutParams),

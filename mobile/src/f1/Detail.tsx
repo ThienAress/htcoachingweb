@@ -127,10 +127,11 @@ export function Detail({ id, message, say, close }: Props) {
     active.current = true;
     mutation.mutate(customer);
   }
-  function openReport() {
+  function open(part: { report: true } | { photos: true }) {
     say();
-    setWork({ report: true });
+    setWork(part);
   }
+  const openReport = () => open({ report: true });
   function reviewed(customer: F1Customer) {
     setWork({ review: undefined });
     cache.setQueryData(["f1-customers", profile.id, id, "detail"], customer);
@@ -183,9 +184,10 @@ export function Detail({ id, message, say, close }: Props) {
                 </View>
                 {stage !== "intake" && (
                   <View style={{ gap: 12 }}>
-                    <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>Xem lại</Text>
+                    <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>Hồ sơ đánh giá</Text>
                     <View style={{ borderRadius: 20, backgroundColor: c.muted }}>
                       <ListRow title="Khảo sát" label="Xem lại khảo sát" busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />
+                      <ListRow divider title="Ảnh tư thế" label="Mở ảnh tư thế" disabled={busy} onPress={() => open({ photos: true })} />
                       {analysed(stage) && testPermission && !hold && (
                         <ListRow divider title="Đánh giá thể chất" label="Xem lại đánh giá thể chất" busy={assess.isPending} disabled={busy}
                           onPress={() => run(assess, customer)} />

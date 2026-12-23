@@ -36,7 +36,7 @@ export function coachMember(rights = trainer) {
     if (path === "/me") return ok({ ...profile, role });
     if (path === "/coach-capabilities") return capabilities();
     if (path === "/auth/sessions") return sessions();
-    return fetchImpl(path, init.method, init.body ? JSON.parse(String(init.body)) : undefined, init.headers);
+    return fetchImpl(path, init.method, typeof init.body === "string" ? JSON.parse(init.body) : init.body, init.headers);
   });
   const store = {
     read: jest.fn(async () => "r0"), save: jest.fn(async (_token: string) => {}), clear: jest.fn(async () => {}),
