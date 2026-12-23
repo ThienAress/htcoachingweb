@@ -33,6 +33,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: process.env.EXPO_PUBLIC_ANDROID_PACKAGE || "com.example.htcoaching",
+      adaptiveIcon: {
+        foregroundImage: "./assets/images/icon-android.png",
+        monochromeImage: "./assets/images/icon-mot-mau.png",
+        backgroundColor: "#111111",
+      },
     },
     plugins: [
       ...(config.plugins ?? []),
