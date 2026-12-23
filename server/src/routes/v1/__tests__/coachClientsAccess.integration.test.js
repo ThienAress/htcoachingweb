@@ -84,7 +84,11 @@ it("loại xung đột và tự xem, chặn HLV khác, khách hết buổi và g
   expect((await read(root + dayQuery)).status).toBe(404);
   await Order.updateOne({ _id: order.id }, { status: "pending" });
   await User.updateOne({ _id: f.user.id }, { name: "0912345678" });
-  expect(data(await read(), coachClientsResponse)).toEqual([{ id: f.user.id, name: "Khách hàng" }]);
+  const { sessions } = await Order.findById(f.order.id);
+  expect(data(await read(), coachClientsResponse)).toEqual([{ id: f.user.id, name: "Khách hàng", sessions }]);
+  const second = await assign(f.user, f.trainer);
+  expect(data(await read(), coachClientsResponse)).toMatchObject([{ sessions: sessions + 5 }]);
+  await Order.deleteOne({ _id: second.id });
   await f.endCoaching();
   expect(data(await read(), coachClientsResponse)).toEqual([]);
   for (const path of [dayQuery, "/workout-plans", "/workout-plans/" + f.order.id, "/body-assessments"]) {

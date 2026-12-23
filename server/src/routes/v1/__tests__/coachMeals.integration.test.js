@@ -146,6 +146,7 @@ it("chỉ trả bữa đã ăn thuộc báo cáo dinh dưỡng đã gửi, phân
   expect(selected.body.data.items).toEqual([{
     id: journal.id, clientId: client.id, clientName: client.name, dateKey, isRead: null,
     submittedAt: journal.nutrition.submittedAt.toISOString(), meals: ["Bún riêu", "Bữa trưa"],
+    photos: [{ id: photo.id, name: "Bún riêu", url: "https://media.invalid/photo" }], dailyTotals: totals,
   }]);
   expect((await coach.get("?clientId=" + different.id)).body.data.total).toBe(0);
   expect((await coach.get("/x")).body.code).toBe("INVALID_COACH_MEAL_ID");
@@ -157,7 +158,9 @@ it("chỉ trả bữa đã ăn thuộc báo cáo dinh dưỡng đã gửi, phân
   const data = coachMealResponse.parse(detail.body).data;
   expect(data).toMatchObject({ id: journal.id, canReadComments: true, dailyTotals: totals });
   expect(data.entries).toHaveLength(2);
-  expect(data.entries[0]).toMatchObject({ name: "Bún riêu", photoId: photo.id, description: "Thêm rau" });
+  expect(data.target).toBeNull();
+  expect(data.entries[0]).toMatchObject({ name: "Bún riêu", photoId: photo.id, description: "Thêm rau", calories: null });
+  expect(data.entries[1]).toMatchObject({ calories: totals.calories, recordedAt: expect.stringMatching(/Z$/) });
   expect(data.entries[1].foods).toEqual([{ label: "Cá kho", amountGrams: 110, nutrition: totals }]);
   expect(JSON.stringify([first.body, detail.body])).not.toMatch(/email|phone|note|Ghi chú riêng|Bí mật|Bữa bỏ qua|storageKey|trainerId|@example/i);
 });
@@ -223,6 +226,64 @@ it("chỉ đánh dấu thông báo dinh dưỡng đúng người nhận và đú
   }
   expect((await coach.get(path)).body.data.isRead).toBe(true);
   expect(await InAppNotification.countDocuments({ readAt: null })).toBe(2);
+});
+
+it("lọc báo cáo chưa xem theo thông báo mới nhất của từng ngày và chỉ của khách đang phụ trách", async () => {
+  const older = await report(client, "2026-12-15");
+  const stranger = await account("Hà");
+  await assign(stranger, other);
+  const foreign = await report(stranger);
+  const tell = (targetId, readAt = null) => createInAppNotification({
+    recipientId: coach.id, type: "nutrition_submitted", actorId: client.id, clientId: client.id, contextDateKey: dateKey,
+    targetId, targetType: "daily_journal", dedupeKey: randomUUID(),
+  }).then(() => readAt && InAppNotification.updateMany({ targetId, readAt: null }, { readAt }));
+  const unread = async (query = "") => coachMealFeedResponse.parse((await coach.get("?unread=1" + query)).body).data;
+  expect(await unread()).toMatchObject({ total: 0, unread: 0, items: [] });
+  await tell(foreign.id);
+  await tell(older.id);
+  await notice(coach.id);
+  await notice(coach.id);
+  expect(await unread()).toMatchObject({ total: 2, unread: 2 });
+  expect(await unread("&dateKey=2026-12-15")).toMatchObject({ total: 1, unread: 1, items: [{ id: older.id, isRead: false }] });
+  // Khách gửi lại nên còn một thông báo cũ chưa đọc, HLV đã xem bản mới nhất.
+  await coach.post(path + "/read");
+  expect(await InAppNotification.countDocuments({ targetId: journal.id, readAt: null })).toBe(1);
+  expect((await unread()).items.map(item => item.id)).toEqual([older.id]);
+  const all = coachMealFeedResponse.parse((await coach.get()).body).data;
+  expect(all).toMatchObject({ total: 2, unread: 1, items: [{ id: journal.id, isRead: true }, { id: older.id }] });
+  expect((await coach.get("?unread=0")).status).toBe(400);
+});
+
+it("danh sách chỉ kèm tối đa ba ảnh đúng khách, đúng bữa đã ăn và vẫn mở được khi kho ảnh lỗi", async () => {
+  const picture = (extra = {}) => MealPhoto.create({
+    userId: client.id, clientKey: randomUUID(), status: "attached", dateKey: "2026-12-14", entryId: randomUUID(),
+    storageKey: newMealStorageKey(), width: 320, height: 240, bytes: 1234, readyAt: new Date(), ...extra,
+  });
+  const good = await Promise.all(Array.from({ length: 3 }, () => picture()));
+  const wrong = [await picture({ userId: other.id }), await picture({ dateKey: "2026-12-11" }),
+    await picture({ status: "pending" })];
+  const eat = item => entry({ photoId: item.id, entryId: item.entryId });
+  await report(client, "2026-12-14", [entry({ status: "skipped", photoId: photo.id }), ...good.map(eat), eat(await picture())]);
+  await report(client, "2026-12-13", [...wrong.slice(0, 2).map(eat), entry({ photoId: wrong[2].id })]);
+  const day = async key => coachMealFeedResponse.parse((await coach.get("?dateKey=" + key)).body).data.items[0];
+  expect((await day("2026-12-14")).photos.map(item => item.id)).toEqual(good.map(item => item.id));
+  expect((await day("2026-12-13")).photos).toEqual([]);
+  sign.mockRejectedValue(new Error("Kho ảnh bận"));
+  try {
+    expect(await day("2026-12-14")).toMatchObject({ photos: [], meals: Array(4).fill("Bún riêu") });
+  } finally {
+    sign.mockImplementation(async () => "https://media.invalid/photo");
+  }
+  expect((await other.get()).body.data.total).toBe(0);
+});
+
+it("trả mục tiêu của thực đơn được giao trong báo cáo ngày", async () => {
+  const plan = { protein: 120, carb: 180, fat: 50, calories: 1650 };
+  await DailyJournal.updateOne({ _id: journal.id }, { "nutrition.assignment": {
+    savedMealPlanId: order.id, lineageKey: randomUUID(), version: 1, titleSnapshot: "Giảm mỡ",
+    assignedAt: new Date(), totalsSnapshot: plan,
+  } });
+  expect(coachMealResponse.parse((await coach.get(path)).body).data.target).toEqual(plan);
 });
 
 it("chung luồng ngày, gửi đồng thời chỉ tạo một nhận xét, thông báo và push", async () => {

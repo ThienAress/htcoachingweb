@@ -2,7 +2,7 @@ import { weeklyMeasurements } from "@htcoaching/contracts";
 import TrainingSchedule from "../models/TrainingSchedule.js";
 import { getVietnamDateKey } from "../utils/dateKey.js";
 import { listBodyAssessments } from "./bodyAssessmentRead.service.js";
-import { clientNames, coachClientName, coachNutrition, requireCoachMeal } from "./coachMealFeed.service.js";
+import { clientNames, coachClientName, coachNutrition, coachRoster, requireCoachMeal } from "./coachMealFeed.service.js";
 import { listTrainerClientHabits } from "./coachingHabitRead.service.js";
 import { customerHabit } from "./customerJournal.service.js";
 import { assessmentsView, progressView } from "./customerProgress.service.js";
@@ -17,8 +17,8 @@ const unavailable = () => Object.assign(new Error(), { status: 404, code: "COACH
 const clientView = (id, name) => ({ id: String(id), name: coachClientName(name) });
 
 export async function listCoachClients(actor) {
-  const names = await clientNames(actor);
-  return Array.from(names, ([id, name]) => clientView(id, name))
+  const roster = await coachRoster(actor);
+  return roster.map(({ id, name, sessions }) => ({ ...clientView(id, name), sessions }))
     .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.id.localeCompare(b.id));
 }
 

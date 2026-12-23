@@ -10,7 +10,8 @@ it("hồ sơ chỉ có tám chỉ số web hiển thị, loại chi tiết riên
   expect(coachClientJournal.safeParse(journal).success).toBe(true);
   expect(coachClientJournal.safeParse({ ...journal, wellness: { ...wellness, painArea: "riêng" } }).success).toBe(false);
   expect(coachClientJournal.safeParse({ ...journal, private: "riêng" }).success).toBe(false);
-  const client = { name: "An", id: "a".repeat(24) };
+  const client = { name: "An", id: "a".repeat(24), sessions: 8 };
+  expect(coachClientsResponse.safeParse({ success: true, data: [client] }).success).toBe(true);
   for (const extra of [{ email: "x@example.com" }, { phone: "123456789" }]) {
     expect(coachClientsResponse.safeParse({ success: true, data: [{ ...client, ...extra }] }).success).toBe(false);
   }
