@@ -84,7 +84,8 @@ it.each([
     index: () => null, "training-schedule": TrainingSchedule,
   }, { initialUrl: "/training-schedule?dateKey=2030-01-02" });
   await fireEvent.press(await screen.findByLabelText("Tuần sau"));
-  await fireEvent.press(await screen.findByLabelText("Hủy lịch"));
+  await fireEvent.press(await screen.findByLabelText("Buổi bạn tự đặt, Thứ Tư 09/01, 18:00"));
+  await fireEvent.press(await screen.findByLabelText("Hủy buổi này"));
   expect(await screen.findByLabelText("Xác nhận hủy lịch")).toBeVisible();
   await testRouter.navigate("/");
   await testRouter.push("/training-schedule?dateKey=" + dateKey);

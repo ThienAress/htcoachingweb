@@ -1,9 +1,9 @@
 import type { TrainingBooking } from "@htcoaching/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useId, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { useId, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useMember } from "../auth/AuthGate";
 import { font, type, useTheme } from "../theme";
@@ -11,6 +11,8 @@ import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
 import { Skeleton } from "../ui/controls";
 import { dayTitle, hour, shiftDateKey } from "../ui/dates";
 import { useVietnamToday } from "../ui/useVietnamToday";
+import { useTrainingNow } from "./useTrainingNow";
+import { usePlanForDay } from "./usePlanForDay";
 import { exerciseType, monday, trainerLabel } from "./labels";
 
 const weekdays = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -30,7 +32,7 @@ function useWeek(start: string, enabled: boolean) {
 
 export function UpcomingSession() {
   const today = useVietnamToday();
-  const [now, setNow] = useState(() => hour.format(new Date()));
+  const now = hour.format(useTrainingNow());
   const start = monday(today);
   const week = useWeek(start, true);
   const data = readable(week);
@@ -38,16 +40,6 @@ export function UpcomingSession() {
   const nextWeek = useWeek(shiftDateKey(start, 7), !!data && !current);
   const next = readable(nextWeek);
   const booking = current ?? (next && nearestSession(next.items, today, now));
-
-  useEffect(() => {
-    const update = () => setNow(hour.format(new Date()));
-    const timer = setInterval(update, 30_000);
-    const subscription = AppState.addEventListener("change", update);
-    return () => {
-      clearInterval(timer);
-      subscription.remove();
-    };
-  }, []);
 
   if (week.isPending || (data && !current && nextWeek.isPending)) return <Skeleton height={300} radius={26} />;
   return (
@@ -60,27 +52,11 @@ export function UpcomingSession() {
 }
 
 function SessionCard({ booking }: { booking?: TrainingBooking }) {
-  const { profile, session } = useMember();
-  const cache = useQueryClient();
   const c = useTheme();
   const gradient = useId().replace(/:/g, "");
   const [height, setHeight] = useState(300);
   const day = booking?.occurrenceDateKey;
-  const query = useQuery({
-    ...sessionRead, queryKey: ["workout-plans", profile.id, "day", day], enabled: !!day,
-    queryFn: async ({ signal }) => {
-      // Máy chủ trả giáo án từ mới tới cũ. Dừng ngay khi qua ngày cần tìm.
-      for (let page = 1; day && !signal.aborted; page++) {
-        const result = await cache.fetchQuery({
-          ...sessionRead, queryKey: ["workout-plans", profile.id, page], queryFn: () => session.workouts.plans(page),
-        });
-        const match = result.items.find(item => item.dateKey === day);
-        if (match) return match;
-        if (!result.items.length || page * result.limit >= result.total || result.items.at(-1)!.dateKey < day) break;
-      }
-      return null;
-    },
-  });
+  const query = usePlanForDay(day);
   const plan = readable(query);
   const title = plan?.title || (booking ? exerciseType(booking.exerciseType) : "Sẵn sàng tập luyện?");
   const action = plan ? "Xem giáo án" : booking ? "Xem lịch tập" : "Đặt lịch tập";

@@ -141,7 +141,7 @@ export default function TrainingScreen() {
         </IconButton>
       } />
       <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.content}>
-        {width > 0 ? <UpcomingSession /> : <Skeleton height={300} radius={26} />}
+        {(data || query.isPending) && (width > 0 && data ? <UpcomingSession /> : <Skeleton height={300} radius={26} />)}
         {(query.isPending || query.error) && <ReadStatus query={query} loading="Đang tải lịch sử tập luyện…" />}
         {data && (
           <View style={{ gap: 12 }}>

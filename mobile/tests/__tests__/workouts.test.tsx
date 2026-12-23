@@ -157,7 +157,8 @@ it("đổi lịch tự đặt theo phiên bản và không báo trống khi tả
     return ok({ ...week, startDateKey: monday, items: [row] });
   });
   if (monday !== startDateKey) await click("Tuần sau");
-  await click("Đổi lịch");
+  await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*09:00$/));
+  await click("Đổi giờ");
   expect(await screen.findByText("Vui lòng thử lại.")).toBeVisible();
   expect(screen.getByLabelText("Kiểm tra lịch")).toBeDisabled();
   await click("Thử lại");
@@ -179,13 +180,16 @@ it("đổi tuần và xác nhận hủy, gửi đúng phiên bản", async () =>
     if (method === "DELETE") return ok({ id, occurrenceDateKey: today, idempotentReplay: false });
     return ok({ ...week, items: path.endsWith(startDateKey) ? [row] : [] });
   });
+  await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*18:00$/));
   expect(await screen.findByText("Sân sau")).toBeVisible();
-  expect(screen.getByLabelText("Đổi lịch")).toBeDisabled();
+  expect(screen.getByLabelText("Đổi giờ")).toBeDisabled();
+  await click("Đóng");
   await click("Tuần sau");
   expect(await screen.findByText("Tuần này chưa có lịch tập.")).toBeVisible();
   await click("Tuần này");
-  await waitFor(() => expect(screen.getByLabelText("Hủy lịch")).toBeEnabled());
-  await click("Hủy lịch");
+  await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*18:00$/));
+  await waitFor(() => expect(screen.getByLabelText("Hủy buổi này")).toBeEnabled());
+  await click("Hủy buổi này");
   await click("Xác nhận hủy lịch");
   expect(await screen.findByText("Đã hủy lịch tập.")).toBeVisible();
   expect(send).toHaveBeenCalledWith(expect.stringContaining("/training-bookings/" + id), expect.objectContaining({

@@ -125,13 +125,15 @@ export function SlideIn({ children, style, reduced }: Container & { reduced: boo
   );
 }
 
-export function BottomSheet({ children, close, label }: Container & { close: () => void; label: string }) {
+export function BottomSheet({ children, close, label, backdropColor }: Container & {
+  close: () => void; label: string; backdropColor?: string;
+}) {
   const c = useTheme();
   const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
   return (
     <Modal transparent onRequestClose={close} animationType="none">
-      <SafeAreaView style={[styles.overlay, { backgroundColor: c.scrim }]} edges={["top", "left", "right"]}>
+      <SafeAreaView style={[styles.overlay, { backgroundColor: backdropColor ?? c.scrim }]} edges={["top", "left", "right"]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={StyleSheet.absoluteFill} onPress={close} />
         <SlideIn reduced={reduced} style={[styles.panel, { backgroundColor: c.surface, maxHeight: height * 0.9 }]}>
           <SafeAreaView edges={["bottom"]}>
