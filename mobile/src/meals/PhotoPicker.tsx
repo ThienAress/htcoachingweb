@@ -1,25 +1,29 @@
 import { Image } from "expo-image";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import Camera from "lucide-react-native/icons/camera";
 import ImageIcon from "lucide-react-native/icons/image";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
-import { color, radius, space, type } from "../theme";
+import { useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
-import { layout } from "../ui/QueryContent";
+import { IconButton } from "../ui/Surfaces";
 import { MealPhoto } from "./MealPhoto";
 import { pickPhoto, removeTemporary } from "./pickPhoto";
 
 export type SelectedPhoto = { source?: string; removed?: boolean; picking?: boolean };
 type Props = {
   camera?: boolean;
+  close: () => void;
   photo: SelectedPhoto;
   change: (next: SelectedPhoto) => void;
   storedId?: string;
   local?: string;
 };
 
-export function PhotoPicker({ camera, photo, change, storedId, local }: Props) {
+export function PhotoPicker({ camera, photo, change, storedId, local, close }: Props) {
+  const c = useTheme();
   const [error, setError] = useState("");
   const mounted = useRef(true);
   const active = useRef(false);
@@ -54,26 +58,40 @@ export function PhotoPicker({ camera, photo, change, storedId, local }: Props) {
     }
   }
 
+  const visible = preview || (!photo.removed && storedId);
   return (
-    <View style={layout.stack}>
-      <Text style={type.label}>Ảnh bữa ăn</Text>
-      {preview ? <Image source={{ uri: preview }} style={styles.preview} cachePolicy="none" contentFit="contain"
-        accessible accessibilityLabel="Ảnh bữa ăn đã chọn" /> :
-        !photo.removed && storedId ? <MealPhoto key={storedId} id={storedId} label="bữa ăn đã lưu" /> : null}
-      <View style={styles.actions}>
-        <Action label="Chụp ảnh" disabled={photo.picking} onPress={() => choose("camera")}
-          icon={<Camera color={color.text} size={20} />} />
-        <Action label="Thư viện" accessibilityLabel="Chọn ảnh từ thư viện" disabled={photo.picking}
-          onPress={() => choose("library")} icon={<ImageIcon color={color.text} size={20} />} />
+    <View style={[styles.hero, { backgroundColor: c.muted }, !!visible && { minHeight: 300 }]}>
+      {preview ? (
+        <Image source={{ uri: preview }} style={StyleSheet.absoluteFill} cachePolicy="none" contentFit="cover"
+          accessible accessibilityLabel="Ảnh bữa ăn đã chọn" />
+      ) : visible && storedId ? (
+        <View style={StyleSheet.absoluteFill}>
+          <MealPhoto cover key={storedId} id={storedId} label="bữa ăn đã lưu" />
+        </View>
+      ) : null}
+      <View style={styles.top}>
+        <IconButton label="Quay lại" onPress={close}><ArrowLeft size={24} color={c.text} /></IconButton>
+        <Action label={visible ? "Chụp lại" : "Chụp ảnh"} small disabled={photo.picking}
+          style={{ backgroundColor: c.surface }} onPress={() => choose("camera")}
+          icon={<Camera color={c.text} size={18} />} />
       </View>
-      {(preview || (!photo.removed && storedId)) && (
-        <Action label="Bỏ ảnh" tone="danger" disabled={photo.picking} onPress={() => change({ removed: true })} />
-      )}
+      <View style={[styles.actions, !!visible && { marginTop: "auto" }]}>
+        <IconButton label="Chọn ảnh từ thư viện" disabled={photo.picking} onPress={() => choose("library")}>
+          <ImageIcon color={c.text} size={22} />
+        </IconButton>
+        {!!visible && (
+          <IconButton label="Bỏ ảnh" disabled={photo.picking} onPress={() => change({ removed: true })}>
+            <Trash2 color={c.danger} size={20} />
+          </IconButton>
+        )}
+      </View>
       {error ? <Notice>{error}</Notice> : null}
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  preview: { width: "100%", aspectRatio: 4 / 3, backgroundColor: color.muted, borderRadius: radius.lg },
-  actions: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
+  hero: { paddingLeft: 12, paddingRight: 16, paddingTop: 20, paddingBottom: 42, gap: 8 },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" },
 });

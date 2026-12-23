@@ -71,6 +71,35 @@ export function Segments<T extends string>({ label, options, value, onChange, di
   );
 }
 
+export function GramStepper({ label, inputLabel, value, onChange, onBlur, max, disabled, maxLength = 7 }: {
+  label: string; inputLabel: string; value: string; onChange: (grams: string) => void;
+  onBlur?: () => void; max: number; disabled?: boolean; maxLength?: number;
+}) {
+  const c = useTheme();
+  const { fontScale, width } = useWindowDimensions();
+  const parsed = Number(value.replace(",", "."));
+  const grams = Number.isFinite(parsed) ? parsed : 0;
+  function adjust(delta: number) {
+    onChange(String(Math.max(1, Math.min(max, Math.round((grams + delta) * 10) / 10))));
+  }
+  return (
+    <View style={[styles.stepper, { gap: 6 }]}>
+      <IconButton label={"Bớt " + label} soft disabled={disabled || grams <= 1} onPress={() => adjust(-10)}>
+        <Minus size={20} color={c.text} />
+      </IconButton>
+      <View style={[styles.grams, { borderColor: c.strongBorder, width: Math.min(width - 160, 92 * fontScale) }]}>
+        <TextInput accessibilityLabel={inputLabel} value={value} onChangeText={onChange} onBlur={onBlur}
+          keyboardType="decimal-pad" editable={!disabled} maxLength={maxLength} selectTextOnFocus
+          style={[styles.value, { fontFamily: font.semibold, color: c.text, textAlign: "right", minHeight: 48 }]} />
+        <Text style={type.small}>g</Text>
+      </View>
+      <IconButton label={"Thêm " + label} soft disabled={disabled || grams >= max} onPress={() => adjust(10)}>
+        <Plus size={20} color={c.text} />
+      </IconButton>
+    </View>
+  );
+}
+
 export function Stepper({ label, value, onChange, min, max, step = 1, disabled, unit = "" }: {
   label: string; value: number; onChange: (amount: number) => void; min: number; max: number;
   step?: number; disabled?: boolean; unit?: string;
@@ -108,5 +137,6 @@ const styles = StyleSheet.create({
   choice: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, textAlign: "center", flexShrink: 1 },
   segments: { flexDirection: "row", borderRadius: 14, padding: 4 },
   segment: { justifyContent: "center", alignItems: "center", borderRadius: 11, minHeight: size.touch, padding: 6 },
+  grams: { flexDirection: "row", gap: 5, alignItems: "center", borderWidth: 1, borderRadius: 12, paddingHorizontal: 8 },
   stepper: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, justifyContent: "space-between" },
 });

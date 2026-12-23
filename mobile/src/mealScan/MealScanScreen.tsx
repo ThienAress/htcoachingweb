@@ -3,6 +3,8 @@ import NetInfo from "@react-native-community/netinfo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
+import { router } from "expo-router";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
@@ -10,13 +12,14 @@ import { useMember } from "../auth/AuthGate";
 import { useMealLaunch } from "../meals/MealLaunch";
 import { Choice, Field } from "../meals/fields";
 import { pickPhoto, removeTemporary } from "../meals/pickPhoto";
-import { color, radius, space, type } from "../theme";
+import { radius, space, type, useTheme } from "../theme";
 import { Action, Loading, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
-import { TrackingHeader } from "../ui/Tracking";
+import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { preparePhoto } from "./preparePhoto";
 import { ScanResult } from "./ScanResult";
 
+type Analysis = { result: MealScanResult; preview?: string };
 type Row = { id: string; name: string; grams: string };
 type Photo = Awaited<ReturnType<typeof preparePhoto>>;
 const denied = (error: unknown) => error instanceof ApiError && error.status === 403;
@@ -35,9 +38,10 @@ function ingredients(rows: Row[]) {
 }
 
 function Quota({ quota }: { quota: MealScanQuota }) {
+  const c = useTheme();
   const available = Math.min(quota.credits.remaining, ...quota.credits.windows.map(w => w.remaining));
   return (
-    <View style={styles.quota}>
+    <View style={[styles.quota, { backgroundColor: c.tint }]}>
       <Text style={layout.accent} accessibilityLiveRegion="polite">Còn {available} credit AI</Text>
       <Text style={type.small}>{quota.remainingScans} lượt quét khả dụng</Text>
     </View>
@@ -45,10 +49,11 @@ function Quota({ quota }: { quota: MealScanQuota }) {
 }
 
 function Capture({ quota, refresh, onResult, onFailure }: {
-  quota: MealScanQuota; refresh: () => Promise<unknown>; onResult: (result: MealScanResult) => void;
+  quota: MealScanQuota; refresh: () => Promise<unknown>; onResult: (data: Analysis) => void;
   onFailure: (message: string) => void;
 }) {
   const { session, profile } = useMember();
+  const c = useTheme();
   const client = useQueryClient();
   const [photo, setPhoto] = useState<Photo>();
   const [rows, setRows] = useState<Row[]>([]);
@@ -129,7 +134,7 @@ function Capture({ quota, refresh, onResult, onFailure }: {
       requestKey.current ??= randomUUID();
       const response = await session.mealScans.analyze(photo.uri, requestKey.current, data);
       if (!mounted.current) return;
-      onResult(response.result);
+      onResult({ result: response.result, preview: photo.preview });
       client.setQueryData(["meal-scan-quota", profile.id], response.quota);
     } catch (reason) {
       if (!mounted.current) return;
@@ -149,7 +154,7 @@ function Capture({ quota, refresh, onResult, onFailure }: {
       <View style={layout.card}>
         <Text style={type.heading}>Ảnh món ăn</Text>
         {photo ? <Image source={{ uri: photo.uri }} contentFit="contain" cachePolicy="none"
-          accessible accessibilityLabel="Ảnh món ăn đã chọn" style={styles.preview} />
+          accessible accessibilityLabel="Ảnh món ăn đã chọn" style={[styles.preview, { backgroundColor: c.muted }]} />
           : <Text style={type.body}>Chụp trọn phần ăn, đủ sáng và rõ nét. Tránh để người hoặc thông tin cá nhân trong ảnh.</Text>}
         <View style={layout.row}>
           <Action label="Chụp ảnh" onPress={() => choose("camera")} disabled={locked} />
@@ -197,7 +202,10 @@ function Capture({ quota, refresh, onResult, onFailure }: {
 
 export function MealScanScreen() {
   const { session, profile, mealScanEnabled } = useMember();
-  const [result, setResult] = useState<MealScanResult>();
+  const c = useTheme();
+  const launch = useMealLaunch();
+  const [dateKey] = useState(launch?.request?.kind === "scan" ? launch.request.dateKey : undefined);
+  const [analysis, setAnalysis] = useState<Analysis>();
   const [failure, setFailure] = useState("");
   const client = useQueryClient();
   const query = useQuery({
@@ -210,43 +218,71 @@ export function MealScanScreen() {
   }, [client, error, profile.id]);
   const allowed = mealScanEnabled && !denied(error);
 
-  return (
-    <Page tab>
-      <TrackingHeader title="Quét món ăn" />
-      {!mealScanEnabled && <Notice>Quét món ăn chưa bật cho tài khoản của bạn.</Notice>}
-      {mealScanEnabled && query.isPending && <Loading label="Đang kiểm tra hạn mức…" />}
-      {!!error && (
-        <View style={layout.stack}>
-          <Notice>{userMessage(error)}</Notice>
-          {allowed && <Action label="Thử lại" busy={query.isFetching} onPress={() => { void refetch(); }} />}
+  if (allowed && data && analysis) {
+    return (
+      <Page tab edge key="result">
+        <View style={[styles.cover, { backgroundColor: c.muted }, !!analysis.preview && { minHeight: 300 }]}>
+          {!!analysis.preview && <Image source={{ uri: analysis.preview }} cachePolicy="none" contentFit="cover"
+            accessible accessibilityLabel="Ảnh món đã chụp" style={StyleSheet.absoluteFill} />}
+          <IconButton label="Quay lại" onPress={() => router.canGoBack() ? router.back() : router.replace("/meals")}>
+            <ArrowLeft size={24} color={c.text} />
+          </IconButton>
+          <Text style={[type.caption, styles.count, { color: c.text, backgroundColor: c.surface }]}>
+            Còn {data.remainingScans} lượt
+          </Text>
         </View>
-      )}
-      {allowed && data && (
-        <>
+        <Sheet one style={{ gap: 20 }}>
+          <ScanResult result={analysis.result} repeat={() => setAnalysis(undefined)} canScan={data.remainingScans > 0}
+            record={description => launch?.start({ kind: "text", draft: { description } }, dateKey)} />
           <Quota quota={data} />
-          {!!failure && <Notice>{failure}</Notice>}
-          {result ? (
-            <>
-              <ScanResult result={result} />
-              <Action label={data.remainingScans ? "Quét món khác" : "Xem hạn mức"} onPress={() => setResult(undefined)} />
-            </>
-          ) : data.remainingScans === 0 ? (
-            <>
-              <Notice>{data.trial?.remaining === 0 ? "Bạn đã dùng hết lượt quét thử."
-                : "Bạn chưa đủ credit AI. Hãy thử lại khi hạn mức được làm mới."}</Notice>
-              <Action label="Kiểm tra lại hạn mức" busy={query.isFetching} onPress={() => {
-                setFailure("");
-                void refetch();
-              }} />
-            </>
-          ) : <Capture quota={data} refresh={refetch} onResult={setResult} onFailure={setFailure} />}
-        </>
-      )}
+          {!!error && <>
+            <Notice>{userMessage(error)}</Notice>
+            <Action label="Thử lại" busy={query.isFetching} onPress={() => { void refetch(); }} />
+          </>}
+        </Sheet>
+      </Page>
+    );
+  }
+
+  return (
+    <Page tab edge key="scan">
+      <Header title="Quét món ăn" />
+      <Sheet one flat style={{ gap: 20 }}>
+        {!mealScanEnabled && <Notice>Quét món ăn chưa bật cho tài khoản của bạn.</Notice>}
+        {mealScanEnabled && query.isPending && <Loading label="Đang kiểm tra hạn mức…" />}
+        {!!error && (
+          <View style={layout.stack}>
+            <Notice>{userMessage(error)}</Notice>
+            {allowed && <Action label="Thử lại" busy={query.isFetching} onPress={() => { void refetch(); }} />}
+          </View>
+        )}
+        {allowed && data && (
+          <>
+            <Quota quota={data} />
+            {!!failure && <Notice>{failure}</Notice>}
+            {data.remainingScans === 0 ? (
+              <>
+                <Notice>{data.trial?.remaining === 0 ? "Bạn đã dùng hết lượt quét thử."
+                  : "Bạn chưa đủ credit AI. Hãy thử lại khi hạn mức được làm mới."}</Notice>
+                <Action label="Kiểm tra lại hạn mức" busy={query.isFetching} onPress={() => {
+                  setFailure("");
+                  void refetch();
+                }} />
+              </>
+            ) : <Capture quota={data} refresh={refetch} onResult={setAnalysis} onFailure={setFailure} />}
+          </>
+        )}
+      </Sheet>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  quota: { backgroundColor: color.subtle, borderRadius: radius.md, padding: space.md, gap: space.xs },
-  preview: { aspectRatio: 4 / 3, width: "100%", borderRadius: radius.md, backgroundColor: color.muted },
+  cover: {
+    flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start",
+    gap: 8, paddingTop: 20, paddingBottom: 44, paddingLeft: 12, paddingRight: 16,
+  },
+  count: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, marginTop: 10 },
+  quota: { borderRadius: radius.md, padding: space.md, gap: space.xs },
+  preview: { aspectRatio: 4 / 3, width: "100%", borderRadius: radius.md },
 });

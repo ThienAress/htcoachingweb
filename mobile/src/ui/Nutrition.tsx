@@ -60,6 +60,40 @@ function Ring({ eaten, target }: { eaten: number; target: number }) {
   );
 }
 
+export function MealEstimate({ value }: { value: MealTotals }) {
+  const c = useTheme();
+  const { fontScale, width } = useWindowDimensions();
+  const row = width >= 360 && fontScale <= 1.15;
+  const energy = macros.reduce((sum, [key, , , factor]) => sum + value[key] * factor, 0);
+  return (
+    <View style={[{ gap: 20 }, row && { flexDirection: "row", alignItems: "center" }]}>
+      <View style={[styles.estimate, { backgroundColor: c.tint }]} accessible
+        accessibilityLabel={"Năng lượng, " + amount(value.calories) + " kcal"}>
+        <Text style={[styles.number, { fontSize: 28, lineHeight: 34, color: c.text }]}
+          allowFontScaling={false} adjustsFontSizeToFit numberOfLines={1}>{amount(value.calories)}</Text>
+        <Text style={type.small} allowFontScaling={false}>kcal</Text>
+      </View>
+      <View style={[{ gap: 12 }, row && { flex: 1 }]}>
+        {macros.map(([key, name, color, factor]) => {
+          const percent = energy > 0 ? value[key] * factor * 100 / energy : 0;
+          return (
+            <View key={key} style={{ gap: 4 }}>
+              <View style={styles.labels}>
+                <Text style={[type.caption, { color: c.text }]}>{name}</Text>
+                <Text style={type.small}>{amount(value[key])} g</Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: c.muted }]} accessible
+                accessibilityLabel={name + " chiếm " + amount(percent) + "% năng lượng từ ba chất"}>
+                <View style={{ height: 8, borderRadius: 4, width: `${percent}%`, backgroundColor: c[color] }} />
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function NutritionSummary({ value, target }: { value: MealTotals; target?: MealTotals | null }) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -101,6 +135,7 @@ export function NutritionSummary({ value, target }: { value: MealTotals; target?
 }
 
 const styles = StyleSheet.create({
+  estimate: { width: 108, height: 108, borderRadius: 54, alignSelf: "center", alignItems: "center", justifyContent: "center" },
   ring: { width: 128, height: 128, alignSelf: "center", alignItems: "center", justifyContent: "center" },
   number: { fontFamily: font.display, fontSize: 32, lineHeight: 38, maxWidth: 92 },
   summary: { borderRadius: 24, padding: 20, gap: 20 },

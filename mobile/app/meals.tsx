@@ -61,7 +61,7 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
   const quick = request && request.kind !== "scan" && (request.dateKey || today) === dateKey;
   const refused = quick && request.refused;
   const capture = editor
-    ?? (quick && !refused && editable && !full ? { dateKey, camera: request.kind === "camera" } : undefined);
+    ?? (quick && !refused && editable && !full ? { dateKey, camera: request.kind === "camera", draft: request.draft } : undefined);
   const refuse = launch?.refuse;
   const refusing = !!quick && !refused && !queue.error && (!!day || submitting || !!dateError) && (!editable || full);
   useEffect(() => {

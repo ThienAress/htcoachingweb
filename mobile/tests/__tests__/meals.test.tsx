@@ -150,7 +150,7 @@ it("thực đơn, tổng, ảnh chỉ trong bộ nhớ, xem lớn và nhận xé
   await fireEvent.press(screen.getByLabelText("Đóng ảnh"));
   await fireEvent.press(screen.getByLabelText("Sửa Bữa trưa"));
   expect(screen.getByDisplayValue(logged.description)).toBeVisible();
-  await fireEvent.press(screen.getByText("Huỷ"));
+  await fireEvent.press(screen.getByLabelText("Quay lại"));
   await fireEvent.press(screen.getByLabelText("Ghi Bữa sáng"));
   await fireEvent.changeText(screen.getByLabelText("Số gam Yến mạch"), "80");
   await fireEvent.press(screen.getByText("Lưu bữa ăn"));

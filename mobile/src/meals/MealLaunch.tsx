@@ -1,7 +1,17 @@
 import { router } from "expo-router";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
-type Request = { kind: "camera" | "text" | "scan"; dateKey?: string; refused?: boolean };
+export type MealDraft = {
+  description?: string;
+  recipe?: { id: string; label: string };
+};
+
+type Request = {
+  kind: "camera" | "text" | "scan";
+  draft?: MealDraft;
+  dateKey?: string;
+  refused?: boolean;
+};
 type Launch = {
   request?: Request; start: (request: Request, dateKey?: string) => void; refuse: () => void; clear: () => void;
 };
