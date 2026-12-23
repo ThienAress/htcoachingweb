@@ -26,6 +26,24 @@ const contours = [
   "M77 197 Q75 231 86 266 Q96 253 99 227 M143 197 Q145 231 134 266 Q124 253 121 227 M80 274 Q88 269 98 278 L91 290Z M140 274 Q132 269 122 278 L129 290Z M84 299 Q78 320 89 350 L93 319 M136 299 Q142 320 131 350 L127 319 M85 360 L88 378 L73 390 M135 360 L132 378 L147 390",
 ];
 
+export function BodyFigure({ selected, onSelect, width, height = 280 }: {
+  selected: Region; onSelect: (region: Region) => void; width: number | `${number}%`; height?: number;
+}) {
+  const c = useTheme();
+  return (
+    <Svg viewBox="0 0 220 405" width={width} height={height} accessible={false}>
+      {regions.map(([key]) => (
+        <Path key={key} d={regionPaths[key]} stroke={c.surface} strokeWidth={1.5}
+          fill={key === selected ? c.brand : c.strongBorder} onPress={() => onSelect(key)} />
+      ))}
+      <Path d="M91 13 Q110 -1 129 13 Q136 25 132 38 Q137 38 133 49 L129 51 Q124 65 110 68 Q96 65 91 51 L87 49 Q83 38 88 38 Q84 25 91 13Z" fill={c.strongBorder} stroke={c.surface} strokeWidth={1.5} />
+      <G fill="none" stroke={c.surface} strokeWidth={1.4} strokeLinecap="round" pointerEvents="none">
+        {contours.map(path => <Path key={path} d={path} />)}
+      </G>
+    </Svg>
+  );
+}
+
 type Props = {
   selected: Region; onSelect: (region: Region) => void;
   value: (region: Region) => string; change: (region: Region) => Change | undefined;
@@ -35,16 +53,7 @@ export function BodyRegions({ selected, onSelect, value, change }: Props) {
   const c = useTheme();
   return (
     <View style={styles.figure}>
-      <Svg viewBox="0 0 220 405" width="40%" height={280} accessible={false}>
-        {regions.map(([key]) => (
-          <Path key={key} d={regionPaths[key]} stroke={c.surface} strokeWidth={1.5}
-            fill={key === selected ? c.brand : c.strongBorder} onPress={() => onSelect(key)} />
-        ))}
-        <Path d="M91 13 Q110 -1 129 13 Q136 25 132 38 Q137 38 133 49 L129 51 Q124 65 110 68 Q96 65 91 51 L87 49 Q83 38 88 38 Q84 25 91 13Z" fill={c.strongBorder} stroke={c.surface} strokeWidth={1.5} />
-        <G fill="none" stroke={c.surface} strokeWidth={1.4} strokeLinecap="round" pointerEvents="none">
-          {contours.map(path => <Path key={path} d={path} />)}
-        </G>
-      </Svg>
+      <BodyFigure selected={selected} onSelect={onSelect} width="40%" />
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Vùng cơ thể">
         {regions.map(([key, label]) => {
           const on = key === selected;
