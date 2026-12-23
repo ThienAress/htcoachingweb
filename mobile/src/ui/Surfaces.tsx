@@ -49,8 +49,8 @@ export function IconButton({ label, onPress, disabled, busy, selected, children,
   );
 }
 
-export function Header({ title, actions, back = true, ink, onBack, style, titleStyle }: {
-  title: string; actions?: ReactNode; back?: boolean; ink?: boolean; onBack?: () => void;
+export function Header({ title, actions, back = true, backLabel = "Quay lại", ink, onBack, style, titleStyle }: {
+  title: string; actions?: ReactNode; back?: boolean; backLabel?: string; ink?: boolean; onBack?: () => void;
   style?: StyleProp<ViewStyle>; titleStyle?: StyleProp<TextStyle>;
 }) {
   const c = useTheme();
@@ -58,7 +58,7 @@ export function Header({ title, actions, back = true, ink, onBack, style, titleS
   return (
     <View style={[styles.header, back && styles.childHeader, style]}>
       {back && (
-        <IconButton label="Quay lại" ink={ink} style={{ backgroundColor: "transparent" }}
+        <IconButton label={backLabel} ink={ink} style={{ backgroundColor: "transparent" }}
           onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/"))}>
           <ArrowLeft size={24} color={foreground} />
         </IconButton>

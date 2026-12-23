@@ -228,3 +228,48 @@ it("Android giữ tệp cho ứng dụng nhận rồi xóa bản tạm sau khi c
     jest.useRealTimers();
   }
 });
+
+it("cộng trừ số hiệp, giữ nguyên khoảng số lần tự nhập trong lịch và PDF", async () => {
+  await renderTracking(<Planner />, () => undefined);
+  await press("Thêm bài tập");
+  await fill("Tên bài tập", "Squat");
+  await press("Chân");
+  await press("Cơ mông");
+  await press("Thêm một hiệp");
+  await press("Bớt một lần");
+  expect(screen.getByLabelText("Số hiệp (Sets)")).toHaveDisplayValue("4");
+  expect(screen.getByLabelText("Số lần lặp (Reps)")).toHaveDisplayValue("9");
+  await fill("Số lần lặp (Reps)", "8–12");
+  expect(screen.getByLabelText("Bớt một lần")).toBeDisabled();
+  expect(screen.getByLabelText("Thêm một lần")).toBeDisabled();
+  await press("Thêm vào lịch");
+  expect(await screen.findByText("4 hiệp · 8–12 lần")).toBeVisible();
+  await press("Xuất lịch tập PDF");
+  await waitFor(() => expect(printToFileAsync).toHaveBeenCalledTimes(1));
+  const html = jest.mocked(printToFileAsync).mock.calls[0]?.[0]?.html;
+  expect(html).toContain("Chân + Cơ mông");
+  expect(html).toContain("Bài tập đa khớp");
+  expect(html).toContain("4 hiệp · 8–12 lần");
+  expect(html).not.toContain("COMPOUND TRAINING");
+});
+
+it("quay lại trên Android đóng danh sách chọn bài trước khi hỏi bỏ bản nháp", async () => {
+  await renderTracking(<Planner />, () => ok({ items: [], page: 1, total: 0, limit: 20, muscleGroups: [] }));
+  async function back(label: string) {
+    let modal = await screen.findByLabelText(label);
+    while (!modal.props.onRequestClose && modal.parent) modal = modal.parent;
+    expect(modal.props.onRequestClose).toEqual(expect.any(Function));
+    await fireEvent(modal, "requestClose");
+  }
+  await press("Thêm bài tập");
+  await fill("Tên bài tập", "Dumbbell Row");
+  await press("Chọn từ thư viện");
+  await back("Nhập tên bài");
+  expect(screen.getByLabelText("Tên bài tập")).toHaveDisplayValue("Dumbbell Row");
+  await back("Hủy");
+  await back("Tiếp tục sửa");
+  expect(screen.getByLabelText("Tên bài tập")).toHaveDisplayValue("Dumbbell Row");
+  await back("Hủy");
+  await press("Bỏ thay đổi");
+  expect(screen.getByLabelText("Xuất lịch tập PDF")).toBeDisabled();
+});
