@@ -126,6 +126,7 @@ export default function ExerciseLibrary() {
 
   return (
     <Catalog title="Thư viện bài tập" empty="Chưa tìm thấy bài tập phù hợp." query={query}
+      errorTitle="Chưa tải được thư viện"
       onRefresh={workouts.refreshExercises} onPage={setPage} footer={<LibraryLinks />}
       controls={(
         <>
