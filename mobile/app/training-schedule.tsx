@@ -13,12 +13,14 @@ import { shiftDateKey } from "../src/ui/dates";
 import { Header, Sheet } from "../src/ui/Surfaces";
 import { useOffline } from "../src/ui/useOffline";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
-import { BookingForm, type Slot } from "../src/workouts/BookingForm";
+import { BookingForm } from "../src/workouts/BookingForm";
+import { startError, type Slot } from "../src/workouts/bookingTime";
+import { useTrainingNow } from "../src/workouts/useTrainingNow";
 import { BookingActions } from "../src/workouts/BookingActions";
 import { monday } from "../src/workouts/labels";
 import { WeekHeader, WeekRows } from "../src/workouts/ScheduleWeek";
 
-type Selection = { type: "create" } | { type: "detail" | "edit" | "cancel"; item: TrainingBooking };
+type Selection = { type: "create"; day?: string } | { type: "detail" | "edit" | "cancel"; item: TrainingBooking };
 
 export default function TrainingSchedule() {
   const focused = useIsFocused();
@@ -33,6 +35,8 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
   const c = useTheme();
   const { profile, session: { workouts } } = useMember();
   const today = useVietnamToday();
+  const now = useTrainingNow();
+  const [created, setCreated] = useState<Slot>();
   const [selected, setSelected] = useState<string>();
   const start = monday(selected ?? dateKey ?? today);
   const [choice, setChoice] = useState<Selection | undefined>(book ? { type: "create" } : undefined);
@@ -49,7 +53,7 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
     networkMode: "always",
     mutationFn: async (slot?: Slot) => {
       if (!choice || choice.type === "detail") throw new ApiError();
-      const body = JSON.stringify([choice, slot]);
+      const body = JSON.stringify([choice.type, choice.type === "create" ? null : [choice.item.id, choice.item.revision], slot]);
       if (key.current?.body !== body) key.current = { body, id: randomUUID() };
       const clientRequestId = key.current.id;
       if (choice.type === "cancel") return workouts.cancel(choice.item.id, { revision: choice.item.revision, clientRequestId });
@@ -57,13 +61,17 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
       if (choice.type === "edit") return workouts.edit(choice.item.id, { ...slot, revision: choice.item.revision, clientRequestId });
       return workouts.book({ ...slot, clientRequestId });
     },
-    onSuccess: async result => {
+    onSuccess: async (result, slot) => {
       key.current = null;
-      setMessage(choice?.type === "cancel" ? "Đã hủy lịch tập." : choice?.type === "edit" ? "Đã đổi lịch tập." : "Đã đặt lịch tập.");
-      setSelected(result.occurrenceDateKey);
-      setChoice(undefined);
       await Promise.all(["today", "schedule", "booking-times"].map(group =>
         cache.invalidateQueries({ queryKey: [group, profile.id] })));
+      if (choice?.type === "create" && slot) {
+        setCreated(slot);
+        return;
+      }
+      setMessage(choice?.type === "cancel" ? "Đã hủy lịch tập." : "Đã đổi lịch tập.");
+      setSelected(result.occurrenceDateKey);
+      setChoice(undefined);
     },
     onError: error => {
       if (error instanceof ApiError && [403, 404, 409, 429].includes(error.status)) {
@@ -75,8 +83,8 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
   });
   function choose(next?: Selection) {
     if (active.current) return;
-    key.current = null;
     setMessage("");
+    setCreated(undefined);
     setChoice(next);
     mutation.reset();
   }
@@ -91,18 +99,30 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
   const error = mutation.error ? userMessage(mutation.error) : undefined;
   const warning = offline ? "Đang mất mạng. Hãy kết nối lại để thay đổi lịch." : changed
     ? "Lịch đã thay đổi. Hãy mở lại buổi tập." : undefined;
-  const editing = choice?.type === "edit" || (choice?.type === "create" && data?.trainerName);
+  const editing = choice?.type === "edit" || (choice?.type === "create" && (data?.trainerName || created));
 
   if (editing && data) {
+    const initial = selected ?? dateKey ?? start;
+    const first = initial > today && initial <= shiftDateKey(today, 56) ? initial : today;
+    // Nếu còn dưới nửa giờ tới mốc gợi ý 18:00, mở sẵn ngày mai. Vẫn có thể chọn hôm nay.
+    const defaultDay = first === today && startError(today, "18:00", now + 30 * 60_000) ? shiftDateKey(today, 1) : first;
+    const day = choice.type === "create" && choice.day ? choice.day : defaultDay;
+    const booking = choice.type === "edit" ? choice.item : undefined;
+    const trainer = data.trainerName ?? booking?.trainerName ?? "";
+    const unavailable = !trainer || (booking && !current?.canEdit);
     return (
-      <Page tab>
-        <BookingForm booking={choice.type === "edit" ? choice.item : undefined}
-          defaultDay={start > today && start <= shiftDateKey(today, 56) ? start : shiftDateKey(today, 1)}
-          disabled={blocked || !!changed || !data.trainerName} busy={mutation.isPending}
-          onSave={save} onClose={() => choose()} />
-        {!!warning && <Notice>{warning}</Notice>}
-        {!!error && <Notice>{error}</Notice>}
-      </Page>
+      <BookingForm key={choice.type === "create" ? choice.day ?? "new" : booking?.id}
+        booking={booking} trainer={trainer} defaultDay={day} created={created}
+        disabled={blocked || !!changed || !!unavailable} busy={mutation.isPending}
+        message={error ?? warning ?? (unavailable ? "Hiện chưa thể thay đổi buổi tập này." : undefined)}
+        clearError={mutation.reset} onSave={save} onClose={() => {
+          if (created) setSelected(created.occurrenceDateKey);
+          choose();
+        }} another={() => {
+          if (!created) return;
+          const tomorrow = shiftDateKey(created.occurrenceDateKey, 1);
+          choose({ type: "create", day: tomorrow <= shiftDateKey(today, 56) ? tomorrow : defaultDay });
+        }} />
     );
   }
 

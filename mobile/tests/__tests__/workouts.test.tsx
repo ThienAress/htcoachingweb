@@ -138,7 +138,7 @@ it("đặt lịch không gửi hai lần, thử lại cùng mã sau khi mất ph
   first.resolve(fail(503, "UNAVAILABLE", "Chưa nhận được phản hồi."));
   expect(await screen.findByText("Chưa nhận được phản hồi.")).toBeVisible();
   await click("Xác nhận đặt lịch");
-  expect(await screen.findByText("Đã đặt lịch tập.")).toBeVisible();
+  expect(await screen.findByText("Đã đặt lịch")).toBeVisible();
   expect(saves[0]).toMatchObject({ clientRequestId: expect.any(String), startTime: "17:30" });
   expect(saves[1]).toEqual(saves[0]);
 });
@@ -163,6 +163,7 @@ it("đổi lịch tự đặt theo phiên bản và không báo trống khi tả
   expect(screen.getByLabelText("Kiểm tra lịch")).toBeDisabled();
   await click("Thử lại");
   expect(await screen.findByText("HLV chưa có lịch bận trong ngày.")).toBeVisible();
+  await click("Chỉnh giờ kết thúc");
   await fireEvent.changeText(screen.getByLabelText("Giờ kết thúc"), "1015");
   await click("Kiểm tra lịch");
   await click("Xác nhận đổi lịch");
