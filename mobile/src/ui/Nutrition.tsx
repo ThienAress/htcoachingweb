@@ -2,7 +2,7 @@ import type { MealTotals } from "@htcoaching/contracts";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { dark, font, type, useTheme } from "../theme";
+import { dark, font, size, type, useTheme } from "../theme";
 import { Sheet } from "./Surfaces";
 
 const formatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -57,6 +57,29 @@ function Ring({ eaten, target }: { eaten: number; target: number }) {
       <Text allowFontScaling={false} adjustsFontSizeToFit numberOfLines={1}
         style={[styles.number, { color: over ? c.danger : c.text }]}>{kcal}</Text>
       <Text allowFontScaling={false} style={type.small}>{over ? "kcal vượt" : "kcal còn lại"}</Text>
+    </View>
+  );
+}
+
+export function NutrientGrid({ value }: { value: MealTotals }) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const columns = Math.min(width, size.content) / fontScale;
+  const basis = columns < 220 ? "100%" : columns < 350 ? "45%" : "21%";
+  const nutrients = [["calories", "kcal", "text"], ...macros] as const;
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {nutrients.map(([key, label, color]) => {
+        const unit = key === "calories" ? "" : " g";
+        const display = amount(value[key]);
+        return (
+          <View key={key} accessible accessibilityLabel={key === "calories" ? display + " kcal" : label + " " + display + unit}
+            style={{ flexBasis: basis, flexGrow: 1, paddingTop: 8, borderTopWidth: 4, borderColor: c[color] }}>
+            <Text style={type.title}>{display}{unit}</Text>
+            <Text style={type.small}>{label}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }

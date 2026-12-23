@@ -8,7 +8,8 @@ import {
 import { font, size, type, useTheme } from "../theme";
 import { IconButton } from "./Surfaces";
 
-export function Input({ label, hideLabel, leading, trailing, style, containerStyle, ...props }: TextInputProps & {
+export function Input({ label, hideLabel, leading, trailing, style, containerStyle, boxStyle, ...props }: TextInputProps & {
+  boxStyle?: StyleProp<ViewStyle>;
   label: string; hideLabel?: boolean; leading?: ReactNode; trailing?: ReactNode; containerStyle?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
@@ -16,7 +17,7 @@ export function Input({ label, hideLabel, leading, trailing, style, containerSty
   return (
     <View style={[styles.field, containerStyle]}>
       {!hideLabel && <Text style={[type.label, { color: c.text }]}>{label}</Text>}
-      <View style={[styles.input, { borderColor: c.strongBorder, backgroundColor: c.surface }]}>
+      <View style={[styles.input, { borderColor: c.strongBorder, backgroundColor: c.surface }, boxStyle]}>
         {leading}
         <TextInput accessibilityLabel={label} placeholderTextColor={c.secondary} {...props}
           style={[styles.value, { color: c.text, minHeight: Math.max(49, 24 * fontScale + 16) },
@@ -36,16 +37,17 @@ export function Toggle(props: SwitchProps & { accessibilityLabel: string }) {
 
 type ChipProps = {
   label: string; selected: boolean; onPress: () => void; disabled?: boolean;
-  multiple?: boolean; accessibilityLabel?: string; soft?: boolean; style?: StyleProp<ViewStyle>;
+  icon?: ReactNode; multiple?: boolean; accessibilityLabel?: string; soft?: boolean; style?: StyleProp<ViewStyle>;
 };
 
-export function Chip({ selected, onPress, label, disabled, multiple, accessibilityLabel, soft, style }: ChipProps) {
+export function Chip({ selected, onPress, label, disabled, multiple, accessibilityLabel, soft, style, icon }: ChipProps) {
   const c = useTheme();
   return (
     <Pressable accessibilityRole={multiple ? "checkbox" : "radio"} accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ checked: selected, disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.chip, { backgroundColor: selected ? c.ink : soft ? c.muted : c.surface },
-        style, (pressed || disabled) && { opacity: 0.7 }]}>
+        !!icon && { flexDirection: "row", gap: 8 }, style, (pressed || disabled) && { opacity: 0.7 }]}>
+      {icon}
       <Text style={[styles.choice, { color: selected ? c.white : c.text }]}>{label}</Text>
     </Pressable>
   );

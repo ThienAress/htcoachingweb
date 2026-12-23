@@ -122,8 +122,8 @@ it("hiện macro cả món, nguyên liệu và hướng dẫn", async () => {
     ...recipe, nutrition: { ...totals, additional: [], sugars: 1, salt: 0.2 },
     ingredients: [{ name: "Ức gà", measure: "100 g" }], instructions: ["Nấu chín"],
   }));
-  expect(await screen.findByText("Ức gà · 100 g")).toBeVisible();
-  expect(screen.getByText("125 kcal")).toBeVisible();
+  expect(await screen.findByLabelText("Ức gà · 100 g")).toBeVisible();
+  expect(screen.getByLabelText("125 kcal")).toBeVisible();
   expect(screen.getByText("1. Nấu chín")).toBeVisible();
 });
 
