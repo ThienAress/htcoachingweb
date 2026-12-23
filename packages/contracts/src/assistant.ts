@@ -29,6 +29,7 @@ const message = z.strictObject({
   messageId: id.optional(),
   reported: z.boolean().optional(),
   role: z.enum(["user", "assistant"]),
+  // Câu trả lời có thể kèm dấu Markdown cho tiêu đề, chữ đậm, danh sách và bảng. Không có liên kết hay HTML.
   text: z.string().max(20000),
   card: assistantCard.nullable(),
 });

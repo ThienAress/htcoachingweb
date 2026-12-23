@@ -25,6 +25,7 @@ const fill = async (text: string) => fireEvent.changeText(await screen.findByLab
 const start = { type: "conversation", conversationId: id };
 const done = { type: "done", conversationId: id, duplicate: false };
 const answer = { type: "text", content: "Ăn đủ đạm 🥚" };
+const guide = { type: "text", content: "## Khởi động\n- **Lớp 1:** đi bộ nhanh" };
 const card = { kind: "exercise", title: "Bài tập", rows: [{ label: "Squat", detail: "Giữ lưng thẳng" }] };
 
 function stream(...events: object[]) {
@@ -181,6 +182,16 @@ it("báo cáo câu trả lời ngay trong app, thử lại bằng mã tin và kh
   expect(report.mock.calls).toEqual([["POST", { messageId }], ["POST", { messageId }]]);
 });
 
+it("câu trả lời có đầu mục riêng và không lộ dấu định dạng", async () => {
+  await renderTracking(<AssistantScreen />, path => path === "/ai-messages" ? stream(start, guide, done) : ok(enabled));
+  await press(consent);
+  await fill("Khởi động thế nào?");
+  await press("Gửi");
+  expect(await screen.findByRole("header", { name: "Khởi động" })).toBeVisible();
+  expect(screen.getByText("Lớp 1: đi bộ nhanh")).toBeVisible();
+  expect(screen.queryByText(/[*#]/)).toBeNull();
+});
+
 it("dừng phản hồi và bỏ qua tin đến muộn", async () => {
   const late = pending<Response>();
   const fetchImpl = await renderTracking(<AssistantScreen />, path =>
@@ -188,6 +199,7 @@ it("dừng phản hồi và bỏ qua tin đến muộn", async () => {
   await press(consent);
   await fill("Xin chào");
   await press("Gửi");
+  expect(screen.getByLabelText("Đang trả lời…")).toBeVisible();
   const signal = fetchImpl.mock.calls.at(-1)?.[1].signal;
   expect(screen.getByLabelText("Lịch sử")).toBeDisabled();
   await press("Dừng");

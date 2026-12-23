@@ -29,6 +29,10 @@ cho phần trả lời. Đóng màn hình hoặc bấm Dừng sẽ hủy yêu c�
 theo phần đã xử lý. Gửi lại sau gián đoạn giữ khóa cũ. Khi server trả trùng, app đọc bản lưu. Khi hoàn tác
 chưa được xác nhận, app hướng khách kiểm tra lịch sử. Chat nằm trong bộ nhớ phiên và cần mạng để gửi.
 
+Câu trả lời giữ dấu Markdown của tiêu đề, chữ đậm, danh sách và bảng. Server vẫn bỏ liên kết, HTML và lọc từng dòng
+trên chữ đã bỏ hết dấu. App đọc các dấu này trong `mobile/src/assistant/readAnswer.ts` rồi hiện bằng Text: đầu mục to và đậm,
+danh sách thụt đầu dòng, bảng thành từng dòng. Tên thẻ và tiêu đề hội thoại luôn là chữ thường.
+
 Thẻ gồm nhu cầu năng lượng, biểu mẫu tính năng lượng, bài tập, bữa ăn, giáo án, lịch tập, điểm danh, HLV,
 phòng tập, bài viết và nguồn tham khảo. Mỗi thẻ có tối đa 16 hàng. Nút tính năng lượng chỉ mở trang TDEE
 nội bộ. Thẻ lạ có bản chữ. Lịch sử lọc nội dung nội bộ của công cụ, đường dẫn và lời mời giao dịch như luồng mới.

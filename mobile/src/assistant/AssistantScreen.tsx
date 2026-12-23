@@ -21,6 +21,8 @@ import { Action, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
+import { AnswerText } from "./AnswerText";
+import { ThinkingDots } from "./ThinkingDots";
 import { useAssistant } from "./useAssistant";
 
 type Message = AssistantConversation["messages"][number];
@@ -56,16 +58,16 @@ function Bubble({ message, actions, offline }: { message: Message; actions: Repo
   const { messageId } = message;
   return (
     <View style={mine ? [styles.mine, { backgroundColor: c.panel }] : styles.answer}>
-      {!!message.text && <Text selectable style={[type.body, styles.text, mine && { color: c.white, lineHeight: 24 }]}>
-        {message.text}
-      </Text>}
+      {!!message.text && (mine
+        ? <Text selectable style={[type.body, { color: c.white, fontSize: 16, lineHeight: 24 }]}>{message.text}</Text>
+        : <AnswerText text={message.text} />)}
       {message.card && <Card card={message.card} />}
       {!mine && messageId && (
         message.reported ? <Text style={type.small}>Đã báo cáo nội dung.</Text> : (
           <>
             {actions.reportError === messageId && <Notice>Chưa gửi được báo cáo. Hãy thử lại.</Notice>}
             <IconButton label="Báo cáo nội dung không phù hợp" busy={actions.reporting === messageId}
-              disabled={offline || actions.busy || !!actions.reporting} style={{ backgroundColor: "transparent" }}
+              disabled={offline || actions.busy || !!actions.reporting} style={{ backgroundColor: "transparent", marginLeft: -15 }}
               onPress={() => { void actions.report(messageId); }}>
               <Flag size={18} color={c.secondary} />
             </IconButton>
@@ -170,9 +172,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
           )}
           ListFooterComponent={(
             <View style={layout.stack}>
-              {chat.busy && <Text style={type.small} accessibilityLiveRegion="polite">
-                {chat.tool ? "Đang tra cứu…" : "Đang trả lời…"}
-              </Text>}
+              {chat.busy && <ThinkingDots searching={chat.tool} />}
               {chat.stopped && <Text style={type.small}>Đã dừng phản hồi.</Text>}
               {!!chat.error && <Notice>{chat.error}</Notice>}
               {chat.retry && <Action label="Gửi lại" disabled={blocked} onPress={() => { void chat.send(chat.retry); }} />}
@@ -268,7 +268,6 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", maxWidth: "80%", paddingHorizontal: 16, paddingVertical: 12,
     borderRadius: 20, borderBottomRightRadius: 6 },
   answer: { alignSelf: "flex-start", maxWidth: "91%", gap: 12 },
-  text: { fontSize: 16, lineHeight: 25 },
   cardRow: { borderTopWidth: 1, paddingTop: 8, gap: 4 },
   footer: { gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 26 },
   prompts: { paddingHorizontal: 16, gap: 8 },

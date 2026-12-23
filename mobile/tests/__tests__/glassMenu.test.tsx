@@ -37,6 +37,20 @@ function menu(active = "index", scan = true, coach = false) {
 
 afterEach(restoreViewport);
 
+it("icon Check-in và Lịch sử vẫn đủ nét sau khi rời tab", async () => {
+  const strokes = (tree: unknown, found: string[] = []): string[] => {
+    const node = tree as { props?: { d?: string; propList?: string[] }; children?: unknown[] } | null;
+    if (Array.isArray(tree)) tree.forEach(item => strokes(item, found));
+    if (/^M(8\.5 13\.5|12 7v)/.test(node?.props?.d ?? "")) found.push(String(node?.props?.propList?.includes("stroke")));
+    node?.children?.forEach(item => strokes(item, found));
+    return found;
+  };
+  const view = await render(menu("coach", false, true));
+  expect(strokes(view.toJSON())).toEqual(["true", "true"]);
+  await view.rerender(menu("account", false, true));
+  expect(strokes(view.toJSON())).toEqual(["true", "true"]);
+});
+
 it.each(screenWidths)("menu có lựa chọn và nút ghi đủ lớn ở %i px", async width => {
   setViewport(width, 1.3);
   const view = await render(menu());

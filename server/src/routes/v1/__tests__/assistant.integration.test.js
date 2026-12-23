@@ -178,12 +178,17 @@ it("lọc thẻ, đường dẫn và công cụ, trả chữ với loại thẻ 
   expect(text("Một câu trả lời\nMua [gói](/#pricing)\nhttps://example.com")).toBe("Một câu trả lời");
   expect(text("Nạp năng lượng bằng chuối.\nMua rau tươi.\nNạp thêm tiền vào ví.\nMua thêm lượt."))
     .toBe("Nạp năng lượng bằng chuối.\nMua rau tươi.");
+  expect(text("## 1. Khởi động\n- **Squat**: 3 hiệp\n*Lớp 1:* đi bộ [nhanh](/exercises)"))
+    .toBe("## 1. Khởi động\n- **Squat**: 3 hiệp\n*Lớp 1:* đi bộ nhanh");
+  expect(text("Tập đều\nMu**a gó**i 12 buổi\nexam*ple*.com\nXem `/pricing`\n### <b>Thanh</b> toán")).toBe("Tập đều");
   const card = (cardType, data) => event({ type: "ui_card", cardType, data }).card;
   expect(card("tdee", { tdee: 2100, input: { age: 18 } }).rows).toEqual([
     { label: "Tiêu hao mỗi ngày (TDEE)", detail: "2100 kcal" },
   ]);
   expect(card("exercise", { exercises: [{ name: "Squat", url: "https://example.com" }] }).rows)
     .toEqual([{ label: "Squat", detail: "" }]);
+  expect(card("exercise", { exercises: [{ name: "**Squat**", description: "## Giữ lưng" }] }).rows)
+    .toEqual([{ label: "Squat", detail: "Giữ lưng" }]);
   expect(card("meal", { meals: [{ foods: [{ name: "Cơm", amountGrams: 120 }] }] }).rows[0].detail).toContain("120 g");
   expect(card("future", { action: "execute" }).kind).toBe("text");
   expect(card("workoutPlan", { plans: "bad" }).kind).toBe("text");
