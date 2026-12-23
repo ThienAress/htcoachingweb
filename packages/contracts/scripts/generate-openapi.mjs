@@ -393,6 +393,15 @@ paths["/coach-workout-plans/{id}/comments"] = {
 for (const [path, name] of [["", "coachPlanResponse"], ["/{id}/duplicate", "coachPlanResponse"], ["/{id}/comments", "commentResponse"]]) {
   paths["/coach-workout-plans" + path].post.responses[201] = { description: "Đã tạo", content: content(name) };
 }
+paths["/coach-online-workouts"] = {
+  get: operation("coach_online_workout.list", bearer, "coachOnlineWorkoutsResponse", null, undefined, contracts.coachOnlineWorkoutQuery),
+};
+paths["/coach-online-workouts/{clientId}/{dateKey}"] = {
+  get: operation("coach_online_workout.read", bearer, "coachOnlineWorkoutResponse", null, contracts.coachOnlineWorkoutParams),
+  put: operation("coach_online_workout.save", bearer, "coachOnlineWorkoutResponse", "coachOnlineWorkoutRequest", contracts.coachOnlineWorkoutParams),
+  delete: operation("coach_online_workout.delete", bearer, "coachOnlineWorkoutRemovedResponse", null, contracts.coachOnlineWorkoutParams),
+};
+paths["/coach-online-workouts/{clientId}/{dateKey}"].put.responses[201] = { description: "Đã tạo", content: content("coachOnlineWorkoutResponse") };
 paths["/coach-body-assessments/{clientId}"] = {
   get: operation("coach_assessment.read", bearer, "coachAssessmentReadResponse", null, contracts.coachAssessmentClientParams, contracts.coachAssessmentQuery),
 };

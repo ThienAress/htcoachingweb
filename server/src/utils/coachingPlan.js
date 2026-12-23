@@ -5,7 +5,7 @@ const MAX_EXERCISE_NAME_LENGTH = 160;
 const MAX_SHORT_FIELD_LENGTH = 50;
 const MAX_MEDIA_URL_LENGTH = 2048;
 
-const hasClientProgress = (exercise) =>
+export const hasClientProgress = (exercise) =>
   Boolean(
     exercise.completed ||
       exercise.clientFeedbackNote ||

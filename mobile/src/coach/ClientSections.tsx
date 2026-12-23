@@ -108,12 +108,25 @@ export function ProgressSummary({ data: { progress, weekly }, open }: Props & { 
   );
 }
 
-export function CoachingSummary({ data: { coachingDay }, open }: Props & { open: () => void }) {
+/** Web lưu thời gian nghỉ ở trường `weight`, dữ liệu cũ thì ghi mức tạ. */
+const restLabel = (value: string) => /^\d+ ?(s|giây|phút)$/i.test(value) ? "nghỉ " + value : value;
+
+export function CoachingSummary({ data: { coachingDay }, open, openDays, editDay }: Props & {
+  open: () => void; openDays: () => void; editDay: () => void;
+}) {
   const c = useTheme();
   return (
     <>
-      <Sheet><ListRow title="Xem và soạn giáo án" onPress={open} /></Sheet>
-      {!coachingDay ? <Text style={type.body}>Chưa có buổi huấn luyện trực tuyến ngày này.</Text> : (
+      <Sheet>
+        <ListRow title="Xem và soạn giáo án" onPress={open} />
+        <ListRow divider title="Bài tập trực tuyến theo ngày" onPress={openDays} />
+      </Sheet>
+      {!coachingDay ? (
+        <View style={{ gap: 12 }}>
+          <Text style={[type.body, styles.edge]}>Chưa có buổi huấn luyện trực tuyến ngày này.</Text>
+          <Action label="Soạn bài cho ngày này" onPress={editDay} />
+        </View>
+      ) : (
         <Group title={coachingDay.title} trailing={(
           <WorkoutTag inline label={coachingDay.completed ? "Hoàn thành" : "Chưa tập"} tone={coachingDay.completed ? "pass" : "assigned"} />
         )}>
@@ -128,13 +141,14 @@ export function CoachingSummary({ data: { coachingDay }, open }: Props & { open:
             <Sheet>
               {coachingDay.exercises.map((item, index) => (
                 <ListRow key={index} divider={index > 0} title={item.name}
-                  hint={[item.sets && item.sets + " sets", item.reps && item.reps + " reps", item.weight].filter(Boolean).join(", ") || undefined}
+                  hint={[item.sets && item.sets + " sets", item.reps && item.reps + " reps", item.weight && restLabel(item.weight)].filter(Boolean).join(", ") || undefined}
                   trailing={<Text style={[type.caption, { color: item.completed ? c.success : c.secondary }]}>{item.completed ? "Đã tập" : "Chưa tập"}</Text>}>
                   {!!item.feedback && <Text style={[type.small, { color: c.text }]}>{item.feedback}</Text>}
                 </ListRow>
               ))}
             </Sheet>
           )}
+          <Action label="Mở và sửa bài ngày này" onPress={editDay} />
         </Group>
       )}
     </>

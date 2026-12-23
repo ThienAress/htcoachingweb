@@ -27,7 +27,7 @@ type CounterProps = {
 };
 
 // Vẫn cho phép gõ khoảng như 8–12. Chỉ cộng trừ khi số hiệp hoặc lần là số nguyên.
-function EntryCounter({ unit, value, change, compact, maxLength }: CounterProps) {
+export function EntryCounter({ unit, value, change, compact, maxLength }: CounterProps) {
   const c = useTheme();
   const amount = Number(value);
   const adjustable = /^\d*$/.test(value.trim()) && Number.isSafeInteger(amount);
@@ -36,7 +36,7 @@ function EntryCounter({ unit, value, change, compact, maxLength }: CounterProps)
   return (
     <View style={[styles.counter, !sets && { borderColor: c.border, borderTopWidth: 1 }]}>
       <Text style={[type.label, { flexGrow: 1 }]}>{label}</Text>
-      <View style={[styles.controls, (compact || value.length > 4) && { width: "100%" }]}>
+      <View style={[styles.controls, (compact || value.length > 5) && { width: "100%" }]}>
         <IconButton soft label={"Bớt một " + unit} disabled={!adjustable || amount <= 1}
           onPress={() => change(String(amount - 1))}>
           <Minus color={c.text} size={20} />

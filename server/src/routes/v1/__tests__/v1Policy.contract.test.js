@@ -53,6 +53,10 @@ const expected = {
   "POST /coach-workout-plans/:id/duplicate": "bearer",
   "GET /coach-workout-plans/:id/comments": "bearer",
   "POST /coach-workout-plans/:id/comments": "bearer",
+  "GET /coach-online-workouts": "bearer",
+  "GET /coach-online-workouts/:clientId/:dateKey": "bearer",
+  "PUT /coach-online-workouts/:clientId/:dateKey": "bearer",
+  "DELETE /coach-online-workouts/:clientId/:dateKey": "bearer",
   "GET /coach-body-assessments/:clientId": "bearer",
   "PUT /coach-body-assessments/:clientId/:weekStartDateKey": "bearer",
   "POST /coach-body-assessments/:clientId/:weekStartDateKey/publish": "bearer",
@@ -237,6 +241,10 @@ describe("chính sách route v1", () => {
           const limiter = route.path.startsWith("/coach-habits") ? coachingHabitMutationLimiter : wellnessTargetMutationLimiter;
           expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
         }
+      }
+      if (route.path.startsWith("/coach-online-workouts")) {
+        expect(handlers).toContain(v1IpLimiter);
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
       }
       if (route.path.startsWith("/coach-body-assessments")) {
         expect(handlers).toContain(v1IpLimiter);

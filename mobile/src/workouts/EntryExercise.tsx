@@ -15,9 +15,9 @@ import { ExerciseThumbnail } from "./ExerciseMedia";
 import { muscleLabel } from "./labels";
 import type { PlanEntry } from "./planner";
 
-type Exercise = Pick<ExerciseDetail, "name" | "muscleGroup" | "imageUrl">;
+export type PickedExercise = Pick<ExerciseDetail, "id" | "name" | "muscleGroup" | "imageUrl">;
 
-export function ExercisePicker({ onSelect }: { onSelect: (item: Exercise) => void }) {
+export function ExercisePicker({ onSelect }: { onSelect: (item: PickedExercise) => void }) {
   const { workouts, cacheKey } = useCatalog();
   const [page, setPage] = useState(1);
   const [value, setValue] = useState("");
@@ -54,7 +54,7 @@ export function ExercisePicker({ onSelect }: { onSelect: (item: Exercise) => voi
 }
 
 type Props = {
-  draft: PlanEntry;
+  draft: Pick<PlanEntry, "id" | "name" | "muscle" | "imageUrl">;
   compact: boolean;
   rename: (name: string) => void;
   pick: () => void;
