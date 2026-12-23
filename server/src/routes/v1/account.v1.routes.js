@@ -1,10 +1,11 @@
 import multer from "multer";
-import { avatarResponse, deleteAccountRequest } from "@htcoaching/contracts";
+import { avatarResponse, contactRequest, contactResponse, deleteAccountRequest } from "@htcoaching/contracts";
 import { createDeleteAccount, getDeletionPreview } from "../../controllers/v1/account.v1.controller.js";
 import { respond } from "../../controllers/v1/respond.js";
 import {
-  avatarUploadLimiter, deletionPreviewLimiter, selfDeletionLimiter, v1IpLimiter, v1WriteLimiter,
+  avatarUploadLimiter, deletionPreviewLimiter, selfDeletionLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter,
 } from "../../middlewares/rateLimit.js";
+import { changeContact, readContact } from "../../services/authUser.service.js";
 import { replaceAvatar } from "../../services/avatarUpload.service.js";
 import { MAX_MEAL_PHOTO_BYTES } from "../../services/mealPhoto.service.js";
 import { defineRoute } from "./defineRoute.js";
@@ -28,6 +29,16 @@ export const registerAccountRoutes = (router, { env, fetchImpl } = {}) => {
     method: "get", path: "/me/deletion-preview", auth: "cookie|bearer",
     operation: "me.deletion_preview", userLimiter: deletionPreviewLimiter,
     validate: validateV1(), handler: getDeletionPreview,
+  });
+  defineRoute(router, {
+    method: "get", path: "/me/profile", auth: "bearer", operation: "me.contact",
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1(), handler: respond(contactResponse, req => readContact(req.user.id)),
+  });
+  defineRoute(router, {
+    method: "patch", path: "/me/profile", auth: "bearer", operation: "me.change_contact",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1({ body: contactRequest }), handler: respond(contactResponse, req => changeContact(req.user.id, req.body)),
   });
   defineRoute(router, {
     method: "put", path: "/me/avatar", auth: "bearer", operation: "me.avatar",

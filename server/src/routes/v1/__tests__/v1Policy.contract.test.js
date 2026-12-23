@@ -39,6 +39,7 @@ const expected = {
   "GET /coach-clients/:clientId/workout-plans": "bearer",
   "GET /coach-clients/:clientId/workout-plans/:planId": "bearer",
   "GET /coach-clients/:clientId/body-assessments": "bearer",
+  "GET /coach-attention-items/:clientId": "bearer",
   "GET /coach-schedules": "bearer",
   "GET /coach-schedules/busy-times": "bearer",
   "POST /coach-schedules": "bearer",
@@ -57,6 +58,8 @@ const expected = {
   "GET /coach-online-workouts/:clientId/:dateKey": "bearer",
   "PUT /coach-online-workouts/:clientId/:dateKey": "bearer",
   "DELETE /coach-online-workouts/:clientId/:dateKey": "bearer",
+  "GET /coach-online-workouts/:clientId/:dateKey/comments": "bearer",
+  "POST /coach-online-workouts/:clientId/:dateKey/comments": "bearer",
   "GET /self-assessments": "bearer",
   "GET /self-assessments/me": "bearer",
   "PUT /self-assessments/me/draft": "bearer",
@@ -86,6 +89,9 @@ const expected = {
   "POST /meal-plan-suggestions": "bearer",
   "POST /saved-meal-plans": "bearer",
   "GET /saved-meal-plans/:id": "bearer",
+  "PATCH /saved-meal-plans/:id": "bearer",
+  "POST /saved-meal-plans/:id/revisions": "bearer",
+  "POST /saved-meal-plans/:id/archive": "bearer",
   "GET /recipes/filters": "bearer",
   "GET /recipes/:slug": "bearer",
   "GET /workout-plans/me": "bearer",
@@ -166,6 +172,8 @@ const expected = {
   "GET /me/deletion-preview": "cookie|bearer",
   "DELETE /me": "cookie|bearer",
   "PUT /me/avatar": "bearer",
+  "GET /me/profile": "bearer",
+  "PATCH /me/profile": "bearer",
 };
 const handler = (_req, res) => res.status(200).json({ success: true, data: {} });
 const validate = (_req, _res, next) => next();

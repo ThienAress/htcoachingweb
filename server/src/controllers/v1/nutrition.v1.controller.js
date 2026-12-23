@@ -1,8 +1,10 @@
 import {
   mealSettingsResponse, mealSuggestionResponse, recipeDetailResponse, recipeFiltersResponse,
-  mealRecipesResponse, recipeBookmarkResponse, recipeSourceUrl, recipeSummary, savedPlanResponse,
+  mealRecipesResponse, recipeBookmarkResponse, recipeSourceUrl, recipeSummary, savedPlanArchiveResponse, savedPlanResponse,
 } from "@htcoaching/contracts";
-import { mealSettings, saveCustomerPlan, suggestMeals } from "../../services/customerNutrition.service.js";
+import {
+  archiveCustomerPlan, mealSettings, renameCustomerPlan, reviseCustomerPlan, saveCustomerPlan, suggestMeals,
+} from "../../services/customerNutrition.service.js";
 import { getOwnedSavedMealPlan } from "../../services/savedMealPlan.service.js";
 import { deleteOwnMealPlanPreferences, updateOwnMealPlanPreferences } from "../../services/mealPlanPreference.service.js";
 import {
@@ -35,6 +37,18 @@ export const savePlan = respond(savedPlanResponse, async (req, res) => {
   const result = await saveCustomerPlan({ id, role }, req.body);
   if (!result.idempotentReplay) res.status(201);
   return planDto(result.data);
+});
+
+const changePlan = change => ({ user: { id, role }, params, body }) => change({ id, role }, params.id, body);
+export const renamePlan = respond(savedPlanResponse, async req => planDto((await changePlan(renameCustomerPlan)(req)).data));
+export const revisePlan = respond(savedPlanResponse, async (req, res) => {
+  const result = await changePlan(reviseCustomerPlan)(req);
+  if (!result.idempotentReplay) res.status(201);
+  return planDto(result.data);
+});
+export const archivePlan = respond(savedPlanArchiveResponse, async req => {
+  await changePlan(archiveCustomerPlan)(req);
+  return { id: req.params.id };
 });
 
 function summary(recipe) {

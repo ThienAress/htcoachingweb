@@ -1,4 +1,4 @@
-import type { CatalogFoodItem, MealTotals, SavedPlanRequest } from "@htcoaching/contracts";
+import type { CatalogFoodItem, MealTotals, SavedPlan, SavedPlanRequest } from "@htcoaching/contracts";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
@@ -15,16 +15,25 @@ import { SaveDraft } from "./SaveDraft";
 import { decimal, macroText } from "./targets";
 import { Text } from "../ui/Text";
 
-type Portion = { id: string; label: string; nutrients: MealTotals; grams: string };
+type Portion = { id: string; label: string; nutrients: Omit<MealTotals, "calories">; grams: string };
 type DraftMeal = { name: string; foods: Portion[]; type: SavedPlanRequest["meals"][number]["type"] };
 type Props = {
-  reviewedAt: string; offline: boolean; canSave: boolean; locked: boolean; onLock: (locked: boolean) => void; goal?: number;
+  reviewedAt: string; offline: boolean; canSave: boolean; locked: boolean; onLock: (locked: boolean) => void; target?: MealTotals;
+  replacing?: SavedPlan;
 };
 const kinds = { breakfast: "Sáng", lunch: "Trưa", dinner: "Tối", snack: "Phụ", other: "Khác" };
 const names: Partial<Record<string, string>> = {
   breakfast: "Bữa sáng", lunch: "Bữa trưa", dinner: "Bữa tối", snack: "Bữa phụ",
 };
 const empty = (): DraftMeal => ({ name: "", foods: [], type: "other" });
+/** Mở lại món đang lưu. Dinh dưỡng của khẩu phần quy về 100 g để tính thử khi đổi khối lượng, máy chủ tính lại lúc lưu. */
+const saved = ({ name, foods }: SavedPlan["meals"][number]): DraftMeal => ({
+  name, type: (Object.keys(kinds) as DraftMeal["type"][]).find(key => [kinds[key], names[key]].includes(name)) ?? "other",
+  foods: foods.map(({ foodId, label, amountGrams, nutrition: { protein, carb, fat } }) => ({
+    id: foodId, label, grams: String(amountGrams).replace(".", ","),
+    nutrients: { protein: protein / amountGrams * 100, carb: carb / amountGrams * 100, fat: fat / amountGrams * 100 },
+  })),
+});
 const amountValid = (value: string) => decimal(value) >= 1 && decimal(value) <= 1000;
 const title = (meal: DraftMeal, index: number) => meal.name.trim() || names[meal.type] || "Bữa " + (index + 1);
 
@@ -67,9 +76,11 @@ function FoodRow({ food, locked, divider, change, remove }: {
   );
 }
 
-export function ManualMenu({ locked, goal, ...props }: Props) {
+export function ManualMenu({ locked, target, ...props }: Props) {
   const c = useTheme();
-  const [meals, setMeals] = useState([empty()]);
+  const { replacing } = props;
+  const [original] = useState(() => replacing?.meals.length ? replacing.meals.map(saved) : [empty()]);
+  const [meals, setMeals] = useState(original);
   const [selecting, setSelecting] = useState<number>();
   const [renaming, setRenaming] = useState<number>();
   const allFoods = meals.flatMap(meal => meal.foods);
@@ -146,8 +157,8 @@ export function ManualMenu({ locked, goal, ...props }: Props) {
         icon={<Plus size={18} color={c.text} />} onPress={() => setMeals([...meals, empty()])} />
       {ready ? (
         <>
-          <EnergyCard label="Tổng cả ngày" value={sum(allFoods)} target={goal} />
-          <SaveDraft {...props} meals={payload} target={null} />
+          <EnergyCard label="Tổng cả ngày" value={sum(allFoods)} target={target?.calories} />
+          <SaveDraft {...props} meals={payload} unchanged={meals === original} target={replacing && target ? target : null} />
         </>
       ) : allFoods.length > 0 && meals.some(meal => !meal.foods.length) && (
         <Text style={type.small}>Bữa nào cũng cần ít nhất một món thì mới lưu được thực đơn.</Text>

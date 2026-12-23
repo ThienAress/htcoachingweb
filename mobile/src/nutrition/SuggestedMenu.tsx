@@ -1,4 +1,4 @@
-import type { MealSettings, MealSuggestionRequest, MealTotals } from "@htcoaching/contracts";
+import type { MealSettings, MealSuggestionRequest, MealTotals, SavedPlan } from "@htcoaching/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import RotateCcw from "lucide-react-native/icons/rotate-ccw";
@@ -19,11 +19,11 @@ import { asText, macros, macroText, manualTarget } from "./targets";
 import { Text } from "../ui/Text";
 
 type Props = {
-  initial?: MealTotals; reviewedAt: string; remaining: number | null;
+  initial?: MealTotals; replacing?: SavedPlan; reviewedAt: string; remaining: number | null;
   offline: boolean; canSave: boolean; locked: boolean; onLock: (locked: boolean) => void;
 };
 
-export function SuggestedMenu({ initial, reviewedAt, remaining, offline, canSave, locked, onLock }: Props) {
+export function SuggestedMenu({ initial, replacing, reviewedAt, remaining, offline, canSave, locked, onLock }: Props) {
   const { session, profile } = useMember();
   const c = useTheme();
   const cache = useQueryClient();
@@ -123,7 +123,7 @@ export function SuggestedMenu({ initial, reviewedAt, remaining, offline, canSave
         <>
           <View style={{ marginTop: -20 }}><PlanMeals meals={generated.meals} /></View>
           <EnergyCard label="Tổng cả ngày" value={generated.totals} target={suggestion.variables.target.calories} />
-          <SaveDraft reviewedAt={reviewedAt} canSave={canSave} offline={offline || confirm} target={suggestion.variables.target}
+          <SaveDraft replacing={replacing} reviewedAt={reviewedAt} canSave={canSave} offline={offline || confirm} target={suggestion.variables.target}
             onLock={onLock} meals={generated.meals.map(({ key, name, type, foods }) => ({
               key, name, type, foods: foods.map(({ foodId, amountGrams }) => ({ foodId, amountGrams })),
             }))} />

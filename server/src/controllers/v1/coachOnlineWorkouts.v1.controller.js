@@ -2,8 +2,9 @@ import {
   coachOnlineWorkoutRemovedResponse, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse,
 } from "@htcoaching/contracts";
 import {
-  listOnlineWorkouts, readOnlineWorkout, removeOnlineWorkout, saveOnlineWorkout,
+  assignedOnlineWorkout, listOnlineWorkouts, readOnlineWorkout, removeOnlineWorkout, saveOnlineWorkout,
 } from "../../services/coachOnlineWorkout.service.js";
+import { coachThread } from "./coachThread.js";
 import { respond } from "./respond.js";
 
 export const list = respond(coachOnlineWorkoutsResponse, req => listOnlineWorkouts(req.coach, req.query));
@@ -14,3 +15,4 @@ export const save = respond(coachOnlineWorkoutResponse, async (req, res) => {
   return data;
 });
 export const remove = respond(coachOnlineWorkoutRemovedResponse, req => removeOnlineWorkout(req.coach, req.params));
+export const { comments, addComment } = coachThread("coaching_day", req => assignedOnlineWorkout(req.coach, req.params));

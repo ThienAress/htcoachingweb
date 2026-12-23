@@ -11,6 +11,8 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
 | GET `/coach-online-workouts/:clientId/:dateKey` | `coachOnlineWorkoutParams` | `coachOnlineWorkoutResponse`, `data` là `null` khi chưa có bài |
 | PUT `/coach-online-workouts/:clientId/:dateKey` | `coachOnlineWorkoutRequest` | `coachOnlineWorkoutResponse`, 201 khi tạo mới |
 | DELETE `/coach-online-workouts/:clientId/:dateKey` | `coachOnlineWorkoutParams` | `coachOnlineWorkoutRemovedResponse` |
+| GET `/coach-online-workouts/:clientId/:dateKey/comments` | `mealPageQuery` | `commentThreadResponse` |
+| POST `/coach-online-workouts/:clientId/:dateKey/comments` | `coachMealCommentRequest` | `commentResponse`, mới 201, gửi lại cùng `requestId` 200 |
 
 - Cùng cổng cờ với Khách của tôi (`APP_COACH_CLIENTS_ENABLED`, danh sách HLV). Bearer, Zod strict, `v1IpLimiter`,
   `v1ReadLimiter` và `v1WriteLimiter`.
@@ -20,6 +22,9 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
   `ONLINE_WORKOUT_CHANGED`. Gửi lại đúng nội dung đã lưu thì nhận bản đã lưu, nên bấm lại sau khi mất mạng không tạo bài trùng.
 - Bài khách đã tập hoặc đã phản hồi không bỏ được: 422 `ONLINE_WORKOUT_EXERCISE_USED`. Phần khách đã gửi luôn được giữ.
 - Xóa ngày xóa luôn bình luận và xếp lịch xóa video của khách, chung `removeCoachingDay` với web. Xóa lại lần nữa vẫn thành công.
+- Trao đổi dùng chung khung nhận xét của web với loại `coaching_day`. Chỉ HLV đang phụ trách đọc và viết được, trên buổi do chính mình giao.
+  Ngày chưa có bài trả 404 `ONLINE_WORKOUT_NOT_FOUND`. Máy chủ tự tìm buổi theo khách và ngày, app không gửi mã buổi. Mỗi lần HLV đọc
+  được ghi nhật ký kiểm toán. Viết thêm giới hạn `coachingCommentMutationLimiter` như web.
 - `rest` là thời gian nghỉ, lưu ở trường `weight` như web. Video tổng quan của buổi cũ được giữ nguyên.
 - Đường dẫn video của khách có chữ ký, chỉ dùng được vài phút.
 
@@ -31,10 +36,11 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
 - Chọn bài từ thư viện thì điền luôn video mẫu. Đổi sang bài không có video thì bỏ link vừa điền, còn link HLV tự dán thì giữ.
 - App lấy lại đường dẫn ngay trước khi mở video khách quay.
 - Khách tập và gửi video ở [màn riêng của khách](app-online-workouts.md).
-- Chưa có trên app: HLV tải tệp video mẫu lên (web cho tới 25 MB), và HLV trả lời phần trao đổi của ngày tập.
+- Khung "Trao đổi với khách" nằm dưới bài của ngày đang xem trong mục Giáo án của hồ sơ. Mất mạng thì giữ lời nhắn, gửi lại không tạo tin trùng.
+- Chưa có trên app: HLV tải tệp video mẫu lên (web cho tới 25 MB).
 
 ## Kiểm chứng
 
 `coachOnlineWorkouts.integration` kiểm quyền, IDOR, trường thừa, phát lại, bản cũ, ngày của HLV khác, giữ phần khách đã làm, xóa kèm
-video và hai máy cùng tạo. Jest `coachOnline` kiểm màn soạn ở mọi khổ, video của khách, xóa, đổi ngày, mất mạng, app xuống nền, bản cũ
+video, hai máy cùng tạo và phần trao đổi (quyền, IDOR, gửi lại, xóa theo buổi). Jest `clientFollowUp` kiểm khung trao đổi. Jest `coachOnline` kiểm màn soạn ở mọi khổ, video của khách, xóa, đổi ngày, mất mạng, app xuống nền, bản cũ
 và khách vừa đổi HLV.

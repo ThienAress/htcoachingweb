@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import {
-  coachOnlineWorkoutRemovedResponse, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse,
+  coachOnlineWorkoutRemovedResponse, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse, commentResponse, commentThreadResponse,
 } from "@htcoaching/contracts";
 import { createTestUser } from "../../../__tests__/setup.js";
 import { installPrivateMediaAdapter } from "../../../controllers/__tests__/coachingSecurity.testSupport.js";
 import AccountDeletionMediaJob from "../../../models/AccountDeletionMediaJob.js";
+import AuditLog from "../../../models/AuditLog.js";
+import CoachingComment from "../../../models/CoachingComment.js";
 import CoachingDay from "../../../models/CoachingDay.js";
 import Order from "../../../models/Order.js";
 import { resetCoachingPrivateMediaAdapterForTests } from "../../../services/coachingPrivateMedia.service.js";
@@ -152,6 +155,49 @@ it("HLV không phụ trách, khách hết buổi và chính HLV đều nhận m�
   await Order.updateOne({ _id: f.order.id }, { sessions: 0 });
   await denied(coach);
   expect((await stored()).title).toBe("Thân dưới");
+});
+
+it("trao đổi với khách về buổi trực tuyến, gửi lại không tạo tin trùng, xóa buổi thì xóa luôn trao đổi", async () => {
+  await create();
+  const thread = path() + "/comments";
+  const message = { requestId: randomUUID(), body: "Giữ lưng thẳng nhé" };
+  data(await coach("post", thread).send(message), commentResponse, 201);
+  data(await coach("post", thread).send(message), commentResponse);
+  const { id } = await stored();
+  const reply = { targetType: "coaching_day", targetId: id, requestId: randomUUID(), body: "Dạ vâng" };
+  data(await f.send("post", "/coaching-comments").send(reply), commentResponse, 201);
+  const seen = data(await coach("get", thread), commentThreadResponse);
+  expect(seen).toMatchObject({ canComment: true, items: [
+    { body: message.body, isMine: true, actorRole: "trainer" }, { body: "Dạ vâng", isMine: false, actorRole: "user" },
+  ] });
+  expect(JSON.stringify(seen)).not.toContain("editKey");
+  expect(data(await f.send("get", "/coaching-comments/coaching_day/" + id), commentThreadResponse).items).toHaveLength(2);
+  expect(await AuditLog.countDocuments({ action: "read_coaching_comment_thread", targetId: f.user.id, "metadata.targetType": "coaching_day" })).toBe(1);
+  data(await coach("delete", path()), coachOnlineWorkoutRemovedResponse);
+  expect(await CoachingComment.countDocuments()).toBe(0);
+});
+
+it("trao đổi chỉ mở cho HLV đang phụ trách, trên buổi do chính mình giao", async () => {
+  const thread = (dateKey, clientId) => path(dateKey, clientId) + "/comments";
+  const message = () => ({ requestId: randomUUID(), body: "Chào" });
+  const refused = async (call, target, expected) => {
+    for (const response of [await call("get", target), await call("post", target).send(message())]) {
+      expect([response.status, response.body.code]).toEqual(expected);
+    }
+  };
+  expect((await f.cookie("get", thread())).status).toBe(401);
+  expect((await f.send("get", thread())).status).toBe(403);
+  expect((await coach("get", thread() + "?targetId=" + f.user.id)).status).toBe(400);
+  expect((await coach("post", thread()).send({ ...message(), targetId: f.user.id })).status).toBe(400);
+  await refused(coach, thread(), [404, "ONLINE_WORKOUT_NOT_FOUND"]);
+  await create();
+  await refused(asOther, thread(), [404, "COACH_CLIENT_UNAVAILABLE"]);
+  await refused(coach, thread(day, f.trainer.id), [404, "COACH_CLIENT_UNAVAILABLE"]);
+  await CoachingDay.create({ userId: f.user.id, trainerId: other.id, dateString: "2026-12-22", date: new Date("2026-12-22"), title: "Của người khác" });
+  await refused(coach, thread("2026-12-22"), [409, "ONLINE_WORKOUT_TAKEN"]);
+  await Order.updateOne({ _id: f.order.id }, { sessions: 0 });
+  await refused(coach, thread(), [404, "COACH_CLIENT_UNAVAILABLE"]);
+  expect(await CoachingComment.countDocuments()).toBe(0);
 });
 
 it("hai máy cùng tạo một ngày thì chỉ một bên thành công", async () => {

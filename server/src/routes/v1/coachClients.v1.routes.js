@@ -1,10 +1,10 @@
 import {
-  assessmentQuery, bookingCancelRequest, busyTimesQuery, coachClientParams, coachClientPhotoParams, coachClientQuery,
+  assessmentQuery, bookingCancelRequest, busyTimesQuery, coachClientAttentionQuery, coachClientParams, coachClientPhotoParams, coachClientQuery,
   coachClientWorkoutParams, coachMealParams, coachScheduleEditRequest, coachScheduleRequest, mealPageQuery, workoutParams,
 } from "@htcoaching/contracts";
 import { isAppCoachClientsEnabled } from "../../config/appCoachClients.js";
 import {
-  assessments, detail, list, photo, schedules, workout, workouts,
+  assessments, attention, detail, list, photo, schedules, workout, workouts,
 } from "../../controllers/v1/coachClients.v1.controller.js";
 import {
   busyTimes, cancelSchedule, createSchedule, editSchedule,
@@ -65,6 +65,11 @@ export function registerCoachClientRoutes(router) {
     method: "get", path: "/coach-clients/:clientId/body-assessments", auth: "bearer",
     operation: "coach_client.assessments", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: coachInput({ params: coachClientParams, query: assessmentQuery }), handler: assessments,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-attention-items/:clientId", auth: "bearer",
+    operation: "coach_client.attention", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: coachInput({ params: coachClientParams, query: coachClientAttentionQuery }), handler: attention,
   });
   defineRoute(router, {
     method: "get", path: "/coach-schedules", auth: "bearer",

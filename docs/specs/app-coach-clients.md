@@ -25,7 +25,7 @@ Các phần khác của hồ sơ chỉ đọc.
 
 ## Hợp đồng đọc dưới `/api/v1`
 
-Bảy thao tác GET dùng `defineRoute`, `apiLimiter` trước Bearer, Zod strict từ
+Tám thao tác GET dùng `defineRoute`, `apiLimiter` trước Bearer, Zod strict từ
 `@htcoaching/contracts` và phản hồi `private, no-store`. Các lỗi qua `sendApiError`.
 Khi nhật ký hoặc huấn luyện lỗi nguồn, trả 503 để app cho thử lại.
 
@@ -37,7 +37,15 @@ Khi nhật ký hoặc huấn luyện lỗi nguồn, trả 503 để app cho th�
 | `/coach-clients/:clientId/workout-plans` | Trang và giới hạn | Giáo án HLV đã giao hoặc đã hoàn thành |
 | `/coach-clients/:clientId/workout-plans/:planId` | Mã giáo án | Buổi, bài tập, đánh giá, ghi chú |
 | `/coach-clients/:clientId/body-assessments` | Trang và giới hạn | Các lần đo đã công bố để xem và đối chiếu |
+| `/coach-attention-items/:clientId` | `dateKey` | Tối đa ba mục cần chú ý: loại, ngày gần nhất và số ngày trong bảy ngày tính tới `dateKey` |
 | `/coach-schedules` | Trang và giới hạn | Buổi sắp dạy của chính HLV với khách còn thuộc phạm vi. Lịch cũ dùng thứ trong tuần, 0 là thứ hai |
+
+## Mục cần chú ý
+
+Khung "Cần chú ý" của web nằm đầu hồ sơ trên app. Máy chủ dùng chung `getTrainerClientAttention`: chỉ nhật ký khách đã gửi trong
+bảy ngày, căng thẳng và đau mỏi từ 8, mức đau từ 7 trên thang 10. DTO chỉ có loại, ngày và số ngày, không có con số khách nhập, vùng đau
+hay ghi chú. Mức đau xếp trước. Chạm một dòng thì mở mục Nhật ký của ngày đó. Không có gì thì chỉ mục Sức khỏe nói rõ, tải lỗi thì có
+nút tải lại và phần còn lại của hồ sơ vẫn dùng được.
 
 ## Đặt, đổi và hủy buổi dạy
 

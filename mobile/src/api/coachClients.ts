@@ -1,6 +1,6 @@
 import {
   assessmentQuery, bodyAssessmentsResponse, bookingCancelRequest, bookingResponse, busyTimesQuery, busyTimesResponse,
-  coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientResponse, coachClientsResponse,
+  coachClientAttentionQuery, coachClientAttentionResponse, coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientResponse, coachClientsResponse,
   coachClientWorkoutParams, coachMealParams, coachScheduleEditRequest, coachScheduleRequest, coachSchedulesResponse,
   mealPageQuery, mealPhotoUrlResponse, workoutParams, workoutPlanListResponse, workoutPlanResponse,
   type BookingCancelRequest, type CoachScheduleEditRequest, type CoachScheduleRequest,
@@ -14,10 +14,8 @@ function lessonPath(id: string) {
   return lessons + "/" + id;
 }
 
-function clientPath(clientId: string) {
-  check(coachClientParams.safeParse({ clientId }));
-  return root + "/" + clientId;
-}
+const known = (clientId: string) => check(coachClientParams.safeParse({ clientId })).clientId;
+const clientPath = (clientId: string) => root + "/" + known(clientId);
 
 function pagination(page: number, schema: typeof mealPageQuery | typeof assessmentQuery = mealPageQuery) {
   const query = { page: String(page), limit: "20" };
@@ -32,6 +30,10 @@ export function createCoachClientsApi(request: Client) {
       const query = { dateKey, days: String(days) };
       check(coachClientQuery.safeParse(query));
       return request(clientPath(clientId) + "?" + new URLSearchParams(query), coachClientResponse);
+    },
+    async attention(clientId: string, dateKey: string) {
+      check(coachClientAttentionQuery.safeParse({ dateKey }));
+      return request("/coach-attention-items/" + known(clientId) + "?dateKey=" + dateKey, coachClientAttentionResponse);
     },
     async link(clientId: string, journalId: string, photoId: string) {
       check(coachClientPhotoParams.safeParse({ clientId, photoId }));

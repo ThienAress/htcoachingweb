@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import {
-  coachClientJournal, coachClientQuery, coachClientsResponse, coachScheduleEditRequest, coachScheduleRequest,
+  coachClientAttentionQuery, coachClientAttentionResponse, coachClientJournal, coachClientQuery, coachClientsResponse, coachScheduleEditRequest, coachScheduleRequest,
 } from "../src/index.js";
 
 it("hồ sơ chỉ có tám chỉ số web hiển thị, loại chi tiết riêng và liên hệ", () => {
@@ -31,6 +31,15 @@ it("HLV đặt buổi cần khách, loại bài và giờ theo bước 15 phút,
   ]) expect(coachScheduleRequest.safeParse({ ...input, ...change }).success).toBe(false);
   expect(coachScheduleEditRequest.safeParse(input).success).toBe(false);
   expect(coachScheduleEditRequest.safeParse({ ...input, revision: 0 }).success).toBe(true);
+});
+
+it("mục cần chú ý chỉ có loại cảm nhận, ngày và số ngày, không kèm điểm hay mã nhật ký", () => {
+  const item = { code: "pain_high", dateKey: "2026-12-19", count: 2 };
+  const valid = (change: object) => coachClientAttentionResponse.safeParse({ success: true, data: [{ ...item, ...change }] }).success;
+  expect(valid({})).toBe(true);
+  for (const change of [{ code: "sleep_low" }, { count: 0 }, { count: 8 }, { targetId: "a".repeat(24) }, { value: 9 }]) expect(valid(change)).toBe(false);
+  expect(coachClientAttentionQuery.safeParse({ dateKey: "2026-12-19" }).success).toBe(true);
+  expect(coachClientAttentionQuery.safeParse({ dateKey: "2026-12-19", days: "30" }).success).toBe(false);
 });
 
 it("kiểm ngày, khoảng tiến trình và chặn thay đổi người phụ trách", () => {
