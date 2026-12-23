@@ -3,18 +3,20 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { measures } from "../journal/weekly";
 import { goals, ratings } from "../journal/wellness";
-import { dayLabel, withUnit } from "../progress/chart";
+import { dayLabel, numberLabel } from "../progress/chart";
 import { Compliance } from "../progress/Compliance";
 import { BodyCharts } from "../progress/ProgressCharts";
 import { type, useTheme } from "../theme";
+import { Action } from "../ui/controls";
 import { ListRow, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { WorkoutTag } from "../workouts/WorkoutTag";
-import { weekdays } from "./time";
 
 type Props = { data: CoachClientOverview };
 type Goal = typeof goals[number];
-const amount = (value: number | null, unit: string, scale = 1) => value === null ? "Chưa ghi" : withUnit(value / scale, unit);
+/** Giữ đủ số lẻ như bên khách, để mục tiêu 2,75 lít không hiện thành 2,8. */
+const amount = (value: number | null, unit: string, scale = 1) =>
+  value === null ? "Chưa ghi" : numberLabel(value / scale) + (unit === "%" ? "" : " ") + unit;
 
 function Group({ title, trailing, children }: { title: string; trailing?: ReactNode; children: ReactNode }) {
   const c = useTheme();
@@ -38,7 +40,7 @@ function Fact({ label, hint, value, index }: { label: string; hint?: string; val
   );
 }
 
-export function JournalSummary({ data: { journal, target } }: Props) {
+export function JournalSummary({ data: { journal, target }, setTarget }: Props & { setTarget: () => void }) {
   const c = useTheme();
   const goal = ({ key, unit, scale }: Goal) => {
     const value = target?.targets[key];
@@ -53,16 +55,20 @@ export function JournalSummary({ data: { journal, target } }: Props) {
           <Text style={[type.body, { color: c.text }]}>{journal.sharedNote}</Text>
         </Sheet>
       )}
-      {(journal || target) && (
-        <Group title={journal ? "Trong ngày" : "Mục tiêu hiện tại"}>
+      <Group title={journal ? "Trong ngày" : target ? "Mục tiêu hiện tại" : "Mục tiêu mỗi ngày"}
+        trailing={<Action small label={target ? "Sửa mục tiêu" : "Đặt mục tiêu"} onPress={setTarget} />}>
+        {(journal || target) && (
           <Sheet>
             {goals.map((item, index) => journal
               ? <Fact key={item.key} index={index} label={item.title} hint={goal(item)} value={amount(journal.wellness[item.key], item.unit, item.scale)} />
               : <Fact key={item.key} index={index} label={item.title} value={goal(item)?.replace("Mục tiêu ", "") ?? "Chưa đặt"} />)}
           </Sheet>
-          {!!target?.note && <Text style={[type.small, styles.edge]}>{target.note}</Text>}
-        </Group>
-      )}
+        )}
+        {!!target?.note && <Text style={[type.small, styles.edge]}>Lời dặn: {target.note}</Text>}
+        {!target && (
+          <Text style={[type.small, styles.edge]}>Khách chưa có mục tiêu giấc ngủ, nước uống và số bước.</Text>
+        )}
+      </Group>
       {journal && (
         <Group title="Cảm nhận">
           <Sheet>
@@ -74,38 +80,6 @@ export function JournalSummary({ data: { journal, target } }: Props) {
         </Group>
       )}
     </>
-  );
-}
-
-type Habit = CoachClientOverview["habits"][number];
-
-function habitStatus(habit: Habit) {
-  if (habit.completion === "completed") return "Đã hoàn thành";
-  if (habit.completion === "skipped") return "Đã bỏ qua";
-  if (habit.status === "paused") return "Tạm dừng";
-  return habit.scheduledToday ? "Chưa ghi nhận" : "Ngoài lịch";
-}
-
-export function Habits({ data: { habits } }: Props) {
-  const c = useTheme();
-  if (!habits.length) return <Text style={type.body}>Chưa có thói quen được giao hoặc chia sẻ.</Text>;
-  return (
-    <Sheet>
-      {habits.map((habit, index) => {
-        const done = habit.completion === "completed";
-        const days = habit.schedule.daysOfWeek;
-        return (
-          <ListRow key={index} divider={index > 0} title={habit.title} hint={habit.description || undefined}>
-            <Text style={type.small}>
-              {habit.createdByRole === "trainer" ? "HLV giao" : "Khách chia sẻ"}, {days.length === 7 ? "mỗi ngày" : days.map(i => weekdays[i]).join(", ")}
-            </Text>
-            <Text style={[type.caption, { color: done ? c.success : c.secondary }]}>
-              {habitStatus(habit)}{habit.currentStreak ? ", chuỗi " + habit.currentStreak + " ngày" : ""}
-            </Text>
-          </ListRow>
-        );
-      })}
-    </Sheet>
   );
 }
 

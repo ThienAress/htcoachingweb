@@ -28,6 +28,11 @@ export function dayHeading(day: string, today: string) {
   return weekday.format(new Date(key + "T00:00:00Z")) + ", " + (key.slice(0, 4) === today.slice(0, 4) ? day.slice(0, 5) : day);
 }
 
+/** Thứ hai "2026-12-21" thành "21/12 đến 27/12". */
+export function weekRange(monday: string) {
+  return [monday, shiftDateKey(monday, 6)].map(key => key.slice(5).split("-").reverse().join("/")).join(" đến ");
+}
+
 export function maskTime(value: string, separator: "/" | ":") {
   const digits = value.replace(/\D/g, "").slice(0, separator === "/" ? 8 : 4);
   const chunks = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)];

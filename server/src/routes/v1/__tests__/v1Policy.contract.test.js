@@ -16,7 +16,7 @@ import {
 import { aiChatLimiter, mealScanLimiter } from "../../../middlewares/aiRateLimit.js";
 import {
   apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter,
-  v1IpLimiter, v1ReadLimiter, v1WriteLimiter,
+  v1IpLimiter, v1ReadLimiter, v1WriteLimiter, wellnessTargetMutationLimiter,
 } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
 import { defineRoute } from "../defineRoute.js";
@@ -53,6 +53,12 @@ const expected = {
   "POST /coach-workout-plans/:id/duplicate": "bearer",
   "GET /coach-workout-plans/:id/comments": "bearer",
   "POST /coach-workout-plans/:id/comments": "bearer",
+  "GET /coach-wellness-targets/:clientId": "bearer",
+  "PUT /coach-wellness-targets/:clientId": "bearer",
+  "GET /coach-habits": "bearer",
+  "POST /coach-habits": "bearer",
+  "PUT /coach-habits/:id": "bearer",
+  "POST /coach-habits/:id/archive": "bearer",
   "POST /ai-conversations/:id/reports": "bearer",
   "GET /ai-chat-capabilities": "bearer",
   "GET /ai-conversations": "bearer",
@@ -219,6 +225,14 @@ describe("chính sách route v1", () => {
         expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
         if (method !== "GET") {
           expect(handlers.indexOf(scheduleMutationLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
+        }
+      }
+      if (route.path.startsWith("/coach-habits") || route.path.startsWith("/coach-wellness-targets")) {
+        expect(handlers).toContain(v1IpLimiter);
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (method !== "GET") {
+          const limiter = route.path.startsWith("/coach-habits") ? coachingHabitMutationLimiter : wellnessTargetMutationLimiter;
+          expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
         }
       }
       if (route.path.startsWith("/coach-meals")) {
