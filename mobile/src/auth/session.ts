@@ -1,11 +1,12 @@
 import {
   appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, avatarResponse, browserLoginRequest, googleLoginRequest,
+  contactRequest, contactResponse,
   deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
   reauthenticationRequest, revokeOthersResponse, revokeSessionResponse,
   sessionParams, sessionsResponse,
-  type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type GoogleLoginRequest, type Me, type RefreshReason,
+  type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type ContactRequest, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
-import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
+import { ApiError, check, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
 import { createMealScansApi } from "../api/mealScans";
 import { createCheckinsApi } from "../api/checkins";
@@ -205,6 +206,14 @@ export class Session {
     if (profile.role === "user") this.device?.start(profile.id, this.meals);
     else this.device?.erase();
     this.update({ phase: "active", profile });
+  }
+
+  readonly contact = () => this.request("/me/profile", contactResponse);
+
+  async changeContact(input: ContactRequest) {
+    const contact = await this.request("/me/profile", contactResponse, { method: "PATCH", body: check(contactRequest.safeParse(input)) });
+    if (this.state.phase === "active") this.update({ phase: "active", profile: { ...this.state.profile, name: contact.name } });
+    return contact;
   }
 
   async changeAvatar(uri: string) {

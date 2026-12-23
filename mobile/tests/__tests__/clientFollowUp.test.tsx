@@ -37,7 +37,7 @@ async function mount({ attention = () => ok([]), day = null, comments = () => []
     if (method === "POST" && path === thread && send) return send(body);
     reads.push(path);
     if (path === "/coach-clients") return ok([{ ...client, sessions: 6 }]);
-    if (path.startsWith(root + "/attention?")) return attention(path);
+    if (path.startsWith("/coach-attention-items/" + client.id + "?")) return attention(path);
     if (path.startsWith(root + "?")) return ok({
       client, dateKey: new URLSearchParams(path.split("?")[1]).get("dateKey"), target: null, progress: emptyProgress, weekly: null,
       habits: [], journal: null, nutrition: null, coachingDay: day,

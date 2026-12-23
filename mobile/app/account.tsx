@@ -7,10 +7,12 @@ import ExternalLink from "lucide-react-native/icons/external-link";
 import LogOut from "lucide-react-native/icons/log-out";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Trash2 from "lucide-react-native/icons/trash-2";
+import UserRound from "lucide-react-native/icons/user-round";
 import UsersRound from "lucide-react-native/icons/users-round";
 import { useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { AvatarEditor } from "../src/account/AvatarEditor";
+import { ContactForm } from "../src/account/ContactForm";
 import { Devices, useDevices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
 import { userMessage } from "../src/api/client";
@@ -29,7 +31,7 @@ function NotificationRow() {
   const c = useTheme();
   const unread = useInbox().data?.unreadCount;
   return (
-    <ListRow title="Thông báo" leading={<Bell size={24} color={c.secondary} />} onPress={() => router.push("/notifications")}
+    <ListRow title="Thông báo" divider leading={<Bell size={24} color={c.secondary} />} onPress={() => router.push("/notifications")}
       hint={unread === undefined ? "Nhắc nhật ký, báo cáo và nhận xét" : unread ? unread + " thông báo chưa đọc" : "Đã đọc hết"} />
   );
 }
@@ -41,7 +43,7 @@ export default function Account() {
   const devices = useDevices(profile.id, session);
   const [busy, setBusy] = useState<"link" | "logout">();
   const [linked, setLinked] = useState(false);
-  const [view, setView] = useState<"avatar" | "devices" | "delete">();
+  const [view, setView] = useState<"avatar" | "contact" | "devices" | "delete">();
   const [message, setMessage] = useState("");
   const sending = useRef(false);
 
@@ -81,6 +83,14 @@ export default function Account() {
       </Page>
     );
   }
+  if (view === "contact") {
+    return (
+      <Page tab edge>
+        <Header title="Thông tin cá nhân" onBack={() => setView(undefined)} />
+        <ContactForm />
+      </Page>
+    );
+  }
   if (view === "devices") {
     return (
       <Page tab edge refreshing={devices.isRefetching} onRefresh={() => { void devices.refetch(); }}>
@@ -111,8 +121,10 @@ export default function Account() {
         {message ? <Notice>{message}</Notice> : null}
         {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
         <Sheet>
+          <ListRow title="Thông tin cá nhân" hint="Tên, số điện thoại, địa chỉ" disabled={!!busy}
+            leading={<UserRound size={24} color={c.secondary} />} onPress={() => setView("contact")} />
           {mode === "customer" && <NotificationRow />}
-          <ListRow title="Thiết bị đăng nhập" divider={mode === "customer"} disabled={!!busy}
+          <ListRow title="Thiết bị đăng nhập" divider disabled={!!busy}
             hint={count === undefined ? "Xem nơi đang đăng nhập" : count + " thiết bị"}
             leading={<Smartphone size={24} color={c.secondary} />} onPress={() => setView("devices")} />
           {apple && !linked && (

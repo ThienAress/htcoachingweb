@@ -123,6 +123,10 @@ paths["/meal-photos/{photoId}/url"] = {
 };
 
 paths["/me/avatar"] = { put: operation("me.avatar", bearer, "avatarResponse") };
+paths["/me/profile"] = {
+  get: operation("me.contact", bearer, "contactResponse"),
+  patch: operation("me.change_contact", bearer, "contactResponse", "contactRequest"),
+};
 
 const uploadPhoto = paths["/meal-photos"].post;
 const { $schema: _meta, ...photoKey } = z.toJSONSchema(contracts.mealPhotoKey);
@@ -273,6 +277,13 @@ paths["/meal-plan-suggestions"] = {
 paths["/saved-meal-plans"].post = operation("saved_meal_plan.create", bearer, "savedPlanResponse", "savedPlanRequest");
 paths["/saved-meal-plans/{id}"] = {
   get: operation("saved_meal_plan.detail", bearer, "savedPlanResponse", null, contracts.savedPlanParams),
+  patch: operation("saved_meal_plan.rename", bearer, "savedPlanResponse", "savedPlanRenameRequest", contracts.savedPlanParams),
+};
+paths["/saved-meal-plans/{id}/revisions"] = {
+  post: operation("saved_meal_plan.revise", bearer, "savedPlanResponse", "savedPlanReviseRequest", contracts.savedPlanParams),
+};
+paths["/saved-meal-plans/{id}/archive"] = {
+  post: operation("saved_meal_plan.archive", bearer, "savedPlanArchiveResponse", "savedPlanArchiveRequest", contracts.savedPlanParams),
 };
 paths["/recipes/filters"] = {
   get: operation("recipe.public.filters", bearer, "recipeFiltersResponse"),
@@ -305,7 +316,9 @@ paths["/exercise-suggestions"] = {
   post: operation("exercise_suggestion.create", bearer, "exerciseSuggestionResponse", "exerciseSuggestionRequest"),
 };
 paths["/exercise-suggestions"].post.responses[201] = { description: "Đã nhận góp ý", content: content("exerciseSuggestionResponse") };
-paths["/saved-meal-plans"].post.responses[201] = { description: "Đã tạo", content: content("savedPlanResponse") };
+for (const path of ["/saved-meal-plans", "/saved-meal-plans/{id}/revisions"]) {
+  paths[path].post.responses[201] = { description: "Đã tạo", content: content("savedPlanResponse") };
+}
 
 paths["/ai-chat-capabilities"] = {
   get: operation("ai_chat.capabilities", bearer, "assistantCapabilitiesResponse"),
@@ -359,7 +372,7 @@ paths["/coach-clients/{clientId}/workout-plans/{planId}"] = {
 paths["/coach-clients/{clientId}/body-assessments"] = {
   get: operation("coach_client.assessments", bearer, "bodyAssessmentsResponse", null, contracts.coachClientParams, contracts.assessmentQuery),
 };
-paths["/coach-clients/{clientId}/attention"] = {
+paths["/coach-attention-items/{clientId}"] = {
   get: operation("coach_client.attention", bearer, "coachClientAttentionResponse", null, contracts.coachClientParams, contracts.coachClientAttentionQuery),
 };
 paths["/coach-schedules"] = {

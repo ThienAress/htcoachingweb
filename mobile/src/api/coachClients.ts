@@ -14,10 +14,8 @@ function lessonPath(id: string) {
   return lessons + "/" + id;
 }
 
-function clientPath(clientId: string) {
-  check(coachClientParams.safeParse({ clientId }));
-  return root + "/" + clientId;
-}
+const known = (clientId: string) => check(coachClientParams.safeParse({ clientId })).clientId;
+const clientPath = (clientId: string) => root + "/" + known(clientId);
 
 function pagination(page: number, schema: typeof mealPageQuery | typeof assessmentQuery = mealPageQuery) {
   const query = { page: String(page), limit: "20" };
@@ -35,7 +33,7 @@ export function createCoachClientsApi(request: Client) {
     },
     async attention(clientId: string, dateKey: string) {
       check(coachClientAttentionQuery.safeParse({ dateKey }));
-      return request(clientPath(clientId) + "/attention?dateKey=" + dateKey, coachClientAttentionResponse);
+      return request("/coach-attention-items/" + known(clientId) + "?dateKey=" + dateKey, coachClientAttentionResponse);
     },
     async link(clientId: string, journalId: string, photoId: string) {
       check(coachClientPhotoParams.safeParse({ clientId, photoId }));

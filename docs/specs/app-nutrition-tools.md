@@ -27,6 +27,9 @@ tự khai cho từng món. [OpenAPI](../../packages/contracts/openapi/v1.json)
 | POST `/meal-plan-suggestions` | `mealSuggestionRequest`, `mealSuggestionResponse` | Xác nhận còn hiệu lực, đủ nhóm và còn lượt |
 | GET `/saved-meal-plans/:id` | `savedPlanParams`, `savedPlanResponse` | Tìm với `ownerId`, ngoài quyền trả 404 |
 | POST `/saved-meal-plans` | `savedPlanRequest`, `savedPlanResponse` | Cờ ghi của web, mới 201, lặp 200 |
+| PATCH `/saved-meal-plans/:id` | `savedPlanRenameRequest`, `savedPlanResponse` | Đổi tên, trả bản mới kèm mã mới |
+| POST `/saved-meal-plans/:id/revisions` | `savedPlanReviseRequest`, `savedPlanResponse` | Sửa món, kiểm dị ứng như khi lưu mới, mới 201, lặp 200 |
+| POST `/saved-meal-plans/:id/archive` | `savedPlanArchiveRequest`, `savedPlanArchiveResponse` | Bỏ lưu, những ngày đã chọn vẫn giữ nguyên |
 | GET `/recipes/filters` | `recipeFiltersResponse` | Nhóm và vùng của bản đã công bố |
 | GET `/recipes/:slug` | `recipeParams`, `recipeDetailResponse` | Nguyên liệu, bước nấu, macro, đường, muối và thành phần bổ sung |
 
@@ -40,6 +43,10 @@ tự khai cho từng món. [OpenAPI](../../packages/contracts/openapi/v1.json)
 - Gợi ý từ 3 đến 6 bữa, tùy chọn danh sách yêu thích. Tự chọn từ 1 đến 6 bữa, mỗi bữa 1 đến 8 món,
   tối đa 30 món, mỗi món 1 đến 1.000 g. Máy chủ đọc Food để tính lại macro và năng lượng.
   Khi thử lưu lại cùng nội dung, app dùng lại UUID `requestId`. Thực đơn đã lưu có thể xem khi hết lượt.
+- Mỗi lần đổi tên hoặc sửa món tạo một bản ghi mới, mã cũ hết hiệu lực. Vì mã app đang xem đã chỉ đúng một phiên bản,
+  app không gửi số phiên bản. Bản vừa đổi ở nơi khác trả 409 `SAVED_MEAL_PLAN_VERSION_CONFLICT`, app giữ nội dung đang sửa.
+  Màn chỉnh sửa mở sẵn món và khối lượng đang lưu, giữ mục tiêu cũ. Dinh dưỡng xem trước quy từ khẩu phần đã lưu,
+  máy chủ tính lại theo Food khi lưu.
 - Công thức dùng danh sách ảo hóa, kéo làm mới. Ảnh công khai HTTPS từ các nguồn cho phép được
   Expo Image lưu đệm. Dữ liệu tài khoản nằm trong bộ nhớ theo phiên. Lỗi quyền ẩn bản cũ.
 

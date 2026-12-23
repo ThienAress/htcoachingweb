@@ -67,7 +67,7 @@ export function registerCoachClientRoutes(router) {
     validate: coachInput({ params: coachClientParams, query: assessmentQuery }), handler: assessments,
   });
   defineRoute(router, {
-    method: "get", path: "/coach-clients/:clientId/attention", auth: "bearer",
+    method: "get", path: "/coach-attention-items/:clientId", auth: "bearer",
     operation: "coach_client.attention", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: coachInput({ params: coachClientParams, query: coachClientAttentionQuery }), handler: attention,
   });

@@ -26,6 +26,8 @@ Tên ở cột DTO là schema cho toàn bộ phản hồi thành công trong
 | POST | `/notifications/read-all` | Bearer | `notificationMutationLimiter` | `markAllNotificationsRead` | `notificationsReadAllResponse` |
 | GET | `/notifications/preferences` | Bearer | — | `getNotificationPreference` | `notificationPreferencesResponse` |
 | PUT | `/notifications/preferences` | Bearer | `notificationMutationLimiter` | `updateNotificationPreference` | `notificationPreferencesResponse` |
+| GET | `/me/profile` | Bearer | `v1IpLimiter`, `v1ReadLimiter` | `readContact` | `contactResponse` |
+| PATCH | `/me/profile` | Bearer | `v1IpLimiter`, `v1WriteLimiter` | `changeContact` chỉ ghi tên, số điện thoại, địa chỉ có trong yêu cầu | `contactResponse` |
 | PUT | `/me/avatar` | Bearer | `v1IpLimiter`, `v1WriteLimiter`, `avatarUploadLimiter` (10 lượt mỗi giờ) | `replaceAvatar` | `avatarResponse` |
 | GET | `/me/deletion-preview` | Cookie hoặc Bearer | `deletionPreviewLimiter` (20 lượt mỗi 15 phút) | `previewAccountDeletion`, `getActiveFitnessPlusSubscription` | `deletionPreviewResponse` |
 | DELETE | `/me` | Cookie hoặc Bearer | `selfDeletionLimiter` (5 lượt mỗi giờ) | `deleteOwnAccount`, `deleteAccountData`, `revokeAppleToken` | `deleteAccountResponse` |

@@ -37,7 +37,7 @@ Khi nhật ký hoặc huấn luyện lỗi nguồn, trả 503 để app cho th�
 | `/coach-clients/:clientId/workout-plans` | Trang và giới hạn | Giáo án HLV đã giao hoặc đã hoàn thành |
 | `/coach-clients/:clientId/workout-plans/:planId` | Mã giáo án | Buổi, bài tập, đánh giá, ghi chú |
 | `/coach-clients/:clientId/body-assessments` | Trang và giới hạn | Các lần đo đã công bố để xem và đối chiếu |
-| `/coach-clients/:clientId/attention` | `dateKey` | Tối đa ba mục cần chú ý: loại, ngày gần nhất và số ngày trong bảy ngày tính tới `dateKey` |
+| `/coach-attention-items/:clientId` | `dateKey` | Tối đa ba mục cần chú ý: loại, ngày gần nhất và số ngày trong bảy ngày tính tới `dateKey` |
 | `/coach-schedules` | Trang và giới hạn | Buổi sắp dạy của chính HLV với khách còn thuộc phạm vi. Lịch cũ dùng thứ trong tuần, 0 là thứ hai |
 
 ## Mục cần chú ý

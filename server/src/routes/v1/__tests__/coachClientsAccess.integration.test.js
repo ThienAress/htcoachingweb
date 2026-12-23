@@ -43,7 +43,8 @@ it("cả bảy đường dẫn chỉ nhận Bearer và từ chối tham số th�
 });
 
 it("mục cần chú ý đếm cảm nhận mức cao trong bảy ngày, chỉ tính nhật ký đã gửi và chỉ HLV phụ trách thấy", async () => {
-  const attention = root + "/attention?dateKey=" + dateKey;
+  const attentionPath = "/coach-attention-items/" + f.user.id;
+  const attention = attentionPath + "?dateKey=" + dateKey;
   expect(data(await read(attention), coachClientAttentionResponse)).toEqual([]);
   const journal = (daysAgo, wellness, status = "submitted") => DailyJournal.create({
     clientId: f.user.id, dateKey: addDaysToDateKey(dateKey, -daysAgo), status, wellness,
@@ -62,7 +63,7 @@ it("mục cần chú ý đếm cảm nhận mức cao trong bảy ngày, chỉ t
   vi.stubEnv("APP_COACH_CLIENTS_TRAINER_IDS", "*");
   expect((await f.cookie("get", attention)).status).toBe(401);
   expect((await f.send("get", attention)).status).toBe(403);
-  expect((await read(root + "/attention")).status).toBe(400);
+  expect((await read(attentionPath)).status).toBe(400);
   expect((await read(attention + "&trainerId=" + other.id)).status).toBe(400);
   const denied = await (await f.signIn(other))("get", attention);
   expect([denied.status, denied.body.code]).toEqual([404, "COACH_CLIENT_UNAVAILABLE"]);

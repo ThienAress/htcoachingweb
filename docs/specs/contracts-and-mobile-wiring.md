@@ -1,11 +1,11 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 146 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 151 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
 | --- | ---: | --- |
-| Xác thực, quản lý phiên, đọc hồ sơ và đổi ảnh đại diện | 11 | `Session`, `/auth`, `GET /me` và `PUT /me/avatar`. [`POST /auth/browser`](app-browser-login-staging.md) chỉ mở trên staging |
+| Xác thực, quản lý phiên, hồ sơ và ảnh đại diện | 13 | `Session`, `/auth`, `GET /me`, `GET` và `PATCH /me/profile`, `PUT /me/avatar`. [`POST /auth/browser`](app-browser-login-staging.md) chỉ mở trên staging |
 | [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md) | 10 | `Session.customer`, `Session.reauthenticate`, `Session.deleteAccount` |
 | [Bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md) | 15 | `Session.meals` và `MobileDevice` |
 | [Hạn mức và phân tích ảnh món ăn](app-meal-scan.md) | 2 | `Session.mealScans` gọi `quota`, `analyze` |
@@ -16,7 +16,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Quyền HLV, chọn gói, tạo, xem, sửa, xóa check-in và xác thực lại](app-coach-checkin.md) | 7 | `Session.checkins` và `Session.reauthenticate` cho quản trị viên |
 | [Bữa ăn khách trong chế độ HLV](app-coach-meal-feed.md) | 6 | `Session.coachMeals` gọi `feed`, `detail`, `link`, `comments`, `comment`, `markRead` |
 | [Giáo án, lịch tập và thư viện bài tập](app-workout-plans.md) | 9 | `Session.workouts` mở từ Tập luyện và Hôm nay |
-| [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 8 | Bữa ăn, điều kiện ăn, tạo và lưu, danh mục công thức |
+| [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 11 | Bữa ăn, điều kiện ăn, tạo, lưu, sửa và bỏ lưu, danh mục công thức |
 | [HT Assistant](app-ai-assistant.md) | 5 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE và báo cáo nội dung |
 | [Khách của tôi và lịch dạy](app-coach-clients.md) | 8 | `Session.coachClients` đọc danh sách, hồ sơ, mục cần chú ý, ảnh, giáo án, số đo và lịch của HLV |
 | [HLV soạn và đánh giá giáo án](app-coach-workout-plans.md) | 9 | `Session.coachPlans` mở từ Khách của tôi và hồ sơ khách |

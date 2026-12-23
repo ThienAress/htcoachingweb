@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   mealFoodsResponse, mealPlanListResponse, mealRecipesResponse, mealSettingsResponse, mealSuggestionResponse,
-  recipeDetailResponse, recipeFiltersResponse, savedPlanResponse,
+  recipeDetailResponse, recipeFiltersResponse, savedPlanArchiveResponse, savedPlanResponse,
 } from "@htcoaching/contracts";
 import { createTestUser } from "../../../__tests__/setup.js";
 import Food from "../../../models/Food.js";
@@ -119,5 +119,62 @@ describe("Công cụ dinh dưỡng trên app", () => {
     await review({ allergyStatus: "unsure" });
     expect(data(await save(input), savedPlanResponse)).toEqual(plan);
     expect((await save({ ...input, requestId: randomUUID() })).status).toBe(409);
+  });
+
+  it("đổi tên, đổi món và bỏ lưu: một phiên bản còn hiệu lực, gửi lại không nhân đôi, người khác không chạm được", async () => {
+    vi.stubEnv("TODAY_MEAL_PLAN_WRITES_ENABLED", "true");
+    const [rice, chicken, , egg] = await catalog();
+    const { preferences: { reviewedAt } } = await review({ allergyStatus: "declared", allergens: ["egg"] });
+    const meal = (food = rice) => ({ key: "sang", type: "breakfast", name: "Sáng", foods: [{ foodId: food.id, amountGrams: 100 }] });
+    const body = extra => ({ requestId: randomUUID(), ...extra });
+    const first = data(await f.send("post", plans).send(body({ title: "Ngày nghỉ", target, reviewedAt, meals: [meal()] })), savedPlanResponse, 201);
+    const at = ({ id }, suffix = "") => plans + "/" + id + suffix;
+    const listed = async () => data(await f.send("get", plans), mealPlanListResponse).items;
+
+    const rename = body({ title: " Ngày  tập " });
+    const renamed = data(await f.send("patch", at(first)).send(rename), savedPlanResponse);
+    expect(renamed).toEqual({ ...first, id: renamed.id, title: "Ngày tập" });
+    expect(renamed.id).not.toBe(first.id);
+    expect(data(await f.send("patch", at(first)).send(rename), savedPlanResponse)).toEqual(renamed);
+
+    const revise = body({ reviewedAt, target: null, meals: [meal(chicken)] });
+    const revised = data(await f.send("post", at(renamed, "/revisions")).send(revise), savedPlanResponse, 201);
+    expect(revised).toMatchObject({ title: "Ngày tập", target: null, totals: { protein: 31 }, meals: [{ foods: [{ label: "Ức gà" }] }] });
+    expect(data(await f.send("post", at(renamed, "/revisions")).send(revise), savedPlanResponse)).toEqual(revised);
+    expect(await listed()).toEqual([{ id: revised.id, title: "Ngày tập" }]);
+
+    // Màn đang mở bản cũ, món bị loại và điều kiện ăn cũ đều không ghi được.
+    const refused = async (response, status, code) => {
+      const { status: actual, body: { code: reason, message } } = await response;
+      expect([actual, reason]).toEqual([status, code]);
+      expect(message).toMatch(/[àáạảãâăèéêìíòóôơùúưỳýđ]/i);
+    };
+    await refused(f.send("patch", at(first)).send(body({ title: "Khác" })), 409, "SAVED_MEAL_PLAN_VERSION_CONFLICT");
+    await refused(f.send("post", at(renamed, "/revisions")).send(body({ reviewedAt, target, meals: [meal()] })), 409, "SAVED_MEAL_PLAN_VERSION_CONFLICT");
+    await refused(f.send("post", at(renamed, "/archive")).send(body()), 409, "SAVED_MEAL_PLAN_VERSION_CONFLICT");
+    await refused(f.send("post", at(revised, "/revisions")).send(body({ reviewedAt, target, meals: [meal(egg)] })), 422, "MEAL_FOOD_EXCLUDED");
+    await refused(f.send("post", at(revised, "/revisions")).send(body({ reviewedAt: new Date(0).toISOString(), target, meals: [meal()] })), 409, "MEAL_PREFERENCES_CHANGED");
+    await refused(f.send("patch", at(revised)).send(revise), 400, "VALIDATION_FAILED");
+    await refused(f.send("patch", at(revised)).send(body({ title: "x".repeat(31) })), 400, "VALIDATION_FAILED");
+
+    const { user } = await createTestUser({ email: "plan-thief@example.com" });
+    const other = await f.signIn(user);
+    await refused(other("patch", at(revised)).send(body({ title: "Lấy" })), 404, "SAVED_MEAL_PLAN_NOT_FOUND");
+    await refused(other("post", at(revised, "/revisions")).send(body({ reviewedAt, target, meals: [meal()] })), 404, "SAVED_MEAL_PLAN_NOT_FOUND");
+    await refused(other("post", at(revised, "/archive")).send(body()), 404, "SAVED_MEAL_PLAN_NOT_FOUND");
+    expect(await listed()).toEqual([{ id: revised.id, title: "Ngày tập" }]);
+
+    vi.stubEnv("TODAY_MEAL_PLAN_WRITES_ENABLED", "false");
+    expect((await f.send("post", at(revised, "/archive")).send(body())).status).toBe(503);
+    vi.stubEnv("TODAY_MEAL_PLAN_WRITES_ENABLED", "true");
+    const archive = body();
+    expect(data(await f.send("post", at(revised, "/archive")).send(archive), savedPlanArchiveResponse)).toEqual({ id: revised.id });
+    data(await f.send("post", at(revised, "/archive")).send(archive), savedPlanArchiveResponse);
+    expect(await listed()).toEqual([]);
+  });
+
+  it("ba thao tác sửa thực đơn bắt buộc Bearer và chặn truy vấn thừa", async () => {
+    const id = f.user.id;
+    await f.checkRoutes([["patch", plans + "/" + id], ["post", plans + "/" + id + "/revisions"], ["post", plans + "/" + id + "/archive"]]);
   });
 });

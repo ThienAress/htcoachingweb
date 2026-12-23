@@ -1,9 +1,11 @@
 import {
-  mealPreferencesRequest, mealSuggestionRequest, recipeParams, savedPlanParams, savedPlanRequest,
+  mealPreferencesRequest, mealSuggestionRequest, recipeParams, savedPlanArchiveRequest, savedPlanParams, savedPlanRenameRequest,
+  savedPlanRequest, savedPlanReviseRequest,
   catalogReviewRequest, mealPageQuery, recipeBookmarkParams, recipeCatalogQuery, recipeDetailQuery, recipeReviewParams,
 } from "@htcoaching/contracts";
 import {
-  bookmarks, changeBookmark, settings, setPreferences, clearPreferences, suggest, savePlan, planDetail, recipeFilters, recipeDetail,
+  archivePlan, bookmarks, changeBookmark, settings, setPreferences, clearPreferences, suggest, savePlan, planDetail, recipeFilters,
+  recipeDetail, renamePlan, revisePlan,
 } from "../../controllers/v1/nutrition.v1.controller.js";
 import { recipeReviews } from "../../controllers/v1/catalogReviews.v1.controller.js";
 import {
@@ -62,6 +64,21 @@ export const registerNutritionRoutes = router => {
     method: "get", path: "/saved-meal-plans/:id", auth: "bearer",
     operation: "saved_meal_plan.detail", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ params: savedPlanParams }), handler: planDetail,
+  });
+  defineRoute(router, {
+    method: "patch", path: "/saved-meal-plans/:id", auth: "bearer",
+    operation: "saved_meal_plan.rename", limiter: savedMealPlanMutationLimiter,
+    validate: input({ params: savedPlanParams, body: savedPlanRenameRequest }), handler: renamePlan,
+  });
+  defineRoute(router, {
+    method: "post", path: "/saved-meal-plans/:id/revisions", auth: "bearer",
+    operation: "saved_meal_plan.revise", limiter: savedMealPlanMutationLimiter,
+    validate: input({ params: savedPlanParams, body: savedPlanReviseRequest }), handler: revisePlan,
+  });
+  defineRoute(router, {
+    method: "post", path: "/saved-meal-plans/:id/archive", auth: "bearer",
+    operation: "saved_meal_plan.archive", limiter: savedMealPlanMutationLimiter,
+    validate: input({ params: savedPlanParams, body: savedPlanArchiveRequest }), handler: archivePlan,
   });
   defineRoute(router, {
     method: "get", path: "/recipes/filters", auth: "bearer",

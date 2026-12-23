@@ -12,6 +12,8 @@ const messages = {
   AI_CONVERSATION_NOT_FOUND: "Không tìm thấy cuộc trò chuyện.",
   AI_MESSAGE_NOT_FOUND: "Không tìm thấy câu trả lời để báo cáo.",
   SAVED_MEAL_PLAN_NOT_FOUND: "Không tìm thấy thực đơn đã lưu.",
+  SAVED_MEAL_PLAN_VERSION_CONFLICT: "Thực đơn này vừa được sửa hoặc bỏ lưu ở nơi khác. Hãy mở lại danh sách đã lưu.",
+  SAVED_MEAL_PLAN_CONFLICT: "Thực đơn này vừa được sửa hoặc bỏ lưu ở nơi khác. Hãy mở lại danh sách đã lưu.",
   INVALID_SAVED_MEAL_PLAN_TITLE: "Vui lòng chọn tên thực đơn khác, dài tối đa 30 ký tự.",
   INVALID_SAVED_MEAL_PLAN: "Vui lòng kiểm tra lại món và khối lượng trong từng bữa.",
   MEAL_PLAN_PREFERENCES_INVALID: "Hãy kiểm tra nhóm dị ứng và ngân sách mỗi ngày.",

@@ -43,11 +43,17 @@ export const mealSuggestionResponse = successEnvelope(z.strictObject({
   usage, totals: mealNutrients, meals: z.array(plan.shape.meals.element.extend({ type: mealType })).min(3).max(6),
 }));
 export const savedPlanParams = z.strictObject({ id });
-export const savedPlanRequest = z.strictObject({
+const savedPlan = z.strictObject({
   requestId: z.uuidv4(), title: z.string().max(30).regex(/\S/), reviewedAt: review,
   target: target.nullable(), meals: z.array(meal).min(1).max(6),
-}).refine(({ meals }) => new Set(meals.map(item => item.key)).size === meals.length &&
-  meals.reduce((sum, item) => sum + item.foods.length, 0) <= 30);
+});
+const wholeDay = ({ meals }: Pick<z.infer<typeof savedPlan>, "meals">) =>
+  new Set(meals.map(item => item.key)).size === meals.length && meals.reduce((sum, item) => sum + item.foods.length, 0) <= 30;
+export const savedPlanRequest = savedPlan.refine(wholeDay);
+export const savedPlanRenameRequest = savedPlan.pick({ requestId: true, title: true });
+export const savedPlanReviseRequest = savedPlan.omit({ title: true }).refine(wholeDay);
+export const savedPlanArchiveRequest = savedPlan.pick({ requestId: true });
+export const savedPlanArchiveResponse = successEnvelope(z.strictObject({ id }));
 export const savedPlanResponse = successEnvelope(plan.extend({
   target: z.strictObject({
     calories: z.number().nullable(), protein: z.number().nullable(),
@@ -78,5 +84,8 @@ export type MealPreferences = z.infer<typeof mealPreferencesRequest>;
 export type MealSuggestion = z.infer<typeof mealSuggestionResponse>["data"];
 export type MealSuggestionRequest = z.infer<typeof mealSuggestionRequest>;
 export type SavedPlanRequest = z.infer<typeof savedPlanRequest>;
+export type SavedPlanRenameRequest = z.infer<typeof savedPlanRenameRequest>;
+export type SavedPlanReviseRequest = z.infer<typeof savedPlanReviseRequest>;
+export type SavedPlanArchiveRequest = z.infer<typeof savedPlanArchiveRequest>;
 export type SavedPlan = z.infer<typeof savedPlanResponse>["data"];
 export type RecipeDetail = z.infer<typeof recipeDetailResponse>["data"];

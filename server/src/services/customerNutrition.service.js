@@ -6,8 +6,10 @@ import Food from "../models/Food.js";
 import { getFoodMarketPriceMap } from "./foodPrice.service.js";
 import { getOwnMealPlanPreferences } from "./mealPlanPreference.service.js";
 import { mealPlanUsage } from "./mealPlanUsage.service.js";
-import { savedMealPlanError } from "./savedMealPlanAccess.service.js";
-import { createSavedMealPlan } from "./savedMealPlan.service.js";
+import { findOwnedSavedMealPlan, savedMealPlanError } from "./savedMealPlanAccess.service.js";
+import {
+  archiveSavedMealPlan, createSavedMealPlan, renameSavedMealPlan, reviseSavedMealPlan,
+} from "./savedMealPlan.service.js";
 import { buildCanonicalSavedMealPlan, normalizeSavedMealPlanInput } from "./savedMealPlanSnapshot.service.js";
 
 const problem = (status, code) => savedMealPlanError(status, "Thực đơn chưa khả dụng", code);
@@ -88,15 +90,28 @@ export async function suggestMeals(actor, input) {
   return { ...draft, usage: usageDto(access) };
 }
 
+const allowedFoods = (ownerId, reviewedAt) => async (meals, session) => {
+  const eligible = await eligibleFoods(ownerId, reviewedAt, session);
+  const ids = new Set(eligible.map(food => String(food._id)));
+  if (meals.some(meal => meal.foods.some(food => !ids.has(food.foodId)))) {
+    throw problem(422, "MEAL_FOOD_EXCLUDED");
+  }
+};
+
 export async function saveCustomerPlan(actor, { reviewedAt, ...input }) {
   return createSavedMealPlan({
-    actor, input: { ...input, requestId: input.requestId.toLowerCase() },
-    validateFoods: async (meals, session) => {
-      const eligible = await eligibleFoods(actor.id, reviewedAt, session);
-      const ids = new Set(eligible.map(food => String(food._id)));
-      if (meals.some(meal => meal.foods.some(food => !ids.has(food.foodId)))) {
-        throw problem(422, "MEAL_FOOD_EXCLUDED");
-      }
-    },
+    actor, input: { ...input, requestId: input.requestId.toLowerCase() }, validateFoods: allowedFoods(actor.id, reviewedAt),
   });
 }
+
+// Mỗi lần sửa tạo một bản ghi mới, nên mã app đang xem đã chỉ đúng một phiên bản. Bản đó hết hiệu lực thì dịch vụ trả 409.
+const planCommand = run => async (actor, planId, { reviewedAt, ...input }) => {
+  const { title, version } = await findOwnedSavedMealPlan({ ownerId: actor.id, planId });
+  return run({
+    actor, planId, input: { title, ...input, requestId: input.requestId.toLowerCase(), expectedVersion: version },
+    ...(reviewedAt && { validateFoods: allowedFoods(actor.id, reviewedAt) }),
+  });
+};
+export const renameCustomerPlan = planCommand(renameSavedMealPlan);
+export const reviseCustomerPlan = planCommand(reviseSavedMealPlan);
+export const archiveCustomerPlan = planCommand(archiveSavedMealPlan);

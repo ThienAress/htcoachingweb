@@ -95,7 +95,7 @@ export const createSavedMealPlan = async ({ actor, input, validateFoods }) => {
   return { data: toSavedMealPlanDto(result), idempotentReplay };
 };
 
-export const reviseSavedMealPlan = async ({ actor, planId, input }) => {
+export const reviseSavedMealPlan = async ({ actor, planId, input, validateFoods }) => {
   assertSavedMealPlanWritesEnabled();
   assertSavedMealPlanExpectedVersion(input?.expectedVersion);
   const prepared = prepareSavedMealPlanContentCommand({
@@ -128,6 +128,7 @@ export const reviseSavedMealPlan = async ({ actor, planId, input }) => {
         idempotentReplay = true;
         return;
       }
+      if (validateFoods) await validateFoods(prepared.normalized.meals, session);
       const assignment = await resolveSavedMealPlanTrainerMetadata({
         ownerId: actor.id,
         session,
