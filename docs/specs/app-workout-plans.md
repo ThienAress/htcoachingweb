@@ -45,7 +45,8 @@ chung với web. Máy chủ yêu cầu vai trò `user` cho giáo án và lịch 
   Khung bận lấy từ HLV phụ trách hiện tại, chỉ trả giờ bắt đầu và kết thúc.
 - Máy chủ tự phân giải HLV và gói còn hiệu lực khi đặt hoặc đổi. Bước 15 phút, buổi từ 15 phút
   đến 4 giờ trong 56 ngày tới. Tối đa một lịch hoạt động mỗi ngày. Đổi lịch tự đặt một lần
-  mỗi 24 giờ. Có thể hủy lịch sắp tới sau khi xác nhận. Lệnh đổi và hủy kiểm `revision` và chủ
+  mỗi 24 giờ. Trên app khách chỉ chọn giờ bắt đầu: buổi mới dài 60 phút (`selfBookingMinutes`), đổi giờ giữ thời lượng
+  HLV đã đặt, gửi thời lượng khác trả 400 `BOOKING_DURATION_FIXED`. Có thể hủy lịch sắp tới sau khi xác nhận. Lệnh đổi và hủy kiểm `revision` và chủ
   trong giao dịch. Đặt lịch miễn phí, ghi nhận buổi thuộc luồng check-in riêng.
 - App giữ `clientRequestId` UUID v4 khi thử lại cùng nội dung ở màn đang mở. Máy chủ chuẩn hóa
   chữ thường, truyền thành `requestId`. Chỉ mục tài khoản và mã lệnh, đối chiếu thao tác và

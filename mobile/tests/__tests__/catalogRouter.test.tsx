@@ -86,7 +86,9 @@ it("khách mang bài vào lịch, quay lại cùng bài và đổi thư viện m
   await testRouter.navigate("/");
   await press("Công thức nấu ăn");
   await press("Xem công thức Phở");
-  await press("Hệ thống bài tập");
+  expect(await screen.findByText("Đánh giá cộng đồng")).toBeVisible();
+  for (const label of ["Hệ thống bài tập", "Tính nhu cầu năng lượng (TDEE)"]) expect(screen.queryByLabelText(label)).toBeNull();
+  await testRouter.navigate("/exercises");
   await press("Tạo lịch tập PDF");
   expect(await screen.findByText("1 buổi, 1 bài tập")).toBeVisible();
   expect(screen.queryByLabelText("Tên bài tập")).toBeNull();

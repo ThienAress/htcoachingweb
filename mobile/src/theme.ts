@@ -14,6 +14,7 @@ export const light = {
   glass: "rgba(255,255,255,0.64)", glassEdge: "rgba(255,255,255,0.7)", selected: "rgba(17,17,17,0.11)",
   menuIcon: "#111111", menuSurface: "#ffffff", bloom: "#ffffff",
   shadow: "0 10px 30px rgba(17,17,17,0.18), 0 1px 4px rgba(17,17,17,0.12)",
+  lift: "0 6px 24px rgba(17,17,17,0.08)",
 };
 
 export const dark: typeof light = {
@@ -26,7 +27,7 @@ export const dark: typeof light = {
   danger: "#ff8a80", dangerBg: "#3a1714",
   glass: "rgba(38,39,43,0.58)", glassEdge: "rgba(255,255,255,0.14)", selected: "rgba(255,255,255,0.17)",
   menuIcon: "#ffffff", menuSurface: "#26272b", bloom: "rgba(255,255,255,0.55)",
-  shadow: "0 10px 30px rgba(0,0,0,0.5)",
+  shadow: "0 10px 30px rgba(0,0,0,0.5)", lift: "0 6px 24px rgba(0,0,0,0.35)",
 };
 
 /** Bảng màu theo cài đặt sáng hoặc tối của máy. */

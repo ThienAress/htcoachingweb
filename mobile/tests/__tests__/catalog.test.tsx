@@ -166,7 +166,8 @@ it("hiện điểm đánh giá ngay khi mở bài tập, ẩn ô điểm nếu k
   await renderTracking(<Exercise />, screenReads);
   expect(await screen.findByText("Cable Row")).toBeVisible();
   await waitFor(() => expect(screen.queryByText("Đánh giá")).toBeNull());
-  expect(screen.getByLabelText("Xem và viết đánh giá")).toBeEnabled();
+  expect(screen.getByText("Tạm chưa tải được đánh giá.")).toBeVisible();
+  expect(screen.getByLabelText("Thử lại")).toBeEnabled();
 });
 
 it("tải lại đúng trang đánh giá, giữ nhận xét đang viết khi đổi trang", async () => {
@@ -176,7 +177,6 @@ it("tải lại đúng trang đánh giá, giữ nhận xét đang viết khi đ�
     return ok({ page, limit: 10, total: 11, averageRating: 4, myReview: null,
       items: [{ ...review, isOwner: false, comment: "Nhận xét trang " + page }] });
   });
-  await press("Xem và viết đánh giá");
   expect(await screen.findByText("Nhận xét trang 1")).toBeVisible();
   await fill("Nhận xét (không bắt buộc)", "Đang viết");
   await press("Trang sau");
@@ -190,7 +190,6 @@ it("mất mạng vẫn đọc món, khóa thao tác lưu, mở nguồn và gửi
   mockOffline = true;
   const send = await renderTracking(<Recipe />, path => path.includes("/reviews?")
     ? ok({ ...empty, myReview: null, averageRating: 0 }) : ok(recipe));
-  await press("Xem và viết đánh giá");
   await press("4 sao");
   for (const action of ["Lưu công thức", "Xem nguồn công thức", "Gửi đánh giá"]) {
     expect(screen.getByLabelText(action)).toBeDisabled();
@@ -200,9 +199,9 @@ it("mất mạng vẫn đọc món, khóa thao tác lưu, mở nguồn và gửi
 });
 
 it.each([
-  { target: "recipes", Screen: Recipe, item: recipe, early: 0 },
-  { target: "exercises", Screen: Exercise, item: exercise, early: 1 },
-])("$target tải $early lượt đánh giá lúc vào, cho gửi, sửa và xác nhận gỡ đánh giá của tôi", async ({ target, Screen, item, early }) => {
+  { target: "recipes", Screen: Recipe, item: recipe },
+  { target: "exercises", Screen: Exercise, item: exercise },
+])("$target mở sẵn đánh giá lúc vào, cho gửi, sửa và xác nhận gỡ đánh giá của tôi", async ({ target, Screen, item }) => {
   const path = "/" + target + "/" + id + "/reviews";
   const changes: unknown[] = [];
   let reads = 0;
@@ -226,8 +225,7 @@ it.each([
     return changes.length === 1 ? first.promise : ok(own);
   });
   expect(await screen.findByText(item.name)).toBeVisible();
-  await waitFor(() => expect(reads).toBe(early));
-  await press("Xem và viết đánh giá");
+  await waitFor(() => expect(reads).toBe(1));
   expect(await screen.findByText("Tạm chưa tải được đánh giá.")).toBeVisible();
   await press("Thử lại");
   expect(await screen.findByText("Chưa có đánh giá nào.")).toBeVisible();

@@ -12,6 +12,7 @@ import { readable, ReadStatus, sessionRead } from "./Catalog";
 import { Action, Notice } from "./controls";
 import { shortDate } from "./dates";
 import { layout, Pager } from "./QueryContent";
+import { Sheet } from "./Surfaces";
 import { Text } from "./Text";
 import { useOffline } from "./useOffline";
 
@@ -40,16 +41,14 @@ export function CatalogReviews({ target, id, children }: Props) {
   const { profile, session } = useMember();
   const cache = useQueryClient();
   const offline = useOffline();
-  const [expanded, setExpanded] = useState(false);
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState<CatalogReviewRequest>();
   const [confirm, setConfirm] = useState(false);
   const [notice, setNotice] = useState("");
   const sending = useRef(false);
   const key = ["catalog-reviews", profile.id, target, id];
-  // Màn bài tập hiện điểm ngay như web. Công thức chỉ tải khi mở phần đánh giá.
   const query = useQuery({
-    ...sessionRead, queryKey: [...key, page], enabled: expanded || target === "exercises",
+    ...sessionRead, queryKey: [...key, page],
     queryFn: () => session.reviews.list(target, id, page),
   });
   const data = readable(query);
@@ -84,74 +83,70 @@ export function CatalogReviews({ target, id, children }: Props) {
     setNotice("");
     mutation.mutate(value);
   }
-  const collapsed = target === "exercises" && !expanded;
-  const label = expanded ? "Thu gọn đánh giá" : collapsed && own ? "Sửa đánh giá" : "Xem và viết đánh giá";
+  const content = (
+    <>
+      <View>
+        <Text style={type.title} accessibilityRole="header">Đánh giá cộng đồng</Text>
+        {data && <Text style={[type.body, { color: c.secondary }]} accessibilityLiveRegion="polite">
+          {data.total ? data.averageRating.toLocaleString("vi-VN") + "/5, " + data.total + " đánh giá"
+            : "Chưa có đánh giá nào."}
+        </Text>}
+      </View>
+      <ReadStatus query={query} loading="Đang tải đánh giá…" />
+      {!!notice && <Notice success>{notice}</Notice>}
+      {data && (
+        <>
+          <Text style={type.label}>Đánh giá của bạn</Text>
+          {offline && <Notice>Kết nối mạng để gửi hoặc gỡ đánh giá.</Notice>}
+          <View style={styles.stars}>
+            {[1, 2, 3, 4, 5].map(n => (
+              <Pressable key={n} accessibilityRole="radio" accessibilityLabel={n + " sao"}
+                accessibilityState={{ checked: n === rating, disabled: busy || confirm }}
+                style={styles.star} disabled={busy || confirm}
+                onPress={() => change({ rating: n, comment })}>
+                <Star size={26} color={n <= rating ? c.primary : c.strongBorder}
+                  fill={n <= rating ? c.primary : "transparent"} />
+              </Pressable>
+            ))}
+          </View>
+          <Input label="Nhận xét (không bắt buộc)" value={comment} multiline maxLength={1000}
+            editable={!busy && !confirm} onChangeText={text => change({ rating, comment: text })} />
+          {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
+          {confirm && own ? (
+            <>
+              <Text style={type.body}>Gỡ đánh giá của bạn khỏi cộng đồng?</Text>
+              <Action label="Giữ đánh giá" disabled={busy} onPress={() => { setConfirm(false); mutation.reset(); }} />
+              <Action label="Xác nhận gỡ đánh giá" tone="danger" busy={busy} disabled={disabled}
+                onPress={() => submit(null)} />
+            </>
+          ) : (
+            <>
+              <Action label={own ? "Cập nhật đánh giá" : "Gửi đánh giá"} tone="primary"
+                disabled={disabled || !rating || !draft} busy={busy}
+                onPress={() => submit({ rating, comment: comment.trim() })} />
+              {own && <Action label="Gỡ đánh giá" tone="danger" disabled={disabled || busy}
+                onPress={() => { setConfirm(true); setNotice(""); mutation.reset(); }} />}
+            </>
+          )}
+          {data.items.map(review => <Review key={review.id} review={review} />)}
+          <Pager page={page} count={Math.max(1, Math.ceil(data.total / data.limit))}
+            disabled={busy || query.isFetching || confirm} onPage={setPage} />
+        </>
+      )}
+    </>
+  );
+  // Đánh giá luôn mở sẵn. Ở màn bài tập nền xám thì phần này là tấm trắng rộng hết màn hình.
   return (
     <>
       {children?.(data, query.isPending)}
-      {collapsed ? (
-        <Action label={own ? "Sửa đánh giá" : "Viết đánh giá"} accessibilityLabel={label} onPress={() => setExpanded(true)} />
-      ) : (
-        <View style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, gap: 8 }}>
-          <Text style={type.heading} accessibilityRole="header">Đánh giá cộng đồng</Text>
-          {data && <Text style={type.body} accessibilityLiveRegion="polite">
-            {data.total ? data.averageRating.toLocaleString("vi-VN") + "/5, " + data.total + " đánh giá"
-              : "Chưa có đánh giá nào."}
-          </Text>}
-          <Action label={label} disabled={busy}
-            onPress={() => setExpanded(!expanded)} />
-          {expanded && (
-            <>
-              <ReadStatus query={query} loading="Đang tải đánh giá…" />
-              {!!notice && <Notice success>{notice}</Notice>}
-              {data && (
-                <>
-                  <Text style={type.label}>Đánh giá của bạn</Text>
-                  {offline && <Notice>Kết nối mạng để gửi hoặc gỡ đánh giá.</Notice>}
-                  <View style={styles.stars}>
-                    {[1, 2, 3, 4, 5].map(n => (
-                      <Pressable key={n} accessibilityRole="radio" accessibilityLabel={n + " sao"}
-                        accessibilityState={{ checked: n === rating, disabled: busy || confirm }}
-                        style={styles.star} disabled={busy || confirm}
-                        onPress={() => change({ rating: n, comment })}>
-                        <Star size={26} color={n <= rating ? c.primary : c.strongBorder}
-                          fill={n <= rating ? c.primary : "transparent"} />
-                      </Pressable>
-                    ))}
-                  </View>
-                  <Input label="Nhận xét (không bắt buộc)" value={comment} multiline maxLength={1000}
-                    editable={!busy && !confirm} onChangeText={text => change({ rating, comment: text })} />
-                  {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
-                  {confirm && own ? (
-                    <>
-                      <Text style={type.body}>Gỡ đánh giá của bạn khỏi cộng đồng?</Text>
-                      <Action label="Giữ đánh giá" disabled={busy} onPress={() => { setConfirm(false); mutation.reset(); }} />
-                      <Action label="Xác nhận gỡ đánh giá" tone="danger" busy={busy} disabled={disabled}
-                        onPress={() => submit(null)} />
-                    </>
-                  ) : (
-                    <>
-                      <Action label={own ? "Cập nhật đánh giá" : "Gửi đánh giá"} tone="primary"
-                        disabled={disabled || !rating || !draft} busy={busy}
-                        onPress={() => submit({ rating, comment: comment.trim() })} />
-                      {own && <Action label="Gỡ đánh giá" tone="danger" disabled={disabled || busy}
-                        onPress={() => { setConfirm(true); setNotice(""); mutation.reset(); }} />}
-                    </>
-                  )}
-                  {data.items.map(review => <Review key={review.id} review={review} />)}
-                  <Pager page={page} count={Math.max(1, Math.ceil(data.total / data.limit))}
-                    disabled={busy || query.isFetching || confirm} onPage={setPage} />
-                </>
-              )}
-            </>
-          )}
-        </View>
-      )}
+      {children ? <Sheet one flat style={styles.sheet}>{content}</Sheet> : <View style={styles.list}>{content}</View>}
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  list: { gap: 12 },
+  sheet: { gap: 12, marginHorizontal: -20 },
   entry: { borderTopWidth: 1, paddingTop: space.md, gap: space.xs },
   stars: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   star: { width: size.touch, height: size.touch, alignItems: "center", justifyContent: "center" },

@@ -70,6 +70,7 @@ const messages = {
   MEAL_PLAN_FOOD_NOT_FOUND: "Thực phẩm này không thuộc bữa ăn đã chọn.",
   MEAL_PLAN_ASSIGNMENT_REQUIRED: "Hãy chọn thực đơn trước khi ghi bữa ăn.",
   MEAL_PLAN_MEAL_NOT_FOUND: "Bữa ăn này không có trong thực đơn đang áp dụng.",
+  BOOKING_DURATION_FIXED: "Thời lượng buổi tập do HLV quyết định. Muốn đổi thì bạn nhắn HLV nhé.",
   RECIPE_NOT_AVAILABLE: "Công thức này không còn khả dụng.",
   COMMENT_TEXT_ONLY: "Vui lòng viết nhận xét bằng văn bản và bỏ các đường liên kết.",
   COACH_MEAL_NOT_FOUND: "Không tìm thấy báo cáo bữa ăn. Vui lòng tải lại danh sách.",

@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import HistoryIcon from "lucide-react-native/icons/history";
 import SquarePen from "lucide-react-native/icons/square-pen";
-import Send from "lucide-react-native/icons/send";
+import ArrowUp from "lucide-react-native/icons/arrow-up";
+import Square from "lucide-react-native/icons/square";
 import Flag from "lucide-react-native/icons/flag";
 import { useRef, useState } from "react";
 import {
@@ -98,6 +99,30 @@ function History({ choose, back }: { choose: (id?: string) => void; back: () => 
   );
 }
 
+// Ô soạn tin bo tròn. Nút tròn chỉ hiện khi có chữ để gửi hoặc có câu trả lời để dừng.
+function Composer({ chat, blocked }: { chat: ReturnType<typeof useAssistant>; blocked: boolean }) {
+  const c = useTheme();
+  const ready = !!chat.draft.trim();
+  return (
+    <View style={[styles.composer, { backgroundColor: c.surface, borderColor: c.border, boxShadow: c.lift }]}>
+      <View style={styles.field}>
+        <TextInput accessibilityLabel="Tin nhắn cho trợ lý" placeholder="Hỏi về ăn uống, tập luyện"
+          multiline numberOfLines={1} maxLength={8000} placeholderTextColor={c.secondary} style={[styles.input, { color: c.text }]}
+          editable={!chat.busy} value={chat.draft} onChangeText={chat.changeDraft} />
+      </View>
+      {chat.busy ? (
+        <IconButton label="Dừng" onPress={chat.stop} style={styles.send}>
+          <View style={[styles.circle, { backgroundColor: c.picked }]}><Square color={c.onPicked} fill={c.onPicked} size={14} /></View>
+        </IconButton>
+      ) : ready && (
+        <IconButton label="Gửi" disabled={blocked} onPress={() => { void chat.send(); }} style={styles.send}>
+          <View style={[styles.circle, { backgroundColor: c.primary }]}><ArrowUp color={c.onPrimary} size={22} strokeWidth={2.4} /></View>
+        </IconButton>
+      )}
+    </View>
+  );
+}
+
 type ThreadProps = {
   costs: Costs;
   initial?: AssistantConversation;
@@ -172,7 +197,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
             </View>
           )}
         />
-        <View style={styles.composer}>
+        <View style={styles.footer}>
           {!chat.consent ? (
             <Action label="Đồng ý xử lý dữ liệu và trò chuyện" tone="primary" onPress={() => chat.setConsent(true)} />
           ) : (
@@ -188,16 +213,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
                   ))}
                 </ScrollView>
               )}
-              <View style={[styles.inputRow, { backgroundColor: c.surface, borderColor: c.strongBorder }]}>
-                <TextInput accessibilityLabel="Tin nhắn cho trợ lý" placeholder="Hỏi về ăn uống, tập luyện"
-                  multiline numberOfLines={1} maxLength={8000} placeholderTextColor={c.secondary} style={[styles.input, { color: c.text }]}
-                  editable={!chat.busy} value={chat.draft} onChangeText={chat.changeDraft} />
-                {chat.busy ? <Action label="Dừng" small tone="danger" onPress={chat.stop} />
-                  : <IconButton label="Gửi" disabled={blocked || !chat.draft.trim()}
-                      style={{ backgroundColor: c.primary }} onPress={() => { void chat.send(); }}>
-                      <Send color={c.onPrimary} size={20} />
-                    </IconButton>}
-              </View>
+              <Composer chat={chat} blocked={blocked} />
               <Text style={[type.small, { textAlign: "center" }]}>Trợ lý có thể sai. Đau hoặc bệnh thì hỏi HLV, bác sĩ.</Text>
             </>
           )}
@@ -254,11 +270,15 @@ const styles = StyleSheet.create({
   answer: { alignSelf: "flex-start", maxWidth: "91%", gap: 12 },
   text: { fontSize: 16, lineHeight: 25 },
   cardRow: { borderTopWidth: 1, paddingTop: 8, gap: 4 },
-  composer: { gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 26 },
+  footer: { gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 26 },
   prompts: { paddingHorizontal: 16, gap: 8 },
   prompt: { minHeight: size.touch, justifyContent: "center", paddingHorizontal: 16, borderRadius: 24 },
   search: { minHeight: size.touch },
-  inputRow: { flexDirection: "row", gap: 8, alignItems: "center", paddingRight: 2, paddingLeft: 16,
-    borderWidth: 1.5, borderRadius: 26, minHeight: 52 },
-  input: { fontFamily: font.regular, fontSize: 16, flex: 1, minWidth: 0, minHeight: 48, maxHeight: 110, paddingVertical: 10 },
+  composer: { flexDirection: "row", gap: 4, alignItems: "flex-end", minHeight: 66, paddingVertical: 8, paddingLeft: 20,
+    paddingRight: 8, borderWidth: 1, borderRadius: 33 },
+  // Chữ một dòng nằm giữa ô, nhiều dòng thì ô cao lên và nút vẫn ở đáy.
+  field: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: "center" },
+  input: { fontFamily: font.regular, fontSize: 17, maxHeight: 120, padding: 0 },
+  send: { backgroundColor: "transparent" },
+  circle: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

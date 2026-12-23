@@ -55,6 +55,8 @@ export const exerciseDetailResponse = successEnvelope(exercise.extend({
 export const trainingWeekQuery = z.strictObject({ dateKey });
 export const busyTimesQuery = z.strictObject({ occurrenceDateKey: dateKey });
 export const busyTimesResponse = successEnvelope(z.array(z.strictObject({ startTime: time, endTime: time })).max(96));
+/** Khách tự đặt buổi 60 phút. Dài hay ngắn hơn do HLV chỉnh. */
+export const selfBookingMinutes = 60;
 export const bookingRequest = z.strictObject({
   clientRequestId: z.uuidv4(), occurrenceDateKey: dateKey, startTime: slot, endTime: slot,
   notes: z.string().max(200).optional(),

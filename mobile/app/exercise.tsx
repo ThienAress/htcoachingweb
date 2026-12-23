@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   cover: { height: 340, justifyContent: "center", alignItems: "center" },
   photo: { width: "100%", maxWidth: 312, height: 312 },
   actions: { position: "absolute", left: 12, right: 12, top: 20, flexDirection: "row", justifyContent: "space-between" },
-  body: { paddingTop: 22, paddingHorizontal: 20, gap: 20 },
+  body: { flexGrow: 1, paddingTop: 22, paddingHorizontal: 20, gap: 20 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   stat: { flexBasis: 158, flexGrow: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 },
   line: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, minHeight: 24 },

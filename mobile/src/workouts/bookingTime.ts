@@ -53,5 +53,5 @@ export function timeError(slot: Slot, times: Interval[], now = Date.now()) {
   if (error) return error;
   const overlap = conflict(times, minutes(slot.startTime), length);
   if (overlap) return "HLV bận từ " + overlap.startTime + " đến " + overlap.endTime +
-    ". Bạn chọn giờ khác hoặc tập ngắn hơn nhé.";
+    ". Bạn chọn giờ khác nhé.";
 }

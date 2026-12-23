@@ -13,6 +13,8 @@ import { isTab, parentTab, TabIcon, tabLabels, type TabName } from "./TabIcons";
 import { useKeyboardVisible, useOpaqueMenu, useReducedMotion } from "./useAccessibility";
 
 const native = Platform.OS !== "web";
+// Nút Ghi rộng 70, chừa 6 mỗi bên.
+const recordSlot = 82;
 
 function useTransition(active: boolean, reduced: boolean, duration: number, delay = 0) {
   const [value] = useState(() => new Animated.Value(active ? 1 : 0));
@@ -135,9 +137,9 @@ export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCo
   const tabs = state.routes.filter(item => isTab(item.name));
   const bottom = menuBottom(insets.bottom);
   const barWidth = Math.min(size.content, width - insets.left - insets.right) - 32;
-  const slot = (barWidth - 12 - (customer ? 82 : 0)) / tabs.length;
+  const slot = (barWidth - 12 - (customer ? recordSlot : 0)) / tabs.length;
   const index = tabs.findIndex(item => item.name === active);
-  const center = 6 + slot * (index + 0.5) + (customer && index >= 2 ? 82 : 0);
+  const center = 6 + slot * (index + 0.5) + (customer && index >= 2 ? recordSlot : 0);
   const dateKey = (route.params as { dateKey?: string } | undefined)?.dateKey;
   const scale = (peak: number) => pulse.interpolate({ inputRange: [0, 0.32, 0.95, 1], outputRange: [1, peak, 1, 1] });
   return (
@@ -164,9 +166,11 @@ export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCo
           </View>
           {tabs.map(item => {
             if (!isTab(item.name)) return null;
+            const record = customer && item.name === "training";
             return (
-              <View key={item.key} style={styles.slot}>
-                {customer && item.name === "training" && (
+              // Đặt bề rộng cụ thể: trên điện thoại, flexGrow lồng nhau làm ô đầu chiếm hết thanh.
+              <View key={item.key} style={[styles.slot, { width: slot + (record ? recordSlot : 0) }]}>
+                {record && (
                   <RecordButton open={open} reduced={reduced} toggle={() => setMenuOn(open ? undefined : route.key)} />
                 )}
                 <MenuItem name={item.name} selected={active === item.name} user={profile.name} reduced={reduced}
@@ -192,8 +196,8 @@ const styles = StyleSheet.create({
   glass: { borderRadius: 32, overflow: "hidden" },
   edge: { borderRadius: 32, borderWidth: 1, borderTopWidth: 1.5 },
   light: { position: "absolute", top: -63 },
-  slot: { flexGrow: 1, flexDirection: "row", alignItems: "center" },
-  item: { flexGrow: 1, minWidth: size.touch, height: 52, alignItems: "center", justifyContent: "center" },
+  slot: { flexDirection: "row", alignItems: "center" },
+  item: { flex: 1, minWidth: size.touch, height: 52, alignItems: "center", justifyContent: "center" },
   selection: { position: "absolute", left: 3, right: 3, top: 0, bottom: 0, borderRadius: 26 },
   dot: { position: "absolute", left: "50%", top: "50%", width: 12, height: 12, borderRadius: 6, borderWidth: 1.5,
     marginLeft: 8, marginTop: 2 },

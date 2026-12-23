@@ -82,10 +82,8 @@ export default function Recipe() {
           {item.nutrition && <RecipeNutrition value={item.nutrition} />}
           {mode !== "public" && <RecipeActions key={item.id} item={item} />}
           {item.sourceUrl && <RecipeSource key={item.sourceUrl} url={item.sourceUrl} />}
-          {mode !== "public" && <CatalogReviews key={"reviews-" + item.id} target="recipes" id={item.id} />}
-          {mode !== "coach" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
-          <Action label="Hệ thống bài tập" onPress={() => router.navigate("/exercises")} />
         </View>
+        {mode !== "public" && <CatalogReviews key={"reviews-" + item.id} target="recipes" id={item.id} />}
       </Sheet>
     </Page>
   );

@@ -111,7 +111,7 @@ it.each(screenWidths)("mở hai thư viện công khai và công cụ trên màn
   await press("Xem bài Dumbbell Bench Press");
   await press("Bước 2, Đẩy");
   expect(await screen.findByText("Duỗi tay")).toBeVisible();
-  expect(screen.queryByLabelText("Xem và viết đánh giá")).toBeNull();
+  expect(screen.queryByText("Đánh giá cộng đồng")).toBeNull();
   const image = screen.getByLabelText("Minh họa " + exercise.name);
   await fireEvent(image, "error", { error: "offline" });
   expect(screen.queryByLabelText("Minh họa " + exercise.name)).toBeNull();
@@ -130,7 +130,9 @@ it.each(screenWidths)("mở hai thư viện công khai và công cụ trên màn
   expect(await screen.findByLabelText("Gà: 100 g")).toBeVisible();
   expect(screen.getByText("Đường 1 g, muối 2 g")).toBeVisible();
   expect(screen.queryByLabelText("Lưu công thức")).toBeNull();
-  expect(screen.queryByLabelText("Xem và viết đánh giá")).toBeNull();
+  expect(screen.queryByText("Đánh giá cộng đồng")).toBeNull();
+  expect(screen.queryByLabelText("Tính nhu cầu năng lượng (TDEE)")).toBeNull();
+  await press("Trang chủ");
   await press("Tính nhu cầu năng lượng (TDEE)");
   await press("Tự nhập dinh dưỡng");
   await fireEvent.changeText(await screen.findByLabelText("Đạm (g)"), "100");

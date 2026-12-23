@@ -2,7 +2,7 @@ import "../mealDevice";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { router } from "expo-router";
-import { AccessibilityInfo, Animated, DeviceEventEmitter, Platform } from "react-native";
+import { AccessibilityInfo, Animated, DeviceEventEmitter, Platform, StyleSheet } from "react-native";
 import { MemberContext } from "../../src/auth/member";
 import { MealLaunchProvider } from "../../src/meals/MealLaunch";
 import { GlassMenu } from "../../src/ui/GlassMenu";
@@ -44,6 +44,11 @@ it.each(screenWidths)("menu có lựa chọn và nút ghi đủ lớn ở %i px"
   const meals = screen.getByRole("tab", { name: "Bữa ăn", selected: false });
   expect(meals).toHaveStyle({ minWidth: 48, height: 52 });
   expect(screen.getByRole("button", { name: "Ghi" })).toHaveStyle({ width: 70, borderWidth: 5 });
+  // Ô không có bề rộng cụ thể thì trên iPhone ô đầu chiếm hết thanh và đẩy các mục khác ra ngoài màn hình.
+  const slots = ["Hôm nay", "Bữa ăn", "Tập luyện", "Tài khoản"]
+    .map(name => Number(StyleSheet.flatten(screen.getByRole("tab", { name }).parent?.props.style).width));
+  expect(Math.min(...slots)).toBeGreaterThanOrEqual(48);
+  expect(slots.reduce((sum, value) => sum + value)).toBeCloseTo(Math.min(620, width) - 32 - 12);
   await fireEvent.press(meals);
   expect(emit).toHaveBeenCalledWith({ type: "tabPress", target: "meals", canPreventDefault: true });
   expect(navigateToTab).toHaveBeenCalledWith("meals");

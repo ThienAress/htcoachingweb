@@ -90,8 +90,12 @@ it.each(screenWidths)("lịch %i px chỉ tải các tuần đang xem, kiểm tr
   });
   const weeks = send.mock.calls.filter(([url]) => url.includes("/training-bookings/me"));
   expect(weeks.length).toBeLessThanOrEqual(3);
+  expect(screen.getByText("60 phút")).toBeVisible();
+  for (const label of ["Dài hơn 15 phút", "Ngắn hơn 15 phút", "Chỉnh giờ kết thúc"]) {
+    expect(screen.queryByLabelText(label)).toBeNull();
+  }
   await press("09:00");
-  await press("Dài hơn 15 phút");
+  await press("Muộn hơn 15 phút");
   expect(review()).toBeEnabled();
   await press(dayLabel(other));
   expect(await screen.findByText(/HLV bận từ 10:00 đến 11:00/)).toBeVisible();
@@ -169,6 +173,7 @@ it("bấm xác nhận liên tiếp chỉ gửi một lần, thử lại cùng m�
   expect(writes).toHaveLength(2);
   expect(writes[0]).toMatchObject({ clientRequestId: expect.any(String), occurrenceDateKey: mockDay });
   expect(writes[1]).toEqual(writes[0]);
+  expect(writes[0]).toMatchObject({ startTime: "18:00", endTime: "19:00" });
   await press("Đặt thêm buổi");
   expect(await screen.findByText(dayLabel(shiftDateKey(mockDay, 1)))).toBeVisible();
 });
