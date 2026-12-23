@@ -8,6 +8,7 @@ import { View, useWindowDimensions } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { CoachComment, CoachComposer } from "../coach/CommentParts";
+import { KeptDraft, useKept } from "../coach/formWork";
 import { useMealAccessError } from "../coach/mealAccess";
 import { type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
@@ -25,15 +26,21 @@ export function MealComments({ journalId }: { journalId: string }) {
   return <ReportComments targetId={journalId} />;
 }
 
-type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; online?: boolean; coach?: boolean; flat?: boolean; coachName?: string };
+type CommentProps = { dateKey?: string; targetId: string; weekly?: boolean; workout?: boolean; online?: boolean; coach?: boolean; flat?: boolean; coachName?: string };
 
 /** HLV trao đổi về bài tập trực tuyến: buổi được xác định bằng khách và ngày. */
 export function OnlineDayComments({ clientId, dateKey }: { clientId: string; dateKey: string }) {
   return <ReportComments coach online targetId={clientId} dateKey={dateKey} />;
 }
 
-export function ReportComments({ targetId, dateKey, weekly = false, workout: plan = false, online = false, coach = false, flat, coachName }:
-  CommentProps & { dateKey?: string }) {
+/** Màn của HLV đóng khi app xuống nền, nên lời nhắn đang gõ được giữ theo từng cuộc trao đổi. */
+export function ReportComments(props: CommentProps) {
+  if (!props.coach) return <Comments {...props} />;
+  const id = [props.online ? "online" : props.workout ? "plan" : "meal", props.targetId, props.dateKey].join(":");
+  return <KeptDraft key={id} id={id}><Comments {...props} /></KeptDraft>;
+}
+
+function Comments({ targetId, dateKey, weekly = false, workout: plan = false, online = false, coach = false, flat, coachName }: CommentProps) {
   // Trao đổi về một buổi tập, dù là giáo án hay bài tập trực tuyến, có cùng một kiểu trình bày.
   const workout = plan || online;
   const c = useTheme();
@@ -46,8 +53,8 @@ export function ReportComments({ targetId, dateKey, weekly = false, workout: pla
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Edit>();
-  const [body, setBody] = useState("");
-  const request = useRef<{ key: string; id: string } | undefined>(undefined);
+  const [body, setBody] = useKept("body", "");
+  const [requestRef] = useKept<{ current?: { key: string; id: string } }>("request", () => ({}));
   const target = { targetType: online ? "coaching_day" : workout ? "workout_plan" : weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
   const key = dateKey ? ["coach-clients", profile.id, targetId, "comments", dateKey] : coach ? [workout ? "coach-plans" : "coach-meals", profile.id, targetId, "comments"] :
     ["comments", profile.id, targetId, target.targetType];
@@ -62,8 +69,8 @@ export function ReportComments({ targetId, dateKey, weekly = false, workout: pla
     mutationFn: () => {
       const text = body.trim();
       const fingerprint = JSON.stringify([edit?.item.id, edit?.item.editKey, edit?.remove, text]);
-      if (request.current?.key !== fingerprint) request.current = { key: fingerprint, id: randomUUID() };
-      const requestId = request.current.id;
+      if (requestRef.current?.key !== fingerprint) requestRef.current = { key: fingerprint, id: randomUUID() };
+      const requestId = requestRef.current.id;
       if (coach) return threads.comment(targetId, { requestId, body: text });
       if (!edit) return meals.comment({ ...target, requestId, body: text });
       const { id, editKey } = edit.item;
@@ -73,7 +80,7 @@ export function ReportComments({ targetId, dateKey, weekly = false, workout: pla
         : meals.editComment(id, { editKey, requestId, body: text });
     },
     onSuccess: async () => {
-      request.current = undefined;
+      requestRef.current = undefined;
       setBody("");
       setEdit(undefined);
       const pagination = query.data?.pagination;
