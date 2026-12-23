@@ -11,6 +11,11 @@
       "expo-sqlite",
       "expo-image",
       "expo-sharing",
+      ["expo-splash-screen", {
+        "image": "./assets/images/icon-android.png",
+        "imageWidth": 288,
+        "backgroundColor": "#111111"
+      }],
       ["expo-notifications", {
         "defaultChannel": "htcoaching",
         "icon": "./assets/images/icon-thong-bao.png",

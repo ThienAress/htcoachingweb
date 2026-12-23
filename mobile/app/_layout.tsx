@@ -7,8 +7,9 @@ import { useFonts } from "expo-font";
 import { BlurTargetView } from "expo-blur";
 import { useIsFocused } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { createRef, useState, type ComponentRef, type ReactNode } from "react";
+import { createRef, useEffect, useState, type ComponentRef, type ReactNode } from "react";
 import { AppState, View } from "react-native";
 import { createClient } from "../src/api/client";
 import { AuthGate, useMember } from "../src/auth/AuthGate";
@@ -24,6 +25,9 @@ import { useTheme } from "../src/theme";
 import { GlassMenu, type BlurTargets } from "../src/ui/GlassMenu";
 import { MenuVisible, ScreenFocus } from "../src/ui/insets";
 import { parentTab, tabLabels, type TabName } from "../src/ui/TabIcons";
+
+// Giữ màn khởi động tới khi có phông chữ, để không lộ màn trắng ở giữa.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const client = createClient({
   baseUrl: Constants.expoConfig?.extra?.apiUrl ?? "",
@@ -109,7 +113,11 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     BeVietnamPro_400Regular, BeVietnamPro_600SemiBold, BeVietnamPro_700Bold, Oswald_600SemiBold,
   });
-  if (!loaded && !error) return null;
+  const ready = loaded || !!error;
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  if (!ready) return null;
 
   return (
     <>
