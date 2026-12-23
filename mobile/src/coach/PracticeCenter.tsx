@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import Circle from "lucide-react-native/icons/circle";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
@@ -53,6 +53,7 @@ export function PracticeCenter() {
   const [scenario, setScenario] = useState<PracticeScenario>("order");
   // Giữ mã của lần gửi chưa trọn: gửi lại thì máy chủ chỉ bù email còn thiếu, không trừ lượt hai lần.
   const [unfinished, setUnfinished] = useState<PracticeEmailRequest & { missing?: number }>();
+  const sending = useRef(false);
   const send = useMutation({
     mutationFn: practiceCenter.send,
     networkMode: "always", retry: false,
@@ -67,6 +68,7 @@ export function PracticeCenter() {
       // Lượt còn lại do máy chủ tính, kể cả khi gửi lỗi và đã hoàn lượt.
       void query.refetch();
     },
+    onSettled: () => { sending.current = false; },
   });
   const cost = (key: PracticeScenario) => unfinished?.scenario === key && unfinished.missing
     || data?.scenarios.find(item => item.key === key)?.cost || 1;
@@ -77,6 +79,9 @@ export function PracticeCenter() {
   const short = !unsure && cost(scenario) > remaining;
 
   function submit() {
+    // Hai lần chạm sát nhau tới trước khi nút kịp khóa sẽ thành hai mã, tức hai email và hai lượt.
+    if (sending.current) return;
+    sending.current = true;
     const requestId = unfinished?.scenario === scenario ? unfinished.requestId : randomUUID();
     send.mutate({ scenario, requestId });
   }

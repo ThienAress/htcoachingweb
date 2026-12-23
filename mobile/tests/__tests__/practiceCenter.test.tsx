@@ -103,6 +103,20 @@ it("mất phản hồi thì gửi lại cùng mã dù lượt đã về 0, chưa
   expect(sent[2]?.requestId).not.toBe(sent[0]?.requestId);
 });
 
+it("bấm gửi hai lần liền nhau chỉ gửi một email", async () => {
+  const sent = await open(() => ok(center()), () => ok({ scenario: "order", quota: quota(1) }));
+  const button = await screen.findByLabelText("Gửi email thử");
+  await act(async () => {
+    const { onClick } = button.props;
+    onClick({ stopPropagation() {}, persist() {} });
+    onClick({ stopPropagation() {}, persist() {} });
+  });
+  expect(await screen.findByText(/^Đã gửi tới/)).toBeVisible();
+  expect(sent).toHaveLength(1);
+  await press("Gửi email thử");
+  await waitFor(() => expect(sent).toHaveLength(2));
+});
+
 it("mất mạng thì khóa nút gửi, lỗi tải thì thử lại được", async () => {
   mockOffline.mockReturnValue(true);
   const reads = [() => fail(503, "SERVICE_UNAVAILABLE", "Hệ thống đang bận."), () => ok(center())];
