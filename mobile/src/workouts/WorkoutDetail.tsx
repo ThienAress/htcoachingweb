@@ -1,14 +1,14 @@
 import type { WorkoutPlan } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import Dumbbell from "lucide-react-native/icons/dumbbell";
 import { Fragment, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { ReportComments } from "../meals/MealComments";
 import { type, useTheme } from "../theme";
-import { CatalogImage, readable, sessionRead } from "../ui/Catalog";
+import { readable, sessionRead } from "../ui/Catalog";
 import { layout } from "../ui/QueryContent";
+import { ExerciseThumbnail } from "./ExerciseMedia";
 import { displayDay, planStatus, sectionLabel } from "./labels";
 import { WorkoutTag } from "./WorkoutTag";
 
@@ -17,17 +17,11 @@ const marks = { pass: "Đạt", fail: "Cần cải thiện", "": "" };
 
 function ExercisePhoto({ id }: { id?: string }) {
   const { profile, session } = useMember();
-  const c = useTheme();
   const query = useQuery({
     ...sessionRead, queryKey: ["exercise", profile.id, id], enabled: !!id, staleTime: 5 * 60_000,
     queryFn: () => session.workouts.exercise(id!),
   });
-  return (
-    <View style={[styles.photo, { backgroundColor: c.surface, borderColor: c.border }]}>
-      <CatalogImage uri={readable(query)?.imageUrl} contentFit="contain" style={StyleSheet.absoluteFill}
-        fallback={<Dumbbell size={28} color={c.secondary} />} />
-    </View>
-  );
+  return <ExerciseThumbnail uri={readable(query)?.imageUrl} size={76} />;
 }
 
 function EntryText({ item, customer }: { item: Entry; customer: boolean }) {
@@ -122,7 +116,5 @@ export function WorkoutDetail({ plan, customer, limit = 0 }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 12, paddingVertical: 14, borderTopWidth: 1 },
-  photo: { width: 76, height: 76, borderRadius: 14, borderWidth: 1, overflow: "hidden",
-    alignItems: "center", justifyContent: "center" },
   measures: { fontSize: 17, lineHeight: 24 },
 });

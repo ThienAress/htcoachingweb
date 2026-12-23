@@ -4,12 +4,11 @@ import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
-import { size, space, type, useTheme } from "../theme";
+import { size, type, useTheme } from "../theme";
 import { Action, Loading, Notice } from "./controls";
 import { useContentBottom } from "./insets";
 import { layout, Pager } from "./QueryContent";
 import { Header } from "./Surfaces";
-import { TrackingHeader } from "./Tracking";
 
 // Chỉ giữ bản đã xem trong RAM của phiên. Lỗi quyền hoặc nội dung bị gỡ phải ẩn bản cũ.
 export const sessionRead = { networkMode: "always", gcTime: 5 * 60_000 } as const;
@@ -76,43 +75,33 @@ export function Catalog<T extends { id: string }>({
         keyExtractor={item => item.id}
         renderItem={({ item }) => gallery ? (
           <View style={columns > 1 ? { width: tileWidth } : styles.inset}>{renderItem(item)}</View>
-        ) : renderItem(item)}
-        contentContainerStyle={[styles.content, gallery && { padding: 0, gap: 20 }, { paddingBottom }]}
+        ) : <View style={styles.inset}>{renderItem(item)}</View>}
+        contentContainerStyle={[styles.content, gallery && { gap: 20 }, { paddingBottom }]}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         refreshing={query.isRefetching} onRefresh={onRefresh ?? (() => query.refetch())}
-        ListHeaderComponent={gallery ? (
+        ListHeaderComponent={(
           <>
-            <Header title={title} actions={gallery.actions} />
+            <Header title={title} actions={gallery?.actions} />
             {controls}
             {(query.isPending || query.error) && (
-              <View style={styles.inset}><ReadStatus query={query} loading="Đang tải danh sách…" /></View>
+              <View style={[styles.inset, styles.status]}><ReadStatus query={query} loading="Đang tải danh sách…" /></View>
             )}
-            {data && (
-              <View style={styles.inset}>
-                {data.items[0] ? gallery.feature(data.items[0]) : <Text style={type.body}>{empty}</Text>}
-              </View>
+            {data && !data.items.length && (
+              <Text style={[type.body, styles.inset, styles.status]} accessibilityLiveRegion="polite">{empty}</Text>
             )}
+            {gallery && data?.items[0] && <View style={styles.inset}>{gallery.feature(data.items[0])}</View>}
           </>
-        ) : (
-          <View style={layout.stack}>
-            <TrackingHeader title={title} />
-            {controls}
-            <ReadStatus query={query} loading="Đang tải danh sách…" />
-            {data && <Text style={type.small} accessibilityLiveRegion="polite">
-              {data.items.length ? data.total + " kết quả" : empty}
-            </Text>}
-          </View>
         )}
-        ListFooterComponent={data && (
-          <View style={[layout.stack, gallery && styles.inset]}>
-            {gallery && !!data.items.length && (
+        ListFooterComponent={(data || !gallery) ? (
+          <View style={[layout.stack, styles.inset]}>
+            {data && !!data.items.length && (gallery || data.total > data.limit) && (
               <Text style={type.small} accessibilityLiveRegion="polite">{data.total} kết quả</Text>
             )}
-            <Pager page={data.page} count={Math.max(1, Math.ceil(data.total / data.limit))}
-              disabled={query.isFetching} onPage={changePage} />
+            {data && <Pager page={data.page} count={Math.max(1, Math.ceil(data.total / data.limit))}
+              disabled={query.isFetching} onPage={changePage} />}
             {footer}
           </View>
-        )}
+        ) : undefined}
       />
     </SafeAreaView>
   );
@@ -120,6 +109,7 @@ export function Catalog<T extends { id: string }>({
 
 const styles = StyleSheet.create({
   inset: { paddingHorizontal: 20 },
+  status: { paddingTop: 8 },
   columns: { paddingHorizontal: 20, gap: 14 },
-  content: { flexGrow: 1, width: "100%", alignSelf: "center", maxWidth: size.content, padding: space.xl, gap: space.md },
+  content: { flexGrow: 1, width: "100%", alignSelf: "center", maxWidth: size.content },
 });
