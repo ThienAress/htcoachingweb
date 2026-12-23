@@ -361,6 +361,15 @@ paths["/coach-clients/{clientId}/body-assessments"] = {
 };
 paths["/coach-schedules"] = {
   get: operation("coach_schedule.list", bearer, "coachSchedulesResponse", null, null, contracts.mealPageQuery),
+  post: operation("coach_schedule.create", bearer, "bookingResponse", "coachScheduleRequest"),
+};
+paths["/coach-schedules"].post.responses[201] = { description: "Đã tạo", content: content("bookingResponse") };
+paths["/coach-schedules/busy-times"] = {
+  get: operation("coach_schedule.busy_times", bearer, "busyTimesResponse", null, null, contracts.busyTimesQuery),
+};
+paths["/coach-schedules/{id}"] = {
+  put: operation("coach_schedule.update", bearer, "bookingResponse", "coachScheduleEditRequest", contracts.workoutParams),
+  delete: operation("coach_schedule.cancel", bearer, "bookingResponse", "bookingCancelRequest", contracts.workoutParams),
 };
 paths["/coach-meals"] = {
   get: operation("coach_meal.list", bearer, "coachMealFeedResponse", null, null, contracts.coachMealQuery),

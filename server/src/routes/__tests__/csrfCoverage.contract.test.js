@@ -258,11 +258,14 @@ describe("ADR 0005 Phase 0A", () => {
     expect(reauth.v1Policy).toMatchObject({ method: "post", auth: "bearer" });
   });
 
-  it("mục xem khách và lịch dạy chỉ có thao tác đọc Bearer", () => {
-    const reads = v1Router.stack.map(layer => layer.v1Policy).filter(policy =>
-      policy.path.startsWith("/coach-clients") || policy.path === "/coach-schedules");
-    expect(reads).toHaveLength(7);
+  it("mục xem khách chỉ có thao tác đọc Bearer, lịch dạy ghi được nhưng chỉ nhận Bearer", () => {
+    const policies = v1Router.stack.map(layer => layer.v1Policy);
+    const reads = policies.filter(policy => policy.path.startsWith("/coach-clients"));
+    expect(reads).toHaveLength(6);
     for (const route of reads) expect(route).toMatchObject({ method: "get", auth: "bearer" });
+    const schedules = policies.filter(policy => policy.path.startsWith("/coach-schedules"));
+    expect(schedules.map(route => route.method).sort()).toEqual(["delete", "get", "get", "post", "put"]);
+    for (const route of schedules) expect(route.auth).toBe("bearer");
   });
 
   it("kiểm chính sách mọi thao tác ghi v1 của khách và bắt buộc CSRF khi xoá qua cookie", async () => {
@@ -272,6 +275,7 @@ describe("ADR 0005 Phase 0A", () => {
       v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
       ["delete", "/check-ins/:id", "bearer"],
+      ["delete", "/coach-schedules/:id", "bearer"],
       ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/exercises/:exerciseId/reviews/me", "bearer"],
       ["delete", "/me", "cookie|bearer"],
@@ -286,6 +290,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/check-ins", "bearer"],
       ["post", "/coach-meals/:journalId/comments", "bearer"],
       ["post", "/coach-meals/:journalId/read", "bearer"],
+      ["post", "/coach-schedules", "bearer"],
       ["post", "/coaching-comments", "bearer"],
       ["post", "/coaching-habits", "bearer"],
       ["post", "/coaching-habits/:id/status", "bearer"],
@@ -303,6 +308,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
       ["put", "/check-ins/:id", "bearer"],
+      ["put", "/coach-schedules/:id", "bearer"],
       ["put", "/coaching-habits/:id", "bearer"],
       ["put", "/daily-journals/:dateKey", "bearer"],
       ["put", "/daily-journals/:dateKey/meals/:entryId", "bearer"],

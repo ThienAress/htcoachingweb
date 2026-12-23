@@ -1,11 +1,17 @@
 import {
-  assessmentQuery, coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientWorkoutParams, coachMealParams, mealPageQuery,
+  assessmentQuery, bookingCancelRequest, busyTimesQuery, coachClientParams, coachClientPhotoParams, coachClientQuery,
+  coachClientWorkoutParams, coachMealParams, coachScheduleEditRequest, coachScheduleRequest, mealPageQuery, workoutParams,
 } from "@htcoaching/contracts";
 import { isAppCoachClientsEnabled } from "../../config/appCoachClients.js";
 import {
   assessments, detail, list, photo, schedules, workout, workouts,
 } from "../../controllers/v1/coachClients.v1.controller.js";
-import { v1IpLimiter, v1ReadLimiter } from "../../middlewares/rateLimit.js";
+import {
+  busyTimes, cancelSchedule, createSchedule, editSchedule,
+} from "../../controllers/v1/coachSchedules.v1.controller.js";
+import {
+  scheduleMutationLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter,
+} from "../../middlewares/rateLimit.js";
 import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
@@ -63,5 +69,23 @@ export function registerCoachClientRoutes(router) {
     method: "get", path: "/coach-schedules", auth: "bearer",
     operation: "coach_schedule.list", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: input({ query: mealPageQuery }), handler: schedules,
+  });
+  defineRoute(router, {
+    method: "get", path: "/coach-schedules/busy-times", auth: "bearer",
+    operation: "coach_schedule.busy_times", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: input({ query: busyTimesQuery }), handler: busyTimes,
+  });
+  const change = { auth: "bearer", limiter: v1IpLimiter, userLimiter: [v1WriteLimiter, scheduleMutationLimiter] };
+  defineRoute(router, {
+    ...change, method: "post", path: "/coach-schedules", operation: "coach_schedule.create",
+    validate: input({ body: coachScheduleRequest }), handler: createSchedule,
+  });
+  defineRoute(router, {
+    ...change, method: "put", path: "/coach-schedules/:id", operation: "coach_schedule.update",
+    validate: input({ params: workoutParams, body: coachScheduleEditRequest }), handler: editSchedule,
+  });
+  defineRoute(router, {
+    ...change, method: "delete", path: "/coach-schedules/:id", operation: "coach_schedule.cancel",
+    validate: input({ params: workoutParams, body: bookingCancelRequest }), handler: cancelSchedule,
   });
 }

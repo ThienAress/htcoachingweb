@@ -1,6 +1,5 @@
 import { selfBookingMinutes, type TrainingBooking } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../auth/AuthGate";
@@ -17,6 +16,7 @@ import { BookingDays } from "./BookingDays";
 import { BookingDone, ConfirmBooking } from "./BookingDialogs";
 import { clockTime, dayLabel, duration, minutes, otherTimes, shortDay, timeError, type Slot } from "./bookingTime";
 import { trainerLabel } from "./labels";
+import { TimeWarning } from "./TimeWarning";
 import { useTrainingNow } from "./useTrainingNow";
 
 type Props = {
@@ -133,12 +133,7 @@ export function BookingForm({
         </View>
         <View style={{ gap: 12 }}>
           {!!message && !panel && <Notice>{message}</Notice>}
-          {!!error && (
-            <View style={[styles.warning, { backgroundColor: c.warningBg }]}>
-              <TriangleAlert size={22} color={c.warning} />
-              <Text accessibilityRole="alert" style={[type.body, { flex: 1, color: c.text }]}>{error}</Text>
-            </View>
-          )}
+          {!!error && <TimeWarning>{error}</TimeWarning>}
           <Action big tone="primary" label={error ? "Giờ này chưa đặt được" : title}
             accessibilityLabel="Kiểm tra lịch" disabled={blocked} onPress={() => setPanel("confirm")} />
         </View>
@@ -162,6 +157,4 @@ export function BookingForm({
 const styles = StyleSheet.create({
   header: { paddingTop: 4, paddingHorizontal: 20, paddingBottom: 18 },
   avatar: { minWidth: 48, minHeight: 48, padding: 6, borderRadius: 32, justifyContent: "center", alignItems: "center" },
-  warning: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, flexDirection: "row",
-    alignItems: "center", gap: 12 },
 });

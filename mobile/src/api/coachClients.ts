@@ -1,11 +1,19 @@
 import {
-  assessmentQuery, bodyAssessmentsResponse, coachClientParams, coachClientPhotoParams, coachClientQuery,
-  coachClientResponse, coachClientsResponse, coachClientWorkoutParams, coachMealParams, coachSchedulesResponse,
-  mealPageQuery, mealPhotoUrlResponse, workoutPlanListResponse, workoutPlanResponse,
+  assessmentQuery, bodyAssessmentsResponse, bookingCancelRequest, bookingResponse, busyTimesQuery, busyTimesResponse,
+  coachClientParams, coachClientPhotoParams, coachClientQuery, coachClientResponse, coachClientsResponse,
+  coachClientWorkoutParams, coachMealParams, coachScheduleEditRequest, coachScheduleRequest, coachSchedulesResponse,
+  mealPageQuery, mealPhotoUrlResponse, workoutParams, workoutPlanListResponse, workoutPlanResponse,
+  type BookingCancelRequest, type CoachScheduleEditRequest, type CoachScheduleRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
 
 const root = "/coach-clients";
+const lessons = "/coach-schedules";
+function lessonPath(id: string) {
+  check(workoutParams.safeParse({ id }));
+  return lessons + "/" + id;
+}
+
 function clientPath(clientId: string) {
   check(coachClientParams.safeParse({ clientId }));
   return root + "/" + clientId;
@@ -41,7 +49,20 @@ export function createCoachClientsApi(request: Client) {
       return request(clientPath(clientId) + "/body-assessments" + pagination(page, assessmentQuery), bodyAssessmentsResponse);
     },
     async schedules(page: number) {
-      return request("/coach-schedules" + pagination(page), coachSchedulesResponse);
+      return request(lessons + pagination(page), coachSchedulesResponse);
+    },
+    async busy(occurrenceDateKey: string) {
+      check(busyTimesQuery.safeParse({ occurrenceDateKey }));
+      return request(lessons + "/busy-times?occurrenceDateKey=" + occurrenceDateKey, busyTimesResponse);
+    },
+    async book(input: CoachScheduleRequest) {
+      return request(lessons, bookingResponse, { method: "POST", body: check(coachScheduleRequest.safeParse(input)) });
+    },
+    async editLesson(id: string, input: CoachScheduleEditRequest) {
+      return request(lessonPath(id), bookingResponse, { method: "PUT", body: check(coachScheduleEditRequest.safeParse(input)) });
+    },
+    async cancelLesson(id: string, input: BookingCancelRequest) {
+      return request(lessonPath(id), bookingResponse, { method: "DELETE", body: check(bookingCancelRequest.safeParse(input)) });
     },
   };
 }

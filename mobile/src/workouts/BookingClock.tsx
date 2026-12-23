@@ -18,6 +18,8 @@ type Props = {
   start: string;
   length: number;
   onStart: (value: string) => void;
+  /** Chỉ HLV đổi được thời lượng. Khách thấy số phút HLV đã định. */
+  onLength?: (value: number) => void;
 };
 
 type StepProps = {
@@ -52,7 +54,7 @@ function TimeStep({ title, afterLegend, less, more, down, up, children }: StepPr
 const hours = Array.from({ length: 16 }, (_, index) => (index + 6) * 60);
 
 export function BookingClock({
-  day, times, ready, loading, disabled, now, start, length, onStart,
+  day, times, ready, loading, disabled, now, start, length, onStart, onLength,
 }: Props) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -62,6 +64,7 @@ export function BookingClock({
   const numeric = minutes(start);
   const valid = /^([01]\d|2[0-3]):(00|15|30|45)$/.test(start);
   const canStep = !disabled && valid;
+  const who = onLength ? "Bạn" : "HLV";
   const ranges = times.map(time => time.startTime + " đến " + time.endTime).join(", ");
 
   return (
@@ -77,7 +80,7 @@ export function BookingClock({
           const tint = active ? c.onPicked : locked ? c.secondary : c.text;
           return (
             <Pressable key={time} accessibilityRole="button" accessibilityLabel={time}
-              accessibilityHint={taken ? "HLV đã có lịch" : undefined}
+              accessibilityHint={taken ? who + " đã có lịch" : undefined}
               accessibilityState={{ disabled: locked, selected: active }} disabled={locked}
               onPress={() => onStart(time)} style={[styles.time, { flexBasis: columns === 4 ? "22%" : "46%",
                 backgroundColor: active ? c.picked : taken ? "transparent" : c.muted }]}>
@@ -94,12 +97,12 @@ export function BookingClock({
         <Pressable accessibilityRole="button" accessibilityLabel="Xem các khoảng giờ bận"
           accessibilityState={{ expanded: showRanges }} onPress={() => setShowRanges(!showRanges)}
           style={{ minHeight: 48, paddingVertical: 8 }}>
-          <Text style={type.small}>{showRanges ? "HLV bận " + ranges + "." : "Giờ gạch ngang là HLV đã có lịch."}</Text>
+          <Text style={type.small}>{showRanges ? who + " bận " + ranges + "." : "Giờ gạch ngang là " + (onLength ? "bạn" : "HLV") + " đã có lịch."}</Text>
         </Pressable>
       ) : (ready || loading) && (
         <Text style={[type.small, { marginTop: 8, marginBottom: 8 }]} accessibilityLiveRegion="polite">
           {loading ? "Đang kiểm tra giờ bận…" :
-            times.length ? "HLV bận " + ranges + "." : "HLV chưa có lịch bận trong ngày."}
+            times.length ? who + " bận " + ranges + "." : who + " chưa có lịch bận trong ngày."}
         </Text>
       )}
       <TimeStep title="Chỉnh giờ" afterLegend={ready && times.length > 1} less="Sớm hơn 15 phút" more="Muộn hơn 15 phút"
@@ -110,13 +113,22 @@ export function BookingClock({
           keyboardType="number-pad" maxLength={5} />
       </TimeStep>
       <View style={{ height: 1, backgroundColor: c.border }} />
-      <View style={styles.step}>
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}>
-          <Text style={type.label}>Thời lượng</Text>
-          <Text style={type.small}>Do HLV quyết định</Text>
+      {onLength ? (
+        <TimeStep title="Thời lượng" less="Bớt 15 phút" more="Thêm 15 phút"
+          down={!disabled && length > 15 ? () => onLength(length - 15) : undefined}
+          up={!disabled && length < 240 && !(numeric + length + 15 > 1440) ? () => onLength(length + 15) : undefined}>
+          <Text style={[type.title, { color: c.text, textAlign: "center", minWidth: Math.max(96, 72 * fontScale) }]}
+            accessibilityLiveRegion="polite">{length} phút</Text>
+        </TimeStep>
+      ) : (
+        <View style={styles.step}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}>
+            <Text style={type.label}>Thời lượng</Text>
+            <Text style={type.small}>Do HLV quyết định</Text>
+          </View>
+          <Text style={[type.title, { color: c.text }]}>{length} phút</Text>
         </View>
-        <Text style={[type.title, { color: c.text }]}>{length} phút</Text>
-      </View>
+      )}
     </View>
   );
 }

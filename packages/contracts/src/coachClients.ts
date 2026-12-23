@@ -7,7 +7,7 @@ import { journalDay, wellnessTargetResponse } from "./journal.js";
 import { progress, progressQuery } from "./progress.js";
 import { todayParams } from "./today.js";
 import { weeklyMeasurements } from "./weeklyCheckins.js";
-import { workoutParams } from "./workouts.js";
+import { bookingCancelRequest, bookingRequest, workoutParams } from "./workouts.js";
 
 const id = workoutParams.shape.id;
 const dateKey = todayParams.shape.dateKey;
@@ -51,11 +51,19 @@ const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 const lesson = z.strictObject({
   id, client, dateKey: dateKey.nullable(), dayOfWeek: z.int().min(0).max(6),
   startTime: time, endTime: time, exerciseType: z.string(), notes: z.string(),
+  revision: z.int().nonnegative(),
 });
 export const coachSchedulesResponse = successEnvelope(z.strictObject({
   page: z.int().positive(), limit: z.int().min(1).max(50),
   total: z.int().nonnegative(), items: z.array(lesson).max(50),
 }));
+/** Như form lịch tập của HLV trên web. Khách tự đặt thì dùng bookingRequest. */
+export const coachScheduleRequest = bookingRequest.extend({
+  clientId: id, exerciseType: z.string().trim().min(1).max(50),
+});
+export const coachScheduleEditRequest = coachScheduleRequest.extend({ revision: bookingCancelRequest.shape.revision });
+export type CoachScheduleRequest = z.infer<typeof coachScheduleRequest>;
+export type CoachScheduleEditRequest = z.infer<typeof coachScheduleEditRequest>;
 export type CoachClient = z.infer<typeof coachClientsResponse>["data"][number];
 export type CoachClientOverview = z.infer<typeof coachClientResponse>["data"];
 export type CoachLesson = z.infer<typeof lesson>;

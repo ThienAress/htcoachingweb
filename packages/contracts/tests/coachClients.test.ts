@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { coachClientJournal, coachClientQuery, coachClientsResponse } from "../src/index.js";
+import {
+  coachClientJournal, coachClientQuery, coachClientsResponse, coachScheduleEditRequest, coachScheduleRequest,
+} from "../src/index.js";
 
 it("hồ sơ chỉ có tám chỉ số web hiển thị, loại chi tiết riêng và liên hệ", () => {
   const wellness = {
@@ -15,6 +17,20 @@ it("hồ sơ chỉ có tám chỉ số web hiển thị, loại chi tiết riên
   for (const extra of [{ email: "x@example.com" }, { phone: "123456789" }]) {
     expect(coachClientsResponse.safeParse({ success: true, data: [{ ...client, ...extra }] }).success).toBe(false);
   }
+});
+
+it("HLV đặt buổi cần khách, loại bài và giờ theo bước 15 phút, không nhận người phụ trách khác", () => {
+  const input = {
+    clientRequestId: "2f1c9a53-4f0e-4a57-9d0e-5f6f3f0a7b11", clientId: "a".repeat(24), occurrenceDateKey: "2026-12-25",
+    startTime: "17:30", endTime: "19:00", exerciseType: " Gym ", notes: "",
+  };
+  expect(coachScheduleRequest.parse(input).exerciseType).toBe("Gym");
+  for (const change of [
+    { exerciseType: "  " }, { exerciseType: "x".repeat(51) }, { startTime: "17:20" }, { clientId: "abc" },
+    { trainerId: "b".repeat(24) }, { color: "#ffffff" }, { notes: "x".repeat(201) },
+  ]) expect(coachScheduleRequest.safeParse({ ...input, ...change }).success).toBe(false);
+  expect(coachScheduleEditRequest.safeParse(input).success).toBe(false);
+  expect(coachScheduleEditRequest.safeParse({ ...input, revision: 0 }).success).toBe(true);
 });
 
 it("kiểm ngày, khoảng tiến trình và chặn thay đổi người phụ trách", () => {
