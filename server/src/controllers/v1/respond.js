@@ -66,6 +66,7 @@ const messages = {
   HABIT_NOT_SCHEDULED: "Thói quen này không áp dụng cho ngày đã chọn.",
   HABIT_LIMIT_REACHED: "Mỗi ngày bạn có thể đánh dấu tối đa 20 thói quen.",
   COACHING_HABIT_NOT_FOUND: "Không tìm thấy thói quen này.",
+  WELLNESS_TARGET_VERSION_CONFLICT: "Mục tiêu vừa được cập nhật ở nơi khác. Hãy mở lại để xem bản mới.",
   COACHING_HABIT_VERSION_CONFLICT: "Thói quen vừa thay đổi. Vui lòng tải lại.",
   SELF_MANAGED_JOURNAL_ACTION_FORBIDDEN: "Hãy lưu nhật ký cá nhân để theo dõi tiến trình.",
   MEAL_EDIT_LIMIT_REACHED: "Bữa ăn này đã dùng hết lượt sửa.",

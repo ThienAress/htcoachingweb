@@ -154,10 +154,7 @@ export const wellnessTargetMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi mục tiêu sức khỏe. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều thay đổi mục tiêu sức khỏe. Vui lòng thử lại sau."),
 });
 export const fitnessSelfAssessmentMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

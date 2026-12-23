@@ -43,6 +43,10 @@ const detail: CoachClientOverview = {
     exercises: [{ name: "Lunge", sets: 2, reps: "8", weight: "10 kg", completed: true, feedback: "Ổn" }],
   },
 };
+const habits = {
+  dateKey: today, items: [{ ...detail.habits[0], id, version: 1, category: "movement", visibility: "shared" }],
+};
+const habitList = "/coach-habits?clientId=" + client.id + "&dateKey=";
 const plan = { id, client, dateKey: today, status: "published", title: "Chân", exerciseCount: 1, overallAssessment: "" };
 const planRow = "Mở Chân, " + client.name + ", " + displayDay(today) + ", đã giao";
 const page = { total: 1, limit: 20, page: 1 };
@@ -56,6 +60,7 @@ async function mount(override?: (url: string) => Response | Promise<Response> | 
     if (response) return response;
     if (url === root) return ok([listed]);
     if (url.startsWith(path + "?")) return ok(detail);
+    if (url.startsWith(habitList)) return ok(habits);
     if (url === photo) return ok({ url: "https://media.invalid/photo", expiresInSeconds: 300 });
     if (url.startsWith("/coach-schedules?")) return ok({ ...page, items: [lesson] });
     if (url.startsWith(path + "/body-assessments?")) return ok(assessments);
@@ -221,13 +226,14 @@ it("hồ sơ trống, lịch trống và báo cáo không có số đo", async (
   await mount(url => {
     if (url.startsWith(path + "?")) return ok(empty);
     if (url === root) return ok([listed]);
+    if (url.startsWith(habitList)) return ok({ dateKey: today, items: [] });
     return ok({ ...page, total: 0, items: [] });
   });
   await tap(view);
   await tap("Nhật ký");
   expect(await screen.findByText("Khách chưa gửi nhật ký ngày này.")).toBeVisible();
   await tap("Thói quen");
-  expect(screen.getByText("Chưa có thói quen được giao hoặc chia sẻ.")).toBeVisible();
+  expect(await screen.findByText("Chưa có thói quen được giao hoặc chia sẻ.")).toBeVisible();
   await tap("Dinh dưỡng");
   expect(screen.getByText("Chưa có bữa ăn đã gửi trong ngày.")).toBeVisible();
   await tap("Tiến trình");

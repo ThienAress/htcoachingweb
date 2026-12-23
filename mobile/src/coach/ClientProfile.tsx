@@ -1,4 +1,5 @@
 import type { CoachClient, ProgressDays } from "@htcoaching/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
@@ -6,7 +7,7 @@ import { ReportComments } from "../meals/MealComments";
 import { dayLabel } from "../progress/chart";
 import { WellnessCharts } from "../progress/ProgressCharts";
 import { font, type, useTheme } from "../theme";
-import { Page } from "../ui/controls";
+import { Notice, Page } from "../ui/controls";
 import { Segments } from "../ui/Inputs";
 import { QueryContent } from "../ui/QueryContent";
 import { Text } from "../ui/Text";
@@ -14,10 +15,12 @@ import { useVietnamToday } from "../ui/useVietnamToday";
 import { DayControls, WeekStrip } from "../ui/WeekStrip";
 import { ClientHero } from "./ClientHero";
 import { ClientAssessments } from "./ClientHistory";
+import { ClientHabits } from "./ClientHabits";
 import { useClientRead } from "./clientQueries";
-import { CoachingSummary, Habits, JournalSummary, ProgressSummary } from "./ClientSections";
+import { CoachingSummary, JournalSummary, ProgressSummary } from "./ClientSections";
 import { Meals } from "./MealDetail";
 import { lostAccess } from "./mealAccess";
+import { TargetSheet } from "./TargetSheet";
 
 const sections = [
   ["nutrition", "Dinh dưỡng"], ["journal", "Nhật ký"], ["coaching", "Giáo án"],
@@ -30,6 +33,8 @@ type Props = {
   client: SelectedClient; close: () => void; backLabel: string; openPlans: () => void;
   /** Mục mở đầu tiên, dùng khi vừa quay lại từ giáo án. */
   initial?: Section;
+  /** Báo khi đang mở bảng nhập, để mất mạng giữa chừng không làm mất phần đã nhập. */
+  onEdit: (editing: boolean) => void;
 };
 
 function SectionPicker({ value, onChange }: { value: Section; onChange: (section: Section) => void }) {
@@ -50,50 +55,60 @@ function SectionPicker({ value, onChange }: { value: Section; onChange: (section
   );
 }
 
-function Overview({ client, close, backLabel, openPlans, section, setSection, openMeasurements, dateKey, setDate, today }: Props & {
+function Overview({ client, close, backLabel, openPlans, onEdit, section, setSection, openMeasurements, dateKey, setDate, today }: Props & {
   section: Section; setSection: (section: Section) => void; openMeasurements: () => void;
   dateKey: string; setDate: (date: string) => void; today: string;
 }) {
-  const { session, mealFeedEnabled } = useMember();
+  const { session, profile, mealFeedEnabled } = useMember();
+  const cache = useQueryClient();
+  const [target, setTarget] = useState<{ open?: boolean; message?: string }>({});
   const [days, setDays] = useState<ProgressDays>(30);
   const query = useClientRead([client.id, "overview", dateKey, days], () => session.coachClients.detail(client.id, dateKey, days));
+  const lost = lostAccess(query.error);
   const dates = { dateKey, today, max: today, onChange: (day: string) => { if (day <= today) setDate(day); } };
+  const refresh = () => Promise.all([
+    query.refetch({ cancelRefetch: false }),
+    cache.refetchQueries({ queryKey: ["coach-clients", profile.id, client.id, "habits"], type: "active" }, { cancelRefetch: false }),
+  ]);
   return (
-    <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })} hero={(
-      <ClientHero name={lostAccess(query.error) ? undefined : client.name} fallback="Hồ sơ khách" backLabel={backLabel}
+    <Page tab edge refreshing={query.isRefetching} onRefresh={refresh} hero={(
+      <ClientHero name={lost ? undefined : client.name} fallback="Hồ sơ khách" backLabel={backLabel}
         hint={client.sessions ? "Còn " + client.sessions + " buổi" : undefined} onBack={close}>
-        <SectionPicker value={section} onChange={setSection} />
+        <SectionPicker value={section} onChange={next => { setTarget({}); setSection(next); }} />
       </ClientHero>
     )}>
       <View style={{ paddingTop: 12 }}><WeekStrip {...dates} plain /></View>
       <View style={styles.body}>
-        <QueryContent query={query} loading="Đang tải hồ sơ khách…">
-          {data => (
-            <>
-              {(section === "progress" || section === "health") && (
-                <View style={{ gap: 8 }}>
-                  <Segments label="Khoảng thời gian" options={ranges} value={String(days) as typeof ranges[number][0]}
-                    disabled={query.isFetching} onChange={value => setDays(Number(value) as ProgressDays)} />
-                  <Text style={type.small}>
-                    {dayLabel(data.progress.range.startDateKey)} đến {dayLabel(data.progress.range.endDateKey)}
-                  </Text>
-                </View>
-              )}
-              {section === "journal" && <JournalSummary data={data} />}
-              {section === "habits" && <Habits data={data} />}
-              {section === "nutrition" && (data.nutrition ? (
-                <>
-                  <Meals detail={data.nutrition} clientId={client.id} />
-                  {mealFeedEnabled && <ReportComments key={data.nutrition.id} coach targetId={data.nutrition.id} />}
-                </>
-              ) : <Text style={type.body}>Chưa có bữa ăn đã gửi trong ngày.</Text>)}
-              {section === "coaching" && <CoachingSummary data={data} open={openPlans} />}
-              {section === "progress" && <ProgressSummary data={data} open={openMeasurements} />}
-              {section === "health" && <WellnessCharts wellness={data.progress.wellness} />}
-            </>
-          )}
-        </QueryContent>
+        {!!target.message && <Notice success>{target.message}</Notice>}
+        {section === "habits" && !lost ? <ClientHabits client={client} dateKey={dateKey} today={today} onEdit={onEdit} /> : (
+          <QueryContent query={query} loading="Đang tải hồ sơ khách…">
+            {data => (
+              <>
+                {(section === "progress" || section === "health") && (
+                  <View style={{ gap: 8 }}>
+                    <Segments label="Khoảng thời gian" options={ranges} value={String(days) as typeof ranges[number][0]}
+                      disabled={query.isFetching} onChange={value => setDays(Number(value) as ProgressDays)} />
+                    <Text style={type.small}>
+                      {dayLabel(data.progress.range.startDateKey)} đến {dayLabel(data.progress.range.endDateKey)}
+                    </Text>
+                  </View>
+                )}
+                {section === "journal" && <JournalSummary data={data} setTarget={() => setTarget({ open: true })} />}
+                {section === "nutrition" && (data.nutrition ? (
+                  <>
+                    <Meals detail={data.nutrition} clientId={client.id} />
+                    {mealFeedEnabled && <ReportComments key={data.nutrition.id} coach targetId={data.nutrition.id} />}
+                  </>
+                ) : <Text style={type.body}>Chưa có bữa ăn đã gửi trong ngày.</Text>)}
+                {section === "coaching" && <CoachingSummary data={data} open={openPlans} />}
+                {section === "progress" && <ProgressSummary data={data} open={openMeasurements} />}
+                {section === "health" && <WellnessCharts wellness={data.progress.wellness} />}
+              </>
+            )}
+          </QueryContent>
+        )}
         <DayControls {...dates} />
+        {target.open && <TargetSheet client={client} onEdit={onEdit} close={message => setTarget({ message })} />}
       </View>
     </Page>
   );

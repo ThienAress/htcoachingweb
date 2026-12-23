@@ -172,6 +172,7 @@ export function CoachClients() {
   const [client, select] = useState<SelectedClient>();
   const [form, setForm] = useState<{ lesson?: CoachLesson }>();
   const [message, setMessage] = useState<string>();
+  const [editing, setEditing] = useState(false);
   if (!clientsEnabled) return null;
   // Form đang nhập dở được giữ khi mất mạng, chỉ khóa nút lưu.
   if (form) return (
@@ -185,7 +186,8 @@ export function CoachClients() {
     <CoachPlans client={plans.client} close={() => setPlans({ ...plans, open: false })}
       backLabel={plans.client ? "Quay lại hồ sơ" : "Danh sách khách"} />
   );
-  if (offline) return (
+  // Bảng mục tiêu hoặc thói quen đang mở cũng giữ lại, bảng tự khóa nút lưu.
+  if (offline && !editing) return (
     <Page tab edge>
       <Header title="Khách của tôi" back={false} />
       <View style={styles.body}><Notice>Đang mất mạng. Hãy kết nối lại để xem thông tin khách.</Notice></View>
@@ -193,7 +195,7 @@ export function CoachClients() {
   );
   if (client) return (
     <ClientProfile client={client} backLabel={page ? "Lịch dạy" : "Danh sách khách"} initial={plans.client ? "coaching" : undefined}
-      openPlans={() => setPlans({ open: true, client })} close={() => { setPlans({ open: false }); select(undefined); }} />
+      onEdit={setEditing} openPlans={() => setPlans({ open: true, client })} close={() => { setPlans({ open: false }); select(undefined); }} />
   );
   function leave(next: number) {
     setMessage(undefined);

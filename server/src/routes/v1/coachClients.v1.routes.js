@@ -17,7 +17,7 @@ import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
 import { validateV1 } from "./validate.js";
 
-/** Cổng chung của HLV trên app: danh sách khách, lịch dạy và giáo án. */
+/** Cổng chung của HLV trên app: danh sách khách, lịch dạy, giáo án, mục tiêu và thói quen. */
 export function coachInput(schemas) {
   const validate = validateV1({
     ...schemas,

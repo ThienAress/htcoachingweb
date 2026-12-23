@@ -393,6 +393,21 @@ paths["/coach-workout-plans/{id}/comments"] = {
 for (const [path, name] of [["", "coachPlanResponse"], ["/{id}/duplicate", "coachPlanResponse"], ["/{id}/comments", "commentResponse"]]) {
   paths["/coach-workout-plans" + path].post.responses[201] = { description: "Đã tạo", content: content(name) };
 }
+paths["/coach-wellness-targets/{clientId}"] = {
+  get: operation("coach_target.read", bearer, "coachTargetResponse", null, contracts.coachGoalParams),
+  put: operation("coach_target.save", bearer, "coachTargetResponse", "coachTargetRequest", contracts.coachGoalParams),
+};
+paths["/coach-habits"] = {
+  get: operation("coach_habit.list", bearer, "habitListResponse", null, null, contracts.coachHabitQuery),
+  post: operation("coach_habit.create", bearer, "habitResponse", "coachHabitRequest"),
+};
+paths["/coach-habits"].post.responses[201] = { description: "Đã tạo", content: content("habitResponse") };
+paths["/coach-habits/{id}"] = {
+  put: operation("coach_habit.update", bearer, "habitResponse", "coachHabitEditRequest", contracts.habitParams),
+};
+paths["/coach-habits/{id}/archive"] = {
+  post: operation("coach_habit.archive", bearer, "habitResponse", "coachHabitArchiveRequest", contracts.habitParams),
+};
 paths["/coach-meals"] = {
   get: operation("coach_meal.list", bearer, "coachMealFeedResponse", null, null, contracts.coachMealQuery),
 };

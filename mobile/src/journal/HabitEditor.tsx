@@ -1,5 +1,5 @@
 import type { DailyHabit, HabitCreateRequest } from "@htcoaching/contracts";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
@@ -22,9 +22,17 @@ type Props = {
   save: (input: Definition) => void;
   reset: () => void;
   cancel: () => void;
+  /** HLV giao thói quen thì đổi tên, thêm phần chọn tuần và chỉ khóa nút lưu khi mất mạng. */
+  heading?: string;
+  action?: string;
+  blocked?: boolean;
+  children?: ReactNode;
 };
 
-export function HabitEditor({ habit, dateKey, self, disabled, busy, save, reset, cancel }: Props) {
+export function HabitEditor({
+  habit, dateKey, self, disabled, busy, save, reset, cancel, heading = habit ? "Sửa thói quen" : "Thói quen mới",
+  action = habit ? "Cập nhật thói quen" : "Tạo thói quen", blocked, children,
+}: Props) {
   const [title, setTitle] = useState(habit?.title ?? "");
   const [description, setDescription] = useState(habit?.description ?? "");
   const [category, setCategory] = useState<Definition["category"]>(habit?.category ?? "recovery");
@@ -46,7 +54,7 @@ export function HabitEditor({ habit, dateKey, self, disabled, busy, save, reset,
   }
   return (
     <>
-      <Text style={type.title} accessibilityRole="header">{habit ? "Sửa thói quen" : "Thói quen mới"}</Text>
+      <Text style={type.title} accessibilityRole="header">{heading}</Text>
       <Input label="Tên thói quen" value={title} maxLength={100} editable={!disabled}
         placeholder="Ví dụ: đi bộ sau bữa tối" onChangeText={value => { reset(); setTitle(value); }} />
       <Input label="Mô tả" value={description} maxLength={500} editable={!disabled} multiline
@@ -69,6 +77,7 @@ export function HabitEditor({ habit, dateKey, self, disabled, busy, save, reset,
           ))}
         </View>
       </View>
+      {children}
       {!self && (
         <View style={styles.share}>
           <Text style={[type.label, { flex: 1 }]}>Chia sẻ thói quen này với HLV</Text>
@@ -77,8 +86,8 @@ export function HabitEditor({ habit, dateKey, self, disabled, busy, save, reset,
         </View>
       )}
       {(!title.trim() || !selected.length) && <Text style={type.small}>Nhập tên thói quen và chọn ít nhất một ngày.</Text>}
-      <Action big label={habit ? "Cập nhật thói quen" : "Tạo thói quen"} tone="primary" busy={busy}
-        disabled={disabled || !title.trim() || !selected.length} onPress={submit} />
+      <Action big label={action} tone="primary" busy={busy}
+        disabled={disabled || blocked || !title.trim() || !selected.length} onPress={submit} />
       <Action label="Hủy" onPress={cancel} disabled={busy} />
     </>
   );
