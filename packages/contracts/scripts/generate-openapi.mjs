@@ -121,10 +121,12 @@ paths["/meal-photos/{photoId}/url"] = {
   get: operation("meal_photo.read", bearer, "mealPhotoUrlResponse", null, contracts.mealPhotoParams),
 };
 
+paths["/me/avatar"] = { put: operation("me.avatar", bearer, "avatarResponse") };
+
 const uploadPhoto = paths["/meal-photos"].post;
 const { $schema: _meta, ...photoKey } = z.toJSONSchema(contracts.mealPhotoKey);
 uploadPhoto.parameters = [{ name: "Idempotency-Key", in: "header", required: true, schema: photoKey }];
-uploadPhoto.requestBody = {
+const onePhoto = {
   required: true,
   content: {
     "multipart/form-data": {
@@ -135,6 +137,8 @@ uploadPhoto.requestBody = {
     },
   },
 };
+uploadPhoto.requestBody = onePhoto;
+paths["/me/avatar"].put.requestBody = onePhoto;
 
 paths["/meal-scan-quotas/me"] = {
   get: operation("meal_scan.quota", bearer, "mealScanQuotaResponse"),

@@ -80,6 +80,7 @@ const messages = {
   MEAL_PHOTO_NOT_FOUND: "Không tìm thấy ảnh bữa ăn.",
   MEAL_PHOTO_IN_USE: "Ảnh này đã gắn với một bữa ăn khác.",
   INVALID_MEAL_PHOTO: "Ảnh chưa hợp lệ. Vui lòng chọn một ảnh khác, tối đa 5 MB.",
+  INVALID_AVATAR: "Ảnh chưa hợp lệ. Vui lòng chọn một ảnh khác, tối đa 5 MB.",
   INVALID_DATE_KEY: "Ngày không hợp lệ. Vui lòng chọn lại ngày.",
   NOTIFICATION_NOT_FOUND: "Không tìm thấy thông báo.",
   STALE_NOTIFICATION_PREFERENCE: "Tuỳ chọn đã thay đổi. Vui lòng tải lại rồi thử lại.",

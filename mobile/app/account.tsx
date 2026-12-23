@@ -1,6 +1,7 @@
 import { roleLabels } from "@htcoaching/contracts";
 import { router } from "expo-router";
 import Bell from "lucide-react-native/icons/bell";
+import Camera from "lucide-react-native/icons/camera";
 import CircleUserRound from "lucide-react-native/icons/circle-user-round";
 import ExternalLink from "lucide-react-native/icons/external-link";
 import LogOut from "lucide-react-native/icons/log-out";
@@ -8,11 +9,10 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import UsersRound from "lucide-react-native/icons/users-round";
 import { useRef, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
-import { CoachCard } from "../src/account/CoachCard";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { AvatarEditor } from "../src/account/AvatarEditor";
 import { Devices, useDevices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
-import { PlanCard } from "../src/account/PlanCard";
 import { userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { appleCredentials } from "../src/auth/providers";
@@ -41,7 +41,7 @@ export default function Account() {
   const devices = useDevices(profile.id, session);
   const [busy, setBusy] = useState<"link" | "logout">();
   const [linked, setLinked] = useState(false);
-  const [view, setView] = useState<"devices" | "delete">();
+  const [view, setView] = useState<"avatar" | "devices" | "delete">();
   const [message, setMessage] = useState("");
   const sending = useRef(false);
 
@@ -73,6 +73,14 @@ export default function Account() {
   const role = mode === "coach" && profile.role === "user" ? "trainer" : profile.role;
   const name = profile.name.trim() || roleLabels[role];
   if (view === "delete") return <DeleteAccount onCancel={() => setView(undefined)} />;
+  if (view === "avatar") {
+    return (
+      <Page tab edge>
+        <Header title="Ảnh đại diện" onBack={() => setView(undefined)} />
+        <AvatarEditor name={name} />
+      </Page>
+    );
+  }
   if (view === "devices") {
     return (
       <Page tab edge refreshing={devices.isRefetching} onRefresh={() => { void devices.refetch(); }}>
@@ -88,15 +96,18 @@ export default function Account() {
       <Header title="Tài khoản" back={false} />
       <View style={styles.body}>
         <View style={styles.identity}>
-          <Avatar name={name} size={72} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" disabled={!!busy} onPress={() => setView("avatar")}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <Avatar name={name} uri={profile.avatar} size={72} />
+            <View style={[styles.camera, { backgroundColor: c.surface, borderColor: c.bg }]}><Camera size={15} color={c.text} /></View>
+          </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={type.title}>{name}</Text>
             <Text style={[type.body, { color: c.secondary }]}>{roleLabels[role]}</Text>
             {!!profile.email && <Text style={type.small} selectable>{profile.email}</Text>}
           </View>
         </View>
-        {mode === "customer" && <PlanCard />}
-        {mode === "coach" && <><CoachCard /><LibraryShortcuts /></>}
+        {mode === "coach" && <LibraryShortcuts />}
         {message ? <Notice>{message}</Notice> : null}
         {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
         <Sheet>
@@ -140,4 +151,6 @@ export default function Account() {
 const styles = StyleSheet.create({
   body: { gap: 20, paddingHorizontal: 16 },
   identity: { flexDirection: "row", alignItems: "center", gap: 16, padding: 4 },
+  camera: { position: "absolute", right: -4, bottom: -2, width: 30, height: 30, borderRadius: 15, borderWidth: 2,
+    alignItems: "center", justifyContent: "center" },
 });

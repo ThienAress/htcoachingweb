@@ -42,3 +42,14 @@ it("từ chối quyền hoặc huỷ camera không ghi tệp", async () => {
   expect(Picker.launchCameraAsync).toHaveBeenCalledTimes(1);
   expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
 });
+
+it("ảnh đại diện mở khung cắt vuông và thu về 800", async () => {
+  const asset = { uri: "file:///library/me.png", width: 2000, height: 2000 };
+  (Picker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({ canceled: false, assets: [asset] });
+  const output = { saveAsync: async () => ({ uri: "file:///cache/me.jpg" }), release: jest.fn() };
+  const context = { renderAsync: async () => output, resize: jest.fn(), release: jest.fn() };
+  (ImageManipulator.manipulate as jest.Mock).mockReturnValue(context);
+  await expect(pickPhoto("library", true)).resolves.toBe("file:///cache/me.jpg");
+  expect(Picker.launchImageLibraryAsync).toHaveBeenLastCalledWith(expect.objectContaining({ allowsEditing: true, aspect: [1, 1], exif: false }));
+  expect(context.resize).toHaveBeenCalledWith({ height: 800 });
+});

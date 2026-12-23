@@ -137,6 +137,10 @@ export const mealPhotoUploadLimiter = createV1UserLimiter(
   30, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau.",
 );
 
+export const avatarUploadLimiter = createV1UserLimiter(
+  10, 60 * 60 * 1000, "Bạn đã đổi ảnh nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
 export const dailyJournalMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 120,

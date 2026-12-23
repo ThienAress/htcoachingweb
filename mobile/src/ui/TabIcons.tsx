@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path, Rect, Text as SvgText } from "react-native-svg";
 import { font, useTheme } from "../theme";
+import { AvatarPhoto } from "./AvatarPhoto";
 
 export const tabLabels = {
   index: "Hôm nay", meals: "Bữa ăn", training: "Tập luyện", account: "Tài khoản",
@@ -27,7 +28,7 @@ export function initials(name: string) {
   return name.trim().split(/\s+/).slice(-2).map(word => word[0]).join("").toLocaleUpperCase("vi-VN");
 }
 
-export function TabIcon({ name, selected, user }: { name: TabName; selected: boolean; user: string }) {
+export function TabIcon({ name, selected, user, photo }: { name: TabName; selected: boolean; user: string; photo?: string }) {
   const c = useTheme();
   const ink = c.menuIcon;
   const fill = selected ? ink : "none";
@@ -39,6 +40,7 @@ export function TabIcon({ name, selected, user }: { name: TabName; selected: boo
             <SvgText x={15} y={19} fontSize={11} fontFamily={font.bold} textAnchor="middle"
               fill={c.menuSurface}>{initials(user)}</SvgText>
           </Svg>
+          <AvatarPhoto uri={photo} />
         </View>
       </View>
     );

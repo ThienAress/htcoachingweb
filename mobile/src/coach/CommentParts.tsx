@@ -1,4 +1,4 @@
-import type { CoachingComment } from "@htcoaching/contracts";
+import type { CoachingComment, Me } from "@htcoaching/contracts";
 import Send from "lucide-react-native/icons/send";
 import { StyleSheet, View } from "react-native";
 import { type, useTheme } from "../theme";
@@ -12,12 +12,12 @@ import { Text } from "../ui/Text";
 const authors = { user: "Khách hàng", admin: "Quản trị viên", trainer: "Huấn luyện viên" };
 const replies = ["Đủ đạm rồi", "Thêm rau", "Bớt tinh bột"];
 
-export function CoachComment({ item, me }: { item: CoachingComment; me: string }) {
+export function CoachComment({ item, me }: { item: CoachingComment; me: Me }) {
   const c = useTheme();
   const author = item.isMine ? "Bạn" : authors[item.actorRole];
   return (
     <View style={styles.comment}>
-      <Avatar name={item.isMine ? me : author} size={40} soft={!item.isMine} />
+      <Avatar name={item.isMine ? me.name : author} uri={item.isMine ? me.avatar : undefined} size={40} soft={!item.isMine} />
       <Sheet style={styles.bubble}>
         {!item.isMine && <Text style={type.caption}>{author}</Text>}
         <Text style={[type.body, { color: c.text }]}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>

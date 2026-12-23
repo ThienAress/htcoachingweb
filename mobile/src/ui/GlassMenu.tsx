@@ -52,8 +52,8 @@ function RecordButton({ open, toggle, reduced }: { open: boolean; toggle: () => 
   );
 }
 
-function MenuItem({ name, selected, user, dot, onPress, onLongPress, reduced }: {
-  name: TabName; selected: boolean; user: string; dot: boolean; onPress: () => void; onLongPress: () => void; reduced: boolean;
+function MenuItem({ name, selected, user, photo, dot, onPress, onLongPress, reduced }: {
+  name: TabName; selected: boolean; user: string; photo: string; dot: boolean; onPress: () => void; onLongPress: () => void; reduced: boolean;
 }) {
   const c = useTheme();
   const focus = useTransition(selected, reduced, 380, 130);
@@ -66,7 +66,7 @@ function MenuItem({ name, selected, user, dot, onPress, onLongPress, reduced }: 
           opacity: focus.interpolate({ inputRange: [0, 0.8], outputRange: [0, 1], extrapolate: "clamp" }),
           transform: [{ scale: focus.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
         }]} />
-      <TabIcon name={name} selected={selected} user={user} />
+      <TabIcon name={name} selected={selected} user={user} photo={photo} />
       {dot && <View pointerEvents="none" style={[styles.dot, { backgroundColor: c.badge, borderColor: c.menuSurface }]} />}
     </Pressable>
   );
@@ -173,7 +173,7 @@ export function GlassMenu({ state, emitter, navigateToTab, insets, targets, onCo
                 {record && (
                   <RecordButton open={open} reduced={reduced} toggle={() => setMenuOn(open ? undefined : route.key)} />
                 )}
-                <MenuItem name={item.name} selected={active === item.name} user={profile.name} reduced={reduced}
+                <MenuItem name={item.name} selected={active === item.name} user={profile.name} photo={profile.avatar} reduced={reduced}
                   dot={!!unread?.[item.name]}
                   onLongPress={() => emitter.emit({ type: "tabLongPress", target: item.key })}
                   onPress={() => {
