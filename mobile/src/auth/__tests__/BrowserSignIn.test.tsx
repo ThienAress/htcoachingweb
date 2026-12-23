@@ -81,6 +81,18 @@ it("Expo Go nạp lại app thì đăng nhập tiếp từ liên kết đã mở
   expect(login).toHaveBeenCalledWith({ provider: "browser", body: { code, codeVerifier: "v".repeat(64), clientType: "ios" } });
 });
 
+it("nhận mã kể cả khi trình duyệt quay về trước lúc lệnh mở báo xong", async () => {
+  let opened: (value: true) => void = () => undefined;
+  jest.mocked(Linking.openURL).mockReturnValueOnce(new Promise(resolve => { opened = resolve; }));
+  const login = jest.fn().mockResolvedValue(undefined);
+  await render(<LoginScreen session={{ login }} />);
+  await fireEvent.press(screen.getByLabelText("Tiếp tục với Google"));
+  await waitFor(() => expect(Linking.openURL).toHaveBeenCalledTimes(1));
+  await comeBack(back);
+  expect(login).toHaveBeenCalledTimes(1);
+  await act(async () => opened(true));
+});
+
 it("bỏ qua liên kết lạ khi app không chờ đăng nhập hoặc mã sai dạng", async () => {
   const login = jest.fn();
   await render(<LoginScreen session={{ login }} />);

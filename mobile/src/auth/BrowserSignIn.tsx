@@ -17,31 +17,47 @@ export function BrowserSignIn({ onLogin, onBusyChange, adminSession, onDark }: S
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [message, setMessage] = useState("");
-  const sending = useRef(false);
+  // Liên kết quay về có thể tới trước khi lệnh mở trình duyệt báo xong, nên hai việc dùng khoá riêng.
+  const opening = useRef(false);
+  const finishing = useRef(false);
 
-  async function run(work: () => Promise<void>) {
-    if (sending.current) return;
-    sending.current = true;
+  function fail(error: unknown) {
+    setWaiting(false);
+    setMessage(userMessage(error));
+  }
+
+  async function start() {
+    if (opening.current) return;
+    opening.current = true;
+    setMessage("");
     try {
-      await work();
+      await openBrowserLogin(Constants.expoConfig?.extra?.apiUrl ?? "");
+      setWaiting(true);
     } catch (error) {
-      setWaiting(false);
-      setMessage(userMessage(error));
+      fail(error);
     } finally {
-      sending.current = false;
-      setBusy(false);
-      onBusyChange?.(false);
+      opening.current = false;
     }
   }
 
-  const finish = useEffectEvent((url: string | null) => run(async () => {
-    const body = await readBrowserLogin(url, Platform.OS === "ios" ? "ios" : "android");
-    if (!body) return;
-    setMessage("");
-    setBusy(true);
-    onBusyChange?.(true);
-    await onLogin({ provider: "browser", body });
-  }));
+  const finish = useEffectEvent(async (url: string | null) => {
+    if (finishing.current) return;
+    finishing.current = true;
+    try {
+      const body = await readBrowserLogin(url, Platform.OS === "ios" ? "ios" : "android");
+      if (!body) return;
+      setMessage("");
+      setBusy(true);
+      onBusyChange?.(true);
+      await onLogin({ provider: "browser", body });
+    } catch (error) {
+      fail(error);
+    } finally {
+      finishing.current = false;
+      setBusy(false);
+      onBusyChange?.(false);
+    }
+  });
   useEffect(() => {
     if (adminSession) return;
     void Linking.getInitialURL().then(finish);
@@ -54,12 +70,7 @@ export function BrowserSignIn({ onLogin, onBusyChange, adminSession, onDark }: S
     <View style={{ gap: 12 }}>
       {message ? <Notice>{message}</Notice> : null}
       <Action big tone={onDark ? "white" : "secondary"} label={busy ? "Đang đăng nhập…" : "Tiếp tục với Google"}
-        icon={<SvgXml xml={googleMark} width={20} height={20} />} disabled={busy} busy={busy}
-        onPress={() => run(async () => {
-          setMessage("");
-          await openBrowserLogin(Constants.expoConfig?.extra?.apiUrl ?? "");
-          setWaiting(true);
-        })} />
+        icon={<SvgXml xml={googleMark} width={20} height={20} />} disabled={busy} busy={busy} onPress={() => { void start(); }} />
       {waiting && !busy && (
         <Text style={[type.small, { textAlign: "center", color: onDark ? c.onInk : c.secondary }]}>
           Đăng nhập trong trình duyệt, rồi bấm “Mở lại app HT Coaching”.
