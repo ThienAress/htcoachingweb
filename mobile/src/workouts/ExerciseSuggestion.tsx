@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/member";
-import { Field } from "../meals/fields";
+import { Input } from "../ui/Inputs";
+import { Sheet } from "../ui/Surfaces";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
@@ -30,9 +31,9 @@ export function ExerciseSuggestion() {
   }
   if (!expanded) return <Action label="Góp ý bài tập" onPress={() => setExpanded(true)} />;
   return (
-    <View style={layout.card}>
+    <Sheet style={{ padding: 16, gap: 12 }}>
       <Text style={type.heading} accessibilityRole="header">Góp ý bài tập</Text>
-      <Field label="Tên bài muốn bổ sung" value={name} maxLength={160} editable={!suggestion.isPending}
+      <Input label="Tên bài muốn bổ sung" value={name} maxLength={160} editable={!suggestion.isPending}
         onChangeText={text => { setName(text); suggestion.reset(); }} />
       {name.length > 0 && name.trim().length < 2 && <Text style={type.small}>Nhập tên bài từ 2 ký tự.</Text>}
       {offline && <Notice>Kết nối mạng để gửi góp ý.</Notice>}
@@ -42,6 +43,6 @@ export function ExerciseSuggestion() {
         <Action label="Thu gọn" disabled={suggestion.isPending} onPress={() => setExpanded(false)} />
         <Action label="Gửi góp ý" tone="primary" busy={suggestion.isPending} disabled={disabled} onPress={submit} />
       </View>
-    </View>
+    </Sheet>
   );
 }

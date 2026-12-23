@@ -47,7 +47,9 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
     ...sessionRead, queryKey: ["schedule", profile.id, start], queryFn: () => workouts.week(start),
   });
   const data = readable(query);
+  // Chặn cả lần chạm trong cùng khung hình, trước khi Query báo trạng thái chờ.
   const active = useRef(false);
+  const [saving, setSaving] = useState(false);
   const key = useRef<{ body: string; id: string } | null>(null);
   const mutation = useMutation({
     networkMode: "always",
@@ -79,7 +81,10 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
         void cache.invalidateQueries({ queryKey: ["booking-times", profile.id] });
       }
     },
-    onSettled: () => { active.current = false; },
+    onSettled: () => {
+      active.current = false;
+      setSaving(false);
+    },
   });
   function choose(next?: Selection) {
     if (active.current) return;
@@ -88,10 +93,11 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
     setChoice(next);
     mutation.reset();
   }
-  const blocked = offline || query.isError || query.isFetching || mutation.isPending;
+  const blocked = offline || query.isError || query.isFetching || saving;
   function save(slot?: Slot) {
     if (active.current || blocked) return;
     active.current = true;
+    setSaving(true);
     mutation.mutate(slot);
   }
   const current = choice && choice.type !== "create" ? data?.items.find(row => row.id === choice.item.id) : undefined;
@@ -113,7 +119,7 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
     return (
       <BookingForm key={choice.type === "create" ? choice.day ?? "new" : booking?.id}
         booking={booking} trainer={trainer} defaultDay={day} created={created}
-        disabled={blocked || !!changed || !!unavailable} busy={mutation.isPending}
+        disabled={blocked || !!changed || !!unavailable} busy={saving}
         message={error ?? warning ?? (unavailable ? "Hiện chưa thể thay đổi buổi tập này." : undefined)}
         clearError={mutation.reset} onSave={save} onClose={() => {
           if (created) setSelected(created.occurrenceDateKey);
@@ -146,7 +152,7 @@ function ScheduleWeek({ dateKey, book }: { dateKey?: string; book: boolean }) {
             <Action label="Đặt lịch tập" tone="primary" big style={{ marginTop: 18 }}
               disabled={!data.trainerName || blocked} onPress={() => choose({ type: "create" })} />
             {(choice?.type === "detail" || choice?.type === "cancel") && (
-              <BookingActions item={choice.item} confirm={choice.type === "cancel"} busy={mutation.isPending}
+              <BookingActions item={choice.item} confirm={choice.type === "cancel"} busy={saving}
                 disabled={blocked || !!changed || !current?.canCancel} message={error ?? warning}
                 onClose={() => choose(choice.type === "cancel" ? { type: "detail", item: choice.item } : undefined)}
                 onCancel={() => choose({ type: "cancel", item: choice.item })}
