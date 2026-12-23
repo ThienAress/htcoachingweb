@@ -1,4 +1,5 @@
 import type { MealTotals } from "@htcoaching/contracts";
+import type { ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { dark, font, type, useTheme } from "../theme";
@@ -31,7 +32,7 @@ export function MacroLabels({ value, ink }: { value: Nutrients; ink?: boolean })
   return (
     <View style={styles.labels}>
       {macros.map(([key, name]) => (
-        <Text key={key} style={[type.small, { fontSize: 14, color: ink ? c.white : c.text }]}>
+        <Text key={key} style={[type.small, { fontSize: 14, lineHeight: 22, color: ink ? c.white : c.text }]}>
           {key === "fat" ? "Béo" : name} {amount(value[key])} g
         </Text>
       ))}
@@ -57,6 +58,35 @@ function Ring({ eaten, target }: { eaten: number; target: number }) {
         style={[styles.number, { color: over ? c.danger : c.text }]}>{kcal}</Text>
       <Text allowFontScaling={false} style={type.small}>{over ? "kcal vượt" : "kcal còn lại"}</Text>
     </View>
+  );
+}
+
+export function EnergyCard({ label, value, target, large, children }: {
+  label: string; value?: MealTotals; target?: number | null; large?: boolean; children?: ReactNode;
+}) {
+  const c = useTheme();
+  return (
+    <Sheet ink style={{ borderRadius: large ? 24 : 22, paddingHorizontal: 20, paddingVertical: large ? 20 : 18 }}>
+      <View style={styles.labels}>
+        <Text style={[type.body, { color: c.silver }]}>{label}</Text>
+        {target != null && <Text style={[type.body, { color: c.silver }]}>mục tiêu {amount(target)}</Text>}
+      </View>
+      {value && (
+        <>
+          <View style={[styles.energy, { marginBottom: large ? 21 : 8 }]}>
+            <Text style={[styles.kcal, { fontSize: large ? 52 : 36, lineHeight: large ? 64 : 46, color: c.white }]}>
+              {amount(value.calories)}
+            </Text>
+            <Text style={[type.title, { fontSize: large ? 22 : 18, color: c.white }]}>kcal</Text>
+          </View>
+          <MacroBar ink value={value} height={large ? 12 : 10} />
+          <View style={{ marginTop: large ? 10 : 8 }}>
+            <MacroLabels ink value={value} />
+          </View>
+        </>
+      )}
+      {children && <View style={{ marginTop: value ? 12 : 16 }}>{children}</View>}
+    </Sheet>
   );
 }
 
@@ -135,6 +165,8 @@ export function NutritionSummary({ value, target }: { value: MealTotals; target?
 }
 
 const styles = StyleSheet.create({
+  energy: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 10 },
+  kcal: { fontFamily: font.display, flexShrink: 1, maxWidth: "100%" },
   estimate: { width: 108, height: 108, borderRadius: 54, alignSelf: "center", alignItems: "center", justifyContent: "center" },
   ring: { width: 128, height: 128, alignSelf: "center", alignItems: "center", justifyContent: "center" },
   number: { fontFamily: font.display, fontSize: 32, lineHeight: 38, maxWidth: 92 },
