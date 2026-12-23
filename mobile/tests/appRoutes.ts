@@ -26,6 +26,7 @@ export function appRoutes() {
     coach: jest.requireActual("../app/coach").default,
     "coach-history": jest.requireActual("../app/coach-history").default,
     "coach-clients": jest.requireActual("../app/coach-clients").default,
+    "practice-center": jest.requireActual("../app/practice-center").default,
     "f1-customers": jest.requireActual("../app/f1-customers").default,
     "coach-meals": jest.requireActual("../app/coach-meals").default,
     notifications: jest.requireActual("../app/notifications").default,

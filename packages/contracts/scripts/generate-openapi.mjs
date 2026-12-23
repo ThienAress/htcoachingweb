@@ -341,6 +341,13 @@ paths["/ai-conversations/{id}/reports"] = {
   post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
 };
 
+paths["/practice-center"] = {
+  get: operation("practice_center.read", bearer, "practiceCenterResponse"),
+};
+paths["/practice-center/messages"] = {
+  post: operation("practice_center.send", bearer, "practiceEmailResponse", "practiceEmailRequest"),
+};
+
 paths["/ai-memories/me"] = {
   get: operation("ai_memory.read", bearer, "aiMemoryResponse"),
   put: operation("ai_memory.consent", bearer, "aiMemoryResponse", "aiMemoryConsentRequest"),

@@ -324,6 +324,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/meal-scans", "bearer"],
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
+      ["post", "/practice-center/messages", "bearer"],
       ["post", "/saved-meal-plans", "bearer"],
       ["post", "/saved-meal-plans/:id/archive", "bearer"],
       ["post", "/saved-meal-plans/:id/revisions", "bearer"],

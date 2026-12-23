@@ -38,7 +38,7 @@ function NotificationRow() {
 
 export default function Account() {
   const c = useTheme();
-  const { profile, session, mode, canDelete, switchMode } = useMember();
+  const { profile, session, mode, canDelete, clientsEnabled, switchMode } = useMember();
   const apple = useAppleAvailable();
   const devices = useDevices(profile.id, session);
   const [busy, setBusy] = useState<"link" | "logout">();
@@ -117,7 +117,7 @@ export default function Account() {
             {!!profile.email && <Text style={type.small} selectable>{profile.email}</Text>}
           </View>
         </View>
-        {mode === "coach" && <LibraryShortcuts />}
+        {mode === "coach" && <LibraryShortcuts practice={clientsEnabled} />}
         {message ? <Notice>{message}</Notice> : null}
         {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
         <Sheet>

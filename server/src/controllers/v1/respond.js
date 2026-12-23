@@ -29,6 +29,13 @@ const messages = {
   AI_MEMORY_DISABLED: "Trí nhớ AI đang tắt. Hãy bật lại rồi chọn.",
   AI_MEMORY_CONFLICT: "Trí nhớ AI vừa được cập nhật ở nơi khác. Hãy thử lại.",
   AI_MEMORY_INVALID: "Lựa chọn này chưa hợp lệ. Hãy tải lại rồi chọn lại.",
+  PRACTICE_RECIPIENT_UNAVAILABLE: "Tài khoản chưa có email để nhận thư. Vui lòng liên hệ quản trị viên.",
+  PRACTICE_REQUEST_ID_CONFLICT: "Lần gửi trước đã được xử lý. Hãy tải lại rồi gửi lại.",
+  PRACTICE_DELIVERY_IN_PROGRESS: "Email này đang được gửi. Hãy đợi một lát rồi kiểm tra hộp thư.",
+  PRACTICE_EMAIL_QUOTA_EXCEEDED: "Bạn đã dùng hết lượt gửi trong 24 giờ.",
+  PRACTICE_EMAIL_DELIVERY_FAILED: "Chưa gửi được email. Lượt gửi đã được hoàn lại, bạn thử lại nhé.",
+  PRACTICE_EMAIL_PARTIAL_DELIVERY: "Mới gửi được một email. Hãy bấm gửi lại để nhận email còn thiếu.",
+  PRACTICE_REFUND_UNCONFIRMED: "Chưa rõ email đã tới hay chưa. Hãy kiểm tra hộp thư trước khi gửi lại.",
   AI_MESSAGE_NOT_FOUND: "Không tìm thấy câu trả lời để báo cáo.",
   SAVED_MEAL_PLAN_NOT_FOUND: "Không tìm thấy thực đơn đã lưu.",
   SAVED_MEAL_PLAN_VERSION_CONFLICT: "Thực đơn này vừa được sửa hoặc bỏ lưu ở nơi khác. Hãy mở lại danh sách đã lưu.",
@@ -146,10 +153,7 @@ export const respond = (schema, load) => async (req, res) => {
     let status = error.statusCode ?? error.status;
     if (code === "DAY_LOCKED") status = 409;
     if (code === "COMMENT_TARGET_NOT_FOUND") status = 404;
-    if (status === 503) {
-      return sendApiError(res, { status, code }, req.v1Operation);
-    }
-    if (status >= 400 && status < 500) {
+    if (status === 503 || (status >= 400 && status < 500)) {
       return sendApiError(res, { status, code }, req.v1Operation, {
         fallbackMessage: Object.hasOwn(messages, code) ? messages[code] : undefined,
       });

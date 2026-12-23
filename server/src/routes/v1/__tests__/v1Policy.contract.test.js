@@ -97,6 +97,8 @@ const expected = {
   "PUT /coach-habits/:id": "bearer",
   "POST /coach-habits/:id/archive": "bearer",
   "POST /ai-conversations/:id/reports": "bearer",
+  "GET /practice-center": "bearer",
+  "POST /practice-center/messages": "bearer",
   "GET /ai-memories/me": "bearer",
   "PUT /ai-memories/me": "bearer",
   "DELETE /ai-memories/me": "bearer",
