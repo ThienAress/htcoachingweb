@@ -146,7 +146,7 @@ it("chọn bước tập, hiển thị tiến độ và điền bài từ màn c
   }));
   expect(await screen.findByText("Ngồi thẳng")).toBeVisible();
   await press("Bước 2, Kéo cáp");
-  expect(screen.getByText("Bước 2 / 2 · Kéo cáp")).toBeVisible();
+  expect(screen.getByText("Bước 2 / 2: Kéo cáp")).toBeVisible();
   expect(screen.getByText("Kéo đều")).toBeVisible();
   await press("Thêm vào lịch tập PDF");
   expect(router.push).toHaveBeenCalledWith({ pathname: "/workout-planner", params: { exerciseId: id } });
@@ -221,10 +221,10 @@ it.each([
   await press("Gửi đánh giá");
   expect(changes).toEqual([["PUT", { rating: 4, comment: "Dễ hiểu" }]]);
   first.resolve(ok(review));
-  expect(await screen.findByText("4/5 · 1 đánh giá")).toBeVisible();
+  expect(await screen.findByText("4/5, 1 đánh giá")).toBeVisible();
   await press("5 sao");
   await press("Cập nhật đánh giá");
-  expect(await screen.findByText("5/5 · 1 đánh giá")).toBeVisible();
+  expect(await screen.findByText("5/5, 1 đánh giá")).toBeVisible();
   await press("Gỡ đánh giá");
   await press("Giữ đánh giá");
   expect(changes).toHaveLength(2);
