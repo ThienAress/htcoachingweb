@@ -148,15 +148,19 @@ export default function ExerciseScreen() {
         {query.error && status}
         {mode === "public" ? <ExerciseInfo item={item} /> : (
           <CatalogReviews target="exercises" id={item.id}>
-            {summary => (
-              <ExerciseInfo item={item} rating={summary && summary.total > 0 && (
+            {(summary, loading) => (
+              <ExerciseInfo item={item} rating={(summary || loading) && (
                 <>
                   <Text style={type.small}>Đánh giá</Text>
                   <View style={styles.line}>
-                    <Star size={17} color={c.fat} />
-                    <Text style={[type.label, { fontSize: 15, flexShrink: 1 }]}>
-                      {summary.averageRating.toLocaleString("vi-VN")} từ {summary.total} người
-                    </Text>
+                    {!summary ? <Skeleton height={14} width={112} /> : !summary.total ? <Text style={type.body}>Chưa có</Text> : (
+                      <>
+                        <Star size={17} color={c.fat} />
+                        <Text style={[type.label, { fontSize: 15, flexShrink: 1 }]}>
+                          {summary.averageRating.toLocaleString("vi-VN")} từ {summary.total} người
+                        </Text>
+                      </>
+                    )}
                   </View>
                 </>
               )} />
