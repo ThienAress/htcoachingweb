@@ -22,8 +22,8 @@
         "color": "#ff5a00"
       }],
       ["expo-image-picker", {
-        "cameraPermission": "Cho phép HT Coaching chụp ảnh để bạn ghi lại bữa ăn trong ngày.",
-        "photosPermission": "Cho phép HT Coaching dùng ảnh bạn chọn để đính kèm vào bữa ăn.",
+        "cameraPermission": "Cho phép HT Coaching chụp ảnh để bạn ghi lại bữa ăn và đổi ảnh đại diện.",
+        "photosPermission": "Cho phép HT Coaching dùng ảnh bạn chọn cho bữa ăn và ảnh đại diện.",
         "microphonePermission": false
       }]
     ],

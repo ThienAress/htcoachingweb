@@ -13,7 +13,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   for (const [path, methods] of Object.entries<Record<string, any>>(api.paths)) {
     for (const [method, operation] of Object.entries(methods)) {
       const ref = (value: typeof operation) => (value?.content["application/json"] ?? value?.content["text/event-stream"])?.schema.$ref.split("/").pop();
-      const multipart = ["/meal-photos", "/meal-scans"].includes(path) && method === "post";
+      const multipart = !!operation.requestBody?.content["multipart/form-data"];
       contracts[method + " " + path] = [multipart ? undefined : ref(operation.requestBody), ref(operation.responses[200])];
       expect(ref(operation.responses.default)).toBe("errorEnvelope");
     }
@@ -92,6 +92,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "put /push-devices/current": ["pushDeviceRequest", "pushDeviceResponse"],
     "delete /push-devices/current": [undefined, "pushDeviceResponse"],
     "post /meal-photos": [undefined, "mealPhotoResponse"],
+    "put /me/avatar": [undefined, "avatarResponse"],
     "post /meal-scans": [undefined, "mealScanResponse"],
     "get /meal-scan-quotas/me": [undefined, "mealScanQuotaResponse"],
     "get /meal-photos/{photoId}/url": [undefined, "mealPhotoUrlResponse"],
@@ -143,6 +144,8 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
   expect(form.properties.declaredIngredients.maxItems).toBe(8);
   expect(form.properties.providerDataUseAccepted.const).toBe(true);
   expect(upload.requestBody.content["multipart/form-data"].schema.properties.photo.format).toBe("binary");
+  expect(api.paths["/me/avatar"].put.requestBody).toEqual(upload.requestBody);
+  expect(api.paths["/me/avatar"].put.security).toEqual([{ bearerAuth: [] }]);
   expect(upload.parameters[0]).toMatchObject({ name: "Idempotency-Key", in: "header", required: true });
   expect(schemasInFile.appleLoginRequest.properties.fullName.maxLength).toBe(150);
   expect(schemasInFile.googleLoginRequest.properties.idToken.maxLength).toBe(16384);

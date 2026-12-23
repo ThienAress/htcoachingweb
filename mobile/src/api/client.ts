@@ -40,7 +40,7 @@ export type ResponseSchema<T> = StreamReader<T> | {
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: object;
-  photo?: { uri: string; clientKey: string; scan?: MealScanRequest };
+  photo?: { uri: string; clientKey?: string; scan?: MealScanRequest };
   accessToken?: string;
   signal?: AbortSignal;
 };
@@ -95,7 +95,7 @@ export function createClient(config: Config) {
     }
     let payload: FormData | string | undefined;
     if (photo) {
-      headers["Idempotency-Key"] = photo.clientKey;
+      if (photo.clientKey) headers["Idempotency-Key"] = photo.clientKey;
       // React Native đọc tệp từ URI, không cần nạp toàn bộ ảnh vào JS.
       const file = { uri: photo.uri, name: "meal.jpg", type: "image/jpeg" };
       const form = new FormData() as FormData & { append(key: string, part: typeof file): void };

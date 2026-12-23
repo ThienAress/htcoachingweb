@@ -13,10 +13,13 @@ export function removeTemporary(uri?: string) {
   }
 }
 
-export async function pickPhoto(source: "camera" | "library") {
+/** `square` cho người dùng tự cắt ảnh vuông trước khi gửi, dùng cho ảnh đại diện. */
+export async function pickPhoto(source: "camera" | "library", square = false) {
   const options: Picker.ImagePickerOptions = {
     mediaTypes: ["images"], allowsMultipleSelection: false, quality: 1, exif: false,
+    ...(square && { allowsEditing: true, aspect: [1, 1] }),
   };
+  const edge = square ? 800 : 1600;
   if (source === "camera" && !(await Picker.requestCameraPermissionsAsync()).granted) {
     throw new ApiError("Hãy cho phép dùng máy ảnh trong cài đặt hoặc chọn ảnh từ thư viện.");
   }
@@ -29,7 +32,7 @@ export async function pickPhoto(source: "camera" | "library") {
   const { width, height, uri } = asset;
   const context = ImageManipulator.manipulate(uri);
   try {
-    if (Math.max(width, height) > 1600) context.resize(width > height ? { width: 1600 } : { height: 1600 });
+    if (Math.max(width, height) > edge) context.resize(width > height ? { width: edge } : { height: edge });
     const rendered = await context.renderAsync();
     try {
       // Kể cả ảnh nhỏ cũng được mã hoá lại từ điểm ảnh, bỏ dữ liệu EXIF và vị trí.

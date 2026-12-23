@@ -24,7 +24,8 @@ const supportedImage = bytes => {
     || (ascii(4, 8) === "ftyp" && ["heic", "heix", "hevc", "hevx"].includes(ascii(8, 12)));
 };
 
-const compress = async buffer => {
+/** Kiểm nội dung thật của tệp rồi mã hoá lại, bỏ EXIF và vị trí. */
+export const encodePhoto = async buffer => {
   if (!buffer?.length || buffer.length > MAX_MEAL_PHOTO_BYTES || !supportedImage(buffer)) throw invalid();
   try {
     return await sharp(buffer, { limitInputPixels: 64_000_000, failOn: "error" })
@@ -62,7 +63,7 @@ const uploadOnce = async (key, authSessionId, buffer) => {
     existing = null;
   }
   if (!existing) {
-    const { data, info } = await compress(buffer);
+    const { data, info } = await encodePhoto(buffer);
     let reservation;
     try {
       reservation = await reserveUpload(key, authSessionId, info);

@@ -101,10 +101,10 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             {!thread.items.length && <Text style={type.small}>
               {workout ? "Chưa có nhận xét về giáo án." : weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
             </Text>}
-            {thread.items.map(item => coach ? <CoachComment key={item.id} item={item} me={profile.name} /> : (
+            {thread.items.map(item => coach ? <CoachComment key={item.id} item={item} me={profile} /> : (
               <View key={item.id} style={{ flexDirection: "row", gap: 12 }}>
                 {workout && coachName && (item.isMine || item.actorRole === "trainer") ? (
-                  <Avatar name={item.isMine ? profile.name : coachName} size={40} soft={item.isMine} />
+                  <Avatar name={item.isMine ? profile.name : coachName} uri={item.isMine ? profile.avatar : undefined} size={40} soft={item.isMine} />
                 ) : (
                   <View style={{ backgroundColor: c.panel, width: workout ? 40 : 32, height: workout ? 40 : 32, borderRadius: 20,
                     alignItems: "center", justifyContent: "center" }}>

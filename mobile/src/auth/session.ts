@@ -1,5 +1,5 @@
 import {
-  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, googleLoginRequest,
+  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, avatarResponse, googleLoginRequest,
   deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
   reauthenticationRequest, revokeOthersResponse, revokeSessionResponse,
   sessionParams, sessionsResponse,
@@ -190,6 +190,11 @@ export class Session {
     if (profile.role === "user") this.device?.start(profile.id, this.meals);
     else this.device?.erase();
     this.update({ phase: "active", profile });
+  }
+
+  async changeAvatar(uri: string) {
+    const { avatar } = await this.request("/me/avatar", avatarResponse, { method: "PUT", photo: { uri } });
+    if (this.state.phase === "active") this.update({ phase: "active", profile: { ...this.state.profile, avatar } });
   }
 
   private async authenticate(login: Login) {

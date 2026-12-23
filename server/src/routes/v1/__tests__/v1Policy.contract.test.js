@@ -8,7 +8,7 @@ import { protect } from "../../../middlewares/auth.middleware.js";
 import { checkV1Credentials, protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
-import { pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
+import { avatarUploadLimiter, pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
 import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
 import {
   exerciseReviewMutationLimiter, exerciseSuggestionLimiter, recipeReviewMutationLimiter,
@@ -129,6 +129,7 @@ const expected = {
   "PUT /notifications/preferences": "bearer",
   "GET /me/deletion-preview": "cookie|bearer",
   "DELETE /me": "cookie|bearer",
+  "PUT /me/avatar": "bearer",
 };
 const handler = (_req, res) => res.status(200).json({ success: true, data: {} });
 const validate = (_req, _res, next) => next();
@@ -239,6 +240,10 @@ describe("chính sách route v1", () => {
       }
       if (key === "POST /meal-photos") {
         expect(handlers.indexOf(mealPhotoUploadLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
+      }
+      if (key === "PUT /me/avatar") {
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers.indexOf(avatarUploadLimiter)).toBeGreaterThan(handlers.indexOf(protectBearer));
       }
       if (route.path.startsWith("/daily-journals/") && method !== "GET") {
         expect(handlers).toContain(dailyJournalMutationLimiter);

@@ -26,6 +26,7 @@ Tên ở cột DTO là schema cho toàn bộ phản hồi thành công trong
 | POST | `/notifications/read-all` | Bearer | `notificationMutationLimiter` | `markAllNotificationsRead` | `notificationsReadAllResponse` |
 | GET | `/notifications/preferences` | Bearer | — | `getNotificationPreference` | `notificationPreferencesResponse` |
 | PUT | `/notifications/preferences` | Bearer | `notificationMutationLimiter` | `updateNotificationPreference` | `notificationPreferencesResponse` |
+| PUT | `/me/avatar` | Bearer | `v1IpLimiter`, `v1WriteLimiter`, `avatarUploadLimiter` (10 lượt mỗi giờ) | `replaceAvatar` | `avatarResponse` |
 | GET | `/me/deletion-preview` | Cookie hoặc Bearer | `deletionPreviewLimiter` (20 lượt mỗi 15 phút) | `previewAccountDeletion`, `getActiveFitnessPlusSubscription` | `deletionPreviewResponse` |
 | DELETE | `/me` | Cookie hoặc Bearer | `selfDeletionLimiter` (5 lượt mỗi giờ) | `deleteOwnAccount`, `deleteAccountData`, `revokeAppleToken` | `deleteAccountResponse` |
 
@@ -60,6 +61,18 @@ Dữ liệu phản hồi được chiếu theo danh sách trường công khai r
   Xung đột phiên bản trả 409 và ứng dụng tải lại bản hiện tại.
   Màn cài đặt cũng cho biết quyền thông báo trên thiết bị và cho phép khách bật thông báo đẩy.
   Hôm nay và thông báo cùng qua cổng `requireTodayPlatform` của web.
+
+## Mục Tài khoản và ảnh đại diện
+
+Tài khoản chỉ chứa phần cài đặt: ảnh đại diện, thông báo, thiết bị đăng nhập, liên kết Apple, đổi khu vực,
+đăng xuất và xoá tài khoản. Số buổi còn lại của gói nằm ở **Tập luyện**. HLV xem số check-in ở **Check-in**.
+Lối vào thư viện bài tập và công thức của HLV vẫn ở đây vì chế độ HLV chưa có tab khác cho hai mục này.
+
+Chạm ảnh đại diện để chọn từ thư viện hoặc chụp mới. Mọi vai trò đổi được ảnh của chính mình.
+App cho cắt ảnh vuông, mã hoá lại rồi gửi `multipart/form-data` với một tệp `photo` tối đa 5 MB.
+Máy chủ kiểm nội dung thật của tệp, mã hoá lại để bỏ EXIF, lưu cùng thư mục và cách cắt với web.
+Đổi xong, máy chủ dọn ảnh cũ nếu ảnh đó do người dùng tải lên. Ảnh lấy từ Google giữ nguyên.
+Tệp sai hoặc quá lớn trả 400 `INVALID_AVATAR`. Chưa có ảnh hoặc không tải được thì app hiện chữ cái đầu của tên.
 
 ## Tự xoá trong Tài khoản
 
