@@ -371,6 +371,28 @@ paths["/coach-schedules/{id}"] = {
   put: operation("coach_schedule.update", bearer, "bookingResponse", "coachScheduleEditRequest", contracts.workoutParams),
   delete: operation("coach_schedule.cancel", bearer, "bookingResponse", "bookingCancelRequest", contracts.workoutParams),
 };
+paths["/coach-workout-plans"] = {
+  get: operation("coach_plan.list", bearer, "coachPlansResponse", null, null, contracts.coachPlanQuery),
+  post: operation("coach_plan.create", bearer, "coachPlanResponse", "coachPlanRequest"),
+};
+paths["/coach-workout-plans/{id}"] = {
+  get: operation("coach_plan.detail", bearer, "coachPlanResponse", null, contracts.workoutParams),
+  put: operation("coach_plan.update", bearer, "coachPlanResponse", "coachPlanEditRequest", contracts.workoutParams),
+  delete: operation("coach_plan.delete", bearer, "coachPlanRemovedResponse", null, contracts.workoutParams),
+};
+paths["/coach-workout-plans/{id}/assessment"] = {
+  put: operation("coach_plan.assess", bearer, "coachPlanResponse", "coachPlanAssessmentRequest", contracts.workoutParams),
+};
+paths["/coach-workout-plans/{id}/duplicate"] = {
+  post: operation("coach_plan.duplicate", bearer, "coachPlanResponse", "coachPlanCopyRequest", contracts.workoutParams),
+};
+paths["/coach-workout-plans/{id}/comments"] = {
+  get: operation("coach_plan.comments", bearer, "commentThreadResponse", null, contracts.workoutParams, contracts.mealPageQuery),
+  post: operation("coach_plan.comment", bearer, "commentResponse", "coachMealCommentRequest", contracts.workoutParams),
+};
+for (const [path, name] of [["", "coachPlanResponse"], ["/{id}/duplicate", "coachPlanResponse"], ["/{id}/comments", "commentResponse"]]) {
+  paths["/coach-workout-plans" + path].post.responses[201] = { description: "Đã tạo", content: content(name) };
+}
 paths["/coach-meals"] = {
   get: operation("coach_meal.list", bearer, "coachMealFeedResponse", null, null, contracts.coachMealQuery),
 };

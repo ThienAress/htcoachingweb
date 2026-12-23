@@ -1,5 +1,6 @@
 import type { CoachClient, CoachLesson } from "@htcoaching/contracts";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
+import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
@@ -21,7 +22,9 @@ import { useVietnamToday } from "../ui/useVietnamToday";
 import { displayDay, exerciseType } from "../workouts/labels";
 import { ClientProfile, type SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
+import { CoachPlans } from "./CoachPlans";
 import { LessonForm } from "./LessonForm";
+import { usePlanWork } from "./planWork";
 import { searchKey } from "./searchKey";
 import { dayHeading, weekdays } from "./time";
 
@@ -111,9 +114,9 @@ function ClientRow({ item, index, last, disabled, open }: {
   );
 }
 
-type DirectoryProps = { search: string; setSearch: (text: string) => void; open: OpenClient; schedule: () => void };
+type DirectoryProps = { search: string; setSearch: (text: string) => void; open: OpenClient; schedule: () => void; plans: () => void };
 
-function Directory({ search, setSearch, open, schedule }: DirectoryProps) {
+function Directory({ search, setSearch, open, schedule, plans }: DirectoryProps) {
   const { session } = useMember();
   const c = useTheme();
   const query = useClientRead(["list"], session.coachClients.list);
@@ -127,10 +130,13 @@ function Directory({ search, setSearch, open, schedule }: DirectoryProps) {
         refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}
         ListHeaderComponent={(
           <View>
-            <Header title="Khách của tôi" back={false} style={styles.header} actions={(
-              <Action small label="Lịch dạy" style={{ backgroundColor: c.surface }} icon={<CalendarDays size={18} color={c.text} />}
-                onPress={schedule} />
-            )} />
+            <Header title="Khách của tôi" back={false} style={styles.header} />
+            <View style={styles.shortcuts}>
+              <Action label="Lịch dạy" style={[styles.shortcut, { backgroundColor: c.surface }]}
+                icon={<CalendarDays size={20} color={c.text} />} onPress={schedule} />
+              <Action label="Giáo án" style={[styles.shortcut, { backgroundColor: c.surface }]}
+                icon={<ClipboardList size={20} color={c.text} />} onPress={plans} />
+            </View>
             <View style={styles.search}>
               <Input label="Tìm khách theo tên" hideLabel placeholder="Tìm khách theo tên" value={search} maxLength={100}
                 onChangeText={setSearch} returnKeyType="search" autoCorrect={false} boxStyle={!!search && { paddingRight: 2 }}
@@ -159,6 +165,8 @@ function Directory({ search, setSearch, open, schedule }: DirectoryProps) {
 export function CoachClients() {
   const { clientsEnabled } = useMember();
   const offline = useOffline();
+  const { work } = usePlanWork();
+  const [plans, setPlans] = useState<{ open: boolean; client?: SelectedClient }>({ open: !!work });
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [client, select] = useState<SelectedClient>();
@@ -172,6 +180,11 @@ export function CoachClients() {
       setMessage(saved);
     }} />
   );
+  // Giáo án đang soạn cũng vậy. Danh sách giáo án thì cần mạng như các màn khác.
+  if (plans.open && (work || !offline)) return (
+    <CoachPlans client={plans.client} close={() => setPlans({ ...plans, open: false })}
+      backLabel={plans.client ? "Quay lại hồ sơ" : "Danh sách khách"} />
+  );
   if (offline) return (
     <Page tab edge>
       <Header title="Khách của tôi" back={false} />
@@ -179,7 +192,8 @@ export function CoachClients() {
     </Page>
   );
   if (client) return (
-    <ClientProfile client={client} close={() => select(undefined)} backLabel={page ? "Lịch dạy" : "Danh sách khách"} />
+    <ClientProfile client={client} backLabel={page ? "Lịch dạy" : "Danh sách khách"} initial={plans.client ? "coaching" : undefined}
+      openPlans={() => setPlans({ open: true, client })} close={() => { setPlans({ open: false }); select(undefined); }} />
   );
   function leave(next: number) {
     setMessage(undefined);
@@ -192,14 +206,17 @@ export function CoachClients() {
         setForm({ lesson });
       }} />
   );
-  return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)} />;
+  return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)}
+    plans={() => setPlans({ open: true })} />;
 }
 
 const styles = StyleSheet.create({
   body: { gap: 20, paddingHorizontal: 16, paddingTop: 4 },
   edge: { paddingHorizontal: 4 },
   content: { flexGrow: 1, width: "100%", maxWidth: size.content, alignSelf: "center", paddingHorizontal: 16 },
-  header: { paddingHorizontal: 4, flexWrap: "wrap" },
+  header: { paddingHorizontal: 4 },
+  shortcuts: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 4, paddingBottom: 12 },
+  shortcut: { flexGrow: 1, flexBasis: 130, paddingHorizontal: 12 },
   search: { gap: 12, paddingBottom: 16, paddingHorizontal: 4 },
   lesson: { flexDirection: "row", alignItems: "center", paddingRight: 12 },
   rule: { position: "absolute", top: 0, left: 16, right: 16, height: 1 },

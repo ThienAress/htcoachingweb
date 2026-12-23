@@ -13,7 +13,7 @@ import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { DayControls, WeekStrip } from "../ui/WeekStrip";
 import { ClientHero } from "./ClientHero";
-import { ClientAssessments, ClientPlans } from "./ClientHistory";
+import { ClientAssessments } from "./ClientHistory";
 import { useClientRead } from "./clientQueries";
 import { CoachingSummary, Habits, JournalSummary, ProgressSummary } from "./ClientSections";
 import { Meals } from "./MealDetail";
@@ -26,8 +26,11 @@ const sections = [
 type Section = typeof sections[number][0];
 const ranges = [["7", "7 ngày"], ["30", "30 ngày"], ["90", "90 ngày"], ["180", "180 ngày"]] as const;
 export type SelectedClient = Pick<CoachClient, "id" | "name"> & { sessions?: number };
-type Props = { client: SelectedClient; close: () => void; backLabel: string };
-type History = "plans" | "measurements";
+type Props = {
+  client: SelectedClient; close: () => void; backLabel: string; openPlans: () => void;
+  /** Mục mở đầu tiên, dùng khi vừa quay lại từ giáo án. */
+  initial?: Section;
+};
 
 function SectionPicker({ value, onChange }: { value: Section; onChange: (section: Section) => void }) {
   const c = useTheme();
@@ -47,8 +50,8 @@ function SectionPicker({ value, onChange }: { value: Section; onChange: (section
   );
 }
 
-function Overview({ client, close, backLabel, section, setSection, open, dateKey, setDate, today }: Props & {
-  section: Section; setSection: (section: Section) => void; open: (history: History) => void;
+function Overview({ client, close, backLabel, openPlans, section, setSection, openMeasurements, dateKey, setDate, today }: Props & {
+  section: Section; setSection: (section: Section) => void; openMeasurements: () => void;
   dateKey: string; setDate: (date: string) => void; today: string;
 }) {
   const { session, mealFeedEnabled } = useMember();
@@ -84,8 +87,8 @@ function Overview({ client, close, backLabel, section, setSection, open, dateKey
                   {mealFeedEnabled && <ReportComments key={data.nutrition.id} coach targetId={data.nutrition.id} />}
                 </>
               ) : <Text style={type.body}>Chưa có bữa ăn đã gửi trong ngày.</Text>)}
-              {section === "coaching" && <CoachingSummary data={data} open={() => open("plans")} />}
-              {section === "progress" && <ProgressSummary data={data} open={() => open("measurements")} />}
+              {section === "coaching" && <CoachingSummary data={data} open={openPlans} />}
+              {section === "progress" && <ProgressSummary data={data} open={openMeasurements} />}
               {section === "health" && <WellnessCharts wellness={data.progress.wellness} />}
             </>
           )}
@@ -99,12 +102,11 @@ function Overview({ client, close, backLabel, section, setSection, open, dateKey
 export function ClientProfile(props: Props) {
   const today = useVietnamToday();
   const [date, setDate] = useState<string>();
-  const [section, setSection] = useState<Section>("nutrition");
-  const [history, open] = useState<History>();
-  if (history === "plans") return <ClientPlans clientId={props.client.id} close={() => open(undefined)} />;
-  if (history === "measurements") return <ClientAssessments clientId={props.client.id} close={() => open(undefined)} />;
+  const [section, setSection] = useState<Section>(props.initial ?? "nutrition");
+  const [measurements, setMeasurements] = useState(false);
+  if (measurements) return <ClientAssessments clientId={props.client.id} close={() => setMeasurements(false)} />;
   return (
-    <Overview {...props} section={section} setSection={setSection} open={open}
+    <Overview {...props} section={section} setSection={setSection} openMeasurements={() => setMeasurements(true)}
       dateKey={date ?? today} setDate={value => setDate(value === today ? undefined : value)} today={today} />
   );
 }

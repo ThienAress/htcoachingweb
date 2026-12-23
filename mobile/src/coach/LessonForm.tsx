@@ -172,7 +172,7 @@ export function LessonForm({ lesson, close }: Props) {
           )}
         </View>
         {panel === "client" && (
-          <ClientPicker close={() => setPanel(undefined)} pick={({ id, name }) => {
+          <ClientPicker title="Buổi này của ai?" close={() => setPanel(undefined)} pick={({ id, name }) => {
             edit(setClient)({ id, name });
             setPanel(undefined);
           }} />

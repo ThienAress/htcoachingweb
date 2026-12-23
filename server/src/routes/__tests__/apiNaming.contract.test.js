@@ -28,6 +28,7 @@ describe("API naming", () => {
     expect(operations).toContainEqual({ method: "GET", path: "/api/coach-schedules" });
     expect(operations).toContainEqual({ method: "POST", path: "/api/coach-schedules" });
     expect(operations).toContainEqual({ method: "DELETE", path: "/api/coach-schedules/:id" });
+    expect(operations.filter(route => route.path.startsWith("/api/coach-workout-plans"))).toHaveLength(9);
     expect(operations).toContainEqual({ method: "POST", path: "/api/ai-conversations/:id/reports" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/ai-chat-capabilities" });
     expect(operations).toContainEqual({ method: "GET", path: "/api/ai-conversations" });

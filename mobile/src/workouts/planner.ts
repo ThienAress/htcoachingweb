@@ -2,18 +2,23 @@ import { muscleLabel, sectionLabel } from "./labels";
 
 export const muscleGroups = ["leg", "glutes", "chest", "back", "shoulder", "arms", "abs", "cardio"].map(muscleLabel);
 
-export const workoutSections = [
+export const workoutSections: { name: string; hint: string; timed: boolean }[] = [
   { name: "WARM UP", hint: "Làm nóng toàn bộ cơ thể trước khi tập.", timed: true },
   { name: "STRENGTH PREPARATION", hint: "Kích hoạt các nhóm cơ sẽ dùng trong phần tập chính.", timed: false },
   { name: "COMPOUND TRAINING", hint: "Các bài tập sử dụng nhiều nhóm cơ và khớp cùng lúc.", timed: false },
   { name: "ISOLATION TRAINING", hint: "Tập trung vào một nhóm cơ riêng biệt.", timed: false },
   { name: "COOLDOWN / STRETCHING", hint: "Thả lỏng và kéo giãn cơ sau buổi tập.", timed: true },
-] as const;
+];
+
+/** Các phần cho HLV hoặc khách chọn khi thêm bài. `timed` là phần chỉ ghi thời lượng. */
+export type EntrySection = { key: string; label: string; hint: string; timed: boolean };
+export const entrySections: EntrySection[] = workoutSections.map(({ name, hint, timed }) =>
+  ({ key: name, label: sectionLabel(name), hint, timed }));
 
 export type PlanEntry = {
   id: string;
   group: string;
-  section: typeof workoutSections[number]["name"];
+  section: string;
   name: string;
   muscle?: string;
   imageUrl?: string | null;
@@ -36,7 +41,7 @@ export function sessionTitle(group: string) {
   return muscles.map((muscle, index) => index ? shortMuscle(muscle).toLowerCase() : shortMuscle(muscle)).join(", ");
 }
 
-export function entryDetails(entry: PlanEntry) {
+export function entryDetails(entry: Pick<PlanEntry, "sets" | "reps" | "tempo" | "duration">) {
   return [
     entry.sets && entry.sets + " sets",
     entry.reps && entry.reps + " reps",

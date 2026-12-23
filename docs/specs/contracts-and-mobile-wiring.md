@@ -19,6 +19,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 8 | Bữa ăn, điều kiện ăn, tạo và lưu, danh mục công thức |
 | [HT Assistant](app-ai-assistant.md) | 5 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE và báo cáo nội dung |
 | [Khách của tôi và lịch dạy](app-coach-clients.md) | 7 | `Session.coachClients` đọc danh sách, hồ sơ, ảnh, giáo án, số đo và lịch của HLV |
+| [HLV soạn và đánh giá giáo án](app-coach-workout-plans.md) | 9 | `Session.coachPlans` mở từ Khách của tôi và hồ sơ khách |
 
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),

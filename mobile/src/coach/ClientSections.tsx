@@ -138,7 +138,7 @@ export function CoachingSummary({ data: { coachingDay }, open }: Props & { open:
   const c = useTheme();
   return (
     <>
-      <Sheet><ListRow title="Xem giáo án đã giao" onPress={open} /></Sheet>
+      <Sheet><ListRow title="Xem và soạn giáo án" onPress={open} /></Sheet>
       {!coachingDay ? <Text style={type.body}>Chưa có buổi huấn luyện trực tuyến ngày này.</Text> : (
         <Group title={coachingDay.title} trailing={(
           <WorkoutTag inline label={coachingDay.completed ? "Hoàn thành" : "Chưa tập"} tone={coachingDay.completed ? "pass" : "assigned"} />

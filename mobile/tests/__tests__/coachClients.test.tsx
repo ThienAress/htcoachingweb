@@ -7,6 +7,7 @@ import { AuthGate } from "../../src/auth/AuthGate";
 import { CoachClients } from "../../src/coach/CoachClients";
 import { shiftDateKey, vietnamDateKey } from "../../src/ui/dates";
 import { ScreenFocus } from "../../src/ui/insets";
+import { displayDay } from "../../src/workouts/labels";
 import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { assessments, progress, target, week } from "../journalFixtures";
@@ -42,7 +43,8 @@ const detail: CoachClientOverview = {
     exercises: [{ name: "Lunge", sets: 2, reps: "8", weight: "10 kg", completed: true, feedback: "Ổn" }],
   },
 };
-const plan = { id, dateKey: today, trainerName: "An", status: "published", title: "Chân", exerciseCount: 1 };
+const plan = { id, client, dateKey: today, status: "published", title: "Chân", exerciseCount: 1, overallAssessment: "" };
+const planRow = "Mở Chân, " + client.name + ", " + displayDay(today) + ", đã giao";
 const page = { total: 1, limit: 20, page: 1 };
 const photo = path + "/photos/" + photoId + "/url?journalId=" + id;
 const lesson = { client, id, dateKey: null, dayOfWeek: 0, startTime: "08:00", endTime: "09:00", exerciseType: "Strength", notes: "", revision: 0 };
@@ -57,10 +59,13 @@ async function mount(override?: (url: string) => Response | Promise<Response> | 
     if (url === photo) return ok({ url: "https://media.invalid/photo", expiresInSeconds: 300 });
     if (url.startsWith("/coach-schedules?")) return ok({ ...page, items: [lesson] });
     if (url.startsWith(path + "/body-assessments?")) return ok(assessments);
-    if (url.startsWith(path + "/workout-plans?")) return ok({ ...page, items: [plan] });
-    if (url === path + "/workout-plans/" + id) return ok({
-      ...plan, trainerNote: "Khởi động kỹ", overallAssessment: "",
-      sections: [{ name: "WARM UP", exercises: [{
+    if (url === "/coach-workout-plans?page=1&limit=20&clientId=" + client.id) return ok({ ...page, items: [plan] });
+    if (url.startsWith("/coach-workout-plans/" + id + "/comments?")) return ok({
+      pagination: { page: 1, limit: 20, total: 0 }, canComment: true, items: [],
+    });
+    if (url === "/coach-workout-plans/" + id) return ok({
+      ...plan, trainerNote: "Khởi động kỹ", updatedAt: today + "T01:00:00.000Z",
+      sections: [{ name: "WARM UP", icon: "", exercises: [{
         name: "Goblet Squat", sets: "3", reps: "8", duration: "", tempo: "", coachingTips: "Thở đều",
         maxWeight: "", failReason: "", exerciseId: id, assessment: "", setsAssessment: "", repsAssessment: "", tempoAssessment: "",
       }] }],
@@ -114,8 +119,8 @@ it.each(screenWidths)("tìm tên không dấu, chuyển ngày và xem riêng cá
   await tap("Quay lại hồ sơ");
   await tap("Giáo án");
   expect(screen.getByText("Lunge")).toBeVisible();
-  await tap("Xem giáo án đã giao");
-  await tap("Xem giáo án Chân");
+  await tap("Xem và soạn giáo án");
+  await tap(planRow);
   expect(await screen.findByText("Goblet Squat")).toBeVisible();
   expect(screen.queryByText("Xem hướng dẫn")).toBeNull();
   const urls = fetchImpl.mock.calls.map(([url]) => url);
@@ -160,10 +165,10 @@ it("nút Quay lại của Android về từng bước, và nhường cho tab kh�
   expect(listeners).toHaveLength(0);
   await tap(view);
   await tap("Giáo án");
-  await tap("Xem giáo án đã giao");
-  expect(await screen.findByText("Giáo án đã giao")).toBeVisible();
+  await tap("Xem và soạn giáo án");
+  expect(await screen.findByText("Giáo án của " + client.name)).toBeVisible();
   await back();
-  expect(await screen.findByText("Xem giáo án đã giao")).toBeVisible();
+  expect(await screen.findByText("Xem và soạn giáo án")).toBeVisible();
   const page = (focused: boolean) => (
     <ScreenFocus.Provider value={focused}><AuthGate session={session}><CoachClients /></AuthGate></ScreenFocus.Provider>
   );
@@ -230,8 +235,8 @@ it("hồ sơ trống, lịch trống và báo cáo không có số đo", async (
   expect(await screen.findByText("Chưa có kết quả đo được gửi.")).toBeVisible();
   await tap("Quay lại hồ sơ");
   await tap("Giáo án");
-  await tap("Xem giáo án đã giao");
-  expect(await screen.findByText("Chưa có giáo án đã giao.")).toBeVisible();
+  await tap("Xem và soạn giáo án");
+  expect(await screen.findByText("Chưa có giáo án nào. Bấm Soạn mới để bắt đầu.")).toBeVisible();
   await tap("Quay lại hồ sơ");
   await tap("Danh sách khách");
   await tap("Lịch dạy");

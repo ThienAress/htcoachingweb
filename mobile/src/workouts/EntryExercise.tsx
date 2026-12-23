@@ -58,9 +58,10 @@ type Props = {
   compact: boolean;
   rename: (name: string) => void;
   pick: () => void;
+  offlineHint: string;
 };
 
-export function EntryExercise({ draft, rename, pick, compact }: Props) {
+export function EntryExercise({ draft, rename, pick, compact, offlineHint }: Props) {
   const c = useTheme();
   const offline = useOffline();
   const [height, setHeight] = useState(24);
@@ -88,7 +89,7 @@ export function EntryExercise({ draft, rename, pick, compact }: Props) {
         <Input label="Tên bài tập" placeholder="Ví dụ Squat" maxLength={160} value={draft.name} onChangeText={rename} />
       )}
       {(!selected || small) && choose}
-      {offline && <Text style={type.small}>Bạn có thể nhập tên bài và xuất PDF khi mất mạng.</Text>}
+      {offline && <Text style={type.small}>{offlineHint}</Text>}
     </View>
   );
 }
