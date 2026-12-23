@@ -162,7 +162,7 @@ it("đổi lịch tự đặt theo phiên bản và không báo trống khi tả
   const date = shiftDateKey(today, 2);
   const monday = shiftDateKey(date, -((new Date(date).getUTCDay() + 6) % 7));
   const row = {
-    id, occurrenceDateKey: date, startTime: "09:00", endTime: "10:00", exerciseType: "Tự do (Khách đăng ký)",
+    id, occurrenceDateKey: date, startTime: "09:00", endTime: "10:30", exerciseType: "Tự do (Khách đăng ký)",
     status: "scheduled", canCancel: true, canEdit: true, trainerName: "An", lastEditAt: null, revision: 2, notes: "",
   };
   const slots = jest.fn().mockResolvedValueOnce(fail(503, "TEMPORARY")).mockResolvedValue(ok([]));
@@ -178,13 +178,15 @@ it("đổi lịch tự đặt theo phiên bản và không báo trống khi tả
   expect(screen.getByLabelText("Kiểm tra lịch")).toBeDisabled();
   await click("Thử lại");
   expect(await screen.findByText("HLV chưa có lịch bận trong ngày.")).toBeVisible();
-  await click("Chỉnh giờ kết thúc");
-  await fireEvent.changeText(screen.getByLabelText("Giờ kết thúc"), "1015");
+  // HLV đã chỉnh buổi này thành 90 phút nên đổi giờ vẫn giữ 90 phút.
+  expect(screen.getByText("90 phút")).toBeVisible();
+  expect(screen.queryByLabelText("Chỉnh giờ kết thúc")).toBeNull();
+  await click("Muộn hơn 15 phút");
   await click("Kiểm tra lịch");
   await click("Xác nhận đổi lịch");
   expect(await screen.findByText("Đã đổi lịch tập.")).toBeVisible();
   const change = send.mock.calls.find(([, init]) => init.method === "PUT");
-  expect(JSON.parse(change?.[1].body)).toMatchObject({ revision: 2, endTime: "10:15", clientRequestId: expect.any(String) });
+  expect(JSON.parse(change?.[1].body)).toMatchObject({ revision: 2, startTime: "09:15", endTime: "10:45", clientRequestId: expect.any(String) });
 });
 
 it("đổi tuần và xác nhận hủy, gửi đúng phiên bản", async () => {

@@ -89,8 +89,6 @@ function LibraryLinks() {
         <ChevronRight size={20} color={c.silver} />
       </Pressable>
       {mode !== "public" && <ExerciseSuggestion />}
-      {mode !== "coach" && <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />}
-      <Action label="Công thức nấu ăn" accessibilityLabel="Công thức nấu ăn" onPress={() => router.navigate("/recipes")} />
     </View>
   );
 }

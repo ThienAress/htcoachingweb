@@ -86,13 +86,6 @@ export default function RecipeLibrary() {
       empty={saved && !Object.keys(filters).length ? "Bạn chưa lưu công thức nào." : "Chưa tìm thấy công thức phù hợp."}
       gallery={{ actions: showSaved, feature: item => <RecipeCard item={item} featured /> }}
       renderItem={item => <RecipeCard item={item} />}
-      footer={mode !== "coach" && (
-        <View style={layout.stack}>
-          <Text style={type.heading} accessibilityRole="header">Công cụ dinh dưỡng</Text>
-          <Action label="Tính nhu cầu năng lượng (TDEE)" onPress={() => router.navigate("/tdee")} />
-          {mode === "customer" && <Action label="Thực đơn" onPress={() => router.navigate("/meal-plans")} />}
-        </View>
-      )}
       controls={(
         <>
           <View style={[styles.search, compact && { flexDirection: "column" }]}>

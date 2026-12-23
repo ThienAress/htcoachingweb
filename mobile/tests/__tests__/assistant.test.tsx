@@ -91,7 +91,7 @@ it.each(screenWidths)("khung %i, hỏi và nhận thẻ kèm chữ khi dữ li�
   expect(await screen.findByText("Bạn muốn hỏi gì?")).toBeVisible();
   expect(screen.queryByLabelText(message)).toBeNull();
   await press(consent);
-  expect(screen.getByLabelText("Gửi")).toBeDisabled();
+  expect(screen.queryByLabelText("Gửi")).toBeNull();
   const smartSearch = screen.getByLabelText("Tìm kiếm thông minh");
   expect(smartSearch.props.hitSlop).toBeGreaterThanOrEqual(10);
   expect(smartSearch.parent).toHaveStyle({ minHeight: 48 });
@@ -99,6 +99,7 @@ it.each(screenWidths)("khung %i, hỏi và nhận thẻ kèm chữ khi dữ li�
   await fill("Gợi ý bài tập");
   await act(async () => setViewport(width, 1.3));
   expect(screen.getByLabelText(message)).toHaveDisplayValue("Gợi ý bài tập");
+  expect(screen.getByLabelText("Gửi")).toHaveStyle({ width: 48, height: 48 });
   await press("Gửi");
   expect(await screen.findByText("Squat")).toBeVisible();
   expect(screen.getByText(answer.content)).toBeVisible();

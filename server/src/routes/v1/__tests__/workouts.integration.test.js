@@ -8,6 +8,7 @@ import { createTestUser } from "../../../__tests__/setup.js";
 import Exercise from "../../../models/Exercise.js";
 import TrainingSchedule from "../../../models/TrainingSchedule.js";
 import WorkoutPlan from "../../../models/WorkoutPlan.js";
+import { rescheduleTrainingOccurrence } from "../../../services/trainingScheduleCommand.service.js";
 import { addDaysToDateKey, getVietnamDateKey } from "../../../utils/dateKey.js";
 import { customerFixture, data } from "./customerFixture.js";
 
@@ -15,7 +16,7 @@ describe("Tập luyện của khách", () => {
   const f = customerFixture();
   const date = () => addDaysToDateKey(getVietnamDateKey(), 2);
   const booking = () => ({
-    clientRequestId: randomUUID(), occurrenceDateKey: date(), startTime: "17:15", endTime: "18:00", notes: "Tại phòng",
+    clientRequestId: randomUUID(), occurrenceDateKey: date(), startTime: "17:00", endTime: "18:00", notes: "Tại phòng",
   });
   const path = "/training-bookings";
 
@@ -89,9 +90,9 @@ describe("Tập luyện của khách", () => {
     const week = async () => data(await f.send("get", path + "/me?dateKey=" + date()), trainingWeekResponse);
     expect((await week()).items[0]).toMatchObject({ canEdit: true, canCancel: true, revision: 0, notes: "Tại phòng" });
     const slots = data(await f.send("get", path + "/busy-times?occurrenceDateKey=" + date()), busyTimesResponse);
-    expect(slots).toEqual([{ startTime: "17:15", endTime: "18:00" }]);
+    expect(slots).toEqual([{ startTime: "17:00", endTime: "18:00" }]);
     const url = path + "/" + created.id;
-    const edit = { ...input, startTime: "17:00", revision: 0, clientRequestId: randomUUID() };
+    const edit = { ...input, startTime: "17:15", endTime: "18:15", revision: 0, clientRequestId: randomUUID() };
     expect(data(await f.send("put", url).send(edit), bookingResponse).idempotentReplay).toBe(false);
     expect(data(await f.send("put", url).send(edit), bookingResponse).idempotentReplay).toBe(true);
     expect((await week()).items[0]).toMatchObject({ canEdit: false, revision: 1 });
@@ -100,6 +101,28 @@ describe("Tập luyện của khách", () => {
     expect(data(await f.send("delete", url).send(cancel), bookingResponse).idempotentReplay).toBe(false);
     expect(data(await f.send("delete", url).send(cancel), bookingResponse).idempotentReplay).toBe(true);
     expect((await week()).items).toEqual([]);
+  });
+
+  it("khách không đổi được thời lượng, buổi HLV đã chỉnh thì giữ thời lượng của HLV", async () => {
+    const fixed = result => {
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({ code: "BOOKING_DURATION_FIXED" });
+      expect(result.body.message).toContain("nhắn HLV");
+    };
+    for (const endTime of ["17:45", "19:00", "21:00"]) fixed(await f.send("post", path).send({ ...booking(), endTime }));
+    expect(await TrainingSchedule.countDocuments()).toBe(0);
+
+    const { id } = data(await f.send("post", path).send(booking()), bookingResponse, 201);
+    const schedule = await TrainingSchedule.findById(id);
+    await rescheduleTrainingOccurrence({
+      actor: { id: f.trainer.id, role: "trainer" }, source: "trainer", scheduleId: id, requestContext: {},
+      input: { requestId: randomUUID(), revision: schedule.revision, endTime: "18:30" },
+    });
+    const change = { ...booking(), startTime: "18:00", revision: 1 };
+    fixed(await f.send("put", path + "/" + id).send({ ...change, endTime: "19:00" }));
+    expect(await TrainingSchedule.findById(id)).toMatchObject({ startTime: "17:00", endTime: "18:30", revision: 1 });
+    data(await f.send("put", path + "/" + id).send({ ...change, clientRequestId: randomUUID(), endTime: "19:30" }), bookingResponse);
+    expect(await TrainingSchedule.findById(id)).toMatchObject({ startTime: "18:00", endTime: "19:30", revision: 2 });
   });
 
   it("hai lần bấm cùng lúc chỉ tạo một lịch và một xác nhận mới", async () => {

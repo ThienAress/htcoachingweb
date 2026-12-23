@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
+import { selfBookingMinutes } from "@htcoaching/contracts";
 
 import AuditLog from "../models/AuditLog.js";
 import TrainerSubscription from "../models/TrainerSubscription.js";
@@ -28,6 +29,17 @@ export function isUpcomingBooking(schedule, now = new Date()) {
 function assertAppBooking(schedule, edit) {
   if (!isUpcomingBooking(schedule) || (edit && schedule.exerciseType !== CLIENT_TRAINING_TYPE)) {
     throw commandError(409, "Không thể thay đổi lịch này. Vui lòng tải lại.", "SCHEDULE_NOT_EDITABLE");
+  }
+}
+
+function clockMinutes(time, end = false) {
+  return end && time === "00:00" ? 1440 : Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+}
+
+// Trên app, khách chỉ chọn giờ bắt đầu. Thời lượng do HLV quyết định.
+function assertAppDuration({ startAt, endAt }, minutes) {
+  if (endAt - startAt !== minutes * 60_000) {
+    throw commandError(400, "Thời lượng buổi tập do HLV quyết định.", "BOOKING_DURATION_FIXED");
   }
 }
 
@@ -265,6 +277,7 @@ const duplicateConflict = async ({
 };
 
 export const createTrainingOccurrence = async ({
+  appBooking = false,
   actor,
   source,
   input,
@@ -293,6 +306,7 @@ export const createTrainingOccurrence = async ({
     payloadFingerprint,
   });
   if (prior) return prior;
+  if (appBooking) assertAppDuration(occurrence, selfBookingMinutes);
 
   const session = await mongoose.startSession();
   let schedule;
@@ -568,6 +582,7 @@ export const rescheduleTrainingOccurrence = async ({
         startTime: input.startTime || schedule.startTime,
         endTime: input.endTime || schedule.endTime,
       });
+      if (appBooking) assertAppDuration(occurrence, clockMinutes(schedule.endTime, true) - clockMinutes(schedule.startTime));
       const textFields = normalizeTextFields(input, schedule);
 
       await TrainingSlotClaim.deleteMany({

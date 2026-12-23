@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { maskTime } from "../coach/time";
 import { size, type, useTheme } from "../theme";
-import { Input } from "../ui/Inputs";
 import { IconButton } from "../ui/Surfaces";
 import { clockTime, conflict, minutes, startError, type Interval } from "./bookingTime";
 import { Text } from "../ui/Text";
@@ -18,10 +17,7 @@ type Props = {
   disabled: boolean;
   start: string;
   length: number;
-  end: string;
   onStart: (value: string) => void;
-  onEnd: (value: string) => void;
-  onLength: (value: number) => void;
 };
 
 type StepProps = {
@@ -56,10 +52,9 @@ function TimeStep({ title, afterLegend, less, more, down, up, children }: StepPr
 const hours = Array.from({ length: 16 }, (_, index) => (index + 6) * 60);
 
 export function BookingClock({
-  day, times, ready, loading, disabled, now, start, length, end, onStart, onLength, onEnd,
+  day, times, ready, loading, disabled, now, start, length, onStart,
 }: Props) {
   const c = useTheme();
-  const [manual, setManual] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const [hourWidth, setHourWidth] = useState(46);
   const [showRanges, setShowRanges] = useState(false);
@@ -75,7 +70,7 @@ export function BookingClock({
       <View style={styles.grid}>
         {hours.map(value => {
           const time = clockTime(value);
-          const taken = !!conflict(times, value, 1);
+          const taken = !!conflict(times, value, length);
           const expired = !!startError(day, time, now);
           const locked = !ready || disabled || taken || expired;
           const active = time === start && !locked;
@@ -109,27 +104,19 @@ export function BookingClock({
       )}
       <TimeStep title="Chỉnh giờ" afterLegend={ready && times.length > 1} less="Sớm hơn 15 phút" more="Muộn hơn 15 phút"
         down={canStep && numeric > 0 ? () => onStart(clockTime(numeric - 15)) : undefined}
-        up={canStep && numeric < 1425 ? () => onStart(clockTime(numeric + 15)) : undefined}>
+        up={canStep && numeric + 15 + length <= 1440 ? () => onStart(clockTime(numeric + 15)) : undefined}>
         <TextInput accessibilityLabel="Giờ bắt đầu" value={start} onChangeText={value => onStart(maskTime(value, ":"))}
           style={[styles.value, { color: c.text, width: Math.max(96, 72 * fontScale, hourWidth * 1.5), minHeight: Math.max(48, 32 * fontScale) }]} editable={!disabled}
           keyboardType="number-pad" maxLength={5} />
       </TimeStep>
       <View style={{ height: 1, backgroundColor: c.border }} />
-      <TimeStep title="Thời lượng" less="Ngắn hơn 15 phút" more="Dài hơn 15 phút"
-        down={canStep && length > 15 ? () => onLength(length - 15) : undefined}
-        up={canStep && length < 240 && numeric + length < 1440 ? () => onLength(length + 15) : undefined}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Chỉnh giờ kết thúc" disabled={disabled}
-          accessibilityState={{ expanded: manual }} onPress={() => setManual(!manual)}
-          style={{ minHeight: 48, minWidth: 96, flexShrink: 1, justifyContent: "center" }}>
-          <Text style={[styles.value, { color: c.text, textAlignVertical: "center", minHeight: 0 }]}>
-            {length} phút
-          </Text>
-        </Pressable>
-      </TimeStep>
-      {manual && (
-        <Input label="Giờ kết thúc" value={end} maxLength={5} keyboardType="number-pad" editable={!disabled}
-          onChangeText={value => onEnd(maskTime(value, ":"))} />
-      )}
+      <View style={styles.step}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}>
+          <Text style={type.label}>Thời lượng</Text>
+          <Text style={type.small}>Do HLV quyết định</Text>
+        </View>
+        <Text style={[type.title, { color: c.text }]}>{length} phút</Text>
+      </View>
     </View>
   );
 }

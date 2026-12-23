@@ -45,6 +45,8 @@ giao việc app phải ghi "đọc `mobile/CLAUDE.md` trước".
   320, 360, 390, 430, 744, 820, 1024 và 1180 px. Dùng `it.each(screenWidths)` cho màn có bố cục riêng.
 - Căn giữa nội dung với `width: "100%"`, `maxWidth: 620` trên máy tính bảng dọc và ngang. Đọc kích thước từ
   `useWindowDimensions` hoặc `onLayout`. Giữ dữ liệu đang nhập khi xoay hoặc chia màn hình.
+- Hàng ngang: ô con cũng là hàng ngang thì đặt `width` hoặc `flex: 1`, không chỉ `flexGrow: 1`. Trên iPhone và Android, hai `flexGrow` lồng nhau
+  làm ô đầu chiếm hết hàng; trình duyệt và Jest không lộ lỗi này (menu dưới từng chỉ còn hiện ngôi nhà).
 - Kiểm tra vùng an toàn, bàn phím và nút chính trên máy thật theo [checklist](../docs/operations/app-pilot-checklist.md).
 - Lỗi hiện cho người dùng lấy từ `userMessage`. Tên bài tập giữ tiếng Anh.
 - Trạng thái của một bản ghi do một hàm dùng chung tính ra, mọi màn gọi hàm đó.

@@ -1,5 +1,4 @@
 import type { MealScanQuota, MealScanRequest, MealScanResult } from "@htcoaching/contracts";
-import NetInfo from "@react-native-community/netinfo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
@@ -16,6 +15,7 @@ import { radius, space, type, useTheme } from "../theme";
 import { Action, Loading, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import { Header, IconButton, Sheet } from "../ui/Surfaces";
+import { useOffline } from "../ui/useOffline";
 import { preparePhoto } from "./preparePhoto";
 import { ScanResult } from "./ScanResult";
 import { Text } from "../ui/Text";
@@ -61,17 +61,14 @@ function Capture({ quota, refresh, onResult, onFailure }: {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"photo" | "scan">();
-  const [offline, setOffline] = useState(false);
+  const offline = useOffline();
   const active = useRef(false);
   const mounted = useRef(true);
   const requestKey = useRef<string | null>(null);
 
   useEffect(() => {
     mounted.current = true;
-    const unsubscribe = NetInfo.addEventListener(state => {
-      setOffline(state.isConnected === false || state.isInternetReachable === false);
-    });
-    return () => { mounted.current = false; unsubscribe(); };
+    return () => { mounted.current = false; };
   }, []);
   useEffect(() => () => removeTemporary(photo?.uri), [photo]);
 

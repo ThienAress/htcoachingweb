@@ -1,4 +1,4 @@
-import type { TrainingBooking } from "@htcoaching/contracts";
+import { selfBookingMinutes, type TrainingBooking } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useCallback, useEffect, useState } from "react";
@@ -69,8 +69,8 @@ export function BookingForm({
   const now = useTrainingNow();
   const [day, setDay] = useState(booking?.occurrenceDateKey ?? defaultDay);
   const [start, setStart] = useState(booking?.startTime ?? "18:00");
-  const [length, setLength] = useState(booking ? duration(booking) : 60);
-  const [manualEnd, setManualEnd] = useState<string>();
+  // Thời lượng do HLV quyết định nên khách chỉ chọn giờ bắt đầu.
+  const length = booking ? duration(booking) : selfBookingMinutes;
   const [notes, setNotes] = useState(booking?.notes ?? "");
   const [panel, setPanel] = useState<"confirm" | "discard">();
   const validDate = day >= today && day <= shiftDateKey(today, 56);
@@ -79,7 +79,7 @@ export function BookingForm({
     queryFn: () => session.workouts.busy(day),
   });
   const times = otherTimes(readable(query) ?? [], day, created ?? booking);
-  const end = manualEnd ?? (start.length === 5 ? clockTime(minutes(start) + length) : "");
+  const end = start.length === 5 ? clockTime(minutes(start) + length) : "";
   const slot = { occurrenceDateKey: day, startTime: start, endTime: end, notes: notes.trim() };
   const error = created ? undefined : validDate ? timeError(slot, times, now) : "Hãy chọn ngày từ hôm nay đến 56 ngày tới.";
   const ready = query.isSuccess && !query.isFetching;
@@ -105,24 +105,6 @@ export function BookingForm({
     return () => handler.remove();
   }, [back]);
 
-  function changeLength(value: number) {
-    setLength(value);
-    setManualEnd(undefined);
-  }
-
-  function changeStart(value: string) {
-    setStart(value);
-    if (/^([01]\d|2[0-3]):(00|15|30|45)$/.test(value)) {
-      changeLength(Math.min(length, 1440 - minutes(value)));
-    }
-  }
-
-  function changeEnd(value: string) {
-    setManualEnd(value);
-    const span = duration({ startTime: start, endTime: value });
-    if (value.length === 5 && span >= 15 && span <= 240 && span % 15 === 0) setLength(span);
-  }
-
   function submit() {
     if (blocked) return;
     if (timeError(slot, times)) {
@@ -140,7 +122,7 @@ export function BookingForm({
         <BookingDays today={today} day={day} onPick={setDay} disabled={busy} />
         {validDate && !!query.error && <ReadStatus query={query} loading="Đang kiểm tra giờ bận…" errorTitle="Chưa kiểm tra được lịch" />}
         <BookingClock day={day} now={now} times={times} ready={ready} loading={validDate && query.isPending} disabled={busy} start={start}
-          length={length} end={end} onStart={changeStart} onEnd={changeEnd} onLength={changeLength} />
+          length={length} onStart={setStart} />
         <View style={{ gap: 6 }}>
           <Text style={type.heading} onLayout={event => setLabelHeight(event.nativeEvent.layout.height)}>
             Ghi chú cho HLV
