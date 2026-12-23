@@ -19,6 +19,7 @@ import { ConfirmSheet } from "./ConfirmSheet";
 import { useMealAccessError } from "./mealAccess";
 import { PlanManage } from "./PlanManage";
 import { failed, PlanResult, targets } from "./PlanResult";
+import { PlanTarget } from "./PlanTarget";
 import { openPlan, usePlanWork, type PlanDone, type PlanResult as Result, type ReviewWork } from "./planWork";
 
 // Giá trị lưu giống hệt web, khách và bản in trên web đọc cùng chữ này.
@@ -95,6 +96,7 @@ export function PlanReview({ work, notice, done }: { work: ReviewWork; notice?: 
           <Text style={[type.body, { color: c.secondary }]}>{plan.client.name}, {dayLabel(plan.dateKey)}</Text>
           {!!plan.trainerNote && <Text style={[type.body, { color: c.text }]}>{plan.trainerNote}</Text>}
         </View>
+        {plan.client.id && <PlanTarget card client={{ id: plan.client.id, name: plan.client.name }} disabled={saving} />}
         {open && (
           <View style={[styles.intro, { gap: 8 }]}>
             <Text style={[type.heading, { color: c.text }]} accessibilityRole="header">Đánh giá sau tập</Text>

@@ -16,6 +16,7 @@ import { ClientPicker, LessonClient } from "./LessonClient";
 import { useMealAccessError } from "./mealAccess";
 import { PlanManage } from "./PlanManage";
 import { PlanSections } from "./PlanSections";
+import { PlanTarget } from "./PlanTarget";
 import { planContent, usePlanWork, type EditWork, type PlanDone, type PlanDraft } from "./planWork";
 
 type Status = "draft" | "published";
@@ -85,6 +86,7 @@ export function PlanEditor({ work, notice, done }: { work: EditWork; notice?: st
       <Sheet one flat style={{ gap: 24 }}>
         {!!notice && !changed && <Notice success>{notice}</Notice>}
         <LessonClient client={client} disabled={saving} open={() => setPanel("client")} />
+        {client && <PlanTarget key={client.id} client={client} disabled={saving} />}
         <Input label="Tên giáo án" value={title} maxLength={200} placeholder="Ví dụ: Thân dưới, tập mông" editable={!saving}
           onChangeText={title => change({ title })} />
         <BookingDays coach today={today} day={dateKey} disabled={saving} onPick={dateKey => change({ dateKey })} />

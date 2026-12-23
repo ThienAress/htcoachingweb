@@ -180,7 +180,7 @@ export function CoachClients() {
   const lesson = useKeptForm("lesson");
   const { form } = useClientForm();
   const [page, setPage] = useState(lesson.opened?.page ?? 0);
-  const [client, select] = useState((measuring ?? composing ?? form)?.client);
+  const [client, select] = useState((measuring ?? composing ?? (work ? undefined : form))?.client);
   const [message, setMessage] = useState<string>();
   const [editing, setEditing] = useState(false);
   if (!clientsEnabled) return null;

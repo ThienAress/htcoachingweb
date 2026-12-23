@@ -69,6 +69,7 @@ export async function mountPlans({ plans = [], write, read }: { plans?: CoachPla
       return ok({ page: 1, limit: 20, total: plans.length, items: plans.map(({ id, client, title, dateKey, status, exerciseCount, overallAssessment }) =>
         ({ id, client, title, dateKey, status, exerciseCount, overallAssessment })) });
     }
+    if (path.startsWith("/coach-wellness-targets/")) return ok(null);
     if (path.includes("/comments?")) return ok({ pagination: { page: 1, limit: 20, total: 0 }, canComment: true, items: [] });
     if (path.startsWith(root + "/")) return ok(current ?? planOf());
     throw new Error("Yêu cầu ngoài kịch bản: " + path);

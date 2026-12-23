@@ -1,6 +1,7 @@
 import "../mealDevice";
 import NetInfo from "@react-native-community/netinfo";
-import { act, screen } from "@testing-library/react-native";
+import type { CoachTarget } from "@htcoaching/contracts";
+import { act, screen, waitFor } from "@testing-library/react-native";
 import { an, entry, minh, mountPlans, planId, planOf, root, rowLabel, tap, today, type } from "../coachPlanFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
@@ -197,4 +198,49 @@ it("khóa máy khi đang sửa một bài vẫn còn phần vừa nhập của b
   await tap("Lưu nháp");
   expect(await screen.findByText(/^Đã lưu nháp Thân dưới/)).toBeVisible();
   expect(calls).toHaveLength(1);
+});
+
+it("thấy mục tiêu mỗi ngày của khách khi soạn, đặt được ngay tại chỗ và không mất khi khóa máy", async () => {
+  let target: CoachTarget = null;
+  const path = "/coach-wellness-targets/" + an.id;
+  const { calls, leave, enter } = await mountPlans({
+    plans: [draft], read: url => url === path ? ok(target) : undefined,
+    write: ({ path: url, body }) => {
+      if (url !== path) return undefined;
+      target = { version: 1, targets: body.targets, note: "" } as CoachTarget;
+      return ok(target);
+    },
+  });
+  await openDraft();
+  expect(await screen.findByText("Khách chưa có mục tiêu giấc ngủ, nước uống và số bước.")).toBeVisible();
+  await tap("Đặt mục tiêu mỗi ngày của " + an.name);
+  await type("Giấc ngủ (giờ)", "7,5");
+  await type("Nước uống (lít)", "2,75");
+  await leave();
+  await enter();
+  expect(await screen.findByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
+  await type("Số bước", "8000");
+  await tap("Lưu mục tiêu");
+  expect(await screen.findByText("Đã đặt mục tiêu cho khách.")).toBeVisible();
+  expect(await screen.findByText("2,75 lít")).toBeVisible();
+  expect(screen.getByText("7,5 giờ")).toBeVisible();
+  expect(screen.getByText("8.000 bước")).toBeVisible();
+  expect(screen.getByLabelText("Tên giáo án")).toHaveDisplayValue("Thân dưới");
+  expect(calls).toEqual([{ method: "PUT", path, body: {
+    requestId: expect.any(String), expectedVersion: 0, note: "", targets: { sleepHours: 7.5, waterMl: 2750, steps: 8000 },
+  } }]);
+  await tap("Danh sách giáo án");
+  await tap("Danh sách khách");
+  expect(await screen.findByLabelText(/^Xem hồ sơ Đặng Bảo Anh/)).toBeVisible();
+});
+
+it("chưa tải được mục tiêu thì cho tải lại, khách đã chuyển HLV thì ẩn mục tiêu nhưng vẫn mở được giáo án", async () => {
+  let answer = () => fail(503, "UNAVAILABLE", "Bận");
+  await mountPlans({ plans: [draft], read: url => url.startsWith("/coach-wellness-targets/") ? answer() : undefined });
+  await openDraft();
+  expect(await screen.findByText("Chưa tải được mục tiêu của khách.")).toBeVisible();
+  answer = () => fail(404, "COACH_CLIENT_UNAVAILABLE", "Khách hàng không còn trong danh sách.");
+  await tap("Tải lại mục tiêu của khách");
+  await waitFor(() => expect(screen.queryByText("Mục tiêu mỗi ngày")).toBeNull());
+  expect(screen.getByLabelText("Tên giáo án")).toHaveDisplayValue("Thân dưới");
 });

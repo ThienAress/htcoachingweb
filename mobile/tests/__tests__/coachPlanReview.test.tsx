@@ -109,3 +109,29 @@ it("trao đổi với khách ngay trong giáo án", async () => {
   expect(screen.getByLabelText("Viết nhận xét")).toHaveDisplayValue("");
   expect(calls).toEqual([{ method: "POST", path, body: { requestId: expect.any(String), body: "Buổi sau tăng tạ" } }]);
 });
+
+it("lời nhắn đang gõ còn nguyên sau khi khóa máy, gửi lại sau khi mất kết nối dùng đúng mã cũ", async () => {
+  const comments = root + "/" + planId + "/comments";
+  let failures = 1;
+  const { calls, leave, enter } = await mountPlans({ plans: [sent], write: call => {
+    if (call.path !== comments) return undefined;
+    return failures-- > 0 ? Promise.reject(new TypeError("mất mạng")) : ok({
+      id: "9".repeat(24), body: String(call.body.body), actorRole: "trainer", isMine: true, status: "visible",
+      createdAt: "2026-12-01T03:00:00.000Z", editedAt: null,
+    });
+  } });
+  await openSent();
+  await type("Viết nhận xét", "Nhớ giữ lưng thẳng");
+  await tap("Gửi nhận xét");
+  expect(await screen.findByText(/Kiểm tra Wi-Fi/)).toBeVisible();
+  await leave();
+  await enter();
+  expect(await screen.findByLabelText("Viết nhận xét")).toHaveDisplayValue("Nhớ giữ lưng thẳng");
+  await tap("Gửi nhận xét");
+  await waitFor(() => expect(screen.getByLabelText("Viết nhận xét")).toHaveDisplayValue(""));
+  expect(calls).toHaveLength(2);
+  expect(calls[1]).toEqual(calls[0]);
+  await leave();
+  await enter();
+  expect(await screen.findByLabelText("Viết nhận xét")).toHaveDisplayValue("");
+});

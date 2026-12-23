@@ -39,6 +39,9 @@ Gửi cần ít nhất một bài. Hoàn thành cần lý do cho mọi bài có 
 
 ## Trên app
 
+- Khi soạn hoặc chấm, app hiện mục tiêu ngủ, nước và số bước hiện tại của khách như web (`PlanTarget`), sửa được ngay tại chỗ
+  bằng cùng bảng mục tiêu trong hồ sơ khách. Khách đã chuyển HLV thì chỉ ẩn phần này, giáo án vẫn mở được.
+- Lời nhắn HLV đang gõ dở được giữ theo từng cuộc trao đổi trong bộ nhớ của phiên đăng nhập (`KeptDraft`), gửi xong thì xóa.
 - Bản đang soạn hoặc đang chấm nằm trong bộ nhớ của phiên đăng nhập (`PlanWorkProvider`), nên nghe điện thoại, khóa máy
   hoặc mất mạng giữa chừng không mất. Không ghi xuống máy. Đăng xuất, đổi tài khoản hoặc đóng app thì mất.
 - Mất mạng chỉ khóa nút lưu và gửi. Rời màn khi còn thay đổi thì hỏi lại.

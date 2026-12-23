@@ -1,5 +1,5 @@
 import type { CoachLesson, DailyHabit } from "@htcoaching/contracts";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type SetStateAction } from "react";
 import type { PlanEntry } from "../workouts/planner";
 import type { SelectedClient } from "./ClientProfile";
 import type { OnlineExercise } from "./onlineWork";
@@ -19,7 +19,11 @@ type Kept<N extends Name = Name> = {
   /** Mã của lần gửi trước, để gửi lại sau khi mở app không tạo thêm một bản. */
   attempt: { current: unknown };
 };
-type Store = { form?: Kept; setForm: (change: (form?: Kept) => Kept | undefined) => void };
+type Store = {
+  form?: Kept; setForm: (change: (form?: Kept) => Kept | undefined) => void;
+  /** Lời nhắn đang gõ dở, theo từng cuộc trao đổi. */
+  drafts: Map<string, Map<string, unknown>>;
+};
 const FormWorkContext = createContext<Store | null>(null);
 const Values = createContext<Map<string, unknown> | null>(null);
 
@@ -29,7 +33,8 @@ const Values = createContext<Map<string, unknown> | null>(null);
  */
 export function FormWorkProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<Kept>();
-  return <FormWorkContext.Provider value={{ form, setForm }}>{children}</FormWorkContext.Provider>;
+  const [drafts] = useState(() => new Map<string, Map<string, unknown>>());
+  return <FormWorkContext.Provider value={{ form, setForm, drafts }}>{children}</FormWorkContext.Provider>;
 }
 
 function useStore() {
@@ -62,11 +67,23 @@ export function KeptForm({ name, children }: { name: Name; children: ReactNode }
   return <Values.Provider value={form?.name === name ? form.values : null}>{children}</Values.Provider>;
 }
 
-/** Như `useState`, nhưng bên trong `KeptForm` thì giá trị còn nguyên khi bảng được mở lại. */
+/** Giữ lời nhắn đang gõ của một cuộc trao đổi, để đóng màn rồi mở lại vẫn còn. Đổi `id` thì đặt `key` theo. */
+export function KeptDraft({ id, children }: { id: string; children: ReactNode }) {
+  const { drafts } = useStore();
+  const [values] = useState(() => drafts.get(id) ?? new Map<string, unknown>());
+  useEffect(() => { drafts.set(id, values); }, [drafts, id, values]);
+  return <Values.Provider value={values}>{children}</Values.Provider>;
+}
+
+/** Như `useState`, nhưng bên trong `KeptForm` hoặc `KeptDraft` thì giá trị còn nguyên khi mở lại. */
 export function useKept<T>(key: string, initial: T | (() => T)) {
   const values = useContext(Values);
-  const state = useState<T>(() => values?.has(key) ? values.get(key) as T : initial instanceof Function ? initial() : initial);
-  const value = state[0];
+  const [value, setValue] = useState<T>(() => values?.has(key) ? values.get(key) as T : initial instanceof Function ? initial() : initial);
   useEffect(() => { values?.set(key, value); }, [values, key, value]);
-  return state;
+  const change = useCallback((next: SetStateAction<T>) => {
+    // Gửi xong khi màn đã đóng thì vẫn phải xóa phần đang giữ.
+    if (!(next instanceof Function)) values?.set(key, next);
+    setValue(next);
+  }, [values, key]);
+  return [value, change] as const;
 }
