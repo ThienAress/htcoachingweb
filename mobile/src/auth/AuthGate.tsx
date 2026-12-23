@@ -7,6 +7,7 @@ import { userMessage } from "../api/client";
 import { MeasureWorkProvider } from "../coach/measureWork";
 import { OnlineWorkProvider } from "../coach/onlineWork";
 import { PlanWorkProvider } from "../coach/planWork";
+import { AssessWorkProvider } from "../selfAssessment/work";
 import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
 import { Action, Loading, Notice, Page } from "../ui/controls";
@@ -122,7 +123,9 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
       profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
     }}>
       <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
-        <PlanWorkProvider><MeasureWorkProvider><OnlineWorkProvider>{children}</OnlineWorkProvider></MeasureWorkProvider></PlanWorkProvider>
+        <PlanWorkProvider><MeasureWorkProvider><OnlineWorkProvider>
+          <AssessWorkProvider>{children}</AssessWorkProvider>
+        </OnlineWorkProvider></MeasureWorkProvider></PlanWorkProvider>
       </CatalogContext.Provider>
     </MemberContext.Provider>
   );

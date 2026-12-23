@@ -2,6 +2,7 @@ import type { CoachingComment, MealDay, Today, Training } from "@htcoaching/cont
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import BookOpen from "lucide-react-native/icons/book-open";
+import ClipboardCheck from "lucide-react-native/icons/clipboard-check";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
 import MessageCircle from "lucide-react-native/icons/message-circle";
 import ScanLine from "lucide-react-native/icons/scan-line";
@@ -134,6 +135,12 @@ export function Overview({ day }: { day: Today }) {
         <Notice>Một phần dữ liệu đang tạm gián đoạn. Bạn có thể kéo xuống để thử lại.</Notice>}
       <Tasks day={day} />
       <Shortcuts progress />
+      {self && (
+        <Sheet>
+          <ListRow title="Đánh giá bản thân" hint="Tự kiểm tra thể lực, nhận gợi ý tập và ăn"
+            leading={<ClipboardCheck size={24} color={c.primary} />} onPress={() => router.push("/self-assessment")} />
+        </Sheet>
+      )}
       {schedule && !self ? (
         <View style={layout.stack}>
           <Text style={type.title} accessibilityRole="header">Buổi tiếp theo</Text>

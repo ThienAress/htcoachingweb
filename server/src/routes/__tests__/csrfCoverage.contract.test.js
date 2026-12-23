@@ -313,6 +313,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/notifications/:notificationId/read", "bearer"],
       ["post", "/notifications/read-all", "bearer"],
       ["post", "/saved-meal-plans", "bearer"],
+      ["post", "/self-assessments/:id/submit", "bearer"],
       ["post", "/training-bookings", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/corrections", "bearer"],
       ["post", "/weekly-checkins/:weekStartDateKey/submit", "bearer"],
@@ -337,6 +338,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/push-devices/current", "bearer"],
       ["put", "/recipe-bookmarks/:id", "bearer"],
       ["put", "/recipes/:recipeId/reviews/me", "bearer"],
+      ["put", "/self-assessments/me/draft", "bearer"],
       ["put", "/training-bookings/:id", "bearer"],
       ["put", "/weekly-checkins/:weekStartDateKey", "bearer"],
     ]);
