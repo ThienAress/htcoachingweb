@@ -20,6 +20,7 @@ import { useClientRead } from "./clientQueries";
 import { CoachingSummary, JournalSummary, ProgressSummary } from "./ClientSections";
 import { Meals } from "./MealDetail";
 import { lostAccess } from "./mealAccess";
+import { useMeasureWork } from "./measureWork";
 import { TargetSheet } from "./TargetSheet";
 
 const sections = [
@@ -117,9 +118,12 @@ function Overview({ client, close, backLabel, openPlans, onEdit, section, setSec
 export function ClientProfile(props: Props) {
   const today = useVietnamToday();
   const [date, setDate] = useState<string>();
-  const [section, setSection] = useState<Section>(props.initial ?? "nutrition");
-  const [measurements, setMeasurements] = useState(false);
-  if (measurements) return <ClientAssessments clientId={props.client.id} close={() => setMeasurements(false)} />;
+  const { work } = useMeasureWork();
+  // Phiếu đo đang nhập dở thì mở lại đúng chỗ đó.
+  const measuring = work?.client.id === props.client.id;
+  const [section, setSection] = useState<Section>(props.initial ?? (measuring ? "progress" : "nutrition"));
+  const [measurements, setMeasurements] = useState(measuring);
+  if (measurements) return <ClientAssessments client={props.client} onEdit={props.onEdit} close={() => setMeasurements(false)} />;
   return (
     <Overview {...props} section={section} setSection={setSection} openMeasurements={() => setMeasurements(true)}
       dateKey={date ?? today} setDate={value => setDate(value === today ? undefined : value)} today={today} />

@@ -12,11 +12,11 @@ import { getMyWeeklyCheckin, listWeeklyCheckinRevisions } from "./weeklyCheckinR
 const measurements = Object.keys(weeklyMeasurements.shape);
 const measurementPaths = new Map(measurements.map(key => ["body." + key, key]));
 
-export const reportingCalendar = (now = new Date()) => {
+export const reportingCalendar = (now = new Date(), monthsBack = 3) => {
   const today = getVietnamDateKey(now);
   const periods = [];
   let cursor = today;
-  for (let offset = 0; offset <= 3; offset++) {
+  for (let offset = 0; offset <= monthsBack; offset++) {
     const month = getMonthWeekPeriods(cursor);
     periods.unshift(...month);
     cursor = addDaysToDateKey(month[0].rangeStartDateKey, -1);

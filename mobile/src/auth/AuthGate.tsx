@@ -4,6 +4,7 @@ import Monitor from "lucide-react-native/icons/monitor";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
+import { MeasureWorkProvider } from "../coach/measureWork";
 import { PlanWorkProvider } from "../coach/planWork";
 import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
@@ -120,7 +121,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
       profile, session, mode, canDelete, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled, switchMode,
     }}>
       <CatalogContext.Provider value={{ mode, cacheKey: profile.id, workouts: session.workouts, nutrition: session.nutrition }}>
-        <PlanWorkProvider>{children}</PlanWorkProvider>
+        <PlanWorkProvider><MeasureWorkProvider>{children}</MeasureWorkProvider></PlanWorkProvider>
       </CatalogContext.Provider>
     </MemberContext.Provider>
   );
