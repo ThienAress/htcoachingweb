@@ -26,10 +26,11 @@ function ExercisePhoto({ id }: { id?: string }) {
 
 function EntryText({ item, customer }: { item: Entry; customer: boolean }) {
   const c = useTheme();
+  const unitSpace = customer ? "\u00a0" : " ";
   const measures = [
-    item.sets && item.sets + " sets", item.reps && item.reps + " reps",
-    item.tempo && "Nhịp " + item.tempo, item.duration,
-    item.rpe && "RPE " + item.rpe, item.rir && "RIR " + item.rir,
+    item.sets && item.sets + unitSpace + "sets", item.reps && item.reps + unitSpace + "reps",
+    item.tempo && "Nhịp" + unitSpace + item.tempo, item.duration,
+    item.rpe && "RPE" + unitSpace + item.rpe, item.rir && "RIR" + unitSpace + item.rir,
   ].filter(Boolean).join(" · ");
   const results = [
     !customer && marks[item.assessment], item.setsAssessment && "Sets – " + marks[item.setsAssessment],
@@ -40,7 +41,7 @@ function EntryText({ item, customer }: { item: Entry; customer: boolean }) {
     <>
       <Text style={customer ? type.label : type.heading}>{item.name}</Text>
       {!!measures && (
-        <Text style={customer ? [type.title, styles.measures, { color: c.primary }] : layout.accent}>{measures}</Text>
+        <Text style={customer ? [type.title, styles.measures, { color: c.pressed }] : layout.accent}>{measures}</Text>
       )}
       {!!item.coachingTips && <Text style={customer ? type.small : type.body}>{item.coachingTips}</Text>}
       {!!item.maxWeight && <Text style={type.body}>Mức tạ cao nhất · {item.maxWeight}</Text>}
