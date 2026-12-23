@@ -124,14 +124,14 @@ export async function listCoachSchedules(actor, query) {
   const filter = { ...upcomingTrainerFilter(actor.id), clientId: { $in: [...names.keys()] } };
   const [total, schedules] = await Promise.all([
     TrainingSchedule.countDocuments(filter),
-    upcomingTrainerSchedules(filter).select("clientId occurrenceDateKey startAt dayOfWeek startTime endTime exerciseType notes")
+    upcomingTrainerSchedules(filter).select("clientId occurrenceDateKey startAt dayOfWeek startTime endTime exerciseType notes revision")
       .skip((page - 1) * limit).limit(limit).lean(),
   ]);
   const items = schedules.map(item => ({
     id: String(item._id), client: clientView(item.clientId, names.get(String(item.clientId))),
     dateKey: item.occurrenceDateKey || (item.startAt ? getVietnamDateKey(item.startAt) : null),
     dayOfWeek: item.dayOfWeek, startTime: item.startTime, endTime: item.endTime,
-    exerciseType: item.exerciseType, notes: item.notes || "",
+    exerciseType: item.exerciseType, notes: item.notes || "", revision: item.revision ?? 0,
   }));
   return { page, limit, total, items };
 }

@@ -45,7 +45,7 @@ const detail: CoachClientOverview = {
 const plan = { id, dateKey: today, trainerName: "An", status: "published", title: "Chân", exerciseCount: 1 };
 const page = { total: 1, limit: 20, page: 1 };
 const photo = path + "/photos/" + photoId + "/url?journalId=" + id;
-const lesson = { client, id, dateKey: null, dayOfWeek: 0, startTime: "08:00", endTime: "09:00", exerciseType: "Strength", notes: "" };
+const lesson = { client, id, dateKey: null, dayOfWeek: 0, startTime: "08:00", endTime: "09:00", exerciseType: "Strength", notes: "", revision: 0 };
 
 async function mount(override?: (url: string) => Response | Promise<Response> | undefined) {
   const context = coachMember({ ...trainer, clientsEnabled: true });

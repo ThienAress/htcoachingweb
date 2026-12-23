@@ -1,5 +1,7 @@
 import type { CoachClient, CoachLesson } from "@htcoaching/contracts";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
+import Pencil from "lucide-react-native/icons/pencil";
+import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
@@ -19,10 +21,9 @@ import { useVietnamToday } from "../ui/useVietnamToday";
 import { displayDay, exerciseType } from "../workouts/labels";
 import { ClientProfile, type SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
+import { LessonForm } from "./LessonForm";
+import { searchKey } from "./searchKey";
 import { dayHeading, weekdays } from "./time";
-
-const searchKey = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-  .replace(/đ/g, "d").trim().replace(/\s+/g, " ");
 
 type OpenClient = (client: SelectedClient) => void;
 
@@ -37,16 +38,23 @@ function byDay(items: CoachLesson[], today: string) {
   return days;
 }
 
-type ScheduleProps = { page: number; setPage: (page: number) => void; open: OpenClient; close: () => void };
+type ScheduleProps = {
+  page: number; setPage: (page: number) => void; open: OpenClient; close: () => void;
+  message?: string; edit: (lesson?: CoachLesson) => void;
+};
 
-function Schedule({ page, setPage, open, close }: ScheduleProps) {
+function Schedule({ page, setPage, open, close, message, edit }: ScheduleProps) {
   const { session } = useMember();
+  const c = useTheme();
   const today = useVietnamToday();
   const query = useClientRead(["schedule", page], () => session.coachClients.schedules(page));
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}>
-      <Header title="Lịch dạy" backLabel="Danh sách khách" onBack={close} />
+      <Header title="Lịch dạy" backLabel="Danh sách khách" onBack={close} style={{ flexWrap: "wrap", paddingRight: 20 }} actions={(
+        <Action small tone="primary" label="Đặt buổi" icon={<Plus size={18} color={c.onPrimary} />} onPress={() => edit()} />
+      )} />
       <View style={styles.body}>
+        {!!message && <Notice success>{message}</Notice>}
         <QueryContent query={query} loading="Đang tải lịch dạy…">
           {({ items, total, limit }) => (
             <>
@@ -58,12 +66,21 @@ function Schedule({ page, setPage, open, close }: ScheduleProps) {
                     {lessons.map((lesson, index) => {
                       const activity = lesson.exerciseType === "Strength" ? "Tập sức mạnh" : exerciseType(lesson.exerciseType);
                       return (
-                        <ListRow key={lesson.id} divider={index > 0} title={lesson.client.name}
-                          label={"Xem hồ sơ " + lesson.client.name} leading={<Avatar name={lesson.client.name} />}
-                          hint={[lesson.startTime + " đến " + lesson.endTime, activity].filter(Boolean).join(", ")}
-                          onPress={() => open(lesson.client)}>
-                          {!!lesson.notes && <Text style={type.small}>{lesson.notes}</Text>}
-                        </ListRow>
+                        <View key={lesson.id} style={styles.lesson}>
+                          {index > 0 && <View style={[styles.rule, { backgroundColor: c.border }]} />}
+                          <View style={{ flex: 1 }}>
+                            <ListRow title={lesson.client.name} trailing={<></>}
+                              label={"Xem hồ sơ " + lesson.client.name} leading={<Avatar name={lesson.client.name} />}
+                              hint={[lesson.startTime + " đến " + lesson.endTime, activity].filter(Boolean).join(", ")}
+                              onPress={() => open(lesson.client)}>
+                              {!!lesson.notes && <Text style={type.small}>{lesson.notes}</Text>}
+                            </ListRow>
+                          </View>
+                          <IconButton label={"Đổi hoặc hủy buổi " + lesson.startTime + " của " + lesson.client.name} soft
+                            disabled={query.isFetching} onPress={() => edit(lesson)}>
+                            <Pencil size={20} color={c.text} />
+                          </IconButton>
+                        </View>
                       );
                     })}
                   </Sheet>
@@ -145,7 +162,16 @@ export function CoachClients() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [client, select] = useState<SelectedClient>();
+  const [form, setForm] = useState<{ lesson?: CoachLesson }>();
+  const [message, setMessage] = useState<string>();
   if (!clientsEnabled) return null;
+  // Form đang nhập dở được giữ khi mất mạng, chỉ khóa nút lưu.
+  if (form) return (
+    <LessonForm lesson={form.lesson} close={saved => {
+      setForm(undefined);
+      setMessage(saved);
+    }} />
+  );
   if (offline) return (
     <Page tab edge>
       <Header title="Khách của tôi" back={false} />
@@ -155,7 +181,17 @@ export function CoachClients() {
   if (client) return (
     <ClientProfile client={client} close={() => select(undefined)} backLabel={page ? "Lịch dạy" : "Danh sách khách"} />
   );
-  if (page) return <Schedule key={page} page={page} setPage={setPage} open={select} close={() => setPage(0)} />;
+  function leave(next: number) {
+    setMessage(undefined);
+    setPage(next);
+  }
+  if (page) return (
+    <Schedule key={page} page={page} setPage={leave} open={select} close={() => leave(0)} message={message}
+      edit={lesson => {
+        setMessage(undefined);
+        setForm({ lesson });
+      }} />
+  );
   return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)} />;
 }
 
@@ -165,6 +201,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, width: "100%", maxWidth: size.content, alignSelf: "center", paddingHorizontal: 16 },
   header: { paddingHorizontal: 4, flexWrap: "wrap" },
   search: { gap: 12, paddingBottom: 16, paddingHorizontal: 4 },
+  lesson: { flexDirection: "row", alignItems: "center", paddingRight: 12 },
+  rule: { position: "absolute", top: 0, left: 16, right: 16, height: 1 },
   first: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
 });

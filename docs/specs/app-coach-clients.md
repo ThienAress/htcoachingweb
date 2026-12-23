@@ -1,8 +1,9 @@
 # Khách của tôi và lịch dạy trên app
 
 HLV có thể tìm khách theo tên, xem hồ sơ theo ngày Việt Nam và mở hồ sơ ngay từ buổi
-dạy sắp tới. Mọi thao tác trong mục này chỉ đọc. Các thay đổi kế hoạch, mục tiêu và
-phân công vẫn thực hiện ở trang HLV trên web.
+dạy sắp tới. Hồ sơ khách chỉ đọc. Từ 23/12/2026 HLV đặt, đổi và hủy được buổi dạy trên app
+như trang Lịch tập khách hàng của web (xem mục "Đặt, đổi và hủy buổi dạy"). Các thay đổi
+giáo án, mục tiêu và phân công vẫn thực hiện ở trang HLV trên web.
 
 ## Bật thử và thu hồi quyền
 
@@ -36,6 +37,25 @@ Khi nhật ký hoặc huấn luyện lỗi nguồn, trả 503 để app cho th�
 | `/coach-clients/:clientId/body-assessments` | Trang và giới hạn | Các lần đo đã công bố để xem và đối chiếu |
 | `/coach-schedules` | Trang và giới hạn | Buổi sắp dạy của chính HLV với khách còn thuộc phạm vi. Lịch cũ dùng thứ trong tuần, 0 là thứ hai |
 
+## Đặt, đổi và hủy buổi dạy
+
+| Đường dẫn | Đầu vào | Kết quả |
+| --- | --- | --- |
+| GET `/coach-schedules/busy-times` | `busyTimesQuery` | Khoảng giờ bận của chính HLV trong ngày, không kèm tên khách |
+| POST `/coach-schedules` | `coachScheduleRequest` | `bookingResponse`, mới 201, lặp 200 |
+| PUT `/coach-schedules/:id` | `coachScheduleEditRequest` | `bookingResponse` |
+| DELETE `/coach-schedules/:id` | `bookingCancelRequest` | `bookingResponse` |
+
+- Dùng lại `trainingScheduleCommand.service` của web với `source: "trainer"`: giao dịch, khóa ô 15 phút,
+  mỗi khách một buổi mỗi ngày, phiên bản `revision`, mã `clientRequestId` chống bấm hai lần và nhật ký kiểm toán.
+- HLV chọn thời lượng từ 15 phút đến 4 giờ, trong 56 ngày tới, đổi được khách, và không bị giới hạn 24 giờ như khách.
+  Loại bài gồm năm loại của web hoặc tự nhập tối đa 50 ký tự. Màu trên lịch web lấy theo loại bài khi tạo, app không gửi màu.
+- Cùng cổng cờ với danh sách khách, giới hạn `v1WriteLimiter` cộng `scheduleMutationLimiter`.
+- Buổi của HLV khác và mã không tồn tại cùng trả 404 `SCHEDULE_NOT_FOUND`. Khách ngoài phạm vi, hết buổi, xung đột
+  phân công hoặc chính HLV trả 404 `COACH_CLIENT_UNAVAILABLE`. Trùng giờ hoặc trùng ngày trả 409 `COACH_SCHEDULE_CONFLICT`.
+- App không có "Hủy tất cả lịch" và không gửi thông báo cho khách khi HLV đổi lịch, web cũng chưa gửi.
+- Form giữ nội dung khi mất mạng và chỉ khóa nút lưu. Rời form khi đã nhập thì hỏi lại.
+
 ## Ma trận tác động
 
 | Khu vực | Nguồn và giới hạn | Kiểm chứng |
@@ -45,6 +65,7 @@ Khi nhật ký hoặc huấn luyện lỗi nguồn, trả 503 để app cho th�
 | Dữ liệu cá nhân | DTO khách chỉ có ID và tên, thay tên giống thông tin liên hệ bằng “Khách hàng”. `getTrainerClientOverview` dùng audit đọc hồ sơ web. Cờ nội bộ lấy phản hồi văn bản chỉ gắn với đúng HLV của buổi | `coachClients.integration` kiểm danh sách trường, ghi chú riêng, dữ liệu nháp, phản hồi thuộc HLV trước và lỗi nguồn |
 | Nhật ký và sức khỏe | Chỉ ngày đã gửi, gồm giấc ngủ, lượng nước, số bước, năng lượng, cảm giác đói, căng thẳng, đau mỏi và mức đau. Ghi chú chung tách riêng. Thói quen do HLV này giao hoặc khách chia sẻ | Kiểm đủ tám chỉ số trên ngày và lịch sử. Loại vùng đau, ghi chú riêng và thói quen riêng tư |
 | Bữa ăn và ảnh | `coachNutrition` lấy bữa đã ăn trong phần dinh dưỡng đã nộp độc lập. `requireCoachMeal` và `getMealPhotoUrl` kiểm báo cáo, ảnh, bữa và khách | Bộ ký giả kiểm đổi khách và thu hồi trước khi ký lại. Ảnh dùng bộ nhớ tạm, làm mới sau 270 giây khi xem lớn |
+| Đặt lịch dạy | Producer: form HLV trên app và web, form khách. Consumer: lịch tuần của khách, giờ bận, nhắc lịch, lịch web của HLV | `coachSchedules.integration` kiểm quyền, IDOR, phát lại, bản cũ, trùng giờ và trùng ngày. Jest `coachLessons` kiểm form ở mọi khổ màn |
 | Tiến trình và giáo án | Dùng chung `progressView`, `assessmentsView`, `customerWorkoutPlans` có điều kiện HLV và `upcomingTrainerFilter` | Kiểm bản đã công bố, giáo án khác HLV, buổi đã huỷ và lịch cũ. Lịch có cùng thời điểm dùng ID để phân trang ổn định |
 | Điện thoại | `FlatList`, tìm tên có dấu hoặc không dấu, kéo tải lại, phân trang, chuyển ngày và chọn khoảng. Tháo màn khi rời tab hoặc chạy nền. Dữ liệu chỉ trong phiên, thời gian giữ sau khi rời màn là 0 | Jest `coachClients`, `coachRouter`, `coachMeals` kiểm 360/390/420 px, khởi động riêng, trạng thái tải, rỗng, thử lại, mất mạng và thu hồi |
 
@@ -59,6 +80,7 @@ và mở hồ sơ bằng tài khoản vừa bị thu quyền.
 
 - Chốt danh sách HLV pilot. Hiện mặc định tắt, phụ thuộc cổng Hôm nay, giới hạn ở HLV
   được cấp quyền và loại quản trị viên theo phạm vi đã giao.
+- Có cần báo cho khách khi HLV đặt, đổi hoặc hủy buổi hay không. Hiện app nhắc HLV tự nhắn.
 - Chốt nhu cầu mở rộng lịch quá khứ hoặc xem video phản hồi. Hiện app hiển thị lịch
   sắp dạy như web, phần huấn luyện theo ngày dùng chữ và các chỉ số. Ảnh bữa ăn
   dùng cơ chế ký của gói 6. Hồ sơ yêu cầu kết nối mạng.

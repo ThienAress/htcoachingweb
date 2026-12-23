@@ -40,6 +40,10 @@ const expected = {
   "GET /coach-clients/:clientId/workout-plans/:planId": "bearer",
   "GET /coach-clients/:clientId/body-assessments": "bearer",
   "GET /coach-schedules": "bearer",
+  "GET /coach-schedules/busy-times": "bearer",
+  "POST /coach-schedules": "bearer",
+  "PUT /coach-schedules/:id": "bearer",
+  "DELETE /coach-schedules/:id": "bearer",
   "POST /ai-conversations/:id/reports": "bearer",
   "GET /ai-chat-capabilities": "bearer",
   "GET /ai-conversations": "bearer",
@@ -200,10 +204,13 @@ describe("chính sách route v1", () => {
       } else if (["/workout-plans", "/training-bookings", "/exercises"].some(prefix => route.path.startsWith(prefix))) {
         expect(handlers).toContain(method === "GET" ? v1IpLimiter : scheduleMutationLimiter);
       }
-      if (route.path.startsWith("/coach-clients") || route.path === "/coach-schedules") {
-        expect(method).toBe("GET");
+      if (route.path.startsWith("/coach-clients") || route.path.startsWith("/coach-schedules")) {
+        if (route.path.startsWith("/coach-clients")) expect(method).toBe("GET");
         expect(handlers).toContain(v1IpLimiter);
         expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (method !== "GET") {
+          expect(handlers.indexOf(scheduleMutationLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
+        }
       }
       if (route.path.startsWith("/coach-meals")) {
         const limiter = method === "GET" ? v1IpLimiter :

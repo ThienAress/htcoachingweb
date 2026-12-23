@@ -43,7 +43,7 @@ export function startError(day: string, time: string, now: number) {
   if (start > now + 56 * 86_400_000) return "Hãy chọn giờ trong 56 ngày tới.";
 }
 
-export function timeError(slot: Slot, times: Interval[], now = Date.now()) {
+export function timeError(slot: Slot, times: Interval[], now = Date.now(), coach = false) {
   const quarter = /^([01]\d|2[0-3]):(00|15|30|45)$/;
   if (!quarter.test(slot.startTime) || !quarter.test(slot.endTime)) return "Chọn giờ theo bước 15 phút, ví dụ 18:15.";
   const length = duration(slot);
@@ -52,6 +52,6 @@ export function timeError(slot: Slot, times: Interval[], now = Date.now()) {
   const error = startError(slot.occurrenceDateKey, slot.startTime, now);
   if (error) return error;
   const overlap = conflict(times, minutes(slot.startTime), length);
-  if (overlap) return "HLV bận từ " + overlap.startTime + " đến " + overlap.endTime +
-    ". Bạn chọn giờ khác nhé.";
+  if (overlap) return (coach ? "Bạn đã có lịch từ " : "HLV bận từ ") + overlap.startTime + " đến " + overlap.endTime +
+    (coach ? ". Hãy chọn giờ khác." : ". Bạn chọn giờ khác nhé.");
 }

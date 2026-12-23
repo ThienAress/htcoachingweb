@@ -14,7 +14,8 @@ import { dayLabel, weekLabel } from "./bookingTime";
 import { monday } from "./labels";
 import { Text } from "../ui/Text";
 
-type Props = { day: string; today: string; onPick: (date: string) => void; disabled: boolean };
+/** `coach`: HLV đặt cho khách, nên không có chấm "ngày bạn đã có buổi tập". */
+type Props = { day: string; today: string; onPick: (date: string) => void; disabled: boolean; coach?: boolean };
 
 function monthAfter(first: string, delta: number) {
   const date = new Date(first + "T00:00:00Z");
@@ -38,7 +39,7 @@ function useBookedDays(starts: string[]) {
   return new Set(queries.flatMap(query => readable(query)?.items.map(item => item.occurrenceDateKey) ?? []));
 }
 
-export const BookingDays = memo(function BookingDays({ day, today, onPick, disabled }: Props) {
+export const BookingDays = memo(function BookingDays({ day, today, onPick, disabled, coach }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const c = useTheme();
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -57,7 +58,7 @@ export const BookingDays = memo(function BookingDays({ day, today, onPick, disab
   const dates = month && next
     ? Array.from({ length: Number(shiftDateKey(next, -1).slice(-2)) }, (_, i) => shiftDateKey(month, i)) : [];
   for (const date of dates) if (date >= today && date <= last) starts.add(monday(date));
-  const booked = useBookedDays([...starts]);
+  const booked = useBookedDays(coach ? [] : [...starts]);
   const columns = Math.min(7, Math.max(2, Math.floor((Math.min(width, size.content) - 40) / (48 * fontScale))));
   const cell = (Math.min(width, size.content) - 40) / columns;
   const selected = days.indexOf(day);
@@ -110,10 +111,12 @@ export const BookingDays = memo(function BookingDays({ day, today, onPick, disab
           );
         })}
       </ScrollView>
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 8 }}>
-        <View style={{ backgroundColor: c.brand, width: 7, height: 7, borderRadius: 4 }} />
-        <Text style={[type.small, { flex: 1 }]}>Ngày bạn đã có buổi tập</Text>
-      </View>
+      {!coach && (
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 8 }}>
+          <View style={{ backgroundColor: c.brand, width: 7, height: 7, borderRadius: 4 }} />
+          <Text style={[type.small, { flex: 1 }]}>Ngày bạn đã có buổi tập</Text>
+        </View>
+      )}
       {month && next && (
         <BottomSheet label="Chọn ngày tập" close={() => setMonth(undefined)} backdropColor={c.shade}>
           <View style={styles.line}>
@@ -154,7 +157,9 @@ export const BookingDays = memo(function BookingDays({ day, today, onPick, disab
               );
             })}
           </View>
-          <Text style={[type.small, { marginTop: -2 }]}>Đặt được tới {dayLabel(last)}. Chấm cam là ngày bạn đã có buổi tập.</Text>
+          <Text style={[type.small, { marginTop: -2 }]}>
+            Đặt được tới {dayLabel(last)}.{!coach && " Chấm cam là ngày bạn đã có buổi tập."}
+          </Text>
         </BottomSheet>
       )}
     </View>
