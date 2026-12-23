@@ -1,6 +1,7 @@
 import type { DailyHabit, HabitCreateRequest } from "@htcoaching/contracts";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { useKept } from "../coach/formWork";
 import { type } from "../theme";
 import { Action } from "../ui/controls";
 import { Chip, Input, Toggle } from "../ui/Inputs";
@@ -33,11 +34,11 @@ export function HabitEditor({
   habit, dateKey, self, disabled, busy, save, reset, cancel, heading = habit ? "Sửa thói quen" : "Thói quen mới",
   action = habit ? "Cập nhật thói quen" : "Tạo thói quen", blocked, children,
 }: Props) {
-  const [title, setTitle] = useState(habit?.title ?? "");
-  const [description, setDescription] = useState(habit?.description ?? "");
-  const [category, setCategory] = useState<Definition["category"]>(habit?.category ?? "recovery");
-  const [shared, setShared] = useState(habit?.visibility === "shared");
-  const [selected, setSelected] = useState(habit?.schedule.daysOfWeek ?? days.map((_, index) => index));
+  const [title, setTitle] = useKept("title", habit?.title ?? "");
+  const [description, setDescription] = useKept("description", habit?.description ?? "");
+  const [category, setCategory] = useKept<Definition["category"]>("category", habit?.category ?? "recovery");
+  const [shared, setShared] = useKept("shared", habit?.visibility === "shared");
+  const [selected, setSelected] = useKept("days", habit?.schedule.daysOfWeek ?? days.map((_, index) => index));
   function toggle(index: number) {
     reset();
     setSelected(current => current.includes(index) ? current.filter(day => day !== index) : [...current, index].sort());

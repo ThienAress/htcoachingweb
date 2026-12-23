@@ -15,6 +15,7 @@ import { useOffline } from "../ui/useOffline";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
 import { ConfirmSheet } from "./ConfirmSheet";
+import { KeptForm, useKeptForm } from "./formWork";
 import { HabitSheet, type HabitInput } from "./HabitSheet";
 import { useMealAccessError } from "./mealAccess";
 import { weekdays, weekRange } from "./time";
@@ -59,7 +60,8 @@ export function ClientHabits({ client, dateKey, today, onEdit }: Props) {
   const offline = useOffline();
   const key = ["coach-clients", profile.id, client.id];
   const query = useClientRead([client.id, "habits", dateKey], () => coachGoals.habits(client.id, dateKey));
-  const [panel, setPanel] = useState<{ habit?: DailyHabit; removing?: boolean }>();
+  const form = useKeptForm("habit");
+  const panel = form.opened;
   const [message, setMessage] = useState<string>();
   const editing = !!panel;
   useEffect(() => {
@@ -71,15 +73,16 @@ export function ClientHabits({ client, dateKey, today, onEdit }: Props) {
     return habit ? coachGoals.editHabit(habit.id, { ...input, requestId, expectedVersion: habit.version })
       : coachGoals.createHabit({ ...input, requestId, clientId: client.id });
   }, (_, { habit, input }) => {
-    setPanel(undefined);
+    form.close();
     setMessage(!input ? "Đã xóa thói quen của khách." : habit ? "Đã cập nhật thói quen cho khách." : "Đã giao thói quen cho khách.");
     void cache.invalidateQueries({ queryKey: key });
-  });
+  }, form.attempt);
   useMealAccessError(write.error, undefined, client.id);
-  function open(next?: typeof panel) {
+  function open(next?: Pick<NonNullable<typeof panel>, "habit" | "removing">) {
     write.reset();
     setMessage(undefined);
-    setPanel(next);
+    if (next) form.open({ ...next, client, day: dateKey === today ? undefined : dateKey });
+    else form.close();
   }
   function reload() {
     open();
@@ -99,9 +102,11 @@ export function ClientHabits({ client, dateKey, today, onEdit }: Props) {
         ) : <Text style={type.body}>Chưa có thói quen được giao hoặc chia sẻ.</Text>}
       </QueryContent>
       {panel && !panel.removing && (
-        <HabitSheet habit={panel.habit} today={today} busy={write.pending} offline={offline} reset={write.reset} close={() => open()}
-          failure={write.error && <SaveFailure error={write.error} retry={write.retry} reload={reload} />}
-          save={input => write.run({ habit: panel.habit, input })} remove={() => open({ ...panel, removing: true })} />
+        <KeptForm name="habit">
+          <HabitSheet habit={panel.habit} today={today} busy={write.pending} offline={offline} reset={write.reset} close={() => open()}
+            failure={write.error && <SaveFailure error={write.error} retry={write.retry} reload={reload} />}
+            save={input => write.run({ habit: panel.habit, input })} remove={() => open({ habit: panel.habit, removing: true })} />
+        </KeptForm>
       )}
       {panel?.removing && panel.habit && (
         <ConfirmSheet danger title={"Xóa “" + panel.habit.title + "”?"} confirm="Xóa" cancel="Giữ lại" disabled={offline}

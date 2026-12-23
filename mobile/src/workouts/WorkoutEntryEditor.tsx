@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions,
 } from "react-native";
+import { useKept } from "../coach/formWork";
 import { ConfirmBox } from "../nutrition/ConfirmBox";
 import { font, size, type, useTheme } from "../theme";
 import { Action, Page } from "../ui/controls";
@@ -110,11 +111,11 @@ type Props = {
 export function WorkoutEntryEditor({ initial, groups, sections = entrySections, onSave, onClose }: Props) {
   const c = useTheme();
   const reduced = useReducedMotion();
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useKept("draft", initial);
   const original = useRef(initial);
   const [picking, setPicking] = useState(false);
   const [discard, setDiscard] = useState(false);
-  const [timing, setTiming] = useState(!initial.muscle || !!initial.duration || !!initial.tempo);
+  const [timing, setTiming] = useKept("timing", !initial.muscle || !!initial.duration || !!initial.tempo);
   const [noteHeight, setNoteHeight] = useState(49);
   const { width, fontScale } = useWindowDimensions();
   const [labelHeight, setLabelHeight] = useState(22);

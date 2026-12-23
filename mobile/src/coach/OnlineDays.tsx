@@ -15,6 +15,7 @@ import { WorkoutTag } from "../workouts/WorkoutTag";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
 import { OnlineDayForm } from "./OnlineDayForm";
+import { useKeptForm } from "./formWork";
 import { useOnlineWork } from "./onlineWork";
 
 type Props = {
@@ -26,7 +27,9 @@ type Props = {
 /** Bài tập trực tuyến theo ngày của một khách, như trang "Coach Online" trên web. */
 export function OnlineDays({ client, close, onEdit, day }: Props) {
   const { work } = useOnlineWork();
-  const [open, setOpen] = useState(work?.client.id === client.id ? work.dateKey : day);
+  const editingExercise = useKeptForm("onlineExercise").opened;
+  const [open, setOpen] = useState([work && { client: work.client, day: work.dateKey }, editingExercise]
+    .find(item => item?.client.id === client.id)?.day ?? day);
   const [direct, setDirect] = useState(!!day);
   const [message, setMessage] = useState<string>();
   const editing = !!open;

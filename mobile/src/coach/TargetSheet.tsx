@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Droplets from "lucide-react-native/icons/droplets";
 import Footprints from "lucide-react-native/icons/footprints";
 import Moon from "lucide-react-native/icons/moon";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { AmountRow } from "../journal/AmountRow";
@@ -20,6 +20,7 @@ import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
+import { useKept, useKeptForm } from "./formWork";
 import { useMealAccessError } from "./mealAccess";
 import { SheetTitle } from "./SheetTitle";
 
@@ -37,8 +38,10 @@ type Values = ReturnType<typeof formValues>;
 function TargetForm({ target, pending, offline, save, change }: {
   target: CoachTarget; pending: boolean; offline: boolean; change: () => void; save: (values: Values) => void;
 }) {
-  const [initial] = useState(() => formValues(target));
-  const [values, setValues] = useState(initial);
+  // Mục tiêu đã đổi ở nơi khác thì nhập lại từ bản mới.
+  const version = target?.version ?? 0;
+  const [initial] = useKept("initial" + version, () => formValues(target));
+  const [values, setValues] = useKept("values" + version, initial);
   const same = JSON.stringify(values) === JSON.stringify(initial);
   const missing = specs.some(({ key }) => !values[key].trim());
   const wrong = specs.some(spec => invalidNumber(values[spec.key], spec));
@@ -71,7 +74,7 @@ export function TargetSheet({ client, close, onEdit }: Props) {
   const { session: { coachGoals }, profile } = useMember();
   const cache = useQueryClient();
   const offline = useOffline();
-  const [touched, setTouched] = useState(false);
+  const [touched, setTouched] = useKept("touched", false);
   const key = ["coach-clients", profile.id, client.id];
   const query = useClientRead([client.id, "target"], () => coachGoals.target(client.id));
   useEffect(() => {
@@ -88,7 +91,7 @@ export function TargetSheet({ client, close, onEdit }: Props) {
     }), () => {
     void cache.invalidateQueries({ queryKey: [...key, "overview"] });
     close(query.data ? "Đã cập nhật mục tiêu cho khách." : "Đã đặt mục tiêu cho khách.");
-  });
+  }, useKeptForm("target").attempt);
   useMealAccessError(write.error, undefined, client.id);
   const leave = () => { if (!write.pending) close(); };
   function reload() {

@@ -182,3 +182,19 @@ it("tìm theo tên và lọc theo khách, không gửi tên khách lên đườn
     root + query, root + query + search, root + query + search + "&clientId=" + minh.id, root + query + search, root + query,
   ]);
 });
+
+it("khóa máy khi đang sửa một bài vẫn còn phần vừa nhập của bài đó", async () => {
+  const { leave, enter, calls } = await mountPlans({ plans: [draft] });
+  await openDraft();
+  await tap("Sửa Goblet Squat");
+  await type("Lưu ý", "Hạ chậm 3 giây");
+  await leave();
+  expect(screen.queryByLabelText("Lưu ý")).toBeNull();
+  await enter();
+  expect(await screen.findByLabelText("Lưu ý")).toHaveDisplayValue("Hạ chậm 3 giây");
+  await tap("Lưu thay đổi");
+  expect(await screen.findByText("Hạ chậm 3 giây")).toBeVisible();
+  await tap("Lưu nháp");
+  expect(await screen.findByText(/^Đã lưu nháp Thân dưới/)).toBeVisible();
+  expect(calls).toHaveLength(1);
+});

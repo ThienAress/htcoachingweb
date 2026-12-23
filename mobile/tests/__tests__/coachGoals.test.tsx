@@ -35,8 +35,8 @@ const own: DailyHabit = {
 };
 
 type Write = { method: string; path: string; body: Record<string, unknown> };
-async function mount({ target = null, habits = [], write }: {
-  target?: CoachTarget; habits?: DailyHabit[]; write?: (call: Write) => Response | Promise<Response> | undefined;
+async function mount({ target = null, habits = [], write, lost = () => false }: {
+  target?: CoachTarget; lost?: () => boolean; habits?: DailyHabit[]; write?: (call: Write) => Response | Promise<Response> | undefined;
 } = {}) {
   const context = coachMember({ ...trainer, clientsEnabled: true });
   const calls: Write[] = [];
@@ -56,7 +56,8 @@ async function mount({ target = null, habits = [], write }: {
       return ok(habit);
     }
     reads.push(path);
-    if (path === "/coach-clients") return ok([{ ...client, sessions: 6 }]);
+    if (path === "/coach-clients") return ok(lost() ? [] : [{ ...client, sessions: 6 }]);
+    if (lost()) return fail(404, "COACH_CLIENT_UNAVAILABLE", "Khách hàng không còn trong danh sách.");
     if (path.startsWith("/coach-habits?")) return ok({ dateKey: today, items: habits });
     if (path === "/coach-wellness-targets/" + client.id) return ok(current);
     if (path.startsWith("/coach-clients/" + client.id + "?")) return ok({
@@ -65,9 +66,10 @@ async function mount({ target = null, habits = [], write }: {
     });
     throw new Error("Yêu cầu ngoài kịch bản: " + path);
   });
-  await render(<AuthGate session={context.session}><CoachClients /></AuthGate>);
+  const page = (shown: boolean) => <AuthGate session={context.session}>{shown ? <CoachClients /> : null}</AuthGate>;
+  const { rerender } = await render(page(true));
   await tap(view);
-  return { calls, reads };
+  return { calls, reads, show: (shown: boolean) => rerender(page(shown)) };
 }
 
 const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
@@ -224,4 +226,51 @@ it("khách vừa đổi HLV thì đóng hồ sơ thay vì cho sửa tiếp", asy
   expect(await screen.findByText("Khách hàng không còn trong danh sách.")).toBeVisible();
   expect(calls).toHaveLength(1);
   expect(reads.filter(path => path.startsWith("/coach-clients/" + client.id))).toHaveLength(2);
+});
+
+it("khóa máy giữa chừng vẫn còn mục tiêu và thói quen đang nhập, gửi lại dùng đúng mã cũ", async () => {
+  let failures = 1;
+  const { calls, show } = await mount({ target: saved, habits: [walk], write: () => failures-- > 0 ? fail(503, "UNAVAILABLE", "Chưa lưu được.") : undefined });
+  await tap("Nhật ký");
+  await tap("Sửa mục tiêu");
+  await type("Số bước", "9000");
+  await show(false);
+  expect(screen.queryByLabelText("Số bước")).toBeNull();
+  await show(true);
+  expect((await screen.findByLabelText("Số bước")).props.value).toBe("9.000");
+  expect(screen.getByLabelText("Cập nhật mục tiêu")).toBeEnabled();
+  await tap("Đóng mục tiêu");
+  await tap("Thói quen");
+  await tap("Sửa thói quen " + walk.title);
+  await type("Tên thói quen", "Đi bộ 30 phút");
+  await tap("CN");
+  await tap("Tuần sau");
+  await tap("Lưu thay đổi");
+  expect(await screen.findByText("Chưa lưu được.")).toBeVisible();
+  await show(false);
+  await show(true);
+  expect((await screen.findByLabelText("Tên thói quen")).props.value).toBe("Đi bộ 30 phút");
+  expect(screen.getByLabelText("CN")).not.toBeChecked();
+  await tap("Lưu thay đổi");
+  expect(await screen.findByText("Đã cập nhật thói quen cho khách.")).toBeVisible();
+  expect(calls).toHaveLength(2);
+  expect(calls[1]).toEqual(calls[0]);
+  expect(calls[0]!.body).toMatchObject({ dateKey: nextWeek, title: "Đi bộ 30 phút", daysOfWeek: [0, 1, 2, 3, 4, 5] });
+});
+
+it("mở lại app mà khách đã đổi HLV thì không hiện tên và bỏ bảng đang nhập", async () => {
+  let gone = false;
+  const { show } = await mount({ target: saved, lost: () => gone });
+  await tap("Nhật ký");
+  await tap("Sửa mục tiêu");
+  await type("Số bước", "9000");
+  await show(false);
+  gone = true;
+  await show(true);
+  expect(await screen.findByText("Khách hàng không còn trong danh sách.")).toBeVisible();
+  expect(screen.queryByText(client.name)).toBeNull();
+  expect(screen.queryByLabelText("Đóng mục tiêu")).toBeNull();
+  await show(false);
+  await show(true);
+  expect(await screen.findByText("Chưa có khách đang phụ trách.")).toBeVisible();
 });
