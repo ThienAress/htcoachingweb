@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
-import { color, radius, space, type } from "../theme";
+import { space, type, useTheme } from "../theme";
 import { Action, Loading, Notice } from "./controls";
 import { layout } from "./QueryContent";
 
@@ -56,15 +56,16 @@ export function TrackingResult<T>({ query, loading, children }: ResultProps<T>) 
 }
 
 export function Meter({ label, percent }: { label: string; percent: number | null }) {
+  const c = useTheme();
   return (
-    <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={label}
+    <View style={[styles.track, { backgroundColor: c.muted }]} accessibilityRole="progressbar" accessibilityLabel={label}
       accessibilityValue={percent === null ? { text: "Chưa có dữ liệu" } : { min: 0, max: 100, now: percent }}>
-      <View style={[styles.fill, { width: `${percent ?? 0}%` }]} />
+      <View style={[styles.fill, { width: `${percent ?? 0}%`, backgroundColor: c.brand }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: space.sm, backgroundColor: color.muted, borderRadius: radius.sm, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: color.primary },
+  track: { height: space.sm, borderRadius: 4, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4 },
 });

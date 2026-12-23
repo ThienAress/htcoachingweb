@@ -49,15 +49,15 @@ it("lưu nháp thất bại giữ số đo, chặn đổi kỳ khi đang sửa, 
   await fill("Vòng eo (cm)", "79");
   await fill("Vòng hông (cm)", "100");
   expect(screen.getByText(/Tỷ lệ eo\/hông: 0,79/)).toBeVisible();
-  expect(screen.getByLabelText("Tuần 1, 01/12 – 13/12")).toBeDisabled();
+  expect(screen.getByLabelText("Đổi tuần")).toBeDisabled();
   await tap("Lưu bản nháp");
   expect(await screen.findByText("Chưa thể lưu.")).toBeVisible();
   expect(screen.getByLabelText("Cân nặng (kg)")).toHaveDisplayValue("63,5");
   await tap("Thử lưu lại");
   expect(await screen.findByText("Đã lưu bản nháp.")).toBeVisible();
   expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
-  await tap("Gửi cho HLV");
-  expect(screen.getByText(/Vòng bụng, Tỷ lệ mỡ cơ thể, Tỷ lệ cơ xương/)).toBeVisible();
+  await tap("Gửi báo cáo cho HLV");
+  expect(screen.getByText(/vòng bụng, tỷ lệ mỡ cơ thể, tỷ lệ cơ xương/)).toBeVisible();
   await tap("Vẫn gửi");
   expect(await screen.findByText("Chưa thể gửi.")).toBeVisible();
   expect(post.mock.calls[0][0].expectedRevision).toBe(1);
@@ -108,15 +108,17 @@ it("kỳ đã qua cần xác nhận, nộp rồi khóa ngay, kỳ tương lai ch
     if (method === "POST") return ok({ ...saved, revision: 2, status: "submitted" });
     return ok(past);
   });
+  await tap("Đổi tuần");
   await tap("Tuần 1, 01/12 – 13/12");
   expect(await screen.findByText("Tôi hiểu, bắt đầu nhập")).toBeVisible();
   expect(screen.getByLabelText("Cân nặng (kg)")).toBeDisabled();
   await tap("Tôi hiểu, bắt đầu nhập");
   await fill("Cân nặng (kg)", "63");
-  await tap("Gửi cho HLV");
+  await tap("Gửi báo cáo cho HLV");
   await tap("Vẫn gửi");
   expect(await screen.findByText(/kỳ đã qua đã được gửi và khóa/)).toBeVisible();
   expect(screen.queryByLabelText("Cập nhật số đo")).toBeNull();
+  await tap("Đổi tuần");
   await tap("Tuần 3, 21/12 – 31/12");
   expect(await screen.findByText("Kỳ này chưa thể nhập vì thời gian báo cáo chưa bắt đầu.")).toBeVisible();
   expect(screen.getByLabelText("Cân nặng (kg)")).toBeDisabled();
@@ -135,7 +137,7 @@ it("Số đo tuần của HT Fitness+ chỉ lưu cá nhân và cho cập nhật"
   expect(await screen.findByText("Đã lưu số đo tuần.")).toBeVisible();
   await tap("Cập nhật số đo");
   expect(screen.getByLabelText("Cân nặng (kg)")).toBeEnabled();
-  expect(screen.queryByText("Gửi cho HLV")).toBeNull();
+  expect(screen.queryByText("Gửi báo cáo cho HLV")).toBeNull();
   expect(paths.some(path => path.includes("coaching-comments"))).toBe(false);
 });
 

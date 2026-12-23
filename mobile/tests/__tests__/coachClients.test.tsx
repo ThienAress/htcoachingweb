@@ -99,7 +99,7 @@ it.each(screenWidths)("tìm tên không dấu, chuyển ngày và xem riêng cá
   await fireEvent.press(picture);
   await tap("Đóng ảnh");
   await tap("Sức khỏe");
-  expect(screen.getByText("Chỉ số sức khỏe")).toBeVisible();
+  expect(screen.getByText("Giấc ngủ")).toBeVisible();
   await tap("90 ngày");
   await tap("Tiến trình");
   expect(screen.getByText("Báo cáo tuần")).toBeVisible();

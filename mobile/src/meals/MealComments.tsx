@@ -20,9 +20,9 @@ export function MealComments({ journalId }: { journalId: string }) {
   return <ReportComments targetId={journalId} />;
 }
 
-type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean };
+type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean; flat?: boolean };
 
-export function ReportComments({ targetId, weekly = false, workout = false, coach = false }: CommentProps) {
+export function ReportComments({ targetId, weekly = false, workout = false, coach = false, flat }: CommentProps) {
   const c = useTheme();
   const { session: { meals, coachMeals }, profile } = useMember();
   const cache = useQueryClient();
@@ -77,7 +77,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
   }
   const busy = mutation.isPending || query.isFetching;
   return (
-    <Sheet style={{ padding: 16, gap: 12 }}>
+    <Sheet style={{ padding: flat ? 0 : 16, gap: 12 }}>
       <Text style={type.heading} accessibilityRole="header">
         {workout ? "Trao đổi về giáo án" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>

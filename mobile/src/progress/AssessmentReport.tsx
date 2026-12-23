@@ -3,13 +3,14 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
-import { Choice } from "../meals/fields";
-import { color, space, type } from "../theme";
+import { type } from "../theme";
 import { Action } from "../ui/controls";
-import { layout } from "../ui/QueryContent";
+import { Chip, Segments } from "../ui/Inputs";
+import { BottomSheet, ListRow, Sheet } from "../ui/Surfaces";
 import { TrackingResult } from "../ui/Tracking";
 import { BodyRegions, regions, type Region } from "./BodyRegions";
-import { dayLabel, numberLabel } from "./chart";
+import { changeLabel, dayLabel, headLabel, withUnit } from "./chart";
+import { MetricHead, type Change } from "./Metric";
 import { TrendChart } from "./TrendChart";
 
 type Unit = "kg" | "%";
@@ -23,14 +24,8 @@ function compatible(a: BodyAssessment, b: BodyAssessment) {
   return !!a.deviceLabel && a.deviceLabel === b.deviceLabel &&
     !!a.referenceBasis && a.referenceBasis === b.referenceBasis;
 }
-const measured = (value: number | null, unit: Unit) => value === null ? "—" : numberLabel(value) + " " + unit;
-function delta(after: number | null, before: number | null, unit: Unit) {
-  if (before === null || after === null) return "—";
-  const amount = after - before;
-  return (amount > 0 ? "+" : "") + numberLabel(amount) + (unit === "%" ? "%" : " kg");
-}
 const dateAndWeek = (record: BodyAssessment) =>
-  dayLabel(record.measuredDateKey) + " · kỳ " + dayLabel(record.weekStartDateKey);
+  dayLabel(record.measuredDateKey) + ", kỳ " + dayLabel(record.weekStartDateKey);
 
 type CompareProps = { items: BodyAssessment[]; more: boolean };
 
@@ -55,8 +50,15 @@ export function Published({ items, more }: CompareProps) {
     dateKey: item.measuredDateKey,
     value: unit === "%" && !compatible(current, item) ? null : item.segments[region][metric],
   }));
-  const name = kind === "lean" ? "Khối nạc" : "Khối mỡ";
-  const title = name + " · " + regions.find(([id]) => id === region)?.[1].toLowerCase();
+  const place = regions.find(([id]) => id === region)?.[1].toLowerCase();
+  const title = (kind === "lean" ? "Khối nạc " : "Khối mỡ ") + place;
+  function change(id: Region): Change | undefined {
+    const after = current?.segments[id][metric] ?? null;
+    const before = previous?.segments[id][metric] ?? null;
+    if (!comparable || after === null || before === null) return undefined;
+    const delta = after - before;
+    return { text: changeLabel(delta, unit), good: kind === "lean" ? delta > 0 : delta < 0 };
+  }
   function choose(value: string) {
     if (picker === "date") {
       setKey(value);
@@ -64,109 +66,128 @@ export function Published({ items, more }: CompareProps) {
     } else setCompare(value);
     setPicker(null);
   }
+  const value = current.segments[region][metric];
+  const before = previous?.segments[region][metric] ?? null;
+  const custom = compare !== "previous" && compare !== "first";
   return (
     <>
-      <View style={layout.card}>
-        <Text style={type.heading} accessibilityRole="header">Lần đo đang xem</Text>
-        <Action label={dateAndWeek(current)} accessibilityLabel="Chọn lần đo đang xem"
-          onPress={() => setPicker(picker === "date" ? null : "date")} />
-        <Text style={type.body}>Thiết bị hoặc nguồn đo · {current.deviceLabel || "Chưa ghi"}</Text>
-        {!!current.note && <Text style={type.body}>{current.note}</Text>}
-        {items.length < 2 ? <Text style={type.small}>Cần ít nhất hai lần đo để so sánh.</Text> : (
-          <>
-            <Text style={type.label}>So sánh với</Text>
-            <View style={layout.row}>
-              <Choice label="Lần đo trước" pair selected={compare === "previous"}
-                onPress={() => { setCompare("previous"); setPicker(null); }} />
-              <Choice label="Lần đo đầu tiên" pair selected={compare === "first"} disabled={more}
-                onPress={() => { setCompare("first"); setPicker(null); }} />
-            </View>
-            {more && <Text style={type.small}>Tải hết lịch sử để chọn lần đo đầu tiên.</Text>}
-            <Action label="Chọn lần đo khác" onPress={() => setPicker(picker === "compare" ? null : "compare")} />
-            <Text style={type.small}>{previous ? "So với " + dateAndWeek(previous) : "Chưa có lần đo trước phù hợp."}</Text>
-          </>
-        )}
-        {picker && items.filter(item => item !== current).map(item => (
-          <Action key={item.weekStartDateKey} label={dateAndWeek(item)} onPress={() => choose(item.weekStartDateKey)} />
-        ))}
-        {previous && previous.deviceLabel !== current.deviceLabel && (
-          <Text style={type.body}>Khác thiết bị hoặc nguồn đo. Hãy lưu ý khi đối chiếu khối lượng.</Text>
-        )}
-      </View>
-      <View style={layout.card}>
-        <Text style={type.heading} accessibilityRole="header">Phân bố thành phần cơ thể</Text>
-        <View style={layout.row} accessibilityRole="radiogroup" accessibilityLabel="Giá trị hiển thị">
-          <Choice label="Khối lượng (kg)" pair selected={unit === "kg"} onPress={() => setUnit("kg")} />
-          <Choice label="So với mức tham chiếu (%)" pair selected={unit === "%"} onPress={() => setUnit("%")} />
+      <Sheet>
+        <ListRow title={"Lần đo " + dayLabel(current.measuredDateKey)} label="Chọn lần đo đang xem"
+          hint={`Kỳ ${dayLabel(current.weekStartDateKey)}, ${current.deviceLabel ? "đo bằng " + current.deviceLabel : "chưa ghi thiết bị đo"}`}
+          onPress={items.length > 1 ? () => setPicker("date") : undefined} />
+        {!!current.note && <Text style={[type.body, styles.note]}>{current.note}</Text>}
+      </Sheet>
+      {items.length < 2 ? <Text style={type.small}>Cần ít nhất hai lần đo để so sánh.</Text> : (
+        <View style={styles.group}>
+          <Text style={type.heading} accessibilityRole="header">So sánh với</Text>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="So sánh với">
+            <Chip label="Lần đo trước" selected={compare === "previous"} onPress={() => setCompare("previous")} />
+            <Chip label="Lần đo đầu tiên" selected={compare === "first"} disabled={more} onPress={() => setCompare("first")} />
+            <Chip label="Chọn lần khác" accessibilityLabel="Chọn lần đo khác" selected={custom}
+              onPress={() => setPicker("compare")} />
+          </View>
+          <Text style={type.small}>
+            {previous ? "Đang so với " + dateAndWeek(previous) + "." : "Chưa có lần đo trước phù hợp."}
+            {more && " Tải hết lịch sử để chọn lần đo đầu tiên."}
+          </Text>
+          {previous && previous.deviceLabel !== current.deviceLabel && (
+            <Text style={type.small}>Khác thiết bị hoặc nguồn đo. Hãy lưu ý khi đối chiếu khối lượng.</Text>
+          )}
         </View>
+      )}
+      <View style={styles.group}>
+        <Segments label="Giá trị hiển thị" value={unit} onChange={setUnit}
+          options={[["kg", "Khối lượng", "Khối lượng (kg)"], ["%", "Mức tham chiếu", "So với mức tham chiếu (%)"]]} />
+        <Segments label="Chỉ số" value={kind} onChange={setKind}
+          options={[["lean", "Khối nạc"], ["fat", "Khối mỡ"]]} />
         {unit === "%" && (
-          <>
-            <Text style={type.small}>Mức tham chiếu của thiết bị có thể trên 100%. Chênh lệch bằng hiệu hai số trên phiếu đo.</Text>
-            {previous && !comparable && <Text style={type.body}>
-              Không tính chênh lệch phần trăm khi khác thiết bị hoặc thiếu mức tham chiếu chung.
-            </Text>}
-          </>
+          <Text style={type.small}>
+            Mức tham chiếu của thiết bị có thể trên 100%. Chênh lệch bằng hiệu hai số trên phiếu đo.
+            {previous && !comparable && " Không tính chênh lệch phần trăm khi khác thiết bị hoặc thiếu mức tham chiếu chung."}
+          </Text>
         )}
-        <View style={layout.row} accessibilityRole="radiogroup" accessibilityLabel="Chỉ số lịch sử">
-          <Choice label="Khối nạc" pair selected={kind === "lean"} onPress={() => setKind("lean")} />
-          <Choice label="Khối mỡ" pair selected={kind === "fat"} onPress={() => setKind("fat")} />
-        </View>
-        <BodyRegions selected={region} onSelect={setRegion} />
-        <Text style={type.small}>Chọn vùng trên hình hoặc trong danh sách để xem lịch sử. Bụng là vùng thân trên phiếu đo.</Text>
-        {regions.map(([id, label]) => {
-          const before = previous?.segments[id][metric] ?? null;
-          const after = current.segments[id][metric];
-          return (
-            <View style={styles.region} key={id}>
-              <View style={layout.row}>
-                <Text style={id === region ? layout.accent : type.label}>{label}</Text>
-                <Text style={type.label}>{measured(after, unit)}</Text>
-              </View>
-              {previous && <Text style={type.small}>
-                Trước {measured(before, unit)} · Thay đổi {comparable ? delta(after, before, unit) : "—"}
-              </Text>}
-            </View>
-          );
-        })}
       </View>
-      <View style={layout.card}>
-        <Text style={type.heading} accessibilityRole="header">Lịch sử {title.toLowerCase()}</Text>
-        <View style={layout.row} accessibilityRole="radiogroup" accessibilityLabel="Năm đo">
-          {years.map(value => <Choice key={value} label={value} selected={value === year} onPress={() => setYear(value)} />)}
-        </View>
-        {unit === "%" && <Text style={type.small}>Biểu đồ chỉ nối kết quả cùng thiết bị và mức tham chiếu.</Text>}
+      <Sheet style={styles.figure}>
+        <BodyRegions selected={region} onSelect={setRegion} change={change} value={id => {
+          const amount = current.segments[id][metric];
+          return amount === null ? "Chưa có" : withUnit(amount, unit);
+        }} />
+        <Text style={type.small}>Bụng là vùng thân trên phiếu đo.</Text>
+      </Sheet>
+      <View style={styles.group}>
+        {value === null ? <Text style={type.heading} accessibilityRole="header">{title}</Text> : (
+          <MetricHead label={title} value={headLabel(value, unit)} unit={unit} change={change(region)}
+            hint={previous && before !== null ? "Lần so sánh " + withUnit(before, unit) + "." : undefined} />
+        )}
         <TrendChart key={[year, kind, region, key, unit].join("-")} title={title} readings={history}
-          format={value => measured(value, unit)} />
+          format={amount => withUnit(amount, unit)} />
+        {years.length > 1 && (
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Năm đo">
+            {years.map(item => <Chip key={item} label={item} selected={item === year} onPress={() => setYear(item)} />)}
+          </View>
+        )}
+        {unit === "%" && <Text style={type.small}>Biểu đồ chỉ nối kết quả cùng thiết bị và mức tham chiếu.</Text>}
       </View>
+      {picker && (
+        <BottomSheet label="Chọn lần đo" close={() => setPicker(null)}>
+          <Text style={type.title} accessibilityRole="header">{picker === "date" ? "Chọn lần đo" : "So sánh với"}</Text>
+          <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel="Lần đo">
+            {items.filter(item => picker === "date" || item !== current).map(item => (
+              <Chip key={item.weekStartDateKey} soft label={dateAndWeek(item)} style={styles.option}
+                selected={item === (picker === "date" ? current : previous)} onPress={() => choose(item.weekStartDateKey)} />
+            ))}
+          </View>
+          <Action tone="link" label="Đóng" accessibilityLabel="Đóng chọn lần đo" onPress={() => setPicker(null)} />
+        </BottomSheet>
+      )}
     </>
   );
 }
 
-export function AssessmentReport() {
+function useAssessments() {
   const { profile, session } = useMember();
-  const query = useInfiniteQuery({
+  return useInfiniteQuery({
     queryKey: ["progress", profile.id, "composition"],
     initialPageParam: 1,
     queryFn: ({ pageParam }) => session.progress.assessments(pageParam),
     getNextPageParam: page => page.page * page.limit < page.total ? page.page + 1 : undefined,
   });
+}
+type Pages = NonNullable<ReturnType<typeof useAssessments>["data"]>;
+
+function newestFirst(data: Pages) {
+  const byWeek = new Map(data.pages.flatMap(page => page.items).map(item => [item.weekStartDateKey, item]));
+  return [...byWeek.values()].sort((a, b) => b.measuredDateKey.localeCompare(a.measuredDateKey));
+}
+
+/** Dòng mô tả cho lối vào báo cáo, lấy từ cùng dữ liệu với báo cáo. */
+export function useLatestAssessment() {
+  const query = useAssessments();
+  if (query.isPending) return "Đang tải báo cáo…";
+  if (query.isError) return "Kết quả đo HLV gửi cho bạn";
+  const latest = newestFirst(query.data)[0];
+  return latest ? "Báo cáo mới nhất ngày " + dayLabel(latest.measuredDateKey).slice(0, 5) : "HLV chưa gửi kết quả đo nào";
+}
+
+export function AssessmentReport() {
+  const query = useAssessments();
   return (
     <TrackingResult query={query} loading="Đang tải kết quả đo…">
-      {data => {
-        const byWeek = new Map(data.pages.flatMap(page => page.items).map(item => [item.weekStartDateKey, item]));
-        const items = [...byWeek.values()].sort((a, b) => b.measuredDateKey.localeCompare(a.measuredDateKey));
-        return (
-          <>
-            <Published items={items} more={query.hasNextPage} />
-            {query.hasNextPage && <Action label="Tải thêm lần đo" disabled={query.isFetching} busy={query.isFetchingNextPage}
-              onPress={() => { void query.fetchNextPage(); }} />}
-          </>
-        );
-      }}
+      {data => (
+        <>
+          <Published items={newestFirst(data)} more={query.hasNextPage} />
+          {query.hasNextPage && <Action label="Tải thêm lần đo" disabled={query.isFetching} busy={query.isFetchingNextPage}
+            onPress={() => { void query.fetchNextPage(); }} />}
+        </>
+      )}
     </TrackingResult>
   );
 }
 
 const styles = StyleSheet.create({
-  region: { paddingVertical: space.sm, borderTopWidth: 1, borderColor: color.border },
+  group: { gap: 8 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  note: { paddingHorizontal: 16, paddingBottom: 16 },
+  figure: { padding: 16, gap: 12 },
+  option: { alignItems: "flex-start", borderRadius: 14, minHeight: 52 },
 });
