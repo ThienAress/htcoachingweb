@@ -29,7 +29,7 @@ async function show(day: object) {
     const { session, fetchImpl } = member(new MobileDevice(testQueue(), new PushRegistration()));
     fetchImpl.mockImplementation(async () => ok(day));
     await render(<AuthGate session={session}><MealLaunchProvider><Quick /><Meals /></MealLaunchProvider></AuthGate>);
-    await screen.findByText("Dinh dưỡng đã ghi");
+    await screen.findByText("Chưa có thực đơn áp dụng.");
     await fireEvent.press(screen.getByText("Ghi thử"));
   } finally {
     clock.mockRestore();

@@ -9,13 +9,14 @@ import { AuthGate } from "../../src/auth/AuthGate";
 import { MobileDevice } from "../../src/device";
 import { PushRegistration } from "../../src/push/registerPush";
 import { DeviceEvents } from "../../src/push/DeviceEvents";
+import { shiftDateKey } from "../../src/ui/dates";
 import * as calendar from "../../src/ui/useVietnamToday";
 import { member, today, inbox } from "../customerFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { comment, emptyDay, logged, mealDay, thread } from "../mealFixtures";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), navigate: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn() },
   useLocalSearchParams: () => ({ dateKey: "2026-12-18" }),
 }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -46,7 +47,7 @@ it("chờ dữ liệu, tải lại sau lỗi, trạng thái trống rồi chụp
   delayed.resolve(fail(503, "UNAVAILABLE", "Thử lại sau nhé."));
   expect(await screen.findByText("Thử lại sau nhé.")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
-  expect(await screen.findByText("Bạn chưa ghi bữa nào trong ngày.")).toBeVisible();
+  expect(await screen.findByText("Chụp bữa đầu tiên")).toBeVisible();
   await fireEvent.press(screen.getByText("Thêm bữa ăn"));
   await fireEvent.changeText(screen.getByLabelText("Tên bữa ăn"), "Bữa trưa");
   await fireEvent.changeText(screen.getByLabelText("Món đã ăn"), "Cơm cá");
@@ -169,6 +170,33 @@ it("ngày đã nộp chỉ xem và ảnh đã xoá có thông báo", async () =>
   expect(await screen.findByText("Ảnh đã bị xoá")).toBeVisible();
   expect(screen.queryByText("Thêm bữa ăn")).toBeNull();
   expect(screen.queryByLabelText("Sửa Bữa trưa")).toBeNull();
+});
+
+it("có ảnh mà không gõ món thì vẫn lưu được, không ảnh thì vẫn phải ghi món", async () => {
+  const { show, fetchImpl, device } = setup();
+  fetchImpl.mockImplementation(async () => ok(emptyDay));
+  await show();
+  await fireEvent.press(await screen.findByText("Thêm bữa ăn"));
+  await fireEvent.changeText(screen.getByLabelText("Tên bữa ăn"), "Bữa trưa");
+  await fireEvent.press(screen.getByText("Lưu bữa ăn"));
+  expect(screen.getByText("Hãy nhập tên bữa ăn và món đã ăn.")).toBeVisible();
+  expect(device.queue.snapshot()).toHaveLength(0);
+  await fireEvent.press(screen.getByText("Chụp ảnh"));
+  await screen.findByLabelText("Ảnh bữa ăn đã chọn");
+  await fireEvent.press(screen.getByText("Lưu bữa ăn"));
+  expect(device.queue.snapshot()[0]).toMatchObject({ body: { mealName: "Bữa trưa", description: "Món trong ảnh" } });
+});
+
+it("chọn ngày trên lịch chỉ đổi ngày khi bấm Xem ngày này", async () => {
+  const { show, fetchImpl } = setup();
+  fetchImpl.mockImplementation(async () => ok(emptyDay));
+  await show();
+  await screen.findByText("Chụp bữa đầu tiên");
+  await fireEvent.press(screen.getByLabelText("Chọn ngày"));
+  await fireEvent.press(await screen.findByLabelText("Tuần trước"));
+  expect(router.setParams).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText("Xem ngày này"));
+  expect(router.setParams).toHaveBeenCalledWith({ dateKey: shiftDateKey(emptyDay.dateKey, -7) });
 });
 
 it("cho phép chọn công thức, lưu và xem bữa từ phản hồi sau khi mạng trở lại", async () => {

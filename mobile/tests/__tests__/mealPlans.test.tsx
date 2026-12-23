@@ -7,13 +7,22 @@ import { MobileDevice } from "../../src/device";
 import { PushRegistration } from "../../src/push/registerPush";
 import { member } from "../customerFixtures";
 import { ok } from "../fixtures";
-import { emptyDay } from "../mealFixtures";
+import { emptyDay, mealDay } from "../mealFixtures";
 import { restoreViewport, setViewport } from "../viewports";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 
 afterEach(restoreViewport);
+
+it("tổng của thực đơn trong ngày không bị gọi là TDEE", async () => {
+  const { session, fetchImpl } = member(new MobileDevice(testQueue(), new PushRegistration()));
+  fetchImpl.mockImplementation(async () => ok(mealDay));
+  await render(<AuthGate session={session}><MealPlans /></AuthGate>);
+  expect(await screen.findByText("Tổng thực đơn hôm nay")).toBeVisible();
+  expect(screen.queryByText(/TDEE\)/)).toBeNull();
+  expect(screen.getByRole("button", { name: "Tính TDEE" })).toBeEnabled();
+});
 
 it("tài khoản chưa có dữ liệu được mời tính TDEE và có thể mở danh sách đã lưu", async () => {
   setViewport(320, 2);

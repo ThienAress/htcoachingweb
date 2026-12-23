@@ -44,6 +44,7 @@ type Props = {
 function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
   const c = useTheme();
   const name = entry.mealName || entry.label;
+  const eaten = entry.status === "eaten" ? entry.actualTotals : null;
   const detail = (
     <>
       <View style={layout.row}>
@@ -57,10 +58,8 @@ function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
         </Text>
       ))}
       {entry.note ? <Text style={type.small}>{entry.note}</Text> : null}
-      {entry.status === "eaten" && entry.actualTotals && (
-        <Text style={[type.label, { marginTop: 4, fontSize: 15 }]}>{amount(entry.actualTotals.calories)} kcal</Text>
-      )}
       <View style={styles.meta}>
+        {eaten && <Text style={[type.label, { fontSize: 15 }]}>{amount(eaten.calories)} kcal</Text>}
         <View style={[styles.badge, { backgroundColor: c.successBg }]}>
           <CheckCircle color={c.success} size={14} />
           <Text style={[type.caption, { color: c.success, flexShrink: 1 }]}>Đã gửi</Text>
@@ -69,6 +68,9 @@ function SentMeal({ entry, edit }: { entry: MealEntry; edit?: () => void }) {
         {entry.status !== "eaten" && <Text style={type.small}>{labels[entry.status]}</Text>}
         {edit && <Pencil size={16} color={c.secondary} />}
       </View>
+      {eaten && <Text style={type.small}>
+        Đạm {amount(eaten.protein)} g · Tinh bột {amount(eaten.carb)} g · Béo {amount(eaten.fat)} g
+      </Text>}
     </>
   );
   return (

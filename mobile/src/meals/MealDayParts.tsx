@@ -2,15 +2,18 @@ import { router } from "expo-router";
 import BookOpen from "lucide-react-native/icons/book-open";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import Camera from "lucide-react-native/icons/camera";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
+import { fullDate, shiftDateKey } from "../ui/dates";
 import { MealCover } from "../ui/QuickSheet";
-import { Header, IconButton, Sheet } from "../ui/Surfaces";
+import { BottomSheet, Header, IconButton, Sheet } from "../ui/Surfaces";
+import { WeekStrip } from "../ui/WeekStrip";
 
-export function MealHeader({ actions, calendar }: { actions: boolean; calendar: () => void }) {
+export function MealHeader({ calendar }: { calendar: () => void }) {
   const c = useTheme();
-  return <Header title="Bữa ăn" back={false} actions={actions && (
+  return <Header title="Bữa ăn" back={false} actions={(
     <View style={{ flexDirection: "row", gap: 8 }}>
       <IconButton label="Chọn ngày" onPress={calendar}>
         <CalendarDays color={c.text} size={22} />
@@ -20,6 +23,32 @@ export function MealHeader({ actions, calendar }: { actions: boolean; calendar: 
       </IconButton>
     </View>
   )} />;
+}
+
+export function DayPicker({ dateKey, today, onChange, close }: {
+  dateKey: string; today: string; onChange: (dateKey: string) => void; close: () => void;
+}) {
+  const [picked, setPicked] = useState(dateKey);
+  const move = (days: number) => setPicked(shiftDateKey(picked, days));
+  return (
+    <BottomSheet label="Chọn ngày" close={close}>
+      <View>
+        <Text style={type.title} accessibilityRole="header">Chọn ngày</Text>
+        <Text style={type.body} accessibilityLiveRegion="polite">
+          {fullDate.format(new Date(picked + "T12:00:00+07:00"))}
+        </Text>
+      </View>
+      <View style={{ marginHorizontal: -12 }}>
+        <WeekStrip dateKey={picked} today={today} onChange={setPicked} />
+      </View>
+      <View style={styles.weeks}>
+        <Action small label="Tuần trước" onPress={() => move(-7)} />
+        {picked !== today && <Action small tone="link" label="Hôm nay" onPress={() => setPicked(today)} />}
+        <Action small label="Tuần sau" onPress={() => move(7)} />
+      </View>
+      <Action big tone="primary" label="Xem ngày này" onPress={() => { close(); onChange(picked); }} />
+    </BottomSheet>
+  );
 }
 
 type EmptyProps = { camera: () => void; plan: () => void; coaching: boolean; today: boolean };
@@ -80,7 +109,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 30, lineHeight: 40 },
   camera: {
     marginTop: 12, padding: 10, minHeight: 52, gap: 8, flexDirection: "row", flexWrap: "wrap",
-    justifyContent: "center", alignItems: "center", borderRadius: 14,
+    justifyContent: "center", alignItems: "center", alignContent: "center", borderRadius: 14,
   },
+  weeks: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 },
   submit: { padding: 16, paddingLeft: 18, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
 });

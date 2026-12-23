@@ -71,8 +71,7 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     await fireEvent.press(screen.getByLabelText("Quay lại"));
     expect(await screen.findByText("Deadlift")).toBeVisible();
     await testRouter.navigate("/meals");
-    expect(screen.getByText(/ghi lại bữa ăn/)).toBeVisible();
-    expect(await screen.findByText("Bạn chưa ghi bữa nào trong ngày.")).toBeVisible();
+    expect(await screen.findByText("Chụp bữa đầu tiên")).toBeVisible();
     expect(mockMealDay).toHaveBeenCalledTimes(1);
     await testRouter.navigate("/training");
     expect(screen.getByText(/lịch tập và hướng dẫn/)).toBeVisible();

@@ -75,17 +75,18 @@ function TodayPlans() {
   });
   const day = readable(query);
   const plan = day?.assignment;
-  const energy = target.data ?? plan?.totals;
-  const hasTarget = energy && energy.calories > 0;
+  const goal = target.data && target.data.calories > 0 ? target.data : undefined;
+  const energy = goal ?? (plan && plan.totals.calories > 0 ? plan.totals : undefined);
   return (
     <>
       <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
         <Header title="Thực đơn" />
         <View style={styles.body}>
           <ReadStatus query={query} loading="Đang tải thực đơn…" />
-          {(!query.isPending || hasTarget) && (
-            <EnergyCard large label="Năng lượng cần mỗi ngày (TDEE)" value={hasTarget ? energy : undefined}>
-              <Action label={hasTarget ? "Tính lại TDEE" : "Tính TDEE"} small tone="ink"
+          {(!query.isPending || energy) && (
+            <EnergyCard large value={energy}
+              label={energy && !goal ? "Tổng thực đơn hôm nay" : "Năng lượng cần mỗi ngày (TDEE)"}>
+              <Action label={goal ? "Tính lại TDEE" : "Tính TDEE"} small tone="ink"
                 style={{ backgroundColor: c.ink3 }} onPress={calculate} />
             </EnergyCard>
           )}

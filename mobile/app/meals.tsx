@@ -8,19 +8,19 @@ import { useMember } from "../src/auth/AuthGate";
 import { MealCapture, type Editor } from "../src/meals/MealCapture";
 import { useMealLaunch } from "../src/meals/MealLaunch";
 import { MealComments } from "../src/meals/MealComments";
-import { FirstMeal, MealHeader, SubmitDay } from "../src/meals/MealDayParts";
+import { DayPicker, FirstMeal, MealHeader, SubmitDay } from "../src/meals/MealDayParts";
 import { MealLoading, OfflineMeals } from "../src/meals/MealStatus";
-import { MealList, Totals } from "../src/meals/MealList";
+import { MealList } from "../src/meals/MealList";
 import { MealPlan, PlannedRows } from "../src/meals/MealPlan";
 import type { MealQueue } from "../src/meals/queue";
 import type { MealJob } from "../src/meals/storage";
 import { useWeekCounts } from "../src/today/useWeekCounts";
 import { NutritionSummary } from "../src/ui/Nutrition";
-import { BottomSheet, Sheet } from "../src/ui/Surfaces";
-import { DayControls, WeekStrip } from "../src/ui/WeekStrip";
+import { Sheet } from "../src/ui/Surfaces";
+import { WeekStrip } from "../src/ui/WeekStrip";
 import { dark, type } from "../src/theme";
 import { Action, Notice, Page } from "../src/ui/controls";
-import { fullDate, shiftDateKey, shortDate } from "../src/ui/dates";
+import { shiftDateKey, shortDate } from "../src/ui/dates";
 import { layout } from "../src/ui/QueryContent";
 import { useOffline } from "../src/ui/useOffline";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
@@ -104,16 +104,9 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
   const empty = !hasMeals && editable;
   const loading = query.isPending && !active.length && !others.length && !queue.error;
   const [choosing, setChoosing] = useState(false);
-  const dateLabel = fullDate.format(new Date(dateKey + "T12:00:00+07:00"));
+  const partial = local.length > 0 || entries.some(entry => entry.status === "eaten" && !entry.actualTotals);
   const mealList = (hasMeals || submitting) && (
     <MealList day={day} jobs={active} queue={queue} edit={edit} disabled={!editable} offline={offline} />
-  );
-  const navigation = (
-    <>
-      <Text style={type.label} accessibilityLiveRegion="polite">{dateLabel}</Text>
-      <Text style={type.small}>Chọn ngày để ghi lại bữa ăn và xem nhận xét của huấn luyện viên.</Text>
-      <DayControls {...dates} />
-    </>
   );
   function followPlan() {
     if (available.length) edit({ planned: available[0] });
@@ -123,19 +116,11 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={reload}
       heroColor={dark.warningBg} hero={offline && <OfflineMeals updatedAt={query.dataUpdatedAt} />}>
-      <MealHeader actions={hasMeals && !offline} calendar={() => setChoosing(true)} />
+      <MealHeader calendar={() => setChoosing(true)} />
       <WeekStrip {...dates} counts={counts} />
-      {choosing && (
-        <BottomSheet label="Chọn ngày" close={() => setChoosing(false)}>
-          <Text style={type.heading}>{dateLabel}</Text>
-          <DayControls {...dates} onChange={next => { setChoosing(false); change(next); }} />
-        </BottomSheet>
-      )}
+      {choosing && <DayPicker {...dates} close={() => setChoosing(false)} />}
       {loading ? (
-        <View style={styles.body}>
-          <MealLoading />
-          <View style={layout.stack}>{navigation}</View>
-        </View>
+        <View style={styles.body}><MealLoading /></View>
       ) : (
         <View style={[styles.body, empty && { paddingTop: 24 }, offline && { paddingTop: 20 }]}>
           {queue.error ? <Notice>{queue.error}</Notice> : null}
@@ -162,8 +147,11 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
           {empty && <FirstMeal camera={() => edit({ camera: true })} plan={followPlan}
             today={dateKey === today} coaching={day?.accessMode === "coaching"} />}
           {day && hasMeals && (
-            <View style={{ marginHorizontal: -4 }}>
+            <View style={{ marginHorizontal: -4, gap: 8 }}>
               <NutritionSummary value={day.dailyTotals} target={day.assignment?.totals} />
+              {partial && <Text style={[type.small, { marginHorizontal: 4 }]}>
+                Chỉ tính các bữa đã gửi và có dữ liệu dinh dưỡng.
+              </Text>}
             </View>
           )}
           {day?.submittedAt && day.accessMode === "coaching"
@@ -172,6 +160,10 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
           {!offline && mealList}
           {day && <PlannedRows day={day} available={available} full={!editable || full}
             onAdd={planned => edit({ planned })} />}
+          {day && !hasMeals && !editable && <Text style={type.body}>Bạn chưa ghi bữa nào trong ngày.</Text>}
+          {editable && <Action label="Thêm bữa ăn" tone={hasMeals ? "secondary" : "link"} disabled={full}
+            style={!hasMeals && { marginTop: -16 }} onPress={() => edit({})} />}
+          {full && <Text style={[type.small, { marginTop: -12 }]}>Bạn đã ghi đủ 10 bữa trong ngày.</Text>}
           {day?.accessMode === "coaching" && editable && hasMeals && (
             <SubmitDay confirm={confirm} today={dateKey === today} eaten={eaten} problem={problem}
               onConfirm={setConfirm} onSubmit={submit} />
@@ -179,31 +171,7 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
           {day?.journalId && day.accessMode === "coaching" && (
             <MealComments key={day.journalId} journalId={day.journalId} />
           )}
-          <View style={layout.stack}>
-            {editable && <Action label="Thêm bữa ăn" disabled={full} onPress={() => edit({})} />}
-            {full && <Text style={type.small}>Bạn đã ghi đủ 10 bữa trong ngày.</Text>}
-            {day && (
-              <>
-                <Text style={type.title} accessibilityRole="header">Dinh dưỡng đã ghi</Text>
-                {!hasMeals ? <Text style={type.body}>Bạn chưa ghi bữa nào trong ngày.</Text> : (
-                  <Text style={type.small}>{entries.length + local.length}/10 bữa · Tổng từ các bữa đã ăn có dữ liệu dinh dưỡng và đã gửi thành công.</Text>
-                )}
-                {entries.map(entry => entry.status === "eaten" && entry.actualTotals && (
-                  <View key={entry.entryId} style={{ gap: 4 }}>
-                    <Text style={type.label}>{entry.mealName || entry.label}</Text>
-                    <Totals value={entry.actualTotals} />
-                  </View>
-                ))}
-                <MealPlan key={dateKey} day={day} pending={active.length > 0 || !editable} available={available} />
-              </>
-            )}
-            {navigation}
-            <View style={layout.row}>
-              {(!hasMeals || offline) && <Action label="Thực đơn" onPress={() => router.push("/meal-plans")} />}
-              <Action label="Tính TDEE" onPress={() => router.push("/tdee")} />
-              <Action label="Công thức nấu ăn" onPress={() => router.push("/recipes")} />
-            </View>
-          </View>
+          {day && <MealPlan key={dateKey} day={day} pending={active.length > 0 || !editable} />}
         </View>
       )}
       {capture && <MealCapture {...capture} queue={queue} available={available} dateError={dateError}

@@ -4,7 +4,7 @@ import { Modal, StyleSheet, Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { space, type, useTheme } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
-import { fullDate } from "../ui/dates";
+import { fullDate, vietnamDateKey } from "../ui/dates";
 import { Chip, Segments } from "../ui/Inputs";
 import { amount } from "../ui/Nutrition";
 import { Sheet } from "../ui/Surfaces";
@@ -31,6 +31,13 @@ type Props = Editor & {
   close: () => void;
 };
 
+// Đoán bữa theo giờ Việt Nam khi ghi cho hôm nay, vẫn đổi được bằng một lần chạm.
+function mealNow(dateKey: string) {
+  if (dateKey !== vietnamDateKey()) return "";
+  const hour = new Date(Date.now() + 7 * 3_600_000).getUTCHours();
+  return hour < 10 ? "Bữa sáng" : hour < 14 ? "Bữa trưa" : hour < 17 ? "Bữa phụ" : "Bữa tối";
+}
+
 function initialAmounts(meal?: PlannedMeal, entry?: MealEntry, body?: MealRequest) {
   const actual = body?.mode === "follow_plan" ? body.adjustments : entry?.actualFoods;
   return Object.fromEntries((meal?.foods ?? []).map(food => {
@@ -47,7 +54,7 @@ export function MealCapture({ draft, camera, queue, dateKey, dateError, availabl
   const [meal, setMeal] = useState(planned ?? available[0]);
   const [amounts, setAmounts] = useState(() => initialAmounts(meal, entry, pending?.body));
   const [status, setStatus] = useState(original?.status ?? "eaten");
-  const [name, setName] = useState(original?.mode === "manual" ? original.mealName ?? "" : "");
+  const [name, setName] = useState(original ? (original.mode === "manual" ? original.mealName ?? "" : "") : mealNow(dateKey));
   const [description, setDescription] = useState(original?.mode === "manual" ? original.description : draft?.description ?? "");
   const [recipe, setRecipe] = useState(original?.mode === "recipe" && original.recipeId
     ? { id: original.recipeId, label: pending?.label ?? entry?.label ?? "" } : draft?.recipe);
@@ -61,10 +68,13 @@ export function MealCapture({ draft, camera, queue, dateKey, dateError, availabl
 
   function details(): { body: MealRequest; label: string } {
     if (mode === "manual") {
-      if (!name.trim() || !description.trim()) throw new ApiError("Hãy nhập tên bữa ăn và món đã ăn.");
+      // Máy chủ cần tên món; có ảnh thì khách không phải gõ thêm.
+      const pictured = !!photo.source || (!photo.removed && (!!original?.photoId || !!(pending && queue.photo(pending))));
+      const eaten = description.trim() || (pictured ? "Món trong ảnh" : "");
+      if (!name.trim() || !eaten) throw new ApiError("Hãy nhập tên bữa ăn và món đã ăn.");
       return {
         label: name.trim(),
-        body: { mode, mealName: name.trim(), description: description.trim(), status: "eaten" },
+        body: { mode, mealName: name.trim(), description: eaten, status: "eaten" },
       };
     }
     if (mode === "recipe") {

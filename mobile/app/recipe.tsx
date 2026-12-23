@@ -46,7 +46,12 @@ export default function Recipe() {
           <Text accessibilityRole="header" style={[type.title, styles.name]}>{item.name}</Text>
           {!!item.prepTime && <Text style={[type.body, { color: c.secondary }]}>{item.prepTime}</Text>}
         </View>
-        {item.nutrition ? <NutrientGrid value={item.nutrition} /> :
+        {item.nutrition ? (
+          <View style={{ gap: 8 }}>
+            <NutrientGrid value={item.nutrition} />
+            <Text style={type.small}>Tính cho cả món.</Text>
+          </View>
+        ) :
           <Text style={type.small}>Chưa có thông tin dinh dưỡng cho công thức này.</Text>}
         <View>
           <Text style={[type.title, { marginBottom: 4 }]} accessibilityRole="header">Nguyên liệu</Text>

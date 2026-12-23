@@ -2,7 +2,7 @@ import type { MealDay, PlannedMeal } from "@htcoaching/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
@@ -35,8 +35,7 @@ export function PlannedRows({ day, available, full, onAdd }: Props) {
   ));
 }
 
-export function MealPlan({ day, available, pending }: Pick<Props, "day" | "available"> & { pending: boolean }) {
-  const c = useTheme();
+export function MealPlan({ day, pending }: Pick<Props, "day"> & { pending: boolean }) {
   const { session, profile } = useMember();
   const cache = useQueryClient();
   const [selecting, setSelecting] = useState(false);
@@ -64,18 +63,6 @@ export function MealPlan({ day, available, pending }: Pick<Props, "day" | "avail
         <>
           <Text style={type.small}>Mục tiêu trong ngày</Text>
           <Totals value={plan.totals} />
-          {plan.meals.filter(meal => !available.includes(meal)).map(meal => {
-            return (
-              <View style={[styles.meal, { borderTopColor: c.border }]} key={meal.key}>
-                <Text style={type.label}>{meal.name}</Text>
-                {meal.foods.map(item => (
-                  <Text key={item.foodId} style={type.small}>{item.label} · {item.amountGrams} g</Text>
-                ))}
-                <Totals value={meal.totals} />
-                <Text style={layout.accent}>Đã ghi bữa</Text>
-              </View>
-            );
-          })}
           {day.canEdit && <Action label="Gỡ thực đơn" disabled={disabled} onPress={() => setSelecting(true)} />}
           {selecting && (
             <>
@@ -101,6 +88,3 @@ export function MealPlan({ day, available, pending }: Pick<Props, "day" | "avail
     </Sheet>
   );
 }
-const styles = StyleSheet.create({
-  meal: { gap: 8, paddingTop: 12, borderTopWidth: 1 },
-});
