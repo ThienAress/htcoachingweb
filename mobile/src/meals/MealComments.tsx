@@ -30,19 +30,20 @@ type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coa
 export function ReportComments({ targetId, weekly = false, workout = false, coach = false, flat, coachName }: CommentProps) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const { session: { meals, coachMeals }, profile } = useMember();
+  const { session: { meals, coachMeals, coachPlans }, profile } = useMember();
+  const threads = workout ? coachPlans : coachMeals;
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Edit>();
   const [body, setBody] = useState("");
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
   const target = { targetType: workout ? "workout_plan" : weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
-  const key = coach ? ["coach-meals", profile.id, targetId, "comments"] :
+  const key = coach ? [workout ? "coach-plans" : "coach-meals", profile.id, targetId, "comments"] :
     ["comments", profile.id, targetId, target.targetType];
   const sending = useRef(false);
   const query = useQuery({
     queryKey: [...key, page],
-    queryFn: () => coach ? coachMeals.comments(targetId, page) : meals.comments(target, page),
+    queryFn: () => coach ? threads.comments(targetId, page) : meals.comments(target, page),
   });
   const mutation = useMutation({
     networkMode: "always",
@@ -52,7 +53,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
       const fingerprint = JSON.stringify([edit?.item.id, edit?.item.editKey, edit?.remove, text]);
       if (request.current?.key !== fingerprint) request.current = { key: fingerprint, id: randomUUID() };
       const requestId = request.current.id;
-      if (coach) return coachMeals.comment(targetId, { requestId, body: text });
+      if (coach) return threads.comment(targetId, { requestId, body: text });
       if (!edit) return meals.comment({ ...target, requestId, body: text });
       const { id, editKey } = edit.item;
       if (!editKey) throw new ApiError();
@@ -93,7 +94,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
   return (
     <Sheet style={frame}>
       <Text style={workout ? type.title : type.heading} accessibilityRole="header">
-        {workout ? "Trao đổi với HLV" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
+        {workout ? coach ? "Trao đổi với khách" : "Trao đổi với HLV" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
       <QueryContent query={query} loading="Đang tải nhận xét…">
         {thread => (
@@ -136,7 +137,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             {coach && !thread.canComment && <Text style={type.small}>Tạm dừng gửi nhận xét.</Text>}
             {coach && mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
             {coach && thread.canComment && (
-              <CoachComposer value={body} onChange={setBody} busy={busy} sending={mutation.isPending} onSend={send} />
+              <CoachComposer workout={workout} value={body} onChange={setBody} busy={busy} sending={mutation.isPending} onSend={send} />
             )}
             {!coach && thread.canComment && (
               <>

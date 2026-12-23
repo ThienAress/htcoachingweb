@@ -21,6 +21,8 @@ const messages = {
   MEAL_FOOD_COVERAGE: "Cần đủ nguồn đạm, tinh bột và chất béo để gợi ý thực đơn.",
   MEAL_PLAN_LIMIT: "Bạn đã dùng hết lượt gợi ý thực đơn. Bạn vẫn có thể tự chọn món.",
   WORKOUT_PLAN_NOT_FOUND: "Không tìm thấy giáo án. Vui lòng tải lại danh sách.",
+  WORKOUT_PLAN_LOCKED: "Giáo án đã đổi trạng thái nên không sửa được phần này. Hãy tải lại để xem bản mới.",
+  WORKOUT_PLAN_CHANGED: "Giáo án vừa được sửa ở nơi khác. Hãy tải lại trước khi lưu.",
   EXERCISE_NOT_FOUND: "Không tìm thấy bài tập. Vui lòng chọn lại.",
   CATALOG_REVIEW_REJECTED: "Nhận xét có nội dung chưa phù hợp. Hãy chỉnh lại rồi thử gửi.",
   CATALOG_REVIEW_NOT_FOUND: "Đánh giá của bạn đã được gỡ. Hãy tải lại danh sách.",

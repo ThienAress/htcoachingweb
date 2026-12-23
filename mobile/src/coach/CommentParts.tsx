@@ -10,7 +10,8 @@ import { IconButton, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 
 const authors = { user: "Khách hàng", admin: "Quản trị viên", trainer: "Huấn luyện viên" };
-const replies = ["Đủ đạm rồi", "Thêm rau", "Bớt tinh bột"];
+const mealReplies = ["Đủ đạm rồi", "Thêm rau", "Bớt tinh bột"];
+const workoutReplies = ["Làm tốt lắm", "Buổi sau tăng tạ", "Chú ý kỹ thuật"];
 
 export function CoachComment({ item, me }: { item: CoachingComment; me: Me }) {
   const c = useTheme();
@@ -28,8 +29,8 @@ export function CoachComment({ item, me }: { item: CoachingComment; me: Me }) {
 }
 
 /** Ô nhận xét của HLV: chạm câu gợi ý để điền nhanh, vẫn sửa được trước khi gửi. */
-export function CoachComposer({ value, onChange, onSend, busy, sending }: {
-  value: string; onChange: (text: string) => void; onSend: () => void; busy: boolean; sending: boolean;
+export function CoachComposer({ value, onChange, onSend, busy, sending, workout }: {
+  value: string; onChange: (text: string) => void; onSend: () => void; busy: boolean; sending: boolean; workout?: boolean;
 }) {
   const c = useTheme();
   const text = value.trim();
@@ -44,7 +45,7 @@ export function CoachComposer({ value, onChange, onSend, busy, sending }: {
           </IconButton>
         )} />
       <View style={styles.replies}>
-        {replies.map(reply => (
+        {(workout ? workoutReplies : mealReplies).map(reply => (
           <Action key={reply} small label={reply} disabled={busy} style={[styles.reply, { backgroundColor: c.surface }]}
             onPress={() => { if (!text.includes(reply)) onChange(text ? text.replace(/[.!?]?$/, ". ") + reply : reply); }} />
         ))}

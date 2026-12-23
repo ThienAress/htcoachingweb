@@ -2,8 +2,8 @@
 
 HLV có thể tìm khách theo tên, xem hồ sơ theo ngày Việt Nam và mở hồ sơ ngay từ buổi
 dạy sắp tới. Hồ sơ khách chỉ đọc. Từ 23/12/2026 HLV đặt, đổi và hủy được buổi dạy trên app
-như trang Lịch tập khách hàng của web (xem mục "Đặt, đổi và hủy buổi dạy"). Các thay đổi
-giáo án, mục tiêu và phân công vẫn thực hiện ở trang HLV trên web.
+như trang Lịch tập khách hàng của web (xem mục "Đặt, đổi và hủy buổi dạy"), và soạn, gửi, đánh giá
+[giáo án](app-coach-workout-plans.md). Mục tiêu và phân công vẫn thực hiện ở trang HLV trên web.
 
 ## Bật thử và thu hồi quyền
 

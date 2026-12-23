@@ -15,18 +15,19 @@ import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { useReducedMotion } from "../ui/useAccessibility";
 import { EntryExercise, ExercisePicker } from "./EntryExercise";
-import { muscleLabel, sectionLabel } from "./labels";
-import { muscleGroups, sessionTitle, shortMuscle, workoutSections, type PlanEntry } from "./planner";
+import { muscleLabel } from "./labels";
+import { entrySections, muscleGroups, sessionTitle, shortMuscle, type EntrySection, type PlanEntry } from "./planner";
 
 type CounterProps = {
   compact: boolean;
+  maxLength: number;
   unit: "hiệp" | "lần";
   value: string;
   change: (value: string) => void;
 };
 
 // Vẫn cho phép gõ khoảng như 8–12. Chỉ cộng trừ khi số hiệp hoặc lần là số nguyên.
-function EntryCounter({ unit, value, change, compact }: CounterProps) {
+function EntryCounter({ unit, value, change, compact, maxLength }: CounterProps) {
   const c = useTheme();
   const amount = Number(value);
   const adjustable = /^\d*$/.test(value.trim()) && Number.isSafeInteger(amount);
@@ -41,7 +42,7 @@ function EntryCounter({ unit, value, change, compact }: CounterProps) {
           <Minus color={c.text} size={20} />
         </IconButton>
         <TextInput style={[styles.count, { color: c.text }]} value={value} selectTextOnFocus
-          accessibilityLabel={label} accessibilityLiveRegion="polite" onChangeText={change} maxLength={sets ? 20 : 30} />
+          accessibilityLabel={label} accessibilityLiveRegion="polite" onChangeText={change} maxLength={maxLength} />
         <IconButton soft label={"Thêm một " + unit} disabled={!adjustable || !Number.isSafeInteger(amount + 1)}
           onPress={() => change(String(amount + 1))}>
           <Plus color={c.text} size={20} />
@@ -94,14 +95,19 @@ function SessionName({ value, groups, change, compact }: {
   );
 }
 
+const limits = { sets: 20, reps: 30, tempo: 30, duration: 40, tips: 500 };
+const planLimits = { sets: 60, reps: 60, tempo: 60, duration: 60, tips: 1000 };
+
 type Props = {
   initial: PlanEntry;
-  groups: string[];
+  /** Các buổi trong lịch tự tạo. Bỏ trống khi HLV soạn giáo án, vì cả giáo án là một buổi. */
+  groups?: string[];
+  sections?: EntrySection[];
   onSave: (entry: PlanEntry) => void;
   onClose: () => void;
 };
 
-export function WorkoutEntryEditor({ initial, groups, onSave, onClose }: Props) {
+export function WorkoutEntryEditor({ initial, groups, sections = entrySections, onSave, onClose }: Props) {
   const c = useTheme();
   const reduced = useReducedMotion();
   const [draft, setDraft] = useState(initial);
@@ -114,8 +120,9 @@ export function WorkoutEntryEditor({ initial, groups, onSave, onClose }: Props) 
   const [labelHeight, setLabelHeight] = useState(22);
   const compact = Math.min(width, size.content) / Math.max(fontScale, labelHeight / 22) < 370;
   const submitting = useRef(false);
-  const section = workoutSections.find(item => item.name === draft.section)!;
-  const valid = !!draft.name.trim() && !!draft.group.trim();
+  const section = sections.find(item => item.key === draft.section) ?? sections[0]!;
+  const max = groups ? limits : planLimits;
+  const valid = !!draft.name.trim() && (!groups || !!draft.group.trim());
   const title = initial.id ? "Sửa bài tập" : "Thêm bài tập";
   const timingLabel = section.timed ? "Thời lượng" : "Nhịp độ (Tempo), thời lượng";
   const Arrow = timing ? ChevronUp : ChevronDown;
@@ -157,23 +164,28 @@ export function WorkoutEntryEditor({ initial, groups, onSave, onClose }: Props) 
           ) : (
             <>
               <EntryExercise draft={draft} compact={compact} pick={() => setPicking(true)}
+                offlineHint={groups ? "Bạn có thể nhập tên bài và xuất PDF khi mất mạng." : "Đang mất mạng, bạn vẫn tự nhập tên bài được."}
                 rename={name => setDraft({ ...draft, name, imageUrl: draft.muscle ? null : draft.imageUrl, muscle: undefined })} />
               <Sheet one flat style={{ gap: 16 }}>
-                <SessionName value={draft.group} compact={compact} groups={groups} change={group => setDraft({ ...draft, group })} />
+                {groups && (
+                  <SessionName value={draft.group} compact={compact} groups={groups} change={group => setDraft({ ...draft, group })} />
+                )}
                 <View style={{ gap: 6 }}>
                   <Text style={type.label} onLayout={event => setLabelHeight(event.nativeEvent.layout.height)}>Nằm ở phần nào</Text>
                   <View style={styles.choices}>
-                    {workoutSections.map(item => (
-                      <Chip key={item.name} soft label={sectionLabel(item.name)} selected={item.name === draft.section}
-                        style={compact ? { flexGrow: 1 } : width >= 410 && styles.third}
-                        onPress={() => setDraft({ ...draft, section: item.name })} />
+                    {sections.map(item => (
+                      <Chip key={item.key} soft label={item.label} selected={item.key === section.key}
+                        style={compact ? { flexGrow: 1 } : !!groups && width >= 410 && styles.third}
+                        onPress={() => setDraft({ ...draft, section: item.key })} />
                     ))}
                   </View>
                 </View>
                 <View>
-                  <EntryCounter unit="hiệp" compact={compact} value={draft.sets} change={sets => setDraft({ ...draft, sets })} />
+                  <EntryCounter unit="hiệp" compact={compact} maxLength={max.sets} value={draft.sets}
+                    change={sets => setDraft({ ...draft, sets })} />
                   {!section.timed && (
-                    <EntryCounter unit="lần" compact={compact} value={draft.reps} change={reps => setDraft({ ...draft, reps })} />
+                    <EntryCounter unit="lần" compact={compact} maxLength={max.reps} value={draft.reps}
+                      change={reps => setDraft({ ...draft, reps })} />
                   )}
                 </View>
                 <View style={{ gap: 8 }}>
@@ -184,26 +196,26 @@ export function WorkoutEntryEditor({ initial, groups, onSave, onClose }: Props) 
                   </Pressable>
                   {timing && (
                     <>
-                      <Text style={type.small}>{section.hint}</Text>
+                      {!!section.hint && <Text style={type.small}>{section.hint}</Text>}
                       {!section.timed && (
-                        <Input label="Nhịp độ (Tempo)" value={draft.tempo} maxLength={30} placeholder="3-1-1"
+                        <Input label="Nhịp độ (Tempo)" value={draft.tempo} maxLength={max.tempo} placeholder="3-1-1"
                           onChangeText={tempo => setDraft({ ...draft, tempo })} />
                       )}
-                      <Input label="Thời lượng" value={draft.duration} maxLength={40} placeholder="45 giây"
+                      <Input label="Thời lượng" value={draft.duration} maxLength={max.duration} placeholder="45 giây"
                         onChangeText={duration => setDraft({ ...draft, duration })} />
                     </>
                   )}
                 </View>
                 <View style={{ gap: 8, marginTop: 3, marginBottom: 4 }}>
                   <Text style={type.label}>Lưu ý <Text style={type.small}>không bắt buộc</Text></Text>
-                  <Input hideLabel label="Lưu ý" value={draft.tips} maxLength={500} multiline numberOfLines={1}
+                  <Input hideLabel label="Lưu ý" value={draft.tips} maxLength={max.tips} multiline numberOfLines={1}
                     placeholder={compact ? "Hạ chậm" : "Ví dụ: hạ chậm 3 giây"} scrollEnabled={false}
                     style={{ minHeight: Math.max(49, noteHeight, labelHeight + 20), lineHeight: 24 }}
                     onContentSizeChange={event => setNoteHeight(event.nativeEvent.contentSize.height)}
                     onChangeText={tips => setDraft({ ...draft, tips })} />
                 </View>
-                {!valid && <Text style={type.small}>Cần có tên bài tập và tên buổi tập để lưu.</Text>}
-                <Action label={initial.id ? "Lưu thay đổi" : "Thêm vào lịch"} tone="primary" big onPress={save} disabled={!valid} />
+                {!valid && <Text style={type.small}>{groups ? "Cần có tên bài tập và tên buổi tập để lưu." : "Cần có tên bài tập để lưu."}</Text>}
+                <Action label={initial.id ? "Lưu thay đổi" : groups ? "Thêm vào lịch" : "Thêm vào giáo án"} tone="primary" big onPress={save} disabled={!valid} />
               </Sheet>
             </>
           )}

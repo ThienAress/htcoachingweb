@@ -61,6 +61,7 @@ export const resolveWorkoutPlanRelationship = async ({
   return {
     clientId: client._id,
     clientEmail: normalizeEmail(client.email),
+    clientName: client.name,
     trainerId: assignment.trainerId,
   };
 };

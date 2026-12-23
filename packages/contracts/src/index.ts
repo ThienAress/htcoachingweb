@@ -9,6 +9,7 @@ export * from "./catalog.js";
 export * from "./checkins.js";
 export * from "./coachMeals.js";
 export * from "./coachClients.js";
+export * from "./coachWorkoutPlans.js";
 export * from "./notifications.js";
 export * from "./pushDevices.js";
 export * from "./account.js";

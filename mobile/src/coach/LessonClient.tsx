@@ -32,7 +32,7 @@ export function LessonClient({ client, disabled, open }: { client?: SelectedClie
   );
 }
 
-export function ClientPicker({ pick, close }: { pick: (client: SelectedClient) => void; close: () => void }) {
+export function ClientPicker({ title, pick, close }: { title: string; pick: (client: SelectedClient) => void; close: () => void }) {
   const { session } = useMember();
   const c = useTheme();
   const query = useClientRead(["list"], session.coachClients.list);
@@ -40,7 +40,7 @@ export function ClientPicker({ pick, close }: { pick: (client: SelectedClient) =
   const key = searchKey(search);
   return (
     <BottomSheet label="Chọn khách" close={close} backdropColor={c.shade}>
-      <SheetTitle title="Buổi này của ai?" closeLabel="Đóng danh sách khách" onClose={close} />
+      <SheetTitle title={title} closeLabel="Đóng danh sách khách" onClose={close} />
       <QueryContent query={query} loading="Đang tải danh sách khách…">
         {(clients: CoachClient[]) => {
           const found = clients.filter(item => searchKey(item.name).includes(key));

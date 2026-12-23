@@ -3,7 +3,6 @@ import { shiftDateKey } from "../ui/dates";
 export const monday = (day: string) => shiftDateKey(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
 export const trainerLabel = (name: string) => name && !/^HLV\b/i.test(name) ? "HLV " + name : name;
 export const displayDay = (dateKey: string) => dateKey.split("-").reverse().join("/");
-export const planStatus = { published: "Đã giao", completed: "Đã hoàn thành" };
 const sections: Record<string, string> = {
   MAIN: "Bài tập chính", STRENGTH: "Tập sức mạnh (Strength)", "STRENGTH TRAINING": "Tập sức mạnh (Strength)",
   "WARM UP": "Khởi động", "STRENGTH PREPARATION": "Chuẩn bị sức mạnh",

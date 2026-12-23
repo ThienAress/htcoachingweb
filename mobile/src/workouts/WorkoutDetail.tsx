@@ -7,9 +7,8 @@ import { useMember } from "../auth/AuthGate";
 import { ReportComments } from "../meals/MealComments";
 import { type, useTheme } from "../theme";
 import { readable, sessionRead } from "../ui/Catalog";
-import { layout } from "../ui/QueryContent";
 import { ExerciseThumbnail } from "./ExerciseMedia";
-import { displayDay, planStatus, sectionLabel } from "./labels";
+import { sectionLabel } from "./labels";
 import { WorkoutTag } from "./WorkoutTag";
 import { Text } from "../ui/Text";
 
@@ -25,33 +24,30 @@ function ExercisePhoto({ id }: { id?: string }) {
   return <ExerciseThumbnail uri={readable(query)?.imageUrl} size={76} />;
 }
 
-function EntryText({ item, customer }: { item: Entry; customer: boolean }) {
+function EntryText({ item }: { item: Entry }) {
   const c = useTheme();
-  const unitSpace = customer ? "\u00a0" : " ";
   const measures = [
-    item.sets && item.sets + unitSpace + "sets", item.reps && item.reps + unitSpace + "reps",
-    item.tempo && "Nhịp" + unitSpace + item.tempo, item.duration,
-    item.rpe && "RPE" + unitSpace + item.rpe, item.rir && "RIR" + unitSpace + item.rir,
-  ].filter(Boolean).join(customer ? "   " : ", ");
+    item.sets && item.sets + "\u00a0sets", item.reps && item.reps + "\u00a0reps",
+    item.tempo && "Nhịp\u00a0" + item.tempo, item.duration,
+    item.rpe && "RPE\u00a0" + item.rpe, item.rir && "RIR\u00a0" + item.rir,
+  ].filter(Boolean).join("   ");
   const results = [
-    !customer && marks[item.assessment], item.setsAssessment && "Sets: " + marks[item.setsAssessment],
+    item.setsAssessment && "Sets: " + marks[item.setsAssessment],
     item.repsAssessment && "Reps: " + marks[item.repsAssessment],
     item.tempoAssessment && "Nhịp: " + marks[item.tempoAssessment],
   ].filter(Boolean).join(", ");
   return (
     <>
-      <Text style={customer ? type.label : type.heading}>{item.name}</Text>
-      {!!measures && (
-        <Text style={customer ? [type.title, styles.measures, { color: c.pressed }] : layout.accent}>{measures}</Text>
-      )}
-      {!!item.coachingTips && <Text style={customer ? type.small : type.body}>{item.coachingTips}</Text>}
+      <Text style={type.label}>{item.name}</Text>
+      {!!measures && <Text style={[type.title, styles.measures, { color: c.pressed }]}>{measures}</Text>}
+      {!!item.coachingTips && <Text style={type.small}>{item.coachingTips}</Text>}
       {!!item.maxWeight && <Text style={type.body}>Mức tạ cao nhất: {item.maxWeight}</Text>}
-      {customer && !!item.assessment && (
+      {!!item.assessment && (
         <WorkoutTag tone={item.assessment} check={item.assessment === "pass"}
           label={[marks[item.assessment], item.failReason].filter(Boolean).join(": ")} />
       )}
       {!!results && <Text style={type.label}>{results}</Text>}
-      {(!customer || !item.assessment) && !!item.failReason && <Text style={type.small}>{item.failReason}</Text>}
+      {!item.assessment && !!item.failReason && <Text style={type.small}>{item.failReason}</Text>}
     </>
   );
 }
@@ -64,7 +60,7 @@ function PlanEntry({ item, limit }: { item: Entry; limit: number }) {
     <>
       <ExercisePhoto id={id && top < limit ? id : undefined} />
       <View style={{ flexGrow: 1, flexBasis: 170, gap: 4 }}>
-        <EntryText item={item} customer />
+        <EntryText item={item} />
       </View>
     </>
   );
@@ -80,38 +76,24 @@ function PlanEntry({ item, limit }: { item: Entry; limit: number }) {
   );
 }
 
-export function WorkoutDetail({ plan, customer, limit = 0 }: {
-  plan: WorkoutPlan; customer: boolean; limit?: number;
-}) {
+export function WorkoutDetail({ plan, limit }: { plan: WorkoutPlan; limit: number }) {
   const c = useTheme();
   return (
     <>
-      {!customer && (
-        <View style={layout.stack}>
-          <Text style={layout.accent}>{displayDay(plan.dateKey)}, {planStatus[plan.status]}</Text>
-          <Text style={type.title} accessibilityRole="header">{plan.title}</Text>
-          <Text style={type.label}>{plan.trainerName}</Text>
-          {!!plan.trainerNote && <Text style={type.body}>Ghi chú của HLV: {plan.trainerNote}</Text>}
-        </View>
-      )}
       {!!plan.overallAssessment && (
-        <Text style={[type.label, customer && { backgroundColor: c.surface, marginTop: 22, padding: 14, borderRadius: 14 }]}>
+        <Text style={[type.label, { backgroundColor: c.surface, marginTop: 22, padding: 14, borderRadius: 14 }]}>
           Đánh giá: {plan.overallAssessment}
         </Text>
       )}
       {!plan.exerciseCount && <Text style={[type.body, { marginTop: 22 }]}>Buổi này chưa có bài tập.</Text>}
       {plan.sections.map((section, index) => section.exercises.length > 0 && (
         <Fragment key={index}>
-          <Text style={customer ? [type.title, { color: c.text, marginTop: index ? 26 : 22, marginBottom: 10 }] : type.heading}
+          <Text style={[type.title, { color: c.text, marginTop: index ? 26 : 22, marginBottom: 10 }]}
             accessibilityRole="header">{sectionLabel(section.name)}</Text>
-          {section.exercises.map((item, row) => customer ? (
-            <PlanEntry key={row} item={item} limit={limit} />
-          ) : (
-            <View style={[layout.card, { backgroundColor: c.surface }]} key={row}><EntryText item={item} customer={false} /></View>
-          ))}
+          {section.exercises.map((item, row) => <PlanEntry key={row} item={item} limit={limit} />)}
         </Fragment>
       ))}
-      {customer && <ReportComments key={plan.id} targetId={plan.id} workout coachName={plan.trainerName} />}
+      <ReportComments key={plan.id} targetId={plan.id} workout coachName={plan.trainerName} />
     </>
   );
 }
