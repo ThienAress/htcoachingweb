@@ -1,23 +1,31 @@
 import type { CatalogFoodItem, MealTotals, SavedPlanRequest } from "@htcoaching/contracts";
+import Pencil from "lucide-react-native/icons/pencil";
+import Plus from "lucide-react-native/icons/plus";
+import Search from "lucide-react-native/icons/search";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { Choice, Field } from "../meals/fields";
-import { Totals } from "../meals/MealList";
-import { type } from "../theme";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
-import { layout } from "../ui/QueryContent";
+import { Chip, GramStepper, Input } from "../ui/Inputs";
+import { amount, EnergyCard } from "../ui/Nutrition";
+import { IconButton } from "../ui/Surfaces";
 import { FoodPicker } from "./FoodPicker";
 import { SaveDraft } from "./SaveDraft";
-import { decimal } from "./targets";
+import { decimal, macroText } from "./targets";
 
 type Portion = { id: string; label: string; nutrients: MealTotals; grams: string };
 type DraftMeal = { name: string; foods: Portion[]; type: SavedPlanRequest["meals"][number]["type"] };
 type Props = {
-  reviewedAt: string; offline: boolean; canSave: boolean; locked: boolean; onLock: (locked: boolean) => void;
+  reviewedAt: string; offline: boolean; canSave: boolean; locked: boolean; onLock: (locked: boolean) => void; goal?: number;
 };
-const kinds = { breakfast: "Sáng", lunch: "Trưa", dinner: "Tối", snack: "Bữa phụ", other: "Khác" };
+const kinds = { breakfast: "Sáng", lunch: "Trưa", dinner: "Tối", snack: "Phụ", other: "Khác" };
+const names: Partial<Record<string, string>> = {
+  breakfast: "Bữa sáng", lunch: "Bữa trưa", dinner: "Bữa tối", snack: "Bữa phụ",
+};
 const empty = (): DraftMeal => ({ name: "", foods: [], type: "other" });
 const amountValid = (value: string) => decimal(value) >= 1 && decimal(value) <= 1000;
+const title = (meal: DraftMeal, index: number) => meal.name.trim() || names[meal.type] || "Bữa " + (index + 1);
 
 function sum(foods: Portion[]) {
   const totals = { protein: 0, carb: 0, fat: 0, calories: 0 };
@@ -31,14 +39,43 @@ function sum(foods: Portion[]) {
   return totals;
 }
 
-export function ManualMenu({ locked, ...props }: Props) {
+function FoodRow({ food, locked, divider, change, remove }: {
+  food: Portion; locked: boolean; divider: boolean; change: (grams: string) => void; remove: () => void;
+}) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const row = width / fontScale >= 380;
+  const valid = amountValid(food.grams);
+  return (
+    <View style={[styles.food, divider && { borderTopWidth: 1, borderColor: c.border }]}>
+      <View style={row && styles.line}>
+        <View style={[styles.line, { flex: row ? 1 : undefined, gap: 0 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={type.label}>{food.label}</Text>
+            {valid && <Text style={type.small}>{amount(sum([food]).calories)} kcal</Text>}
+          </View>
+          <IconButton label={"Bỏ " + food.label} disabled={locked} onPress={remove}>
+            <Trash2 size={18} color={c.secondary} />
+          </IconButton>
+        </View>
+        <GramStepper label={food.label} inputLabel={food.label + " (g)"} max={1000} maxLength={6} disabled={locked}
+          value={food.grams} onChange={change} />
+      </View>
+      {!valid && <Notice>Khối lượng từ 1 đến 1.000 g.</Notice>}
+    </View>
+  );
+}
+
+export function ManualMenu({ locked, goal, ...props }: Props) {
+  const c = useTheme();
   const [meals, setMeals] = useState([empty()]);
   const [selecting, setSelecting] = useState<number>();
+  const [renaming, setRenaming] = useState<number>();
   const allFoods = meals.flatMap(meal => meal.foods);
   const ready = meals.every(meal => meal.foods.length > 0) && allFoods.every(food => amountValid(food.grams));
-  const payload = meals.map(({ name, foods, type }, index) => ({
-    key: "meal-" + (index + 1), name: name.trim() || "Bữa " + (index + 1), type,
-    foods: foods.map(({ id, grams }) => ({ foodId: id, amountGrams: decimal(grams) })),
+  const payload = meals.map((meal, index) => ({
+    key: "meal-" + (index + 1), name: title(meal, index), type: meal.type,
+    foods: meal.foods.map(({ id, grams }) => ({ foodId: id, amountGrams: decimal(grams) })),
   }));
   function update(index: number, data: Partial<DraftMeal>) {
     setMeals(meals.map((meal, i) => i === index ? { ...meal, ...data } : meal));
@@ -51,48 +88,75 @@ export function ManualMenu({ locked, ...props }: Props) {
   }
   return (
     <>
-      {meals.map((meal, index) => (
-        <View key={index} style={layout.card}>
-          <Field label={"Tên bữa " + (index + 1)} placeholder={"Bữa " + (index + 1)} maxLength={80}
-            value={meal.name} onChangeText={name => update(index, { name })} editable={!locked} />
-          <View style={layout.row}>
-            {(Object.keys(kinds) as DraftMeal["type"][]).map(key => (
-              <Choice key={key} label={kinds[key]} selected={meal.type === key}
-                disabled={locked} onPress={() => update(index, { type: key })} />
-            ))}
-          </View>
-          {meal.foods.map(food => (
-            <View key={food.id} style={layout.stack}>
-              <Field label={food.label + " (g)"} value={food.grams} keyboardType="decimal-pad" maxLength={6}
-                editable={!locked} onChangeText={grams => update(index, {
-                  foods: meal.foods.map(row => row.id === food.id ? { ...row, grams } : row),
-                })} />
-              {!amountValid(food.grams) && <Notice>Khối lượng từ 1 đến 1.000 g.</Notice>}
-              <Action label={"Bỏ " + food.label} disabled={locked}
-                onPress={() => update(index, { foods: meal.foods.filter(row => row.id !== food.id) })} />
+      {meals.map((meal, index) => {
+        const name = title(meal, index);
+        const total = meal.foods.length > 0 && meal.foods.every(food => amountValid(food.grams)) && sum(meal.foods);
+        const adding = selecting === index;
+        const blocked = locked || meal.foods.length >= 8 || allFoods.length >= 30 || props.offline;
+        const add = name.replace(/^Bữa/, "bữa");
+        return (
+          <View key={index} style={{ gap: 12 }}>
+            <View style={styles.line}>
+              <View style={{ flex: 1 }}>
+                <Text style={type.title} accessibilityRole="header">{name}</Text>
+                {total && <Text style={type.small}>{amount(total.calories)} kcal, {macroText(total, "đạm")}</Text>}
+              </View>
+              <IconButton label={(renaming === index ? "Đóng sửa bữa " : "Sửa bữa ") + (index + 1)} soft disabled={locked}
+                selected={renaming === index} onPress={() => setRenaming(renaming === index ? undefined : index)}>
+                <Pencil size={18} color={renaming === index ? c.primary : c.text} />
+              </IconButton>
             </View>
-          ))}
-          {!!meal.foods.length && meal.foods.every(food => amountValid(food.grams)) && <Totals value={sum(meal.foods)} />}
-          <Action label={selecting === index ? "Đóng tìm kiếm" : "Thêm món vào bữa " + (index + 1)}
-            disabled={locked || meal.foods.length >= 8 || allFoods.length >= 30 || props.offline}
-            onPress={() => setSelecting(selecting === index ? undefined : index)} />
-          {selecting === index && <FoodPicker reviewedAt={props.reviewedAt} selected={meal.foods.map(food => food.id)}
-            onPick={item => pick(index, item)} disabled={locked || props.offline} />}
-          {meals.length > 1 && <Action label={"Bỏ bữa " + (index + 1)} disabled={locked} onPress={() => {
-            setSelecting(undefined);
-            setMeals(meals.filter((_, i) => i !== index));
-          }} />}
-        </View>
-      ))}
+            {(renaming === index || !meal.foods.length) && (
+              <View style={styles.kinds} accessibilityRole="radiogroup" accessibilityLabel={"Loại bữa " + (index + 1)}>
+                {(Object.keys(kinds) as DraftMeal["type"][]).map(key => (
+                  <Chip key={key} soft label={kinds[key]} accessibilityLabel={names[key] ?? "Bữa khác"} selected={meal.type === key}
+                    disabled={locked} onPress={() => update(index, { type: key })} />
+                ))}
+              </View>
+            )}
+            {renaming === index && (
+              <>
+                <Input label={"Tên bữa " + (index + 1)} placeholder={name} maxLength={80}
+                  value={meal.name} onChangeText={text => update(index, { name: text })} editable={!locked} />
+                {meals.length > 1 && <Action small tone="danger" label={"Bỏ bữa " + (index + 1)} disabled={locked}
+                  style={{ alignSelf: "flex-start" }} onPress={() => {
+                    setSelecting(undefined);
+                    setRenaming(undefined);
+                    setMeals(meals.filter((_, i) => i !== index));
+                  }} />}
+              </>
+            )}
+            {meal.foods.map((food, row) => (
+              <FoodRow key={food.id} food={food} locked={locked} divider={row > 0}
+                change={grams => update(index, {
+                  foods: meal.foods.map(item => item.id === food.id ? { ...item, grams } : item),
+                })}
+                remove={() => update(index, { foods: meal.foods.filter(item => item.id !== food.id) })} />
+            ))}
+            <Action label={adding ? "Đóng tìm kiếm" : "Thêm món vào " + add} disabled={blocked}
+              icon={!adding && <Search size={18} color={blocked ? c.secondary : c.text} />}
+              onPress={() => setSelecting(adding ? undefined : index)} />
+            {adding && <FoodPicker reviewedAt={props.reviewedAt} selected={meal.foods.map(food => food.id)}
+              onPick={item => pick(index, item)} disabled={locked || props.offline} />}
+          </View>
+        );
+      })}
       <Action label="Thêm bữa" disabled={locked || meals.length >= 6 || allFoods.length >= 30}
-        onPress={() => setMeals([...meals, empty()])} />
-      {ready && (
+        icon={<Plus size={18} color={c.text} />} onPress={() => setMeals([...meals, empty()])} />
+      {ready ? (
         <>
-          <Text style={type.heading}>Tổng cả ngày</Text>
-          <Totals value={sum(allFoods)} />
+          <EnergyCard label="Tổng cả ngày" value={sum(allFoods)} target={goal} />
           <SaveDraft {...props} meals={payload} target={null} />
         </>
+      ) : allFoods.length > 0 && meals.some(meal => !meal.foods.length) && (
+        <Text style={type.small}>Bữa nào cũng cần ít nhất một món thì mới lưu được thực đơn.</Text>
       )}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  kinds: { flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 4 },
+  food: { paddingVertical: 8, gap: 8 },
+});

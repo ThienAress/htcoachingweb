@@ -1,13 +1,14 @@
 import { router } from "expo-router";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import {
   Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
   type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { size, type, useTheme } from "../theme";
+import { PageBottom } from "./insets";
 import { useReducedMotion } from "./useAccessibility";
 
 type Container = { children: ReactNode; style?: StyleProp<ViewStyle> };
@@ -16,9 +17,10 @@ export function Sheet({ children, style, ink, one, flat }: Container & {
   ink?: boolean; one?: boolean; flat?: boolean;
 }) {
   const c = useTheme();
+  const bottom = useContext(PageBottom);
   return (
     <View style={[styles.sheet, { backgroundColor: ink ? c.ink : c.surface },
-      one && styles.one, flat && { marginTop: 0 }, style]}>
+      one && styles.one, one && bottom > 0 && { marginBottom: -bottom, paddingBottom: bottom }, flat && { marginTop: 0 }, style]}>
       {children}
     </View>
   );

@@ -4,7 +4,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { font, radius, size, space, type, useTheme } from "../theme";
-import { useContentBottom } from "./insets";
+import { PageBottom, useContentBottom } from "./insets";
 
 type ActionProps = {
   label: string;
@@ -43,7 +43,7 @@ export function Action({
         tone === "link" && { paddingHorizontal: 0 }, style,
         pressed && { opacity: 0.8 },
         focused && { outlineWidth: 2, outlineColor: c.primary, outlineOffset: 2 },
-        blocked && { backgroundColor: c.muted },
+        blocked && tone !== "link" && { backgroundColor: c.muted },
       ]}
     >
       {busy ? <ActivityIndicator color={c.secondary} /> : icon}
@@ -84,7 +84,7 @@ export function Page({
           <View style={[styles.hero, { backgroundColor: heroColor ?? c.ink }]}><View style={styles.heroContent}>{hero}</View></View>
         )}
         <View style={[styles.content, !edge && styles.pad, tab && { paddingBottom: bottom }, contentStyle]}>
-          {children}
+          <PageBottom value={tab ? bottom : 0}>{children}</PageBottom>
         </View>
       </ScrollView>
     </SafeAreaView>
