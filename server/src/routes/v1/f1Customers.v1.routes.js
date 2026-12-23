@@ -1,9 +1,11 @@
 import {
-  f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1TestPermissionRequest, workoutParams,
+  f1AssessmentRequest, f1CustomerRequest, f1ReportRequest, f1IntakeDraftRequest, f1IntakeRequest, f1TestPermissionRequest, workoutParams,
 } from "@htcoaching/contracts";
 import {
   create, list, listDeleted, read, readIntake, remove, restore, reviewTestPermission, saveIntake, submitIntake,
 } from "../../controllers/v1/f1Customers.v1.controller.js";
+import { readAssessment, writeAssessment } from "../../controllers/v1/f1Assessments.v1.controller.js";
+import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.controller.js";
 import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { hasF1Entitlement } from "../../services/f1Access.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
@@ -69,5 +71,21 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/test-permission", operation: "f1_customer.test_permission",
     validate: f1Input({ params: workoutParams, body: f1TestPermissionRequest }), handler: reviewTestPermission,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/assessment", operation: "f1_customer.assessment",
+    validate: f1Input({ params: workoutParams }), handler: readAssessment,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/assessment", operation: "f1_customer.save_assessment",
+    validate: f1Input({ params: workoutParams, body: f1AssessmentRequest }), handler: writeAssessment,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/report", operation: "f1_customer.report",
+    validate: f1Input({ params: workoutParams }), handler: readReport,
+  });
+  defineRoute(router, {
+    ...write, method: "post", path: "/f1-customers/:id/report", operation: "f1_customer.create_report",
+    validate: f1Input({ params: workoutParams, body: f1ReportRequest }), handler: createReport,
   });
 }

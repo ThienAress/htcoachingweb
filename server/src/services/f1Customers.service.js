@@ -8,6 +8,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const problem = (status, code, message) =>
   Object.assign(new Error(message), { status, code, expose: true });
 
+/** Khách của HLV khác trả cùng một lỗi với khách không tồn tại, để không dò được mã. */
+export const ownedF1Customer = async (id, trainerId, { deleted = false } = {}) => {
+  const customer = await F1Customer.findOne({ _id: id, assignedTrainerId: trainerId, deletedAt: null });
+  if (!customer) throw problem(404, "F1_CUSTOMER_NOT_FOUND", "F1 customer not found");
+  if (customer.softDeletedAt && !deleted) throw problem(409, "F1_CUSTOMER_SOFT_DELETED", "F1 customer is deleted");
+  return customer;
+};
+
 export const generateF1Code = async (session = null) => {
   const counter = await Counter.findOneAndUpdate(
     { key: "f1_customer" },

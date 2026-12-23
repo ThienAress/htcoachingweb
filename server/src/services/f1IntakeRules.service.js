@@ -8,7 +8,7 @@ const WARNING_SIGNS = new Set([
   "balance_loss",
 ]);
 
-const WARNING_SIGN_LABELS = {
+export const WARNING_SIGN_LABELS = {
   chest_pain: "Đau ngực",
   dizziness: "Chóng mặt",
   shortness_of_breath: "Khó thở bất thường",

@@ -429,6 +429,14 @@ paths["/f1-customers/{id}/intake"] = {
 paths["/f1-customers/{id}/intake/submit"] = {
   post: operation("f1_customer.submit_intake", bearer, "f1CustomerResponse", "f1IntakeRequest", contracts.workoutParams),
 };
+paths["/f1-customers/{id}/assessment"] = {
+  get: operation("f1_customer.assessment", bearer, "f1AssessmentResponse", null, contracts.workoutParams),
+  put: operation("f1_customer.save_assessment", bearer, "f1AssessmentResponse", "f1AssessmentRequest", contracts.workoutParams),
+};
+paths["/f1-customers/{id}/report"] = {
+  get: operation("f1_customer.report", bearer, "f1ReportResponse", null, contracts.workoutParams),
+  post: operation("f1_customer.create_report", bearer, "f1ReportResponse", "f1ReportRequest", contracts.workoutParams),
+};
 paths["/f1-customers/{id}/test-permission"] = {
   put: operation("f1_customer.test_permission", bearer, "f1CustomerResponse", "f1TestPermissionRequest", contracts.workoutParams),
 };

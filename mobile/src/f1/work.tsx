@@ -1,5 +1,6 @@
 import type { F1CustomerRequest, F1TestPermissionRequest } from "@htcoaching/contracts";
 import { createContext, useContext, useState, type ReactNode } from "react";
+import type { AssessmentWork } from "./assessmentForm";
 import type { SurveyWork } from "./surveyForm";
 
 export type NewCustomer = Record<Exclude<keyof F1CustomerRequest, "gender">, string> & { gender: F1CustomerRequest["gender"] | null };
@@ -10,7 +11,9 @@ type Work = {
   form?: NewCustomer;
   /** Lần tạo đã gửi mà chưa rõ kết quả, cùng các khách có từ trước. Mỗi khách đều tính vào hạn mức gói nên phải dò lại trước khi gửi nữa. */
   sent?: { name: string; known: string[] };
-  survey?: SurveyWork; review?: Review;
+  survey?: SurveyWork; assessment?: AssessmentWork; review?: Review;
+  /** Đang xem phân tích tự động của khách đang mở. */
+  report?: boolean;
 };
 type Store = { work: Work; setWork: (part: Partial<Work>) => void };
 const F1WorkContext = createContext<Store | null>(null);

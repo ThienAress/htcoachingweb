@@ -11,9 +11,10 @@ import { font, type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Action, Notice, Page } from "../ui/controls";
 import { QueryContent } from "../ui/QueryContent";
-import { Header, Sheet } from "../ui/Surfaces";
+import { Header, ListRow, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { WorkoutTag } from "../workouts/WorkoutTag";
+import { openAssessment } from "./assessmentForm";
 import { genderLabels, permissions, readiness, stages } from "./labels";
 import { useF1Read } from "./queries";
 import { ReviewSheet } from "./ReviewSheet";
@@ -21,6 +22,8 @@ import { openSurvey } from "./surveyForm";
 import { useF1Work } from "./work";
 
 const progress = ["intake", "assessment", "report", "prediction"] as const;
+/** Đã có đánh giá thể chất. Khách lưu trữ không rõ đã làm tới đâu nên không tính. */
+const analysed = (stage: F1Customer["stage"]) => stage === "report" || stage === "prediction" || stage === "done";
 
 function Progress({ stage }: Pick<F1Customer, "stage">) {
   const c = useTheme();
@@ -97,6 +100,14 @@ export function Detail({ id, message, say, close }: Props) {
       setWork({ survey: work });
     },
   });
+  const assess = useMutation({
+    networkMode: "always", onSettled,
+    mutationFn: async (customer: F1Customer) => openAssessment(id, customer.name, await f1Customers.assessment(id)),
+    onSuccess: work => {
+      say();
+      setWork({ assessment: work });
+    },
+  });
   const remove = useMutation({
     networkMode: "always", onSettled,
     mutationFn: async (_: F1Customer) => {
@@ -109,12 +120,16 @@ export function Detail({ id, message, say, close }: Props) {
     },
     onSuccess: (_, { name }) => close("Đã xóa " + name + ". Bạn có 7 ngày để khôi phục trong mục Khách đã xóa."),
   });
-  useMealAccessError(survey.error ?? remove.error);
-  const busy = survey.isPending || remove.isPending;
-  function run(mutation: typeof survey | typeof remove, customer: F1Customer) {
+  useMealAccessError(survey.error ?? assess.error ?? remove.error);
+  const busy = survey.isPending || assess.isPending || remove.isPending;
+  function run(mutation: { mutate: (customer: F1Customer) => void }, customer: F1Customer) {
     if (active.current) return;
     active.current = true;
     mutation.mutate(customer);
+  }
+  function openReport() {
+    say();
+    setWork({ report: true });
   }
   function reviewed(customer: F1Customer) {
     setWork({ review: undefined });
@@ -130,8 +145,7 @@ export function Detail({ id, message, say, close }: Props) {
           {customer => {
             const { stage, testPermission } = customer;
             const hold = testPermission === "hold_test";
-            const open = <Action big label={stage === "intake" ? "Làm khảo sát" : "Xem lại khảo sát"} tone={stage === "intake" ? "primary" : "secondary"}
-              busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />;
+            const assessing = stage === "assessment";
             return (
               <>
                 <View style={styles.hero}>
@@ -153,16 +167,35 @@ export function Detail({ id, message, say, close }: Props) {
                   </View>
                 )}
                 <View style={{ gap: 12 }}>
-                  {survey.error && <Notice>{userMessage(survey.error)}</Notice>}
-                  {(hold || (stage === "assessment" && customer.holdReasons.length > 0)) && (
+                  {(survey.error || assess.error) && <Notice>{userMessage((survey.error ?? assess.error)!)}</Notice>}
+                  {assessing && testPermission && !hold && (
+                    <Action big tone="primary" label="Đánh giá thể chất" busy={assess.isPending} disabled={busy} onPress={() => run(assess, customer)} />
+                  )}
+                  {stage === "report" && <Action big tone="primary" label="Phân tích tự động" disabled={busy} onPress={openReport} />}
+                  {(hold || (assessing && customer.holdReasons.length > 0)) && (
                     <Action big tone={hold ? "primary" : "secondary"} label={hold ? "Xem xét và quyết định" : "Đổi quyết định"} disabled={busy}
                       onPress={() => setWork({ review: { note: "" } })} />
                   )}
-                  {open}
-                  {stage !== "intake" && stage !== "archived" && (
-                    <Text style={type.small}>Đánh giá thể chất, phân tích tự động và dự đoán kết quả hiện làm trên web.</Text>
+                  {stage === "intake" && (
+                    <Action big tone="primary" label="Làm khảo sát" busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />
                   )}
+                  {stage === "prediction" && <Text style={type.small}>Dự đoán kết quả hiện làm trên web.</Text>}
                 </View>
+                {stage !== "intake" && (
+                  <View style={{ gap: 12 }}>
+                    <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>Xem lại</Text>
+                    <View style={{ borderRadius: 20, backgroundColor: c.muted }}>
+                      <ListRow title="Khảo sát" label="Xem lại khảo sát" busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />
+                      {analysed(stage) && testPermission && !hold && (
+                        <ListRow divider title="Đánh giá thể chất" label="Xem lại đánh giá thể chất" busy={assess.isPending} disabled={busy}
+                          onPress={() => run(assess, customer)} />
+                      )}
+                      {analysed(stage) && stage !== "report" && (
+                        <ListRow divider title="Phân tích tự động" label="Xem phân tích tự động" disabled={busy} onPress={openReport} />
+                      )}
+                    </View>
+                  </View>
+                )}
                 <Progress stage={stage} />
                 <Info customer={customer} />
                 <Action tone="danger" label="Xóa khách" disabled={busy} onPress={() => { remove.reset(); setDeleting(true); }} />

@@ -1,4 +1,4 @@
-import type { F1Customer, F1CustomerItem, F1Intake } from "@htcoaching/contracts";
+import type { F1Assessment, F1Customer, F1CustomerItem, F1Intake, F1Report } from "@htcoaching/contracts";
 
 const item: F1CustomerItem = { id: "a".repeat(24), code: "F1-0001", name: "Đặng Bảo Anh", stage: "intake", readiness: "pending" };
 export const f1Customer: F1Customer = {
@@ -34,4 +34,40 @@ export const doneIntake: F1Intake = {
     ...emptyIntake.trainingProfileGoal, trainingExperience: "beginner", breakDuration: "6 tháng", sportsHistory: ["Gym", "Boxing"], primaryGoal: "fat_loss",
   },
   consent: { allowDataStorage: true, allowMediaStorage: false, allowAiAnalysis: true },
+};
+export const readyCustomer: F1Customer = { ...f1Customer, stage: "assessment", readiness: "ready", testPermission: "full_test" };
+const guide = { reason: "Chọn bài dễ kiểm soát trước.", dosage: "2-3 hiệp x 8-10 reps", easy: ["Wall Push-Up", "Incline Push-Up"], standard: ["Push-Up"], advanced: ["Bench Press"] };
+export const emptyAssessment: F1Assessment = {
+  permission: "full_test", restingHeartRate: 60, warnings: ["Giấc ngủ đang thấp, nên giảm khối lượng tập đầu vào."], rationale: [],
+  guides: {
+    upperBodyPush: guide, upperBodyPull: guide, lowerBody: guide, coreStrength: guide, muscularEndurance: guide, coreEndurance: guide,
+    cardioCapacity: { ...guide, easy: ["Treadmill Walk"] }, recoveryHeartRate: { ...guide, easy: [], standard: ["3-Min Step Test"], advanced: [] },
+  },
+  saved: null,
+};
+const graded = { score: 7, level: "average" as const };
+const push = { name: "Wall Push-Up", tier: "easy" as const, notes: "", mode: "reps" as const, sets: 3, value: 10, target: { setsMin: 2, setsMax: 3, valueMin: 8, valueMax: 10 } };
+const run = { name: "Treadmill Walk", tier: "easy" as const, notes: "", result: 30 };
+const unseen = { normal: false, signs: [] };
+export const savedAssessment: F1Assessment = {
+  ...emptyAssessment,
+  saved: {
+    revision: "2026-12-20T03:00:00.000Z", level: "average", notes: "Vai trái yếu hơn",
+    posture: { feetAnkles: "normal", knees: "normal", lphc: "normal", shouldersThoracic: "rounded_shoulders", headNeck: "normal" },
+    overheadSquat: { anterior: { normal: true, signs: [] }, lateral: { normal: false, signs: ["low_back_arch"] }, posterior: unseen },
+    metrics: {
+      upperBodyPush: { ...graded, tests: [push] }, upperBodyPull: { ...graded, tests: [push] }, lowerBody: { ...graded, tests: [] },
+      coreStrength: { ...graded, tests: [push] }, muscularEndurance: { ...graded, tests: [push] }, coreEndurance: { ...graded, tests: [push] },
+      cardioCapacity: { ...graded, tests: [run] }, recoveryHeartRate: { ...graded, tests: [run] },
+    },
+  },
+};
+export const f1Report: F1Report = {
+  id: "d".repeat(24), createdAt: "2026-12-20T03:00:00.000Z", outdated: false, readiness: "ready", pain: "none", goal: "fat_loss", level: "average",
+  phase: "phase_1", headline: "Khách phù hợp bắt đầu từ Cấp độ 1.", conclusion: "Khách đang ở mức trung bình, mục tiêu chính là giảm mỡ.",
+  reasons: ["Còn lỗi chuyển động cần chỉnh trước khi tăng tải."], plan: ["Mỗi buổi bắt đầu bằng phần khởi động hiệu chỉnh."],
+  cautions: ["Nhịp thực hiện nên chậm, tải vừa phải."], chart: { posture: 8, strength: 6.5, endurance: 5, cardio: null },
+  highlights: ["Võng thắt lưng"], priorities: ["Tăng kiểm soát cơ lõi"],
+  review: { health: ["Không có dấu hiệu đau rõ rệt."], physical: ["Đã có nền cơ bản."], lifestyle: [], nutrition: ["Uống nước tương đối đủ."], risks: [] },
+  evidence: [{ label: "Sức mạnh cơ lõi (Core)", entries: [{ name: "Plank", note: "Mức tiêu chuẩn", result: "Trung bình", score: 6.5 }] }],
 };
