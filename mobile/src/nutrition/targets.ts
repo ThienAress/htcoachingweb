@@ -3,6 +3,7 @@ import {
   calculateTdeeEstimate, isTdeeInputWithinLimits, recommendActivityBand,
   type MealTotals, type TdeeForm,
 } from "@htcoaching/contracts";
+import { amount } from "../ui/Nutrition";
 
 export const nutrientLabels = { protein: "Đạm (g)", carb: "Tinh bột (g)", fat: "Chất béo (g)" };
 export const macros = { protein: "", carb: "", fat: "" };
@@ -11,6 +12,9 @@ export const targetKey = (id: string) => ["nutrition-target", id];
 export const asText = ({ protein, carb, fat }: MealTotals): MacroForm => ({
   protein: String(protein), carb: String(carb), fat: String(fat),
 });
+export const macroText = ({ protein, carb, fat }: Pick<MealTotals, "protein" | "carb" | "fat">, first = "Đạm") =>
+  first + " " + amount(protein) + " g, tinh bột " + amount(carb) + " g, béo " + amount(fat) + " g";
+
 export function decimal(value: string) {
   const normalized = value.trim().replace(",", ".");
   return /^-?(?:\d+|\d*\.\d+)$/.test(normalized) ? Number(normalized) : Number.NaN;

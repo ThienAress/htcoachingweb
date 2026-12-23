@@ -1,8 +1,10 @@
 import type { MealScanResult } from "@htcoaching/contracts";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Field } from "../meals/fields";
-import { color, radius, space, type } from "../theme";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { type, useTheme } from "../theme";
+import { Action } from "../ui/controls";
+import { GramStepper } from "../ui/Inputs";
+import { MealEstimate } from "../ui/Nutrition";
 import { layout } from "../ui/QueryContent";
 
 const scenarios = {
@@ -49,24 +51,64 @@ function balance(total: Macros) {
     score(carb, 45, 65, 0.25) * 0.3 + score(fat, 20, 35, 0.35) * 0.4);
 }
 
-export function ScanResult({ result }: { result: MealScanResult }) {
+export function ScanResult({ result, record, repeat, canScan }: {
+  result: MealScanResult; record: (description: string) => void; repeat: () => void; canScan: boolean;
+}) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const row = width >= 360 && fontScale <= 1.1;
   const [values, setValues] = useState<Record<string, string>>({});
   const update = (id: string, value: string) => setValues(old => ({ ...old, [id]: value }));
   const items = result.items.map(item => {
     const initial = Math.max(1, item.portionGrams.estimate);
-    const ratio = portion(values[item.id], initial) / initial;
-    return { ...item, ...calculate((key, field) => item[key][field] * ratio) };
+    const grams = portion(values[item.id], initial);
+    const ratio = grams / initial;
+    return { ...item, grams, ...calculate((key, field) => item[key][field] * ratio) };
   });
   const included = result.declaredIngredients.filter(item => item.includedInTotal);
   const total = calculate((key, field) => [...items, ...included].reduce((sum, item) => sum + item[key][field], 0));
   const { scenario, servingsVisible } = result.imageAssessment;
   const score = balance(total);
   const label = score >= 9 ? "Cân đối" : score >= 7 ? "Khá cân đối" : score >= 5 ? "Chưa đều" : "Ít cân đối";
+  const description = [
+    ...items.map(item => item.label + " " + number(item.grams) + " g"),
+    ...result.declaredIngredients.map(item => item.name + " " + number(item.grams) + " g"),
+  ].join(", ");
+  const useTitle = !description || description.length > 240;
+
   return (
-    <View style={layout.stack}>
-      <View style={layout.card}>
-        <Text style={type.caption}>ƯỚC TÍNH KHẨU PHẦN</Text>
-        <Text style={type.title} accessibilityRole="header">{result.mealName}</Text>
+    <>
+      <View>
+        <Text style={[type.screen, { fontSize: 28, lineHeight: 38, color: c.text }]} accessibilityRole="header">
+          {result.mealName}
+        </Text>
+        <Text style={[type.body, { color: c.secondary }]}>Ước tính từ ảnh. Sửa số gam nếu chưa đúng.</Text>
+      </View>
+      <MealEstimate value={{ calories: total.calories.estimate, protein: total.protein.estimate,
+        carb: total.carb.estimate, fat: total.fat.estimate }} />
+      <View>
+        <Text style={[type.heading, { marginBottom: 4 }]} accessibilityRole="header">Khẩu phần</Text>
+        {items.map((item, index) => (
+          <View key={item.id} style={[styles.portion, row && styles.row,
+            index > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
+            <Text style={[type.label, row && { flex: 1 }]}>{item.label}</Text>
+            <GramStepper label={item.label} inputLabel={"Khẩu phần " + item.label + " (g)"} max={3000}
+              value={values[item.id] ?? String(item.portionGrams.estimate)}
+              onChange={text => update(item.id, text)} onBlur={() => update(item.id, String(item.grams))} />
+          </View>
+        ))}
+      </View>
+      {description.length > 240 && <Text style={type.small}>
+        Danh sách dài hơn 240 ký tự. Phiếu ghi sẽ điền tên món để bạn chỉnh lại.
+      </Text>}
+      <View style={[{ gap: 12 }, row && { flexDirection: "row" }]}>
+        <Action label={canScan ? "Quét lại" : "Xem hạn mức"} style={styles.action} onPress={repeat} />
+        <Action label="Ghi vào bữa ăn" tone="primary" style={[styles.action, row && { flex: 1 }]}
+          onPress={() => record(useTitle ? result.mealName : description)} />
+      </View>
+      <View style={layout.stack}>
+        <Text style={type.small}>{result.disclaimer}</Text>
+        <Text style={type.small}>{result.allergyDisclaimer}</Text>
         {scenario !== "unknown" && <Text style={type.small}>{scenarios[scenario]}
           {servingsVisible > 1 ? " · " + servingsVisible + " phần ăn" : ""}</Text>}
         <View style={layout.row}>
@@ -75,9 +117,9 @@ export function ScanResult({ result }: { result: MealScanResult }) {
             const unit = key === "calories" ? " kcal" : " g";
             const amount = number(value.estimate) + unit;
             return (
-              <View key={key} style={styles.stat}>
+              <View key={key} style={[styles.stat, { backgroundColor: c.muted }]}>
                 <Text style={type.small}>{nutrients[key]}</Text>
-                <Text style={layout.accent} accessibilityLabel={nutrients[key] + ", " + amount}>{amount}</Text>
+                <Text style={layout.accent}>{amount}</Text>
                 <Text style={type.caption}>{number(value.min)}–{number(value.max)}{unit}</Text>
               </View>
             );
@@ -87,7 +129,7 @@ export function ScanResult({ result }: { result: MealScanResult }) {
         <Text style={type.small}>Điểm dựa trên tỷ lệ năng lượng từ đạm, tinh bột và chất béo.</Text>
       </View>
       {result.declaredIngredients.length > 0 && (
-        <View style={layout.card}>
+        <View style={{ gap: 10 }}>
           <Text style={type.heading}>Thành phần đã khai báo</Text>
           {result.declaredIngredients.map((item, index) => (
             <View key={index}>
@@ -98,23 +140,20 @@ export function ScanResult({ result }: { result: MealScanResult }) {
           ))}
         </View>
       )}
-      <Text style={type.heading} accessibilityRole="header">Điều chỉnh khẩu phần</Text>
       {items.map(item => (
-        <View style={layout.card} key={item.id}>
-          <Field label={"Khẩu phần " + item.label + " (g)"} keyboardType="decimal-pad" maxLength={7}
-            value={values[item.id] ?? String(item.portionGrams.estimate)}
-            onChangeText={text => update(item.id, text)}
-            onBlur={() => update(item.id, String(portion(values[item.id], item.portionGrams.estimate)))} />
+        <View key={item.id} style={{ gap: 4 }}>
+          <Text style={type.label}>{item.label} · {number(item.grams)} g</Text>
           <Text style={type.body}>{compact(item)}</Text>
           {!!item.note && <Text style={type.small}>{item.note}</Text>}
         </View>
       ))}
-      <Text style={type.small}>{result.disclaimer}</Text>
-      <Text style={type.small}>{result.allergyDisclaimer}</Text>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  stat: { flexBasis: "44%", flexGrow: 1, backgroundColor: color.subtle, padding: space.sm, borderRadius: radius.md },
+  stat: { flexBasis: "44%", flexGrow: 1, padding: 8, borderRadius: 12 },
+  portion: { minHeight: 64, gap: 8, paddingVertical: 6, justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center" },
+  action: { minHeight: 56, borderRadius: 18 },
 });

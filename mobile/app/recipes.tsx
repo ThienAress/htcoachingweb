@@ -1,31 +1,23 @@
-import type { CatalogRecipeItem } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
+import Funnel from "lucide-react-native/icons/funnel";
+import Heart from "lucide-react-native/icons/heart";
+import Search from "lucide-react-native/icons/search";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { RecipeFilters } from "../src/api/nutrition";
 import { Choice, Field } from "../src/meals/fields";
-import { RecipeInfo, recipeLabel } from "../src/nutrition/RecipeInfo";
-import { type } from "../src/theme";
+import { RecipeCard, recipeLabel } from "../src/nutrition/RecipeInfo";
+import { type, useTheme } from "../src/theme";
 import { Catalog, readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { useCatalog } from "../src/ui/CatalogAccess";
 import { Action } from "../src/ui/controls";
+import { Chip } from "../src/ui/Inputs";
 import { layout } from "../src/ui/QueryContent";
+import { IconButton } from "../src/ui/Surfaces";
 
 function countryKey(value: string) {
   return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-}
-
-function RecipeCard({ item }: { item: CatalogRecipeItem }) {
-  const slug = item.details?.slug;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={"Xem công thức " + item.name}
-      accessibilityState={{ disabled: !slug }} disabled={!slug} style={layout.card}
-      onPress={() => slug && router.push({ pathname: "/recipe", params: { slug } })}>
-      <Text style={type.heading}>{item.name}</Text>
-      {item.details ? <RecipeInfo data={item.details} /> : <Text style={type.small}>Chưa có chi tiết.</Text>}
-    </Pressable>
-  );
 }
 
 export default function RecipeLibrary() {
@@ -36,13 +28,17 @@ export default function RecipeLibrary() {
   const [filters, setFilters] = useState<RecipeFilters>({});
   const [draft, setDraft] = useState<RecipeFilters>({});
   const [expanded, setExpanded] = useState(false);
-  const options = useQuery({
-    ...sessionRead, queryKey: ["recipe-filters", cacheKey], queryFn: nutrition.filters, enabled: expanded,
-  });
   const query = useQuery({
     ...sessionRead, queryKey: [saved ? "recipe-bookmarks" : "recipes", cacheKey, page, filters],
     queryFn: () => nutrition.recipes(filters, page, saved),
   });
+  const options = useQuery({
+    ...sessionRead, queryKey: ["recipe-filters", cacheKey], queryFn: nutrition.filters, staleTime: 5 * 60_000,
+    enabled: expanded || !!readable(query)?.items.length || !!filters.category,
+  });
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 310;
   function apply(next: RecipeFilters) {
     const clean = Object.fromEntries(Object.entries(next).map(([k, value]) => [k, value.trim()]).filter(([, v]) => v));
     setDraft(clean);
@@ -77,10 +73,17 @@ export default function RecipeLibrary() {
       </View>
     );
   }
-  const current = [filters.area, filters.category].filter((item): item is string => !!item).map(recipeLabel);
+  const choices = readable(options);
+  const clearable = !!country || Object.values(draft).some(Boolean) || Object.values(filters).some(Boolean);
+  const showSaved = mode !== "public" && (
+    <Chip multiple soft label="Đã lưu" selected={saved} onPress={() => chooseList(!saved)}
+      icon={<Heart size={18} color={saved ? c.white : c.text} fill={saved ? c.white : "none"} />}
+      style={{ backgroundColor: saved ? c.ink : c.bg, paddingHorizontal: 12, maxWidth: "52%" }} />
+  );
   return (
-    <Catalog title="Công thức nấu ăn" query={query} onPage={setPage}
+    <Catalog title="Công thức" query={query} onPage={setPage}
       empty={saved && !Object.keys(filters).length ? "Bạn chưa lưu công thức nào." : "Chưa tìm thấy công thức phù hợp."}
+      gallery={{ actions: showSaved, feature: item => <RecipeCard item={item} featured /> }}
       renderItem={item => <RecipeCard item={item} />}
       footer={mode !== "coach" && (
         <View style={layout.stack}>
@@ -90,33 +93,56 @@ export default function RecipeLibrary() {
         </View>
       )}
       controls={(
-        <View style={layout.stack}>
-          {mode !== "public" && (
-            <View style={layout.row}>
-              <Choice label="Tất cả công thức" pair selected={!saved} onPress={() => chooseList(false)} />
-              <Choice label="Đã lưu" pair selected={saved} onPress={() => chooseList(true)} />
+        <>
+          <View style={[styles.search, compact && { flexDirection: "column" }]}>
+            <Field label="Tìm món ăn" hideLabel placeholder={compact || width < 390 ? "Tên món" : "Tên món, tiếng Việt hoặc Anh"}
+              value={draft.search ?? ""} onChangeText={search => setDraft({ ...draft, search })} maxLength={100}
+              returnKeyType="search" onSubmitEditing={() => apply(draft)}
+              containerStyle={!compact && { flex: 1 }} boxStyle={styles.box}
+              leading={
+                <IconButton label="Tìm" style={{ backgroundColor: "transparent" }} onPress={() => apply(draft)}
+                  disabled={query.isFetching}><Search size={20} color={c.secondary} /></IconButton>
+              } />
+            <IconButton label={expanded ? "Ẩn bộ lọc" : "Bộ lọc"} selected={expanded} style={styles.filter}
+              onPress={() => setExpanded(!expanded)}>
+              <Funnel size={22} color={expanded || filters.area ? c.primary : c.text} />
+            </IconButton>
+          </View>
+          {(clearable || saved) && (
+            <View style={[layout.row, { paddingHorizontal: 20 }]}>
+              {saved && <Action small label="Tất cả công thức" tone="link" onPress={() => chooseList(false)} />}
+              {filters.area && <Text style={layout.accent}>{recipeLabel(filters.area)}</Text>}
+              {clearable && <Action small label="Xóa lọc" tone="link" onPress={() => apply({})} />}
             </View>
           )}
-          <Field label="Tìm món ăn" placeholder="Tên tiếng Việt hoặc tiếng Anh" value={draft.search ?? ""}
-            onChangeText={search => setDraft({ ...draft, search })} maxLength={100}
-            returnKeyType="search" onSubmitEditing={() => apply(draft)} />
-          {!!current.length && <Text style={layout.accent}>{current.join(" · ")}</Text>}
-          <View style={layout.row}>
-            <Action label={expanded ? "Ẩn bộ lọc" : "Bộ lọc"} onPress={() => setExpanded(!expanded)} />
-            <Action label="Xóa lọc" disabled={!country && !Object.values(draft).some(Boolean) && !current.length && !filters.search}
-              onPress={() => apply({})} />
-            {!expanded && <Action label="Tìm" tone="primary" onPress={() => apply(draft)} disabled={query.isFetching} />}
-          </View>
-          {expanded && (
-            <>
+          {expanded ? (
+            <View style={styles.panel}>
               <ReadStatus query={options} loading="Đang tải bộ lọc…" />
-              {selection("category", "Nhóm món", readable(options)?.categories)}
-              {selection("area", "Quốc gia", readable(options)?.areas)}
+              {selection("category", "Nhóm món", choices?.categories)}
+              {selection("area", "Quốc gia", choices?.areas)}
               <Action label="Áp dụng bộ lọc" tone="primary" onPress={() => apply(draft)} disabled={query.isFetching} />
-            </>
+            </View>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+              accessibilityLabel="Nhóm món" contentContainerStyle={styles.categories}>
+              <Chip label="Tất cả" selected={!filters.category} onPress={() => apply({ ...draft, category: "" })} />
+              {choices?.categories.map(value => (
+                <Chip key={value} label={recipeLabel(value).replace(/^Thịt /, "").replace(/^Món chay$/, "Chay")
+                  .replace(/^./, first => first.toLocaleUpperCase("vi-VN"))} accessibilityLabel={recipeLabel(value)}
+                  selected={filters.category === value} onPress={() => apply({ ...draft, category: value })} />
+              ))}
+            </ScrollView>
           )}
-        </View>
+        </>
       )}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  search: { paddingHorizontal: 20, gap: 8, flexDirection: "row" },
+  box: { gap: 0, paddingHorizontal: 0, paddingRight: 8, borderWidth: 1 },
+  filter: { width: 52, height: 52, borderRadius: 14 },
+  panel: { padding: 20, gap: 16 },
+  categories: { flexDirection: "row", gap: 8, paddingHorizontal: 20, paddingVertical: 13 },
+});

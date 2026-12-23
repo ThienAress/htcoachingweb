@@ -45,7 +45,7 @@ const fill = async (label: string, text: string) => fireEvent.changeText(await s
 it.each([
   { Screen: Plans, loading: "Đang tải danh sách…", result: empty, text: "Bạn chưa lưu thực đơn nào." },
   { Screen: Saved, loading: "Đang tải thực đơn…", result: { ...plan, meals: [] }, text: "Thực đơn này chưa có bữa ăn." },
-  { Screen: Builder, loading: "Đang tải điều kiện ăn…", result: unconfirmed, text: "Xác nhận dị ứng" },
+  { Screen: Builder, loading: "Đang tải điều kiện ăn…", result: unconfirmed, text: "Bạn có dị ứng thực phẩm không?" },
   { Screen: Recipes, loading: "Đang tải danh sách…", result: empty, text: "Chưa tìm thấy công thức phù hợp." },
   { Screen: Recipe, loading: "Đang tải công thức…", result: recipe, text: "Chưa có thông tin dinh dưỡng cho công thức này." },
 ])("chờ, lỗi và thử lại · $text", async ({ Screen, loading, result, text }) => {
@@ -87,8 +87,11 @@ it.each(screenWidths)("TDEE ngoại tuyến ở %i px, nhập số thập phân,
   await press("Không tập");
   await press("Giảm mỡ");
   await press("Tính nhu cầu năng lượng");
-  expect(await screen.findByText("Mục tiêu 1647 kcal mỗi ngày")).toBeVisible();
-  await press("Chọn ít tinh bột");
+  expect(await screen.findByLabelText("Mục tiêu 1647 kcal mỗi ngày")).toBeVisible();
+  await press("Ít tinh bột (Low-carb)");
+  expect(screen.getByLabelText("Ít tinh bột (Low-carb)")).toBeChecked();
+  expect(router.push).not.toHaveBeenCalled();
+  await press("Dùng cho thực đơn");
   expect(router.push).toHaveBeenCalledWith("/meal-builder");
   await press("Tự nhập dinh dưỡng");
   expect(screen.getByLabelText("Dùng cho thực đơn")).toBeDisabled();
@@ -122,8 +125,8 @@ it("hiện macro cả món, nguyên liệu và hướng dẫn", async () => {
     ...recipe, nutrition: { ...totals, additional: [], sugars: 1, salt: 0.2 },
     ingredients: [{ name: "Ức gà", measure: "100 g" }], instructions: ["Nấu chín"],
   }));
-  expect(await screen.findByText("Ức gà · 100 g")).toBeVisible();
-  expect(screen.getByText("125 kcal")).toBeVisible();
+  expect(await screen.findByLabelText("Ức gà · 100 g")).toBeVisible();
+  expect(screen.getByLabelText("125 kcal")).toBeVisible();
   expect(screen.getByText("1. Nấu chín")).toBeVisible();
 });
 
@@ -135,9 +138,9 @@ it("khóa tạo trước xác nhận, xác nhận lại trước khi lưu dị �
     return ok({ ...settings, preferences: { ...prefs, ...body } });
   });
   await press("Có dị ứng");
-  expect(screen.getByLabelText("Lưu điều kiện")).toBeDisabled();
+  expect(screen.getByLabelText("Lưu và soạn thực đơn")).toBeDisabled();
   await press("Trứng");
-  await press("Lưu điều kiện");
+  await press("Lưu và soạn thực đơn");
   expect(update).not.toHaveBeenCalled();
   await press("Xác nhận");
   expect(await screen.findByText("Loại trừ · Trứng")).toBeVisible();

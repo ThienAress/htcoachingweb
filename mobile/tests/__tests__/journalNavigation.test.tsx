@@ -21,7 +21,7 @@ it("mở ngày đang xem và tiến trình từ Hôm nay", async () => {
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
   await fireEvent.press(await screen.findByLabelText("Mở nhật ký và thói quen"));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/journal", params: { dateKey: key } });
-  expect(screen.getByText("Nhật ký: 100% hoàn thành")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Mở nhật ký và thói quen" })).toHaveTextContent("Nhật kýĐã hoàn thành");
   expect(screen.queryByText(/trên web/)).toBeNull();
   await fireEvent.press(screen.getByLabelText("Mở tiến trình cơ thể"));
   expect(router.push).toHaveBeenCalledWith("/progress");

@@ -127,7 +127,7 @@ it.each(screenWidths)("mở hai thư viện công khai và công cụ trên màn
   await press("Áp dụng bộ lọc");
   await press("Xem công thức Phở gà");
   expect(request.mock.calls.some(([url]) => String(url).includes("area=Vietnamese"))).toBe(true);
-  expect(await screen.findByText("Gà · 100 g")).toBeVisible();
+  expect(await screen.findByLabelText("Gà · 100 g")).toBeVisible();
   expect(screen.getByText("Đường 1 g · Muối 2 g")).toBeVisible();
   expect(screen.queryByLabelText("Lưu công thức")).toBeNull();
   expect(screen.queryByLabelText("Xem và viết đánh giá")).toBeNull();

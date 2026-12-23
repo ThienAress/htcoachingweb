@@ -43,6 +43,7 @@ it("giữ mục tiêu từ TDEE khi lần đầu mở Tạo thực đơn phải 
     usage: { serviceKey: "meal_plan", tier: "user", remaining: 1, limit: 1, resetAt: null },
     canSave: true,
   }));
+  await fireEvent.press(await screen.findByLabelText("Đổi mục tiêu"));
   expect(await screen.findByLabelText("Đạm (g)")).toHaveDisplayValue("120");
   expect(screen.getByLabelText("Tinh bột (g)")).toHaveDisplayValue("200");
   expect(screen.getByLabelText("Chất béo (g)")).toHaveDisplayValue("50");
@@ -52,6 +53,7 @@ it("giữ mục tiêu từ TDEE khi lần đầu mở Tạo thực đơn phải 
   await fireEvent.changeText(screen.getByLabelText("Đạm (g)"), "95");
   await fireEvent.press(screen.getByLabelText("Dùng cho thực đơn"));
   expect(await screen.findByText("Mục tiêu cả ngày")).toBeVisible();
+  await fireEvent.press(screen.getByLabelText("Đổi mục tiêu"));
   expect(screen.getByLabelText("Đạm (g)")).toHaveDisplayValue("95");
   expect(screen.getByLabelText("Tinh bột (g)")).toHaveDisplayValue("0");
 });

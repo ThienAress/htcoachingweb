@@ -4,17 +4,11 @@ import { BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro/700Bold"
 import { Oswald_600SemiBold } from "@expo-google-fonts/oswald/600SemiBold";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
-import { Tabs } from "expo-router";
+import { BlurTargetView } from "expo-blur";
+import { Tabs } from "expo-router/js-tabs";
 import { StatusBar } from "expo-status-bar";
-import CalendarDays from "lucide-react-native/icons/calendar-days";
-import CheckCircle from "lucide-react-native/icons/circle-check";
-import History from "lucide-react-native/icons/history";
-import CircleUserRound from "lucide-react-native/icons/circle-user-round";
-import Dumbbell from "lucide-react-native/icons/dumbbell";
-import Users from "lucide-react-native/icons/users";
-import Utensils from "lucide-react-native/icons/utensils";
-import { AppState } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { createRef, useState, type ComponentRef } from "react";
+import { AppState, View } from "react-native";
 import { createClient } from "../src/api/client";
 import { AuthGate, useMember } from "../src/auth/AuthGate";
 import { Session } from "../src/auth/session";
@@ -23,7 +17,10 @@ import { MobileDevice } from "../src/device";
 import { createLocalQueue } from "../src/meals/localQueue";
 import { DeviceEvents } from "../src/push/DeviceEvents";
 import { PushRegistration } from "../src/push/registerPush";
-import { color, font, size } from "../src/theme";
+import { MealLaunchProvider } from "../src/meals/MealLaunch";
+import { GlassMenu, type BlurTargets } from "../src/ui/GlassMenu";
+import { MenuVisible } from "../src/ui/insets";
+import { parentTab, tabLabels, type TabName } from "../src/ui/TabIcons";
 
 const client = createClient({
   baseUrl: Constants.expoConfig?.extra?.apiUrl ?? "",
@@ -34,49 +31,35 @@ const session = new Session(client, tokenStore, () =>
   AppState.currentState === "background" ? "background" : "foreground",
   new MobileDevice(createLocalQueue(), new PushRegistration()));
 
-const customerTabs = [
-  { name: "index", title: "Hôm nay", Icon: CalendarDays },
-  { name: "meals", title: "Bữa ăn", Icon: Utensils },
-  { name: "training", title: "Tập luyện", Icon: Dumbbell },
-];
-const coachTabs = [
-  { name: "coach", title: "Check-in", Icon: CheckCircle },
-  { name: "coach-history", title: "Lịch sử", Icon: History },
-];
-const account = { name: "account", title: "Tài khoản", Icon: CircleUserRound };
-
-function tab({ name, title, Icon, short }: typeof account & { short?: string }) {
-  return (
-    <Tabs.Screen key={name} name={name} options={{
-      title,
-      tabBarLabel: short ?? title,
-      tabBarAccessibilityLabel: title,
-      tabBarIcon: ({ color: tint, focused }) => (
-        <Icon color={tint} size={size.icon} strokeWidth={focused ? 2.5 : 1.8} />
-      ),
-    }} />
-  );
+function tab(name: TabName) {
+  const title = tabLabels[name];
+  return <Tabs.Screen key={name} name={name} options={{ title, tabBarAccessibilityLabel: title }} />;
 }
 
 function MemberTabs() {
   const { mode, checkinEnabled, clientsEnabled, mealFeedEnabled, mealScanEnabled, assistantEnabled } = useMember();
-  const { bottom } = useSafeAreaInsets();
+  const [targets] = useState<BlurTargets>(() => Object.fromEntries(
+    [...Object.keys(tabLabels), "recipes", "exercises", "meal-plans", "progress"].map(name => [name, createRef<ComponentRef<typeof View>>()]),
+  ));
+  const [covered, setCovered] = useState(false);
   const customer = mode === "customer";
-  const fullCoachBar = clientsEnabled && checkinEnabled && mealFeedEnabled;
   const coachHome = checkinEnabled ? "coach" : mealFeedEnabled ? "coach-meals" : "coach-clients";
   return (
-    <>
+    <MealLaunchProvider>
       {customer && <DeviceEvents />}
-      <Tabs backBehavior="history" screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: color.primary,
-        tabBarInactiveTintColor: color.secondary,
-        tabBarLabelPosition: "below-icon",
-        tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 12 },
-        tabBarStyle: { height: size.tabBar + bottom, borderTopColor: color.border, backgroundColor: color.surface },
-      }}>
+      <Tabs backBehavior="history" screenOptions={{ headerShown: false }}
+        screenLayout={({ route, children }) => (
+          <MenuVisible.Provider value={!!parentTab(route.name, customer)}>
+            <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>
+              <View style={{ flex: 1 }} aria-hidden={covered}>{children}</View>
+            </BlurTargetView>
+          </MenuVisible.Provider>
+        )}
+        tabBar={props => <GlassMenu {...props} targets={targets} onCover={setCovered} />}>
         <Tabs.Protected guard={customer} redirectTo={coachHome}>
-          {customerTabs.map(tab)}
+          {tab("index")}
+          {tab("meals")}
+          {tab("training")}
           <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
           <Tabs.Screen name="workout-plans" options={{ title: "Giáo án", href: null }} />
@@ -94,21 +77,21 @@ function MemberTabs() {
         <Tabs.Protected guard={customer && mealScanEnabled}>
           <Tabs.Screen name="meal-scan" options={{ title: "Quét món ăn", href: null }} />
         </Tabs.Protected>
-        <Tabs.Protected guard={checkinEnabled}>{coachTabs.map(tab)}</Tabs.Protected>
+        <Tabs.Protected guard={checkinEnabled}>{tab("coach")}{tab("coach-history")}</Tabs.Protected>
         <Tabs.Protected guard={clientsEnabled}>
-          {tab({ name: "coach-clients", title: "Khách của tôi", short: fullCoachBar ? "Khách" : undefined, Icon: Users })}
+          {tab("coach-clients")}
         </Tabs.Protected>
         <Tabs.Protected guard={mealFeedEnabled}>
-          {tab({ name: "coach-meals", title: "Bữa ăn khách", short: fullCoachBar ? "Bữa ăn" : undefined, Icon: Utensils })}
+          {tab("coach-meals")}
         </Tabs.Protected>
-        {tab(account)}
+        {tab("account")}
         <Tabs.Screen name="exercises" options={{ title: "Hệ thống bài tập", href: null }} />
         <Tabs.Screen name="exercise" options={{ title: "Hướng dẫn bài tập", href: null }} />
         <Tabs.Screen name="workout-planner" options={{ title: "Tạo lịch tập PDF", href: null }} />
         <Tabs.Screen name="recipes" options={{ title: "Công thức nấu ăn", href: null }} />
         <Tabs.Screen name="recipe" options={{ title: "Cách chế biến", href: null }} />
       </Tabs>
-    </>
+    </MealLaunchProvider>
   );
 }
 

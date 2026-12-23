@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
-import { Totals } from "../src/meals/MealList";
+import { PlanMeals } from "../src/nutrition/PlanMeals";
 import { type } from "../src/theme";
 import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
 import { Action, Page } from "../src/ui/controls";
-import { layout } from "../src/ui/QueryContent";
-import { TrackingHeader } from "../src/ui/Tracking";
+import { EnergyCard } from "../src/ui/Nutrition";
+import { Header, Sheet } from "../src/ui/Surfaces";
 
 export default function SavedPlan() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,27 +17,26 @@ export default function SavedPlan() {
   });
   const plan = readable(query);
   return (
-    <Page tab refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
-      <TrackingHeader title="Thực đơn đã lưu" />
-      <ReadStatus query={query} loading="Đang tải thực đơn…" />
+    <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
+      <Header title="Thực đơn đã lưu" />
+      {(query.isPending || query.error) && (
+        <View style={{ padding: 20 }}><ReadStatus query={query} loading="Đang tải thực đơn…" /></View>
+      )}
       {plan && (
         <>
-          <View style={layout.card}>
-            <Text style={type.title}>{plan.title}</Text>
-            {plan.target?.calories != null && <Text style={type.small}>Mục tiêu {plan.target.calories} kcal</Text>}
-            <Text style={type.label}>Tổng các bữa</Text>
-            <Totals value={plan.totals} />
-          </View>
-          {!plan.meals.length && <Text style={type.body}>Thực đơn này chưa có bữa ăn.</Text>}
-          {plan.meals.map(meal => (
-            <View key={meal.key} style={layout.card}>
-              <Text style={type.heading}>{meal.name}</Text>
-              {meal.foods.map(food => <Text style={type.body} key={food.foodId}>{food.label} · {food.amountGrams} g</Text>)}
-              <Totals value={meal.totals} />
+          <Text style={[type.screen, { margin: 20, marginTop: 2, marginBottom: 18 }]} accessibilityRole="header">
+            {plan.title}
+          </Text>
+          <Sheet one flat style={{ gap: 20 }}>
+            <EnergyCard label="Tổng cả ngày" value={plan.totals} target={plan.target?.calories} />
+            {plan.meals.length ? (
+              <View style={{ marginTop: -12 }}><PlanMeals meals={plan.meals} /></View>
+            ) : <Text style={type.body}>Thực đơn này chưa có bữa ăn.</Text>}
+            <View style={{ gap: 12 }}>
+              <Action label="Mở Bữa ăn để dùng" big tone="primary" onPress={() => router.navigate("/meals")} />
+              <Text style={[type.small, { textAlign: "center" }]}>Trong Bữa ăn, chọn ngày rồi chọn thực đơn này.</Text>
             </View>
-          ))}
-          <Text style={type.small}>Trong Bữa ăn, chọn ngày rồi nhấn “Chọn thực đơn đã lưu” để áp dụng.</Text>
-          <Action label="Mở Bữa ăn" onPress={() => router.navigate("/meals")} />
+          </Sheet>
         </>
       )}
     </Page>

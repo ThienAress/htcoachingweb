@@ -1,12 +1,14 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Image, type ImageProps } from "expo-image";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, userMessage } from "../api/client";
-import { color, space, type } from "../theme";
+import { size, space, type, useTheme } from "../theme";
 import { Action, Loading, Notice } from "./controls";
+import { useContentBottom } from "./insets";
 import { layout, Pager } from "./QueryContent";
+import { Header } from "./Surfaces";
 import { TrackingHeader } from "./Tracking";
 
 // Chỉ giữ bản đã xem trong RAM của phiên. Lỗi quyền hoặc nội dung bị gỡ phải ẩn bản cũ.
@@ -45,28 +47,53 @@ type CatalogProps<T extends { id: string }> = {
   query: UseQueryResult<Result<T>>;
   onRefresh?: () => void;
   controls?: ReactNode;
+  gallery?: { actions?: ReactNode; feature: (item: T) => ReactElement };
   footer?: ReactNode;
   renderItem: (item: T) => ReactElement;
   onPage: (page: number) => void;
 };
 
 export function Catalog<T extends { id: string }>({
-  title, empty, query, controls, footer, renderItem, onPage, onRefresh,
+  title, empty, query, controls, footer, renderItem, onPage, onRefresh, gallery,
 }: CatalogProps<T>) {
   const data = readable(query);
+  const c = useTheme();
+  const paddingBottom = useContentBottom();
+  const { width, fontScale } = useWindowDimensions();
+  const columns = gallery && Math.min(width, size.content) / fontScale >= 320 ? 2 : 1;
+  const tileWidth = (Math.min(width, size.content) - 54) / 2;
   const list = useRef<FlatList<T>>(null);
   function changePage(page: number) {
     list.current?.scrollToOffset({ offset: 0, animated: false });
     onPage(page);
   }
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <FlatList
-        ref={list}
-        data={data?.items ?? []} keyExtractor={item => item.id} renderItem={({ item }) => renderItem(item)}
-        contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        ref={list} key={columns} numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.columns : undefined}
+        data={gallery ? data?.items.slice(1) ?? [] : data?.items ?? []}
+        keyExtractor={item => item.id}
+        renderItem={({ item }) => gallery ? (
+          <View style={columns > 1 ? { width: tileWidth } : styles.inset}>{renderItem(item)}</View>
+        ) : renderItem(item)}
+        contentContainerStyle={[styles.content, gallery && { padding: 0, gap: 20 }, { paddingBottom }]}
+        keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         refreshing={query.isRefetching} onRefresh={onRefresh ?? (() => query.refetch())}
-        ListHeaderComponent={(
+        ListHeaderComponent={gallery ? (
+          <>
+            <Header title={title} actions={gallery.actions} />
+            {controls}
+            {(query.isPending || query.error) && (
+              <View style={styles.inset}><ReadStatus query={query} loading="Đang tải danh sách…" /></View>
+            )}
+            {data && (
+              <View style={styles.inset}>
+                {data.items[0] ? gallery.feature(data.items[0]) : <Text style={type.body}>{empty}</Text>}
+              </View>
+            )}
+          </>
+        ) : (
           <View style={layout.stack}>
             <TrackingHeader title={title} />
             {controls}
@@ -77,7 +104,10 @@ export function Catalog<T extends { id: string }>({
           </View>
         )}
         ListFooterComponent={data && (
-          <View style={layout.stack}>
+          <View style={[layout.stack, gallery && styles.inset]}>
+            {gallery && !!data.items.length && (
+              <Text style={type.small} accessibilityLiveRegion="polite">{data.total} kết quả</Text>
+            )}
             <Pager page={data.page} count={Math.max(1, Math.ceil(data.total / data.limit))}
               disabled={query.isFetching} onPage={changePage} />
             {footer}
@@ -89,6 +119,7 @@ export function Catalog<T extends { id: string }>({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg },
-  content: { flexGrow: 1, width: "100%", alignSelf: "center", maxWidth: 620, padding: space.xl, gap: space.md },
+  inset: { paddingHorizontal: 20 },
+  columns: { paddingHorizontal: 20, gap: 14 },
+  content: { flexGrow: 1, width: "100%", alignSelf: "center", maxWidth: size.content, padding: space.xl, gap: space.md },
 });

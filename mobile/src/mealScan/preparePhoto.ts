@@ -51,7 +51,15 @@ export async function preparePhoto(source: string) {
         const metrics = measureJpeg(await new File(sample.uri).bytes());
         const quality = assess(image.width, image.height, metrics);
         if (quality.blocked) throw new ApiError(quality.blocked);
-        return { uri: await compress(image, source), warnings: quality.warnings };
+        const uri = await compress(image, source);
+        // Chỉ giữ ảnh thu nhỏ trong bộ nhớ khi xem kết quả, tệp tạm vẫn được xoá ngay sau khi quét.
+        let preview: string | undefined;
+        try {
+          preview = "data:image/jpeg;base64," + await new File(uri).base64();
+        } catch {
+          // Vẫn có thể gửi tệp khi không đọc được bản xem trước.
+        }
+        return { uri, warnings: quality.warnings, preview };
       } finally {
         removeTemporary(sample.uri);
       }

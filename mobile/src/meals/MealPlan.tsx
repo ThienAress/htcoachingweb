@@ -2,24 +2,40 @@ import type { MealDay, PlannedMeal } from "@htcoaching/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
-import { color, space, type } from "../theme";
+import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
 import { CatalogPicker } from "./fields";
+import { amount } from "../ui/Nutrition";
+import { Sheet } from "../ui/Surfaces";
+import { MealRow } from "./MealRow";
 import { Totals } from "./MealList";
 
 type Props = {
   day: MealDay;
   available: PlannedMeal[];
   full: boolean;
-  pending: boolean;
   onAdd: (meal: PlannedMeal) => void;
 };
 
-export function MealPlan({ day, available, full, pending, onAdd }: Props) {
+export function PlannedRows({ day, available, full, onAdd }: Props) {
+  const c = useTheme();
+  return available.map(meal => (
+    <MealRow planned key={meal.key}>
+      <Text style={[type.label, { fontSize: 17, lineHeight: 24 }]}>{meal.name}</Text>
+      <Text style={[type.body, { color: c.secondary }]}>
+        Thực đơn: {[...meal.foods.map(food => food.label + " " + amount(food.amountGrams) + " g"), amount(meal.totals.calories) + " kcal"].join(", ")}
+      </Text>
+      {day.canEdit && <Action label="Ghi bữa này" small tone="link" accessibilityLabel={"Ghi " + meal.name}
+        disabled={full} onPress={() => onAdd(meal)} style={{ alignSelf: "flex-start" }} />}
+    </MealRow>
+  ));
+}
+
+export function MealPlan({ day, pending }: Pick<Props, "day"> & { pending: boolean }) {
   const { session, profile } = useMember();
   const cache = useQueryClient();
   const [selecting, setSelecting] = useState(false);
@@ -41,28 +57,12 @@ export function MealPlan({ day, available, full, pending, onAdd }: Props) {
   const disabled = pending || assignment.isPending;
   const plan = day.assignment;
   return (
-    <View style={layout.card}>
+    <Sheet style={{ padding: 16, gap: 12 }}>
       <Text style={type.heading} accessibilityRole="header">{plan?.title ?? "Thực đơn"}</Text>
       {plan ? (
         <>
           <Text style={type.small}>Mục tiêu trong ngày</Text>
           <Totals value={plan.totals} />
-          {plan.meals.map(meal => {
-            const logged = !available.includes(meal);
-            return (
-              <View style={styles.meal} key={meal.key}>
-                <Text style={type.label}>{meal.name}</Text>
-                {meal.foods.map(item => (
-                  <Text key={item.foodId} style={type.small}>{item.label} · {item.amountGrams} g</Text>
-                ))}
-                <Totals value={meal.totals} />
-                {logged ? <Text style={layout.accent}>Đã ghi bữa</Text> : day.canEdit && (
-                  <Action label="Ghi bữa này" accessibilityLabel={"Ghi " + meal.name} disabled={full || assignment.isPending}
-                    onPress={() => onAdd(meal)} />
-                )}
-              </View>
-            );
-          })}
           {day.canEdit && <Action label="Gỡ thực đơn" disabled={disabled} onPress={() => setSelecting(true)} />}
           {selecting && (
             <>
@@ -85,9 +85,6 @@ export function MealPlan({ day, available, full, pending, onAdd }: Props) {
         </>
       )}
       {assignment.error ? <Notice>{userMessage(assignment.error)}</Notice> : null}
-    </View>
+    </Sheet>
   );
 }
-const styles = StyleSheet.create({
-  meal: { gap: space.sm, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: color.border },
-});

@@ -1,29 +1,27 @@
 import type { RecipeDetail } from "@htcoaching/contracts";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { setStringAsync } from "expo-clipboard";
-import Bookmark from "lucide-react-native/icons/bookmark";
 import Copy from "lucide-react-native/icons/copy";
+import Heart from "lucide-react-native/icons/heart";
 import Share2 from "lucide-react-native/icons/share-2";
 import { useRef, useState } from "react";
-import { Linking, Share, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Share, Text, View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/member";
-import { color, type } from "../theme";
+import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
+import { IconButton } from "../ui/Surfaces";
 import { useOffline } from "../ui/useOffline";
 
-export function RecipeActions({ item, slug }: { item: RecipeDetail; slug: string }) {
+export function RecipeBookmark({ item, slug }: { item: RecipeDetail; slug: string }) {
+  const c = useTheme();
   const { profile, session } = useMember();
   const offline = useOffline();
   const cache = useQueryClient();
   const mutationKey = ["recipe-bookmark", profile.id, item.id];
   const saving = useIsMutating({ mutationKey }) > 0;
   const sending = useRef(false);
-  const link = "https://htcoachingweb.io.vn/cong-thuc-nau-an/" + item.slug + "/";
-  const linkBusy = useRef(false);
-  const [action, setAction] = useState<"share" | "copy">();
-  const [feedback, setFeedback] = useState<"sharedError" | "copyError" | "copied">();
   const bookmark = useMutation({
     mutationKey, networkMode: "always",
     mutationFn: (saved: boolean) => session.nutrition.bookmark(item.id, saved),
@@ -41,6 +39,25 @@ export function RecipeActions({ item, slug }: { item: RecipeDetail; slug: string
     sending.current = true;
     bookmark.mutate(!item.saved);
   }
+  return (
+    <View style={{ flex: 1, alignItems: "flex-end", gap: 12 }}>
+      <IconButton label={item.saved ? "Bỏ lưu công thức" : "Lưu công thức"} onPress={toggle}
+        selected={item.saved} disabled={offline} busy={saving || bookmark.isPending}>
+        {saving || bookmark.isPending ? <ActivityIndicator color={c.primary} /> :
+          <Heart size={22} color={item.saved ? c.primary : c.text} fill={item.saved ? c.primary : "none"} />}
+      </IconButton>
+      {offline && <Notice>Kết nối mạng để thay đổi danh sách đã lưu.</Notice>}
+      {bookmark.error && <Notice>{userMessage(bookmark.error)}</Notice>}
+    </View>
+  );
+}
+
+export function RecipeActions({ item }: { item: RecipeDetail }) {
+  const c = useTheme();
+  const link = "https://htcoachingweb.io.vn/cong-thuc-nau-an/" + item.slug + "/";
+  const linkBusy = useRef(false);
+  const [action, setAction] = useState<"share" | "copy">();
+  const [feedback, setFeedback] = useState<"sharedError" | "copyError" | "copied">();
   async function sendLink(kind: "share" | "copy") {
     if (linkBusy.current) return;
     linkBusy.current = true;
@@ -58,24 +75,15 @@ export function RecipeActions({ item, slug }: { item: RecipeDetail; slug: string
   }
   return (
     <View style={layout.stack}>
-      {item.saved !== undefined && (
-        <>
-          <Action label={item.saved ? "Bỏ lưu công thức" : "Lưu công thức"} onPress={toggle}
-            icon={<Bookmark color={color.primary} fill={item.saved ? color.primary : "transparent"} size={20} />}
-            disabled={offline} busy={saving || bookmark.isPending} />
-          {offline && <Notice>Kết nối mạng để thay đổi danh sách đã lưu.</Notice>}
-          {bookmark.error && <Notice>{userMessage(bookmark.error)}</Notice>}
-        </>
-      )}
       <View style={layout.row}>
-        <View style={layout.fill}>
-          <Action label="Sao chép" accessibilityLabel="Sao chép liên kết" busy={action === "copy"} disabled={!!action}
-            onPress={() => { void sendLink("copy"); }} icon={<Copy color={color.primary} size={20} />} />
+        <View style={{ flexBasis: 160, flexGrow: 1 }}>
+          <Action style={{ paddingHorizontal: 8 }} label="Sao chép" accessibilityLabel="Sao chép liên kết" busy={action === "copy"} disabled={!!action}
+            onPress={() => { void sendLink("copy"); }} icon={<Copy color={c.primary} size={20} />} />
         </View>
-        <View style={layout.fill}>
-          <Action label={feedback === "sharedError" ? "Thử chia sẻ lại" : "Chia sẻ liên kết"}
+        <View style={{ flexBasis: 160, flexGrow: 1 }}>
+          <Action style={{ paddingHorizontal: 8 }} label={feedback === "sharedError" ? "Thử chia sẻ lại" : "Chia sẻ liên kết"}
             busy={action === "share"} disabled={!!action} onPress={() => { void sendLink("share"); }}
-            icon={<Share2 color={color.primary} size={20} />} />
+            icon={<Share2 color={c.primary} size={20} />} />
         </View>
       </View>
       {feedback === "copied" && <Notice success>Đã sao chép liên kết.</Notice>}

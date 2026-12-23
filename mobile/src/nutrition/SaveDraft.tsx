@@ -3,13 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Text, View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
-import { Field } from "../meals/fields";
-import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
-import { layout } from "../ui/QueryContent";
+import { Input } from "../ui/Inputs";
+import { ConfirmBox } from "./ConfirmBox";
 
 type SaveProps = {
   canSave: boolean; offline: boolean; reviewedAt: string; target: MealTotals | null;
@@ -50,25 +48,22 @@ export function SaveDraft({ canSave, offline, reviewedAt, meals, target, onLock 
     save.mutate(confirm);
   }
   return (
-    <View style={layout.card}>
-      <Field label="Tên thực đơn" maxLength={30} value={title} onChangeText={setTitle} editable={!confirm} />
+    <>
+      <Input label="Tên thực đơn" maxLength={30} value={title} onChangeText={setTitle} editable={!confirm}
+        placeholder="Ví dụ: Ngày nghỉ" containerStyle={{ gap: 8 }} />
       {confirm ? (
-        <>
-          <Text style={type.body}>Lưu “{confirm.title}” gồm {confirm.meals.length} bữa vào tài khoản của bạn?</Text>
-          {save.error && <Notice>{userMessage(save.error)}</Notice>}
-          <View style={layout.row}>
-            <Action label="Chỉnh lại" disabled={save.isPending} onPress={() => {
-              setConfirm(undefined);
-              save.reset();
-              onLock(false);
-            }} />
-            <Action label={save.isError ? "Thử lại" : "Xác nhận lưu"} tone="primary"
-              busy={save.isPending} disabled={offline || save.isSuccess} onPress={send} />
-          </View>
-        </>
+        <ConfirmBox text={"Lưu “" + confirm.title + "” gồm " + confirm.meals.length + " bữa vào tài khoản của bạn?"}
+          error={save.error ? userMessage(save.error) : undefined} cancel="Chỉnh lại" busy={save.isPending} onCancel={() => {
+            setConfirm(undefined);
+            save.reset();
+            onLock(false);
+          }}>
+          <Action label={save.isError ? "Thử lại" : "Xác nhận lưu"} tone="primary"
+            busy={save.isPending} disabled={offline || save.isSuccess} onPress={send} />
+        </ConfirmBox>
       ) : (
-        <Action label="Lưu thực đơn" tone="primary" disabled={offline || !title.trim() || !meals.length} onPress={prepare} />
+        <Action big label="Lưu thực đơn" tone="primary" disabled={offline || !title.trim() || !meals.length} onPress={prepare} />
       )}
-    </View>
+    </>
   );
 }
