@@ -5,7 +5,7 @@ export const light = {
   // Thẻ và hình tròn nền đen nằm trên nền trang; mục đang chọn trong một nhóm.
   panel: "#111111", picked: "#111111", onPicked: "#ffffff",
   primary: "#c94300", pressed: "#a63700", tint: "#fff1e8", onTint: "#8f3000",
-  skeleton: "#e3e6ea", bg: "#f3f4f6", surface: "#ffffff", muted: "#eceef1", border: "#e1e4e8", strongBorder: "#7c858e",
+  skeleton: "#e3e6ea", bg: "#f3f4f6", surface: "#ffffff", muted: "#eceef1", border: "#e1e4e8", strongBorder: "#7c858e", unlit: "#c9ced3",
   text: "#17191c", secondary: "#565d64", carb: "#2b62c4", fat: "#e8ad00",
   success: "#047857", successBg: "#e3f4ec", warning: "#8a5a00", warningBg: "#fdf4e3",
   danger: "#b3261e", dangerBg: "#fdecea", badge: "#ff3b1f", onPrimary: "#ffffff", white: "#ffffff",
@@ -19,7 +19,7 @@ export const light = {
 export const dark: typeof light = {
   ...light,
   panel: "#2b2d31", picked: "#f4f5f7", onPicked: "#111111",
-  skeleton: "#33363b", bg: "#111111", surface: "#1c1d20", muted: "#2a2c30", border: "#33363b", strongBorder: "#80878f",
+  skeleton: "#33363b", bg: "#111111", surface: "#1c1d20", muted: "#2a2c30", border: "#33363b", strongBorder: "#80878f", unlit: "#43474d",
   text: "#f4f5f7", secondary: "#b3bac1", primary: "#ff7b2c", onPrimary: "#111111",
   tint: "#3b1e0d", onTint: "#ffb48a", success: "#34d399", successBg: "#0f2a20",
   carb: "#6ea0ff", fat: "#f5c33d", warning: "#f5b83d", warningBg: "#2e2410",
