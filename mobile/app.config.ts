@@ -1,6 +1,8 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 import { version } from "./package.json";
 
+const staging = "https://htcoachingweb-staging.onrender.com";
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   if (process.env.HT_EXPO_GO_STAGING === "1") {
     return {
@@ -11,7 +13,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       version,
       platforms: ["ios", "android"],
       plugins: [["expo-router", { root: "staging" }]],
-      extra: { apiUrl: "https://htcoachingweb-staging.onrender.com" },
+      extra: { apiUrl: staging },
+    };
+  }
+  if (process.env.HT_EXPO_GO_STAGING === "app") {
+    return {
+      ...config,
+      name: "HT Coaching Staging",
+      slug: "htcoaching-staging-app",
+      version,
+      platforms: ["ios", "android"],
+      extra: { ...config.extra, apiUrl: staging, browserLogin: true },
     };
   }
 

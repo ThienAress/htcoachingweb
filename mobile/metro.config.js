@@ -10,4 +10,17 @@ config.resolver.extraNodeModules = {
   "@babel/runtime": path.resolve(__dirname, "node_modules/@babel/runtime"),
 };
 
+// Expo Go thiếu các module native này. Bản thử trên staging thay bằng module rỗng, bản dựng thật không đổi.
+if (process.env.HT_EXPO_GO_STAGING === "app") {
+  const missing = new Set([
+    "expo-apple-authentication", "expo-dev-client", "expo-notifications",
+    "react-native-nitro-google-signin", "react-native-nitro-modules",
+  ]);
+  const filePath = path.resolve(__dirname, "src/staging/missingNative.js");
+  const previous = config.resolver.resolveRequest;
+  config.resolver.resolveRequest = (context, name, platform) => missing.has(name)
+    ? { type: "sourceFile", filePath }
+    : (previous ?? context.resolveRequest)(context, name, platform);
+}
+
 module.exports = config;

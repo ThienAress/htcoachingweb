@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  appleLinkRequest, appleLoginRequest, clientType, emptyInput, googleLoginRequest,
+  appleLinkRequest, appleLoginRequest, browserLoginRequest, clientType, emptyInput, googleLoginRequest,
   refreshReason, refreshRequest, role, roleLabels, sessionParams,
 } from "../src/index.js";
 
@@ -62,6 +62,15 @@ it("chỉ nhận hệ điều hành app, Apple chỉ iOS (tuỳ chọn khi liên
     expect(googleLoginRequest.safeParse({ idToken, clientType: platform }).success)
       .toBe(platform === "ios" || platform === "android");
   }
+});
+
+it("đăng nhập qua trình duyệt chỉ nhận mã và chuỗi đối chiếu đúng dạng", () => {
+  const login = { code: "a".repeat(43), codeVerifier: "b".repeat(64), clientType: "ios" };
+  expect(browserLoginRequest.parse(login)).toEqual(login);
+  for (const wrong of [
+    { code: "a".repeat(42) }, { code: "a".repeat(44) }, { code: "a".repeat(42) + "=" }, { code: ["a"] },
+    { codeVerifier: "b".repeat(42) }, { codeVerifier: "b".repeat(129) }, { clientType: "web" }, { userId: "1" },
+  ]) expect(browserLoginRequest.safeParse({ ...login, ...wrong }).success).toBe(false);
 });
 
 it("giới hạn lý do làm mới và vai trò", () => {

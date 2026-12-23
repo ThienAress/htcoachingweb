@@ -22,6 +22,8 @@ import {
   createAuthSession,
   REFRESH_TOKEN_MAX_AGE_MS,
 } from "../services/authSession.service.js";
+import { isAppBrowserLoginEnabled, readBrowserLogin } from "../config/appBrowserLogin.js";
+import { issueBrowserCode, sendBackToApp } from "../services/appBrowserLogin.service.js";
 import { setCsrfCookie } from "../utils/csrfCookie.js";
 import {
   createOAuthState,
@@ -116,35 +118,50 @@ const rejectInvalidOAuthState = (req, res, next) => {
 };
 
 // ===== GOOGLE OAUTH =====
-router.get(
-  "/google",
-  (req, res, next) => {
-    const clientUrl = req.query.client_url || process.env.CLIENT_URL;
-    const nonce = generateOAuthNonce();
-    const state = createOAuthState({
-      secret: process.env.JWT_SECRET,
-      clientUrl,
-      nonce,
-    });
-    res.cookie(
-      OAUTH_STATE_COOKIE,
-      nonce,
-      getOAuthStateCookieOptions(),
-    );
-    
-    passport.authenticate("google", {
-      scope: ["profile", "email"],
-      prompt: "select_account",
-      state: state,
-    })(req, res, next);
-  }
-);
+const redirectToGoogle = (req, res, next) => {
+  const clientUrl = req.query.client_url || process.env.CLIENT_URL;
+  const nonce = generateOAuthNonce();
+  const state = createOAuthState({
+    secret: process.env.JWT_SECRET,
+    clientUrl,
+    nonce,
+    app: req.appLogin,
+  });
+  res.cookie(
+    OAUTH_STATE_COOKIE,
+    nonce,
+    getOAuthStateCookieOptions(),
+  );
+
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+    prompt: "select_account",
+    state: state,
+  })(req, res, next);
+};
+
+router.get("/google", redirectToGoogle);
+
+// Expo Go không có SDK Google, nên bản thử trên staging đăng nhập qua trình duyệt.
+router.get("/google/app", (req, res, next) => {
+  req.appLogin = isAppBrowserLoginEnabled() ? readBrowserLogin(req.query) : null;
+  if (req.appLogin) return next();
+  return sendApiError(res, { status: 404, code: "NOT_FOUND" }, "auth.app_browser_rejected", {
+    fallbackMessage: "Không tìm thấy nội dung bạn cần.",
+  });
+}, redirectToGoogle);
 
 // Passport mặc định bỏ thông báo khi từ chối đăng nhập. Chỉ trả câu do hệ
 // thống kiểm soát, vì info và error cũng có thể đến từ nhà cung cấp.
 const authenticateGoogle = (req, res, next) => {
   return passport.authenticate("google", { session: false }, (error, user, info) => {
-    if (error) return sendApiError(res, new Error("Google sign-in failed"), "auth.google_callback_failed");
+    const appLogin = req.googleOAuthState?.app;
+    if (error) {
+      const failure = new Error("Google sign-in failed");
+      if (!appLogin) return sendApiError(res, failure, "auth.google_callback_failed");
+      safeLog.error("auth.google_callback_failed", failure);
+    }
+    if (!user && appLogin) return sendBackToApp(res, appLogin);
     if (!user) {
       if (info?.code === "IDENTITY_ALREADY_LINKED") {
         return res.status(409).json({
@@ -168,6 +185,12 @@ router.get(
   async (req, res) => {
     try {
       const user = req.user;
+
+      // App chỉ nhận mã đổi một lần. Trình duyệt không được cấp cookie đăng nhập.
+      const appLogin = req.googleOAuthState?.app;
+      if (appLogin) {
+        return sendBackToApp(res, appLogin, isAppBrowserLoginEnabled() && issueBrowserCode(user._id, appLogin.challenge));
+      }
       
       // Mặc định là CLIENT_URL trong env
       let clientUrl = process.env.CLIENT_URL;

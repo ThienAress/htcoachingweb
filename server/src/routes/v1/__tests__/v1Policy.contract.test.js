@@ -110,6 +110,7 @@ const expected = {
   "PATCH /coaching-comments/:commentId": "bearer",
   "DELETE /coaching-comments/:commentId": "bearer",
   "POST /auth/google": "public",
+  "POST /auth/browser": "public",
   "POST /auth/apple": "public",
   "POST /auth/refresh": "public",
   "POST /auth/reauthentications": "bearer",

@@ -11,13 +11,14 @@ import { font, size, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
 import { Text } from "../ui/Text";
 import { googleMark, wordmark } from "../ui/welcomeArt";
+import { BrowserSignIn } from "./BrowserSignIn";
 import { appleCredentials, googleCredentials } from "./providers";
 import type { Login, Session } from "./session";
 import { useAppleAvailable } from "./useAppleAvailable";
 
-type Provider = Login["provider"];
+type Provider = "google" | "apple";
 
-type SignInProps = {
+export type SignInProps = {
   onLogin: (login: Login) => Promise<void>;
   onBusyChange?: (busy: boolean) => void;
   adminSession?: Pick<Session, "adminSessionId">;
@@ -25,7 +26,11 @@ type SignInProps = {
   onDark?: boolean;
 };
 
-export function SignInActions({ onLogin, onBusyChange, adminSession, onDark }: SignInProps) {
+export function SignInActions(props: SignInProps) {
+  return Constants.expoConfig?.extra?.browserLogin === true ? <BrowserSignIn {...props} /> : <NativeSignIn {...props} />;
+}
+
+function NativeSignIn({ onLogin, onBusyChange, adminSession, onDark }: SignInProps) {
   const apple = useAppleAvailable();
   const [busy, setBusy] = useState<Provider>();
   const [message, setMessage] = useState("");

@@ -65,5 +65,6 @@ Chạy lần lượt từ gốc repo:
 
 - Test dùng dữ liệu giả và mock SDK native. Phần chưa thử trên máy thật (đăng nhập Google/Apple, thông báo đẩy, camera) ghi rõ `NOT RUN`.
 - Chạy `node mobile/start-staging.cjs` với Expo Go để xem thư viện bài tập, công thức, TDEE và soạn buổi tập.
-  Mọi màn cần đăng nhập dùng development build vì Expo Go thiếu module Google native.
+  Thêm `app` để chạy cả app với staging, đăng nhập Google qua [trình duyệt](../docs/specs/app-browser-login-staging.md).
+  Nút Google, Apple native và thông báo đẩy vẫn cần development build.
 - Đổi `packages/contracts` hoặc `server/` là đổi cả bản web: đưa qua staging trước, theo `docs/operations/runbooks/render-native-runtime.md`.

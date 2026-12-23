@@ -66,6 +66,18 @@ describe("production readiness configuration", () => {
     expect(inspect({ APP_MEAL_SCAN_ENABLED: "yes" })).toEqual(["APP_MEAL_SCAN_ENABLED_INVALID"]);
   });
 
+  it("allows browser login for the app only on staging", () => {
+    const inspect = values => validateProductionEnvironment({ ...validEnvironment(), ...values })
+      .errors.map(item => item.code).filter(code => code.startsWith("APP_BROWSER_LOGIN_"));
+    expect(inspect({})).toEqual([]);
+    expect(inspect({ APP_ENV: "production", APP_BROWSER_LOGIN_ENABLED: "false" })).toEqual([]);
+    expect(inspect({ APP_ENV: "staging", APP_BROWSER_LOGIN_ENABLED: "true" })).toEqual([]);
+    expect(inspect({ APP_BROWSER_LOGIN_ENABLED: "yes" })).toEqual(["APP_BROWSER_LOGIN_ENABLED_INVALID"]);
+    for (const APP_ENV of ["production", "", undefined]) {
+      expect(inspect({ APP_ENV, APP_BROWSER_LOGIN_ENABLED: "true" })).toEqual(["APP_BROWSER_LOGIN_STAGING_ONLY"]);
+    }
+  });
+
   it("validates the coach meal feed switch and its independent trainer list", () => {
     const inspect = values => validateProductionEnvironment({ ...validEnvironment(), ...values })
       .errors.map(item => item.code).filter(code => code.startsWith("APP_COACH_MEAL_FEED_"));
