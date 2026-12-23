@@ -59,8 +59,8 @@ it("giữ mục tiêu từ TDEE khi lần đầu mở Tạo thực đơn phải 
 });
 
 it.each([
-  ["2030-01-16", "14/01/2030 – 20/01/2030"],
-  ["2030-01-02", "31/12/2029 – 06/01/2030"],
+  ["2030-01-16", "14/01/2030 đến 20/01/2030"],
+  ["2030-01-02", "31/12/2029 đến 06/01/2030"],
 ])("mở lại lịch từ %s bỏ tuần đã duyệt và xác nhận hủy của buổi cũ", async (dateKey, range) => {
   const { session, fetchImpl } = member();
   const booking = {
@@ -84,7 +84,8 @@ it.each([
     index: () => null, "training-schedule": TrainingSchedule,
   }, { initialUrl: "/training-schedule?dateKey=2030-01-02" });
   await fireEvent.press(await screen.findByLabelText("Tuần sau"));
-  await fireEvent.press(await screen.findByLabelText("Hủy lịch"));
+  await fireEvent.press(await screen.findByLabelText("Buổi bạn tự đặt, Thứ Tư 09/01, 18:00"));
+  await fireEvent.press(await screen.findByLabelText("Hủy buổi này"));
   expect(await screen.findByLabelText("Xác nhận hủy lịch")).toBeVisible();
   await testRouter.navigate("/");
   await testRouter.push("/training-schedule?dateKey=" + dateKey);

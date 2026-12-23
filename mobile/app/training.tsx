@@ -1,82 +1,180 @@
 import type { Training } from "@htcoaching/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
+import ClipboardList from "lucide-react-native/icons/clipboard-list";
+import Dumbbell from "lucide-react-native/icons/dumbbell";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
-import { type } from "../src/theme";
-import { Action, Page } from "../src/ui/controls";
-import { dateTime } from "../src/ui/dates";
-import { layout, Pager, QueryContent } from "../src/ui/QueryContent";
+import { font, type, useTheme } from "../src/theme";
+import { readable, ReadStatus, sessionRead } from "../src/ui/Catalog";
+import { Page, Skeleton } from "../src/ui/controls";
+import { hour, shortDate, vietnamDateKey } from "../src/ui/dates";
+import { Pager } from "../src/ui/QueryContent";
+import { Header, IconButton, ListRow, Sheet } from "../src/ui/Surfaces";
+import { muscleLabel } from "../src/workouts/labels";
+import { UpcomingSession } from "../src/workouts/UpcomingSession";
+import { WorkoutDate } from "../src/workouts/WorkoutDate";
 
 const pageSize = 5;
-const sessionsLabel = (count: number | null) => count === null ? "—" : count + " buổi";
+const links = [
+  { label: "Giáo án của tôi", path: "/workout-plans", Icon: ClipboardList },
+  { label: "Thư viện bài tập", path: "/exercises", Icon: Dumbbell },
+] as const;
 
-function History({ data }: { data: Training }) {
+function Package({ item, details }: { item: Training["packages"][number]; details: boolean }) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const { sessions, totalSessions } = item;
+  const used = sessions !== null && totalSessions !== null ? totalSessions - sessions : null;
+  const [expanded, setExpanded] = useState(false);
+  const stacked = width / fontScale < 350;
+  const showTotal = details || expanded || sessions === null;
+
+  return (
+    <Sheet style={styles.package}>
+      <Pressable onPress={() => setExpanded(!expanded)} disabled={details || sessions === null || totalSessions === null}
+        accessibilityRole="button" accessibilityState={{ expanded: showTotal }} style={{ minHeight: 48 }}>
+        <View style={!stacked && styles.summary}>
+          <View style={{ maxWidth: "100%" }}>
+            <Text style={[type.label, { color: c.text }]}>{item.package}</Text>
+            {used !== null && <Text style={type.small}>Đã tập {used} buổi</Text>}
+          </View>
+          {sessions !== null && (
+            <View style={styles.remaining}>
+              <Text style={[type.title, { fontSize: 40, lineHeight: 46, color: c.text }]}>{sessions}</Text>
+              <Text style={[type.body, { color: c.secondary }]}>buổi còn lại</Text>
+            </View>
+          )}
+        </View>
+        {used !== null && totalSessions !== null && totalSessions > 0 && (
+          <View accessibilityRole="progressbar" accessibilityLabel="Số buổi đã tập"
+            accessibilityValue={{ min: 0, max: totalSessions, now: used }}
+            style={[styles.bar, { backgroundColor: totalSessions > 40 ? c.muted : undefined }]}>
+            {totalSessions > 40 ? (
+              <View style={{ width: `${Math.max(0, used) / totalSessions * 100}%`, backgroundColor: c.brand }} />
+            ) : Array.from({ length: totalSessions }, (_, index) => (
+              <View key={index} style={{ flex: 1, borderRadius: 3, backgroundColor: index < used ? c.brand : c.muted }} />
+            ))}
+          </View>
+        )}
+        {showTotal && totalSessions !== null && (
+          <View style={{ marginTop: 8, flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            <Text style={type.small}>Tổng buổi: {totalSessions} buổi</Text>
+            {sessions !== null && <Text style={type.small}>Còn lại: {sessions} buổi</Text>}
+          </View>
+        )}
+      </Pressable>
+    </Sheet>
+  );
+}
+
+function History({ data, details }: { data: Training; details: boolean }) {
+  const c = useTheme();
   const [current, setCurrent] = useState(1);
+  const [expanded, setExpanded] = useState<number>();
   const count = Math.max(1, Math.ceil(data.checkins.length / pageSize));
   const page = Math.min(current, count);
   const start = (page - 1) * pageSize;
 
   return (
-    <>
-      <Text style={layout.accent}>Tổng lượt check-in: {data.total}</Text>
-      <View style={layout.stack}>
-        <Text style={type.title} accessibilityRole="header">Gói tập của tôi</Text>
-        {data.packages.length === 0 && <Text style={type.body}>Chưa có gói tập nào.</Text>}
-        {data.packages.map((item, index) => (
-          <View style={layout.card} key={index}>
-            <Text style={type.heading}>{item.package}</Text>
-            <View style={layout.row}>
-              <Text style={type.small}>Tổng buổi: {sessionsLabel(item.totalSessions)}</Text>
-              <Text style={layout.accent}>Còn lại: {sessionsLabel(item.sessions)}</Text>
-            </View>
-          </View>
-        ))}
+    <View style={{ gap: 8 }}>
+      <View style={styles.historyTitle}>
+        <Text style={[type.title, { color: c.text }]} accessibilityRole="header">Đã check-in</Text>
+        <Text style={[type.body, { color: c.secondary }]}>
+          {details ? "Tổng lượt check-in: " + data.total : data.total + " buổi"}
+        </Text>
       </View>
-      <View style={layout.stack}>
-        <Text style={type.heading} accessibilityRole="header">LỊCH SỬ CHECK-IN</Text>
-        {data.total > data.checkins.length && (
-          <Text style={type.small}>Hiển thị {data.checkins.length} buổi gần nhất.</Text>
-        )}
-        {data.checkins.length === 0 && <Text style={type.body}>Chưa có lịch sử tập luyện.</Text>}
-        {data.checkins.slice(start, start + pageSize).map((item, index) => (
-          <View style={layout.card} key={start + index}>
-            <Text style={type.caption}>{dateTime.format(new Date(item.time))}</Text>
-            <Text style={type.heading}>{item.package}</Text>
-            <Text style={type.body}>Nhóm cơ: {item.muscle || "—"}</Text>
-            <Text style={type.body}>Ghi chú: {item.note || "—"}</Text>
-            <Text style={type.label}>Còn lại: {sessionsLabel(item.remainingSessions)}</Text>
-          </View>
-        ))}
-        <Pager page={page} count={count} onPage={setCurrent} />
-      </View>
-    </>
+      {details && <Text style={type.small}>Hiển thị {data.checkins.length} buổi gần nhất.</Text>}
+      {!data.checkins.length && <Text style={type.body}>Chưa có lịch sử tập luyện.</Text>}
+      <Sheet style={{ borderRadius: 22 }}>
+        {data.checkins.slice(start, start + pageSize).map((item, index) => {
+          const date = new Date(item.time);
+          const show = details || expanded === start + index;
+          return (
+            <ListRow key={start + index} divider={index > 0} title={muscleLabel(item.muscle) || item.package}
+              hint={[hour.format(date), item.note].filter(Boolean).join(", ")}
+              leading={<WorkoutDate day={vietnamDateKey(date)} />} trailing={false}
+              label={[shortDate.format(date), item.muscle, item.package].filter(Boolean).join(", ")}
+              onPress={details ? undefined : () => setExpanded(show ? undefined : start + index)}>
+              {show && (
+                <>
+                  <Text style={type.small}>{shortDate.format(date)}, {item.package}</Text>
+                  {item.remainingSessions !== null && <Text style={type.small}>Còn lại: {item.remainingSessions} buổi</Text>}
+                </>
+              )}
+            </ListRow>
+          );
+        })}
+      </Sheet>
+      <Pager page={page} count={count} onPage={setCurrent} />
+    </View>
   );
 }
 
 export default function TrainingScreen() {
   const { profile, session } = useMember();
+  const c = useTheme();
+  const cache = useQueryClient();
+  const { fontScale } = useWindowDimensions();
+  const [width, setWidth] = useState(0);
   const query = useQuery({
-    queryKey: ["training", profile.id],
-    queryFn: () => session.customer.training(),
+    ...sessionRead, queryKey: ["training", profile.id], queryFn: () => session.customer.training(),
   });
+  const data = readable(query);
+  const sideBySide = width / fontScale >= 350;
+  const details = !!data && data.total > data.checkins.length;
+
+  function refresh() {
+    void query.refetch();
+    for (const group of ["schedule", "workout-plans"]) {
+      void cache.invalidateQueries({ queryKey: [group, profile.id] });
+    }
+  }
 
   return (
-    <Page tab refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }}>
-      <View style={layout.stack}>
-        <Text style={type.screen} accessibilityRole="header">Tập luyện</Text>
-        <Text style={type.label}>Họ tên: {profile.name}</Text>
-        <Text style={type.small}>Xem lịch tập và hướng dẫn bài tập chi tiết.</Text>
-        <Action label="Lịch tập và đặt lịch" tone="primary" onPress={() => router.push("/training-schedule")} />
-        <View style={layout.row}>
-          <Action label="Giáo án của tôi" onPress={() => router.push("/workout-plans")} />
-          <Action label="Thư viện bài tập" onPress={() => router.push("/exercises")} />
+    <Page tab edge refreshing={query.isRefetching} onRefresh={refresh}>
+      <Header title="Tập luyện" back={false} actions={
+        <IconButton label="Lịch tập" onPress={() => router.push("/training-schedule")}>
+          <CalendarDays size={22} color={c.text} />
+        </IconButton>
+      } />
+      <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.content}>
+        {(data || query.isPending) && (width > 0 && data ? <UpcomingSession /> : <Skeleton height={300} radius={26} />)}
+        {(query.isPending || query.error) && <ReadStatus query={query} loading="Đang tải lịch sử tập luyện…" />}
+        {data && (
+          <View style={{ gap: 12 }}>
+            {(details || data.packages.length > 1) && <Text style={type.title} accessibilityRole="header">Gói tập của tôi</Text>}
+            {!data.packages.length && <Text style={type.body}>Chưa có gói tập nào.</Text>}
+            {data.packages.map((item, index) => <Package key={index} item={item} details={details} />)}
+          </View>
+        )}
+        <View style={{ flexDirection: sideBySide ? "row" : "column", gap: 12 }}>
+          {links.map(({ label, path, Icon }) => (
+            <Pressable key={path} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(path)}
+              style={({ pressed }) => [styles.link, sideBySide && { flex: 1 }, { backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 }]}>
+              <Icon color={c.primary} size={24} />
+              <Text style={[type.body, { color: c.text, flex: 1, fontFamily: font.semibold }]}>
+                {label.replace(/ (\S+)$/, "\u00a0$1")}
+              </Text>
+            </Pressable>
+          ))}
         </View>
+        {data && <History data={data} details={details} />}
       </View>
-      <QueryContent query={query} loading="Đang tải lịch sử tập luyện…">
-        {data => <History data={data} />}
-      </QueryContent>
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { gap: 24, paddingHorizontal: 16, paddingBottom: 20 },
+  package: { borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20 },
+  summary: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 8 },
+  remaining: { flexDirection: "row", alignItems: "baseline", gap: 6, flexWrap: "wrap" },
+  bar: { marginTop: 14, borderRadius: 3, overflow: "hidden", height: 26, flexDirection: "row", gap: 4 },
+  link: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
+    borderRadius: 18, minHeight: 72 },
+  historyTitle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 4, flexWrap: "wrap" },
+});
