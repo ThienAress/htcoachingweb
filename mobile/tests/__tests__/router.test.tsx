@@ -74,8 +74,8 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     expect(await screen.findByText("Chụp bữa đầu tiên")).toBeVisible();
     expect(mockMealDay).toHaveBeenCalledTimes(1);
     await testRouter.navigate("/training");
-    expect(screen.getByText(/lịch tập và hướng dẫn/)).toBeVisible();
-    expect(await screen.findByText("Gói tập của tôi")).toBeVisible();
+    expect(screen.getByLabelText("Lịch tập")).toBeVisible();
+    expect(await screen.findByText(training.packages[0]!.package)).toBeVisible();
     await testRouter.navigate("/khong-co");
     expect(await screen.findByText("Không tìm thấy trang")).toBeVisible();
     await fireEvent.press(screen.getByText("Về trang chủ"));

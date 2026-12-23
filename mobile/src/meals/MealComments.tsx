@@ -1,17 +1,20 @@
 import type { CoachingComment } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
+import MessageCircle from "lucide-react-native/icons/message-circle";
+import Send from "lucide-react-native/icons/send";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { CoachComment, CoachComposer } from "../coach/CommentParts";
 import { useMealAccessError } from "../coach/mealAccess";
 import { type, useTheme } from "../theme";
-import { Sheet } from "../ui/Surfaces";
-import MessageCircle from "lucide-react-native/icons/message-circle";
+import { Avatar } from "../ui/Avatar";
 import { Action, Notice } from "../ui/controls";
-import { dateTime } from "../ui/dates";
+import { dateTime, hour } from "../ui/dates";
+import { Input } from "../ui/Inputs";
+import { IconButton, Sheet } from "../ui/Surfaces";
 import { layout, Pager, QueryContent } from "../ui/QueryContent";
 import { Field } from "./fields";
 import { Text } from "../ui/Text";
@@ -22,10 +25,11 @@ export function MealComments({ journalId }: { journalId: string }) {
   return <ReportComments targetId={journalId} />;
 }
 
-type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean; flat?: boolean };
+type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean; flat?: boolean; coachName?: string };
 
-export function ReportComments({ targetId, weekly = false, workout = false, coach = false, flat }: CommentProps) {
+export function ReportComments({ targetId, weekly = false, workout = false, coach = false, flat, coachName }: CommentProps) {
   const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   const { session: { meals, coachMeals }, profile } = useMember();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
@@ -77,16 +81,19 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
     setEdit(next);
     setBody(next?.item.body ?? "");
   }
-  const busy = mutation.isPending || query.isFetching;
   function send() {
     if (sending.current) return;
     sending.current = true;
     mutation.mutate();
   }
+  const busy = mutation.isPending || query.isFetching;
+  const disabled = busy || (!edit?.remove && !body.trim());
+  const frame = coach ? { gap: 12, backgroundColor: "transparent" } : workout ? { backgroundColor: c.bg, marginTop: 26, gap: 12 }
+    : { padding: flat ? 0 : 16, gap: 12 };
   return (
-    <Sheet style={coach ? { gap: 12, backgroundColor: "transparent" } : { padding: flat ? 0 : 16, gap: 12 }}>
-      <Text style={type.heading} accessibilityRole="header">
-        {workout ? "Trao đổi về giáo án" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
+    <Sheet style={frame}>
+      <Text style={workout ? type.title : type.heading} accessibilityRole="header">
+        {workout ? "Trao đổi với HLV" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
       <QueryContent query={query} loading="Đang tải nhận xét…">
         {thread => (
@@ -96,18 +103,23 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             </Text>}
             {thread.items.map(item => coach ? <CoachComment key={item.id} item={item} me={profile.name} /> : (
               <View key={item.id} style={{ flexDirection: "row", gap: 12 }}>
-                <View style={{ backgroundColor: c.panel, width: 32, height: 32, borderRadius: 16,
-                  alignItems: "center", justifyContent: "center" }}>
-                  <MessageCircle color={c.white} size={18} />
-                </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={[type.label, { fontSize: 14 }]}>
+                {workout && coachName && (item.isMine || item.actorRole === "trainer") ? (
+                  <Avatar name={item.isMine ? profile.name : coachName} size={40} soft={item.isMine} />
+                ) : (
+                  <View style={{ backgroundColor: c.panel, width: workout ? 40 : 32, height: workout ? 40 : 32, borderRadius: 20,
+                    alignItems: "center", justifyContent: "center" }}>
+                    <MessageCircle color={c.white} size={18} />
+                  </View>
+                )}
+                <View style={[{ flex: 1, gap: 4 }, workout && { backgroundColor: c.surface, paddingVertical: 12,
+                  paddingHorizontal: 14, borderRadius: 18, borderTopLeftRadius: 6 }]}>
+                  {(!workout || item.isMine || item.actorRole !== "trainer") && <Text style={[type.label, { fontSize: 14 }]}>
                     {item.isMine ? "Bạn" : item.actorRole === "user" ? "Khách hàng" :
                       item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
-                  </Text>
+                  </Text>}
                   <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
                   <Text style={type.small}>
-                    {dateTime.format(new Date(item.createdAt))}{item.editedAt ? ", đã sửa" : ""}
+                    {(workout ? hour : dateTime).format(new Date(item.createdAt))}{item.editedAt ? ", đã sửa" : ""}
                   </Text>
                   {thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
                     <View style={layout.row}>
@@ -128,14 +140,24 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
             )}
             {!coach && thread.canComment && (
               <>
-                {edit?.remove ? <Text style={type.body}>Xoá câu trả lời này?</Text> : (
+                {workout && !edit ? (
+                  <Input label="Nhắn cho HLV" hideLabel placeholder={width / fontScale < 370 ? "Lời nhắn" : "Nhắn cho HLV"} value={body}
+                    maxLength={2000} editable={!busy} onChangeText={setBody} multiline numberOfLines={1}
+                    style={{ minHeight: Math.max(50, 24 * fontScale + 26), paddingVertical: 13, textAlignVertical: "center" }}
+                    boxStyle={{ paddingRight: 4 }} trailing={(
+                      <IconButton label="Gửi" disabled={disabled} busy={mutation.isPending} onPress={send}
+                        style={{ backgroundColor: disabled ? c.muted : c.primary }}>
+                        <Send size={20} color={disabled ? c.secondary : c.onPrimary} />
+                      </IconButton>
+                    )} />
+                ) : edit?.remove ? <Text style={type.body}>Xoá câu trả lời này?</Text> : (
                   <Field label={edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
                     value={body} maxLength={2000} editable={!busy} multiline onChangeText={setBody} />
                 )}
                 {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
-                <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
-                  disabled={busy || (!edit?.remove && !body.trim())} busy={mutation.isPending}
-                  tone={edit?.remove ? "danger" : "primary"} onPress={send} />
+                {(!workout || !!edit) && <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
+                  disabled={disabled} busy={mutation.isPending}
+                  tone={edit?.remove ? "danger" : "primary"} onPress={send} />}
                 {edit && <Action label="Huỷ" disabled={busy} onPress={() => change()} />}
               </>
             )}

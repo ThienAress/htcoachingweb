@@ -4,7 +4,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import {
   Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
-  type StyleProp, type ViewStyle,
+  type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { size, type, useTheme } from "../theme";
@@ -51,9 +51,9 @@ export function IconButton({ label, onPress, disabled, busy, selected, children,
   );
 }
 
-export function Header({ title, actions, back = true, ink, onBack, backLabel = "Quay lại", style }: {
+export function Header({ title, actions, back = true, ink, onBack, backLabel = "Quay lại", style, titleStyle }: {
   title: string; actions?: ReactNode; back?: boolean; ink?: boolean; onBack?: () => void; backLabel?: string;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<ViewStyle>; titleStyle?: StyleProp<TextStyle>;
 }) {
   const c = useTheme();
   const foreground = ink ? c.white : c.text;
@@ -66,7 +66,7 @@ export function Header({ title, actions, back = true, ink, onBack, backLabel = "
           <ArrowLeft size={24} color={foreground} />
         </IconButton>
       )}
-      <Text accessibilityRole="header" style={[back ? type.heading : type.screen, { flex: 1, color: foreground }]}>
+      <Text accessibilityRole="header" style={[back ? type.heading : type.screen, { flex: 1, color: foreground }, titleStyle]}>
         {title}
       </Text>
       {actions}
@@ -128,13 +128,15 @@ export function SlideIn({ children, style, reduced }: Container & { reduced: boo
   );
 }
 
-export function BottomSheet({ children, close, label }: Container & { close: () => void; label: string }) {
+export function BottomSheet({ children, close, label, backdropColor }: Container & {
+  close: () => void; label: string; backdropColor?: string;
+}) {
   const c = useTheme();
   const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
   return (
     <Modal transparent onRequestClose={close} animationType="none">
-      <SafeAreaView style={[styles.overlay, { backgroundColor: c.scrim }]} edges={["top", "left", "right"]}>
+      <SafeAreaView style={[styles.overlay, { backgroundColor: backdropColor ?? c.scrim }]} edges={["top", "left", "right"]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={StyleSheet.absoluteFill} onPress={close} />
         <SlideIn reduced={reduced} style={[styles.panel, { backgroundColor: c.surface, maxHeight: height * 0.9 }]}>
           <SafeAreaView edges={["bottom"]}>
