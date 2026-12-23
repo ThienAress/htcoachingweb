@@ -45,8 +45,8 @@ export function TabIcon({ name, selected, user, photo }: { name: TabName; select
       </View>
     );
   }
-  // Nét vẽ trên nền đặc của icon đang mở.
-  const mark = selected ? { stroke: c.menuSurface, strokeWidth: 2.4 } : {};
+  // Nét vẽ trên nền đặc của icon đang mở. Luôn ghi rõ màu: trên iPhone, bỏ thuộc tính khi đổi tab làm nét biến mất.
+  const mark = selected ? { stroke: c.menuSurface, strokeWidth: 2.4 } : { stroke: ink, strokeWidth: 2 };
   return (
     <Svg width={27} height={27} viewBox="0 0 24 24" stroke={ink} strokeWidth={2}
       fill="none" strokeLinecap="round" strokeLinejoin="round" accessible={false}>

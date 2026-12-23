@@ -10,16 +10,21 @@ const commercial = /(?:\b(?:buy|purchase|checkout|pricing|subscription|subscribe
 const url = /(?:[a-z][\w+.-]{0,20}:\/\/|(?:javascript|data|mailto|tel):|www\.|(?:^|[\s(<])\/[#a-z]|[\w-]{1,64}\.[a-z]{2,24}\b|@\w)/iu;
 const hidden = "Nội dung này chưa hỗ trợ trên ứng dụng.";
 
-export function appChatText(value, limit = 20000) {
+export function appChatText(value, limit = 20000, keepMarks = false) {
   if (typeof value !== "string") return "";
   const source = value.slice(0, 30000).normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "");
   const text = source.split(/\r?\n/).map(line => {
-    const plain = line.replace(/!?\[([^\]\n]{0,300})\]\([^)\n]{1,2048}\)/g, "$1")
-      .replace(/<[^>\n]{0,512}>/g, "").replace(/\*\*|__|^\s*#{1,6}\s+/g, "");
-    return commercial.test(plain) || url.test(plain) ? "" : plain;
+    const marked = line.replace(/!?\[([^\]\n]{0,300})\]\([^)\n]{1,2048}\)/g, "$1").replace(/<[^>\n]{0,512}>/g, "");
+    const plain = marked.replace(/\*\*|__|^\s*#{1,6}\s+/g, "");
+    // App bỏ mọi dấu định dạng khi hiển thị, nên bộ lọc xét cả chữ đã bỏ hết dấu.
+    if ([plain, plain.replace(/[*`]/g, "")].some(text => commercial.test(text) || url.test(text))) return "";
+    return keepMarks ? marked : plain;
   }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return text.slice(0, limit);
 }
+
+// Câu trả lời giữ dấu tiêu đề, chữ đậm và danh sách để app dựng đầu mục. Tên thẻ và tiêu đề luôn là chữ thường.
+const answerText = value => appChatText(value, 20000, true) || hidden;
 
 const list = value => Array.isArray(value) ? value.slice(0, 16).filter(item => item && typeof item === "object") : [];
 const row = (label, detail) => ({ label: appChatText(label, 120), detail: appChatText(detail, 500) });
@@ -104,7 +109,7 @@ export function appChatMessages(messages) {
       output.push({ role, text: appChatText(content) || (message.image ? "Tin nhắn hình ảnh" : hidden), card: null });
     } else if (role === "assistant" || role === "tool") {
       // Tin tool chỉ được chuyển thẻ hiển thị, không chuyển văn bản nội bộ hay đối số.
-      const text = role === "assistant" && content ? appChatText(content) || hidden : "";
+      const text = role === "assistant" && content ? answerText(content) : "";
       const card = uiCard ? appChatCard(uiCard) : null;
       if (text || card) {
         const feedback = role === "assistant" && message._id
@@ -149,7 +154,7 @@ function publicEvent(frame) {
 
 export const appChatPresentation = Object.freeze({
   allowTool: name => supportedTools.has(name),
-  text: value => appChatText(value) || hidden,
+  text: answerText,
   event: frame => {
     const result = assistantEvent.safeParse(publicEvent(frame));
     return result.success ? result.data : null;
