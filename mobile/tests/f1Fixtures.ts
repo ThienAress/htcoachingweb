@@ -1,4 +1,4 @@
-import type { F1Assessment, F1Customer, F1CustomerItem, F1Intake } from "@htcoaching/contracts";
+import type { F1Assessment, F1Customer, F1CustomerItem, F1Intake, F1Report } from "@htcoaching/contracts";
 
 const item: F1CustomerItem = { id: "a".repeat(24), code: "F1-0001", name: "Đặng Bảo Anh", stage: "intake", readiness: "pending" };
 export const f1Customer: F1Customer = {
@@ -61,4 +61,13 @@ export const savedAssessment: F1Assessment = {
       cardioCapacity: { ...graded, tests: [run] }, recoveryHeartRate: { ...graded, tests: [run] },
     },
   },
+};
+export const f1Report: F1Report = {
+  id: "d".repeat(24), createdAt: "2026-12-20T03:00:00.000Z", outdated: false, readiness: "ready", pain: "none", goal: "fat_loss", level: "average",
+  phase: "phase_1", headline: "Khách phù hợp bắt đầu từ Cấp độ 1.", conclusion: "Khách đang ở mức trung bình, mục tiêu chính là giảm mỡ.",
+  reasons: ["Còn lỗi chuyển động cần chỉnh trước khi tăng tải."], plan: ["Mỗi buổi bắt đầu bằng phần khởi động hiệu chỉnh."],
+  cautions: ["Nhịp thực hiện nên chậm, tải vừa phải."], chart: { posture: 8, strength: 6.5, endurance: 5, cardio: null },
+  highlights: ["Võng thắt lưng"], priorities: ["Tăng kiểm soát cơ lõi"],
+  review: { health: ["Không có dấu hiệu đau rõ rệt."], physical: ["Đã có nền cơ bản."], lifestyle: [], nutrition: ["Uống nước tương đối đủ."], risks: [] },
+  evidence: [{ label: "Sức mạnh cơ lõi (Core)", entries: [{ name: "Plank", note: "Mức tiêu chuẩn", result: "Trung bình", score: 6.5 }] }],
 };

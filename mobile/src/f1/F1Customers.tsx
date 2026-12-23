@@ -24,6 +24,7 @@ import { Deleted } from "./Deleted";
 import { Detail } from "./Detail";
 import { readiness, stages } from "./labels";
 import { useF1List } from "./queries";
+import { Report } from "./Report";
 import { Survey } from "./Survey";
 import { useF1Work } from "./work";
 
@@ -131,6 +132,7 @@ export function F1Customers({ leave }: { leave: () => void }) {
       <View style={{ paddingHorizontal: 16 }}><Notice>Đang mất mạng. Hãy kết nối lại để xem khách F1.</Notice></View>
     </Page>
   );
+  if (work.id && work.report) return <Report id={work.id} close={() => setWork({ report: undefined })} />;
   if (work.id) return (
     <Detail key={work.id} id={work.id} message={message} say={say} close={text => {
       setWork({ id: undefined, review: undefined });

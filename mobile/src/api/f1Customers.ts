@@ -1,7 +1,7 @@
 import {
-  deletedF1CustomersResponse, f1AssessmentRequest, f1AssessmentResponse, f1CustomerRemovedResponse, f1CustomerRequest, f1CustomerResponse, f1CustomersResponse,
+  deletedF1CustomersResponse, f1AssessmentRequest, f1AssessmentResponse, f1ReportRequest, f1ReportResponse, f1CustomerRemovedResponse, f1CustomerRequest, f1CustomerResponse, f1CustomersResponse,
   f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1TestPermissionRequest, workoutParams,
-  type F1AssessmentRequest, type F1CustomerRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1TestPermissionRequest,
+  type F1AssessmentRequest, type F1CustomerRequest, type F1ReportRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1TestPermissionRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
 
@@ -41,6 +41,13 @@ export function createF1CustomersApi(request: Client) {
     async saveAssessment(id: string, input: F1AssessmentRequest) {
       return request(customerPath(id) + "/assessment", f1AssessmentResponse,
         { method: "PUT", body: check(f1AssessmentRequest.safeParse(input)) });
+    },
+    async report(id: string) {
+      return request(customerPath(id) + "/report", f1ReportResponse);
+    },
+    async createReport(id: string, input: F1ReportRequest) {
+      return request(customerPath(id) + "/report", f1ReportResponse,
+        { method: "POST", body: check(f1ReportRequest.safeParse(input)) });
     },
     async review(id: string, input: F1TestPermissionRequest) {
       return request(customerPath(id) + "/test-permission", f1CustomerResponse,

@@ -12,6 +12,8 @@ type Work = {
   /** Lần tạo đã gửi mà chưa rõ kết quả, cùng các khách có từ trước. Mỗi khách đều tính vào hạn mức gói nên phải dò lại trước khi gửi nữa. */
   sent?: { name: string; known: string[] };
   survey?: SurveyWork; assessment?: AssessmentWork; review?: Review;
+  /** Đang xem phân tích tự động của khách đang mở. */
+  report?: boolean;
 };
 type Store = { work: Work; setWork: (part: Partial<Work>) => void };
 const F1WorkContext = createContext<Store | null>(null);

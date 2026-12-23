@@ -12,7 +12,7 @@ import { insightLabels, intensities, levelLabels, metricLabels, trainingGroups }
 type Range = { min: number; max: number };
 const span = ({ min, max }: Range, unit = "") => [min, max].map(numberText).join("–") + (unit && "\u00a0" + unit);
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+export function Block({ title, children }: { title: string; children: ReactNode }) {
   const c = useTheme();
   return (
     <View style={{ gap: 10 }}>
@@ -36,7 +36,7 @@ function Rows({ rows }: { rows: readonly (readonly [string, string])[] }) {
   );
 }
 
-function Lines({ items }: { items: readonly string[] }) {
+export function Lines({ items }: { items: readonly string[] }) {
   const c = useTheme();
   return items.map(item => (
     <View key={item} style={{ flexDirection: "row", gap: 10 }}>
