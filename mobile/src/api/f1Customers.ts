@@ -1,9 +1,9 @@
 import {
   deletedF1CustomersResponse, f1AssessmentRequest, f1AssessmentResponse, f1CustomerRemovedResponse, f1CustomerRequest, f1CustomerResponse,
-  f1CustomersResponse, f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1PhotoParams, f1PhotosResponse, f1ReportRequest, f1ReportResponse,
-  f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
-  type F1AssessmentRequest, type F1CustomerRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1PhotoView, type F1ReportRequest,
-  type F1TestPermissionRequest,
+  f1CustomersResponse, f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhaseReviewsResponse, f1PhotoParams, f1PhotosResponse, f1PredictionRequest,
+  f1PredictionResponse, f1ReportRequest, f1ReportResponse, f1StageGoalsRequest, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
+  type F1AssessmentRequest, type F1CustomerRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1PhaseReviewRequest, type F1PhotoView, type F1ReportRequest,
+  type F1StageGoalsRequest, type F1TestPermissionRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
 
@@ -13,6 +13,11 @@ const customerPath = (id: string) => base + "/" + check(workoutParams.safeParse(
 const photoPath = (id: string, view: F1PhotoView) => {
   const params = check(f1PhotoParams.safeParse({ id, view }));
   return base + "/" + params.id + "/photos/" + params.view;
+};
+
+const stagePath = (id: string, order: number) => {
+  const params = check(f1PhaseReviewParams.safeParse({ id, stage: String(order) }));
+  return base + "/" + params.id + "/phase-reviews/" + params.stage;
 };
 
 export function createF1CustomersApi(request: Client) {
@@ -60,6 +65,21 @@ export function createF1CustomersApi(request: Client) {
     },
     async photo(id: string, view: F1PhotoView) {
       return request(photoPath(id, view) + "/url", mealPhotoUrlResponse);
+    },
+    async prediction(id: string) {
+      return request(customerPath(id) + "/prediction", f1PredictionResponse);
+    },
+    async createPrediction(id: string, input: F1ReportRequest) {
+      return request(customerPath(id) + "/prediction", f1PredictionResponse, { method: "POST", body: check(f1PredictionRequest.safeParse(input)) });
+    },
+    async phaseReviews(id: string) {
+      return request(customerPath(id) + "/phase-reviews", f1PhaseReviewsResponse);
+    },
+    async savePhaseReview(id: string, order: number, input: F1PhaseReviewRequest) {
+      return request(stagePath(id, order), f1PhaseReviewsResponse, { method: "PUT", body: check(f1PhaseReviewRequest.safeParse(input)) });
+    },
+    async saveStageGoals(id: string, order: number, input: F1StageGoalsRequest) {
+      return request(stagePath(id, order) + "/goals", f1PhaseReviewsResponse, { method: "PUT", body: check(f1StageGoalsRequest.safeParse(input)) });
     },
     async report(id: string) {
       return request(customerPath(id) + "/report", f1ReportResponse);

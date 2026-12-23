@@ -1,13 +1,8 @@
-import type { F1ReportState } from "@htcoaching/contracts";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { randomUUID } from "expo-crypto";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Sparkles from "lucide-react-native/icons/sparkles";
-import { useRef } from "react";
 import { View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
-import { useMealAccessError } from "../coach/mealAccess";
 import { type, useTheme } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
 import { shortDate } from "../ui/dates";
@@ -17,32 +12,14 @@ import { Text } from "../ui/Text";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { useF1Read } from "./queries";
 import { ReportHero, ReportView } from "./ReportView";
+import { useGenerate } from "./useGenerate";
 
 /** Phân tích do máy chủ tạo theo bộ luật NASM. App chỉ hiển thị. */
 export function Report({ id, close }: { id: string; close: () => void }) {
   const c = useTheme();
-  const { profile, session: { f1Customers } } = useMember();
-  const cache = useQueryClient();
+  const { session: { f1Customers } } = useMember();
   const query = useF1Read([id, "report"], () => f1Customers.report(id));
-  // Giữ nguyên mã khi thử lại, để mất phản hồi không tạo thêm một bản phân tích nữa.
-  const requestId = useRef(randomUUID());
-  const active = useRef(false);
-  const create = useMutation({
-    networkMode: "always",
-    mutationFn: (regenerate: boolean) => f1Customers.createReport(id, { requestId: requestId.current, regenerate }),
-    onSuccess: (state: F1ReportState) => {
-      requestId.current = randomUUID();
-      cache.setQueryData(["f1-customers", profile.id, id, "report"], state);
-    },
-    onSettled: () => { active.current = false; },
-  });
-  useMealAccessError(create.error);
-  const busy = create.isPending;
-  function run(regenerate: boolean) {
-    if (active.current) return;
-    active.current = true;
-    create.mutate(regenerate);
-  }
+  const { busy, error, run } = useGenerate([id, "report"], request => f1Customers.createReport(id, request));
   const report = query.data?.report;
   return (
     <Page tab edge refreshing={query.isRefetching} onRefresh={() => { if (!busy) void query.refetch(); }}>
@@ -54,7 +31,7 @@ export function Report({ id, close }: { id: string; close: () => void }) {
             const again = !!report;
             const action = (
               <View style={{ gap: 12 }}>
-                {create.error && <Notice>{userMessage(create.error)}</Notice>}
+                {error && <Notice>{userMessage(error)}</Notice>}
                 {!consented && <TimeWarning>Khách chưa đồng ý để hệ thống phân tích dữ liệu. Hỏi khách rồi bật ở bước Đồng ý của khảo sát.</TimeWarning>}
                 <Action big tone={again && !report.outdated ? "secondary" : "primary"} label={again ? "Phân tích lại" : "Tạo phân tích"} busy={busy}
                   disabled={!consented} onPress={() => run(again)}

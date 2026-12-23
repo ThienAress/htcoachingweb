@@ -1,11 +1,11 @@
 # Khách F1 trên app
 
 HLV có gói mở khu F1 vào **Khách của tôi**, bấm **Khách F1** để thêm khách, làm khảo sát ngay trước mặt khách, quyết định cho khách
-đánh giá thể chất, làm phiếu đánh giá rồi xem phân tích tự động. Theo trang Khách F1 trên web, dùng chung bản ghi `F1Customer`, `F1Intake`,
-`F1Assessment` và `F1AiReport`, không đổi cấu trúc.
+đánh giá thể chất, làm phiếu đánh giá, xem phân tích tự động, dự đoán kết quả rồi đánh giá cuối từng giai đoạn. Theo trang Khách F1 trên web, dùng chung bản ghi `F1Customer`, `F1Intake`,
+`F1Assessment`, `F1AiReport` và `F1ResultPrediction`, không đổi cấu trúc.
 
-Bản này gồm danh sách, thêm, hồ sơ, xóa và khôi phục, khảo sát sáu bước, quyết định của HLV, ảnh tư thế, đánh giá thể chất, phân tích tự động.
-Dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
+Bản này gồm danh sách, thêm, hồ sơ, xóa và khôi phục, khảo sát sáu bước, quyết định của HLV, ảnh tư thế, đánh giá thể chất, phân tích tự động,
+dự đoán kết quả do hệ thống dựng và đánh giá cuối giai đoạn. HLV tự thiết kế giai đoạn, ảnh chụp cuối giai đoạn và tạo ảnh dự đoán vẫn làm trên web.
 
 ## Hợp đồng dưới `/api/v1`
 
@@ -27,6 +27,11 @@ Dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
 | PUT `/f1-customers/:id/photos/:view` | `f1PhotoParams`, một tệp `photo` tối đa 5 MB | `f1PhotosResponse` |
 | DELETE `/f1-customers/:id/photos/:view` | `f1PhotoParams` | `f1PhotosResponse` |
 | GET `/f1-customers/:id/photos/:view/url` | `f1PhotoParams` | `mealPhotoUrlResponse`, đường dẫn tạm 5 phút |
+| GET `/f1-customers/:id/prediction` | `workoutParams` | `f1PredictionResponse`: bước còn thiếu, lộ trình mới nhất hoặc `null` |
+| POST `/f1-customers/:id/prediction` | `f1PredictionRequest` | `f1PredictionResponse` |
+| GET `/f1-customers/:id/phase-reviews` | `workoutParams` | `f1PhaseReviewsResponse`: bước còn thiếu, các lần đã đánh giá, phiếu kế tiếp, phiếu sửa được, mục tiêu |
+| PUT `/f1-customers/:id/phase-reviews/:stage` | `f1PhaseReviewParams`, `f1PhaseReviewRequest` | `f1PhaseReviewsResponse` |
+| PUT `/f1-customers/:id/phase-reviews/:stage/goals` | `f1PhaseReviewParams`, `f1StageGoalsRequest` | `f1PhaseReviewsResponse` |
 | GET `/f1-customers/:id/report` | `workoutParams` | `f1ReportResponse`: khách đã đồng ý phân tích chưa, bản mới nhất hoặc `null` |
 | POST `/f1-customers/:id/report` | `f1ReportRequest` | `f1ReportResponse` |
 
@@ -46,6 +51,14 @@ Dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
 - Ảnh tư thế dùng chung kho riêng tư và hàng đợi xóa với web (`f1MediaLifecycle.service`). Khách chưa đồng ý lưu ảnh trả 403 `F1_PHOTO_CONSENT_REQUIRED`,
   tệp hỏng hoặc quá lớn trả 400 `INVALID_F1_PHOTO`. Mỗi lần mở ảnh ghi nhật ký kiểm toán `read_f1_media`.
 - Mặt trước và mặt bên lưu thêm bản `before_` như web, để phần dự đoán kết quả có ảnh gốc. Ảnh mới thay ảnh cũ của cùng góc, web thì giữ tối đa ba ảnh.
+- Dự đoán kết quả dùng chung `f1Prediction.service` với web nên hai nơi cho cùng một lộ trình. Thiếu bước nào thì `blocker` ghi bước đó. Phân tích
+  đang chờ xem xét trả 409 `F1_REPORT_NEEDS_REVIEW`. Lộ trình HLV tự thiết kế, đã đổi cách dựng hoặc đã có đánh giá cuối giai đoạn thì
+  `locked`, app chỉ xem và POST trả 409 `F1_PREDICTION_LOCKED`, vì bản mới sẽ bỏ rơi các đánh giá đã lưu.
+- Đánh giá cuối giai đoạn dùng chung `f1PhaseReview.service` với web nên hai nơi cho cùng điểm, quyết định và giai đoạn kế tiếp. App chỉ gửi số đo,
+  mức tuân thủ và kết quả thô, máy chủ chấm mức của bài test lại. Bài hệ thống không tự chấm được thì HLV chọn mức.
+- Chỉ sửa được lần đánh giá gần nhất. Giai đoạn kế tiếp mở sau khi lưu mục tiêu (`profileConfirmedAt`). Khảo sát ban đầu giữ nguyên.
+- `revision` của phiếu là thời điểm lưu gần nhất. Gửi lại đúng nội dung vừa lưu thì trả bản đó, khác nội dung thì trả 409 `F1_PHASE_REVIEW_CHANGED`.
+  Giai đoạn kế tiếp đã do HLV tự thiết kế trên web thì trả 409 `F1_STAGE_DESIGNED`, để không ghi đè thiết kế đó. Web hiện vẫn ghi đè.
 - Phân tích tự động chạy bộ luật NASM trên máy chủ (`f1ReportEngine.service`, dùng chung với web), không gọi AI. Thiếu khảo sát trả `F1_INTAKE_REQUIRED`,
   thiếu đánh giá trả `F1_ASSESSMENT_REQUIRED`, khách chưa đồng ý trả 403 `F1_ANALYSIS_CONSENT_REQUIRED`.
 - Câu chữ trong phân tích là tiếng Việt viết sẵn từ máy chủ. Mã chưa có tên tiếng Việt thì bỏ, không trả xuống app.
@@ -66,6 +79,7 @@ Dự đoán và đánh giá giữa các giai đoạn vẫn làm trên web.
 - Khách bị tạm hoãn thì HLV phải tự chọn quyết định, app không chọn sẵn.
 - Đánh giá thể chất gồm sáu bước, đi tới lui tự do, chỉ số sai mới chặn. Mỗi mục tối đa ba bài, chọn từ gợi ý hoặc nhập bài riêng, điểm hiện ngay khi gõ.
   Bước cuối liệt kê mục còn thiếu, chạm để mở đúng bước. Chỉ lưu một lần ở bước cuối, phần đang làm nằm trong bộ nhớ như khảo sát.
+- Đánh giá cuối giai đoạn gồm bốn bước, mục tiêu giai đoạn mới gồm ba bước. Bài chưa test lại thì để trống, không tính điểm. Hai phiếu chỉ lưu ở bước cuối.
 
 ## Kiểm chứng
 
@@ -77,6 +91,12 @@ lại nguyên vẹn sau khi chuyển phần xử lý sang service. Jest `f1Custo
 
 `f1Photos.integration` kiểm quyền, IDOR, đồng ý, tệp sai, kho lỗi, gửi lại, đổi và xóa ảnh, nhật ký xem. Jest `f1Photos` kiểm mọi khổ màn, chưa đồng ý, bỏ chọn và
 lưu lỗi.
+
+`f1Predictions.integration` kiểm quyền, IDOR, từng bước còn thiếu, gửi lại, mã của khách khác, lỗi thời và các trường hợp khóa. Jest `f1Prediction`
+kiểm mọi khổ màn, gửi lại, khóa nút và lộ trình chỉ xem.
+
+`f1PhaseReviews.integration` kiểm quyền, IDOR, thiếu dự đoán, chấm điểm, bản cũ, gửi lại, mục tiêu và giai đoạn HLV tự thiết kế. Jest `f1Stages` kiểm mọi khổ
+màn, mục bắt buộc, bài bỏ trống, lưu lỗi, bản đã đổi và sửa lần gần nhất.
 
 `f1Reports.integration` kiểm quyền, IDOR, thiếu dữ liệu, thiếu đồng ý, gửi lại, mã của khách khác, không lộ mã kỹ thuật và bản cũ thiếu tóm tắt. Jest `f1Report` kiểm mọi
 khổ màn, mất phản hồi, phân tích lại, dữ liệu đã đổi và khách chưa đồng ý.

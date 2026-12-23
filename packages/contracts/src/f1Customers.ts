@@ -32,7 +32,7 @@ export const f1CustomerRemovedResponse = successEnvelope(removed);
 export const deletedF1CustomersResponse = successEnvelope(z.array(removed.extend({ code: z.string(), name: z.string() })).max(200));
 
 /** `strict` là giới hạn khi ghi. Khi đọc thì không chặn, vì khảo sát cũ trên web không giới hạn độ dài. */
-function sections(strict: boolean) {
+export function f1SurveySections(strict: boolean) {
   const text = (max: number) => strict ? z.string().trim().max(max) : z.string();
   const number = (min: number, max: number) => (strict ? z.number().min(min).max(max) : z.number()).nullable();
   const whole = (min: number, max: number) => (strict ? z.int().min(min).max(max) : z.number()).nullable();
@@ -65,10 +65,10 @@ function sections(strict: boolean) {
   };
 }
 
-const write = sections(true);
+const write = f1SurveySections(true);
 /** `started` là đã có bản khảo sát, `submitted` là bản đó đã hoàn tất. */
 export const f1IntakeResponse = successEnvelope(z.strictObject({
-  started: z.boolean(), submitted: z.boolean(), step: z.int().min(1).max(6), ...sections(false),
+  started: z.boolean(), submitted: z.boolean(), step: z.int().min(1).max(6), ...f1SurveySections(false),
 }));
 /** Mỗi lần chỉ lưu đúng phần của bước đang mở, và cho phép còn thiếu. */
 export const f1IntakeDraftRequest = z.discriminatedUnion("step", [

@@ -1,4 +1,4 @@
-import type { F1Assessment, F1Customer, F1CustomerItem, F1Intake, F1Report } from "@htcoaching/contracts";
+import type { F1Assessment, F1Customer, F1CustomerItem, F1Intake, F1Prediction, F1Report } from "@htcoaching/contracts";
 
 const item: F1CustomerItem = { id: "a".repeat(24), code: "F1-0001", name: "Đặng Bảo Anh", stage: "intake", readiness: "pending" };
 export const f1Customer: F1Customer = {
@@ -61,6 +61,26 @@ export const savedAssessment: F1Assessment = {
       cardioCapacity: { ...graded, tests: [run] }, recoveryHeartRate: { ...graded, tests: [run] },
     },
   },
+};
+export const f1Prediction: F1Prediction = {
+  id: "e".repeat(24), createdAt: "2026-12-21T03:00:00.000Z", outdated: false, designed: false, locked: false, laterStages: 0,
+  goal: "fat_loss", weightKg: 70, bodyFatPercent: null, level: "below_average",
+  target: { weightKg: 62, timeframe: "3 tháng", percent: 55, onTime: false, summary: "Hết lộ trình dự kiến (14 tuần), khách đạt khoảng 55%." },
+  stages: [
+    {
+      order: 1, phase: "phase_1", weeks: 6, objective: "Xây lại nền vận động an toàn.", reason: "Khách còn lỗi chuyển động cần chỉnh trước.",
+      focus: ["Tăng khả năng ổn định cơ thể"], changes: ["Tư thế ổn hơn"], exit: ["Ít bù trừ hơn"], schedule: null, level: "average",
+      summary: "Cơ thể gọn lại nhẹ.",
+      metrics: [
+        { key: "weightKg", now: 70, expected: 68.2, change: -1.8, range: { min: 67.8, max: 68.7 } },
+        { key: "restingHeartRate", now: 78, expected: 78, change: 0, range: null },
+      ],
+    },
+    {
+      order: 2, phase: "phase_2", weeks: 8, objective: "Tăng dần sức mạnh bền.", reason: "", focus: [], changes: ["Vóc dáng gọn hơn"], exit: [],
+      schedule: null, level: "good", summary: "", metrics: [{ key: "weightKg", now: 70, expected: 65.6, change: -4.4, range: null }],
+    },
+  ],
 };
 export const f1Report: F1Report = {
   id: "d".repeat(24), createdAt: "2026-12-20T03:00:00.000Z", outdated: false, readiness: "ready", pain: "none", goal: "fat_loss", level: "average",
