@@ -25,9 +25,11 @@ export function MealComments({ journalId }: { journalId: string }) {
   return <ReportComments targetId={journalId} />;
 }
 
-type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; coach?: boolean; flat?: boolean; coachName?: string };
+type CommentProps = { targetId: string; weekly?: boolean; workout?: boolean; online?: boolean; coach?: boolean; flat?: boolean; coachName?: string };
 
-export function ReportComments({ targetId, weekly = false, workout = false, coach = false, flat, coachName }: CommentProps) {
+export function ReportComments({ targetId, weekly = false, workout: plan = false, online = false, coach = false, flat, coachName }: CommentProps) {
+  // Trao đổi về một buổi tập, dù là giáo án hay bài tập trực tuyến, có cùng một kiểu trình bày.
+  const workout = plan || online;
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const { session: { meals, coachMeals, coachPlans }, profile } = useMember();
@@ -37,7 +39,7 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
   const [edit, setEdit] = useState<Edit>();
   const [body, setBody] = useState("");
   const request = useRef<{ key: string; id: string } | undefined>(undefined);
-  const target = { targetType: workout ? "workout_plan" : weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
+  const target = { targetType: online ? "coaching_day" : workout ? "workout_plan" : weekly ? "weekly_checkin" : "daily_journal", targetId } as const;
   const key = coach ? [workout ? "coach-plans" : "coach-meals", profile.id, targetId, "comments"] :
     ["comments", profile.id, targetId, target.targetType];
   const sending = useRef(false);
@@ -100,10 +102,10 @@ export function ReportComments({ targetId, weekly = false, workout = false, coac
         {thread => (
           <>
             {!thread.items.length && <Text style={type.small}>
-              {workout ? "Chưa có nhận xét về giáo án." : weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
+              {online ? "Chưa có trao đổi về buổi này." : workout ? "Chưa có nhận xét về giáo án." : weekly ? "Chưa có nhận xét cho tuần này." : "Chưa có nhận xét trong ngày."}
             </Text>}
             {thread.items.map(item => coach ? <CoachComment key={item.id} item={item} me={profile} /> : (
-              <View key={item.id} style={{ flexDirection: "row", gap: 12 }}>
+              <View key={item.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                 {workout && coachName && (item.isMine || item.actorRole === "trainer") ? (
                   <Avatar name={item.isMine ? profile.name : coachName} uri={item.isMine ? profile.avatar : undefined} size={40} soft={item.isMine} />
                 ) : (

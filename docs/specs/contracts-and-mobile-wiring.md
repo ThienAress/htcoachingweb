@@ -23,6 +23,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [HLV đặt mục tiêu và giao thói quen](app-coach-goals.md) | 6 | `Session.coachGoals` mở từ mục Nhật ký và Thói quen của hồ sơ khách |
 | [HLV nhập số đo cơ thể](app-coach-body-assessments.md) | 3 | `Session.coachAssessments` mở từ Tiến trình của hồ sơ khách |
 | [HLV soạn bài tập trực tuyến](app-coach-online-workouts.md) | 4 | `Session.coachOnline` mở từ Giáo án của hồ sơ khách |
+| [Khách tập trực tuyến](app-online-workouts.md) | 5 | `Session.onlineWorkouts` mở từ Tập luyện |
 
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),

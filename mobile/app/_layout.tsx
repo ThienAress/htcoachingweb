@@ -77,6 +77,8 @@ function MemberTabs() {
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
           <Tabs.Screen name="workout-plans" options={{ title: "Giáo án", href: null }} />
           <Tabs.Screen name="workout-plan" options={{ title: "Chi tiết giáo án", href: null }} />
+          <Tabs.Screen name="online-workouts" options={{ title: "Bài tập trực tuyến", href: null }} />
+          <Tabs.Screen name="online-workout" options={{ title: "Bài tập trong ngày", href: null }} />
           <Tabs.Screen name="training-schedule" options={{ title: "Lịch tập", href: null }} />
           <Tabs.Screen name="meal-plans" options={{ title: "Thực đơn", href: null }} />
           <Tabs.Screen name="saved-plan" options={{ title: "Thực đơn đã lưu", href: null }} />

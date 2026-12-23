@@ -402,6 +402,30 @@ paths["/coach-online-workouts/{clientId}/{dateKey}"] = {
   delete: operation("coach_online_workout.delete", bearer, "coachOnlineWorkoutRemovedResponse", null, contracts.coachOnlineWorkoutParams),
 };
 paths["/coach-online-workouts/{clientId}/{dateKey}"].put.responses[201] = { description: "Đã tạo", content: content("coachOnlineWorkoutResponse") };
+paths["/online-workouts"] = {
+  get: operation("online_workout.list", bearer, "onlineWorkoutsResponse", null, null, contracts.onlineWorkoutQuery),
+};
+paths["/online-workouts/{dateKey}"] = {
+  get: operation("online_workout.read", bearer, "onlineWorkoutResponse", null, contracts.onlineWorkoutParams),
+};
+paths["/online-workouts/{dateKey}/exercises/{exerciseId}/note"] = {
+  put: operation("online_workout.note", bearer, "onlineWorkoutSavedResponse", "onlineWorkoutNoteRequest", contracts.onlineWorkoutExerciseParams),
+};
+paths["/online-workouts/{dateKey}/exercises/{exerciseId}/video"] = {
+  put: operation("online_workout.video", bearer, "onlineWorkoutSavedResponse", null, contracts.onlineWorkoutExerciseParams),
+  delete: operation("online_workout.video_remove", bearer, "onlineWorkoutSavedResponse", null, contracts.onlineWorkoutExerciseParams),
+};
+paths["/online-workouts/{dateKey}/exercises/{exerciseId}/video"].put.requestBody = {
+  required: true,
+  content: {
+    "multipart/form-data": {
+      schema: {
+        type: "object", required: ["video"], additionalProperties: false,
+        properties: { video: { type: "string", format: "binary", description: "Một video, tối đa 25 MB." } },
+      },
+    },
+  },
+};
 paths["/coach-body-assessments/{clientId}"] = {
   get: operation("coach_assessment.read", bearer, "coachAssessmentReadResponse", null, contracts.coachAssessmentClientParams, contracts.coachAssessmentQuery),
 };

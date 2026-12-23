@@ -57,6 +57,11 @@ const expected = {
   "GET /coach-online-workouts/:clientId/:dateKey": "bearer",
   "PUT /coach-online-workouts/:clientId/:dateKey": "bearer",
   "DELETE /coach-online-workouts/:clientId/:dateKey": "bearer",
+  "GET /online-workouts": "bearer",
+  "GET /online-workouts/:dateKey": "bearer",
+  "PUT /online-workouts/:dateKey/exercises/:exerciseId/note": "bearer",
+  "PUT /online-workouts/:dateKey/exercises/:exerciseId/video": "bearer",
+  "DELETE /online-workouts/:dateKey/exercises/:exerciseId/video": "bearer",
   "GET /coach-body-assessments/:clientId": "bearer",
   "PUT /coach-body-assessments/:clientId/:weekStartDateKey": "bearer",
   "POST /coach-body-assessments/:clientId/:weekStartDateKey/publish": "bearer",
@@ -242,7 +247,7 @@ describe("chính sách route v1", () => {
           expect(handlers.indexOf(limiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
         }
       }
-      if (route.path.startsWith("/coach-online-workouts")) {
+      if (route.path.startsWith("/coach-online-workouts") || route.path.startsWith("/online-workouts")) {
         expect(handlers).toContain(v1IpLimiter);
         expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
       }

@@ -22,9 +22,9 @@
         "color": "#ff5a00"
       }],
       ["expo-image-picker", {
-        "cameraPermission": "Cho phép HT Coaching chụp ảnh để bạn ghi lại bữa ăn và đổi ảnh đại diện.",
-        "photosPermission": "Cho phép HT Coaching dùng ảnh bạn chọn cho bữa ăn và ảnh đại diện.",
-        "microphonePermission": false
+        "cameraPermission": "Cho phép HT Coaching chụp ảnh bữa ăn, đổi ảnh đại diện và quay video bài tập gửi HLV.",
+        "photosPermission": "Cho phép HT Coaching dùng ảnh và video bạn chọn cho bữa ăn, ảnh đại diện và bài tập.",
+        "microphonePermission": "Cho phép HT Coaching ghi âm khi bạn quay video bài tập gửi HLV."
       }]
     ],
     "extra": {

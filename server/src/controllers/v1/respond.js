@@ -27,6 +27,8 @@ const messages = {
   ONLINE_WORKOUT_TAKEN: "Ngày này đã có bài tập do HLV khác giao. Hãy chọn ngày khác.",
   ONLINE_WORKOUT_EXERCISE_USED: "Khách đã tập hoặc đã gửi phản hồi cho bài vừa bỏ, nên bài đó phải giữ lại.",
   INVALID_ONLINE_WORKOUT: "Nội dung bài tập chưa hợp lệ. Vui lòng kiểm tra lại.",
+  ONLINE_WORKOUT_EXERCISE_GONE: "HLV vừa bỏ hoặc đổi bài này. Hãy tải lại để xem bản mới.",
+  INVALID_ONLINE_WORKOUT_VIDEO: "Video chưa hợp lệ. Vui lòng chọn một video khác, tối đa 25 MB.",
   COACHING_MEDIA_OWNERSHIP_REQUIRED: "Ngày này có video cũ chưa rõ nguồn nên chưa xóa được. Vui lòng liên hệ quản trị viên.",
   EXERCISE_NOT_FOUND: "Không tìm thấy bài tập. Vui lòng chọn lại.",
   CATALOG_REVIEW_REJECTED: "Nhận xét có nội dung chưa phù hợp. Hãy chỉnh lại rồi thử gửi.",
