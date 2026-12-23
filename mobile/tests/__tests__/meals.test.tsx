@@ -147,7 +147,7 @@ it("thực đơn, tổng, ảnh chỉ trong bộ nhớ, xem lớn và nhận xé
   expect(image.props.cachePolicy).toBe("memory");
   await fireEvent(image, "error");
   await waitFor(() => expect(links).toBe(2));
-  await fireEvent.press(screen.getByLabelText("Xem ảnh Bữa trưa"));
+  await fireEvent.press(await screen.findByLabelText("Xem ảnh Bữa trưa"));
   await fireEvent.press(screen.getByLabelText("Đóng ảnh"));
   await fireEvent.press(screen.getByLabelText("Sửa Bữa trưa"));
   expect(screen.getByDisplayValue(logged.description)).toBeVisible();
