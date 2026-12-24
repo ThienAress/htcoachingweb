@@ -1,13 +1,15 @@
 import {
-  f1AssessmentRequest, f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1PhotoParams, f1ReportRequest, f1TestPermissionRequest,
-  workoutParams,
+  f1AssessmentRequest, f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhotoParams,
+  f1PredictionRequest, f1ReportRequest, f1StageGoalsRequest, f1TestPermissionRequest, workoutParams,
 } from "@htcoaching/contracts";
 import multer from "multer";
 import {
   create, list, listDeleted, read, readIntake, remove, restore, reviewTestPermission, saveIntake, submitIntake,
 } from "../../controllers/v1/f1Customers.v1.controller.js";
 import { readAssessment, writeAssessment } from "../../controllers/v1/f1Assessments.v1.controller.js";
+import { readPhaseReviews, savePhaseReview, saveStageGoals } from "../../controllers/v1/f1PhaseReviews.v1.controller.js";
 import { deletePhoto, listPhotos, readPhoto, savePhoto } from "../../controllers/v1/f1Photos.v1.controller.js";
+import { createPrediction, readPrediction } from "../../controllers/v1/f1Predictions.v1.controller.js";
 import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.controller.js";
 import { f1PhotoUploadLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { hasF1Entitlement } from "../../services/f1Access.service.js";
@@ -96,6 +98,18 @@ export function registerF1CustomerRoutes(router) {
     validate: f1Input({ params: workoutParams, body: f1AssessmentRequest }), handler: writeAssessment,
   });
   defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/phase-reviews", operation: "f1_customer.phase_reviews",
+    validate: f1Input({ params: workoutParams }), handler: readPhaseReviews,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage", operation: "f1_customer.save_phase_review",
+    validate: f1Input({ params: f1PhaseReviewParams, body: f1PhaseReviewRequest }), handler: savePhaseReview,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage/goals", operation: "f1_customer.save_stage_goals",
+    validate: f1Input({ params: f1PhaseReviewParams, body: f1StageGoalsRequest }), handler: saveStageGoals,
+  });
+  defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/photos", operation: "f1_customer.photos",
     validate: f1Input({ params: workoutParams }), handler: listPhotos,
   });
@@ -110,6 +124,14 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/photos/:view/url", operation: "f1_customer.photo",
     validate: photoInput, handler: readPhoto,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/prediction", operation: "f1_customer.prediction",
+    validate: f1Input({ params: workoutParams }), handler: readPrediction,
+  });
+  defineRoute(router, {
+    ...write, method: "post", path: "/f1-customers/:id/prediction", operation: "f1_customer.create_prediction",
+    validate: f1Input({ params: workoutParams, body: f1PredictionRequest }), handler: createPrediction,
   });
   defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/report", operation: "f1_customer.report",

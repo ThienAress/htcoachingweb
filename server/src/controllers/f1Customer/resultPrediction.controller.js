@@ -4,19 +4,13 @@ import F1Assessment from "../../models/F1Assessment.js";
 import F1AiReport from "../../models/F1AiReport.js";
 import F1ResultPrediction from "../../models/F1ResultPrediction.js";
 import { F1Customer, assertCustomerAccess } from "./shared.js";
-import {
-  buildFramework,
-  determinePhaseCeiling,
-  buildPersonalizedPath,
-  buildPhaseRoadmap,
-  buildOutcomeTable,
-  buildVisualStages,
-} from "./resultPrediction.helpers.js";
+import { buildPhaseRoadmap } from "./resultPrediction.helpers.js";
 import { buildStageImageGenerationPayload } from "./resultPredictionImage.helpers.js";
 import { buildTrainerStageOne, normalizeCustomStage } from "./stageDesign.helpers.js";
 import { PLAN_MODE_LABELS, describePlanMode, planModeError } from "./planMode.helpers.js";
 import { generateStageImagesWithAI } from "../../services/aiImageGenerator.service.js";
 import { createIdempotentF1Artifact } from "../../services/f1ArtifactIntegrity.service.js";
+import { PREDICTION_ENGINE, buildPredictionPayload } from "../../services/f1Prediction.service.js";
 import {
   createF1MediaFromReference,
   queueF1MediaDeletion,
@@ -158,48 +152,6 @@ export const generateResultPrediction = async (req, res, next) => {
         );
       }
     }
-    let phaseCeiling;
-    let framework;
-    let phaseRoadmap;
-    let outcomeTable;
-    let visualStages;
-    if (custom) {
-      const built = buildTrainerStageOne({ intake, assessment, aiReport, custom, trainerId: req.user.id });
-      phaseCeiling = custom.phaseKey;
-      ({ framework, phaseRoadmap, outcomeTable, visualStages } = built);
-    } else {
-      phaseCeiling = determinePhaseCeiling({
-        intake,
-        assessment,
-        aiReport,
-      });
-      const personalizedPath = buildPersonalizedPath(
-        recommendedStartPhase,
-        phaseCeiling,
-      );
-      framework = buildFramework({
-        recommendedStartPhase,
-        phaseCeiling,
-        personalizedPath,
-      });
-      phaseRoadmap = buildPhaseRoadmap({
-        personalizedPath,
-        intake,
-        assessment,
-        aiReport,
-      });
-      outcomeTable = buildOutcomeTable({
-        intake,
-        assessment,
-        personalizedPath,
-        phaseRoadmap,
-      });
-      visualStages = buildVisualStages({
-        personalizedPath,
-        intake,
-        assessment,
-      });
-    }
 
     const result = await createIdempotentF1Artifact({
       Model: F1ResultPrediction,
@@ -211,39 +163,19 @@ export const generateResultPrediction = async (req, res, next) => {
         aiReportId: aiReport._id,
       },
       sourceDocuments: [intake, assessment, aiReport],
-      engineVersion: "result-prediction-v2",
+      engineVersion: PREDICTION_ENGINE,
       requestId: req.body.requestId,
       // Bản HLV thiết kế luôn là một phiên bản mới.
       regenerate: Boolean(req.body.regenerate) || Boolean(custom),
-      payload: {
-        planSource: custom ? "trainer" : "system",
-        framework,
-        phaseRoadmap,
-        outcomeTable,
-        beforeImages: {
-          frontMediaId: frontMedia?._id || null,
-          sideMediaId: sideMedia?._id || null,
-          frontUrl: "",
-          sideUrl: "",
-        },
-        visualStages,
-        sourceSummary: {
-          primaryGoal: intake?.trainingProfileGoal?.primaryGoal || "",
-          currentWeightKg: Number(intake?.bodyMetrics?.weightKg || 0) || null,
-          targetWeightKg:
-            Number(intake?.trainingProfileGoal?.targetWeightKg || 0) || null,
-          bodyFatPercent:
-            Number(intake?.bodyMetrics?.bodyFatPercent || 0) || null,
-          restingHeartRate:
-            Number(intake?.bodyMetrics?.restingHeartRate || 0) || null,
-          overallPhysicalLevel: assessment?.overallPhysicalLevel || "",
-          readinessStatus: aiReport?.inputSummary?.readinessStatus || "",
-          startPhase: custom ? custom.phaseKey : recommendedStartPhase,
-          phaseCeiling,
-          hasBeforeFront: Boolean(frontMedia),
-          hasBeforeSide: Boolean(sideMedia),
-        },
-      },
+      payload: buildPredictionPayload({
+        intake,
+        assessment,
+        aiReport,
+        frontMedia,
+        sideMedia,
+        custom,
+        trainerId: req.user.id,
+      }),
       customerUpdate: (prediction) => ({
         lastResultPredictionId: prediction._id,
       }),

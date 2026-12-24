@@ -1,20 +1,16 @@
 import { f1ReportResponse } from "@htcoaching/contracts";
 import { auditContext, ownedF1Customer } from "../../services/f1Customers.service.js";
-import { createF1Report, f1AnalysisAllowed, readF1ReportSources } from "../../services/f1Report.service.js";
+import { createF1Report, f1AnalysisAllowed, f1SourcesChangedAfter, readF1ReportSources } from "../../services/f1Report.service.js";
 import {
   translateCardioFlags, translateCompensationFlags, translateCorrectiveFocus, translateEnduranceFlags, translateLifestyleFlags,
   translateRiskFlags, translateStrengthFlags, translateTrainingFocus,
 } from "../../services/f1ReportEngine.service.js";
 import { respond } from "./respond.js";
 
-const texts = items => (items ?? []).map(item => String(item).replaceAll(" · ", ", ").trim()).filter(Boolean);
-const text = value => texts([value ?? ""])[0] ?? "";
+export const texts = items => (items ?? []).map(item => String(item).replaceAll(" · ", ", ").trim()).filter(Boolean);
+export const text = value => texts([value ?? ""])[0] ?? "";
 /** Mã chưa có tên tiếng Việt thì bỏ, không để lộ ra màn hình. */
-const labels = items => [...new Set(items.filter(item => !/^[a-z0-9_]+$/.test(item)))].map(item => item[0].toUpperCase() + item.slice(1));
-/** Chỉ tính lần hoàn tất khảo sát, quyết định của HLV và lần lưu đánh giá. Thêm ảnh tư thế cũng đổi `updatedAt` của khảo sát nhưng bộ luật không dùng ảnh. */
-const lastChanges = (intake, assessment) => [
-  intake?.submittedAt ?? intake?.updatedAt, intake?.systemFlags?.reviewedAt, assessment?.updatedAt,
-];
+export const labels = items => [...new Set(items.filter(item => !/^[a-z0-9_]+$/.test(item)))].map(item => item[0].toUpperCase() + item.slice(1));
 const score = value => value === "" || value == null || !Number.isFinite(Number(value)) ? null : Math.min(Math.max(Number(value), 0), 10);
 
 function reportDto({ intake, assessment, report }) {
@@ -24,7 +20,7 @@ function reportDto({ intake, assessment, report }) {
   const rows = findings?.testedExerciseRows ?? [];
   return {
     id: String(report._id), createdAt: createdAt.toISOString(),
-    outdated: Boolean(intake?.isDraft) || lastChanges(intake, assessment).some(at => at > createdAt),
+    outdated: f1SourcesChangedAfter({ intake, assessment }, createdAt),
     readiness: inputSummary?.readinessStatus ?? "pending", pain: inputSummary?.painFlag ?? "none",
     goal: inputSummary?.primaryGoal || null, level: inputSummary?.overallPhysicalLevel || null,
     phase: startupPlan?.startPhase || recommendations?.recommendedStartPhase || null,

@@ -60,7 +60,7 @@ it.each(screenWidths)("tạo phân tích rồi đọc kết quả, ở %i px", a
   expect(writes).toEqual([{ requestId: expect.any(String), regenerate: false }]);
   await tap("Hồ sơ khách F1");
   expect(await screen.findByLabelText("Xem phân tích tự động")).toBeVisible();
-  expect(screen.getByText("Dự đoán kết quả hiện làm trên web.")).toBeVisible();
+  expect(screen.getByLabelText("Dự đoán kết quả")).toBeEnabled();
 });
 
 it("mất phản hồi thì gửi lại đúng mã cũ, phân tích lại thì dùng mã mới", async () => {

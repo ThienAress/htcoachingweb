@@ -450,6 +450,15 @@ paths["/f1-customers/{id}/assessment"] = {
   get: operation("f1_customer.assessment", bearer, "f1AssessmentResponse", null, contracts.workoutParams),
   put: operation("f1_customer.save_assessment", bearer, "f1AssessmentResponse", "f1AssessmentRequest", contracts.workoutParams),
 };
+paths["/f1-customers/{id}/phase-reviews"] = {
+  get: operation("f1_customer.phase_reviews", bearer, "f1PhaseReviewsResponse", null, contracts.workoutParams),
+};
+paths["/f1-customers/{id}/phase-reviews/{stage}"] = {
+  put: operation("f1_customer.save_phase_review", bearer, "f1PhaseReviewsResponse", "f1PhaseReviewRequest", contracts.f1PhaseReviewParams),
+};
+paths["/f1-customers/{id}/phase-reviews/{stage}/goals"] = {
+  put: operation("f1_customer.save_stage_goals", bearer, "f1PhaseReviewsResponse", "f1StageGoalsRequest", contracts.f1PhaseReviewParams),
+};
 paths["/f1-customers/{id}/photos"] = {
   get: operation("f1_customer.photos", bearer, "f1PhotosResponse", null, contracts.workoutParams),
 };
@@ -460,6 +469,10 @@ paths["/f1-customers/{id}/photos/{view}"] = {
 paths["/f1-customers/{id}/photos/{view}"].put.requestBody = onePhoto;
 paths["/f1-customers/{id}/photos/{view}/url"] = {
   get: operation("f1_customer.photo", bearer, "mealPhotoUrlResponse", null, contracts.f1PhotoParams),
+};
+paths["/f1-customers/{id}/prediction"] = {
+  get: operation("f1_customer.prediction", bearer, "f1PredictionResponse", null, contracts.workoutParams),
+  post: operation("f1_customer.create_prediction", bearer, "f1PredictionResponse", "f1PredictionRequest", contracts.workoutParams),
 };
 paths["/f1-customers/{id}/report"] = {
   get: operation("f1_customer.report", bearer, "f1ReportResponse", null, contracts.workoutParams),
