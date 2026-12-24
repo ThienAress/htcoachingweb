@@ -15,6 +15,8 @@ Hợp đồng chặt trong `packages/contracts/src/assistant.ts`. Danh sách đ�
 | GET /ai-chat-capabilities | Quyền, chi phí một câu hỏi và phần tăng thêm khi chọn Tìm kiếm thông minh |
 | GET /ai-conversations | Tối đa 30 hội thoại của tài khoản, tiêu đề và ngày cập nhật |
 | GET /ai-conversations/:id | Tối đa 40 tin gần nhất, chữ, thẻ, mã câu trả lời và trạng thái báo cáo |
+| DELETE /ai-conversations/:id | Xóa một cuộc của chính khách. Mã lạ hoặc của người khác trả 404 |
+| DELETE /ai-conversations | Xóa mọi cuộc của chính khách, kể cả cuộc cũ ngoài danh sách 30 cuộc |
 | POST /ai-messages | Câu hỏi, UUID v4, lựa chọn tra cứu, đồng ý xử lý và mã hội thoại nếu có. Trả dòng sự kiện SSE |
 | POST /ai-conversations/:id/reports | Chỉ nhận mã câu trả lời của chính chủ. Dùng hàng đợi phản hồi tiêu cực của web |
 
@@ -25,6 +27,11 @@ Hợp đồng chặt trong `packages/contracts/src/assistant.ts`. Danh sách đ�
 [đặc tả gốc](ai-explicit-memory.md). Mặc định tắt. Chat trên app vốn đã đọc trí nhớ khách bật trên web, nên khách
 xem, tắt và xóa được ngay trong app. Màn hình nói rõ các lựa chọn được gửi cho nhà cung cấp AI. Tắt thì dừng dùng ngay nhưng
 vẫn giữ lựa chọn, xóa toàn bộ thì bỏ cả lựa chọn và quyền. Mỗi lựa chọn hết hạn sau 180 ngày. App chưa có nút xuất tệp như web.
+
+**Xóa cuộc trò chuyện** nằm ở màn Lịch sử, dùng chung `removeOwnedConversation` và `clearOwnedConversations` với web, nên xóa ở
+một nơi là mất ở cả hai. App luôn hỏi lại và nói rõ không lấy lại được. Trợ lý đang trả lời thì server trả 409 `AI_CHAT_BUSY`. Dấu
+đang trả lời cũ hơn mười phút được xem là máy chủ đã dừng giữa chừng và không chặn xóa. App coi 404 là đã xóa xong, vì cuộc đó
+đã mất từ web hoặc từ lần gửi trước bị mất phản hồi. Trí nhớ AI không bị xóa theo. Cuộc không nhắn thêm tự xóa sau 30 ngày.
 
 Trước khi gửi, khách đọc thông báo và chủ động đồng ý chia sẻ dữ liệu cho nhà cung cấp AI trong cuộc trò
 chuyện đang mở. Tra cứu bổ sung mặc định tắt. Màn hình hiện chi phí lấy từ server và hạn mức còn lại khi
@@ -54,6 +61,7 @@ Khách có thể chọn **Báo cáo nội dung không phù hợp** cả sau khi 
 | Quyền dịch vụ | Dùng chung `prepareAiChatRequest`, phân tầng, `aiChatLimiter`, `enforceAiCredits("chat")`, `meterAiUsage("ai_chat")` và `chatStream`. `aiCredits.integration`, `aiUsageMeter.integration` và kiểm thử v1 đối chiếu lượt, hoàn lượt, khóa và đo chi phí |
 | Web | `ai.controller.js` dùng cùng cơ chế sở hữu, sổ lượt và lưu hội thoại. `appChatPresentation.js` chỉ được gắn trên route app. `aiGuestAccess.integration` và `aiFeedbackTrace.integration` kiểm luồng cũ |
 | Trí nhớ AI | `aiMemories.integration` kiểm cookie, trường thừa, vai trò, cờ tắt, chéo tài khoản, đủ giá trị của web và việc chat ngừng đọc khi tắt. `assistantMemory.test.tsx` kiểm màn app |
+| Xóa cuộc trò chuyện | `assistantRemoval.integration` kiểm cookie, trường thừa, vai trò, cờ tắt, chéo tài khoản, đang trả lời và cuộc bị treo. `phase2.ai-kb.integration` kiểm đường web. `assistantHistory.test.tsx` kiểm hỏi lại, bấm chồng, mất mạng và cuộc đang mở |
 | Kiểm duyệt | `contentModeration.js` trả trạng thái cảnh báo, khóa hoặc cấm. `recordAssistantFeedback` ghi theo chủ và vai trò tin, đưa báo cáo vào hàng đợi. `assistantReports.integration` kiểm báo cáo đồng thời và gửi lại sau xử lý |
 | Phát hành | Tắt cờ để thu hồi truy cập ở yêu cầu kế tiếp. Kiểm tra luồng đang chạy và đối chiếu sổ lượt trước khi mở lại. Thay đổi dùng các trường hiện có của ChatConversation |
 

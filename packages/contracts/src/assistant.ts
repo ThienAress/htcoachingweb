@@ -12,6 +12,8 @@ export const assistantListResponse = successEnvelope(z.array(z.strictObject({
   id, title, updatedAt: z.iso.datetime(),
 })).max(30));
 
+export const assistantRemovedResponse = successEnvelope(z.strictObject({ removed: z.literal(true) }));
+
 // Thẻ chỉ mang dữ liệu hiển thị. Hành động và điều hướng do app quyết định.
 export const assistantCard = z.strictObject({
   kind: z.enum([

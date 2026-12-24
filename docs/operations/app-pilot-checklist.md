@@ -79,6 +79,7 @@ và [cấu hình đăng nhập](../../server/src/config/providerAuth.js) theo nh
 | Máy chủ và phiên | `NODE_ENV`, `APP_ENV`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `CLIENT_URL`, `PUBLIC_API_ORIGIN`, `ALLOWED_ORIGINS`, `LOG_HASH_SECRET`, `OPS_METRICS_TOKEN` |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID` |
 | Đăng nhập thử trong Expo Go, chỉ staging | `APP_BROWSER_LOGIN_ENABLED` |
+| Bản app thấp nhất còn dùng được, để trống là không chặn | `APP_MINIMUM_VERSION_IOS`, `APP_MINIMUM_VERSION_ANDROID` |
 | Apple | `APPLE_SIGN_IN_ENABLED`, `APPLE_BUNDLE_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_TOKEN_ENCRYPTION_KEY` |
 | Push có xác thực, email và tác vụ nền | `EXPO_ACCESS_TOKEN`, `RESEND_API_KEY`, `BACKGROUND_JOBS_ENABLED` |
 | Ảnh riêng tư và lịch dọn | `F1_MEDIA_STORAGE_PROVIDER`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ACCOUNT_DELETION_MEDIA_INTERVAL_MS`, `ACCOUNT_DELETION_MEDIA_CLAIM_TIMEOUT_MS` |
@@ -250,8 +251,10 @@ Rà ngày 24/12/2026: các mục dưới đây chưa có.
   ([Apple 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)).
 - [ ] Trang web công khai hướng dẫn yêu cầu xóa tài khoản, mở được khi chưa cài app
   ([Google Play](https://support.google.com/googleplay/android-developer/answer/13327111)). App đã có nút tự xóa.
-- [ ] Phiên bản tối thiểu: cấu hình công khai và lỗi `APP_UPDATE_REQUIRED` theo
-  [ADR 0007](../architecture/adr/0007-api-v1-namespace-for-shared-web-and-app-contract.md), kèm màn mời cập nhật.
+- [ ] Mã ứng dụng trên App Store: tạo app trong App Store Connect, cấp mã số cho `EXPO_PUBLIC_IOS_APP_ID` trước khi dựng bản phát hành.
+  Thiếu mã thì màn **Cập nhật app để dùng tiếp** chỉ hướng dẫn tự tìm app.
+- [ ] Phiên bản tối thiểu ([cách hoạt động](../specs/contracts-and-mobile-wiring.md#phiên-bản-app-tối-thiểu)): để trống ở lần phát hành đầu.
+  Chỉ nâng `APP_MINIMUM_VERSION_IOS` hoặc `APP_MINIMUM_VERSION_ANDROID` khi bản mới đã tải được trên cửa hàng đó.
 - [ ] Công cụ ghi nhận app sập, đã lọc tên, token và dữ liệu sức khỏe.
 - [ ] Định danh thật thay `com.example.htcoaching`, mã dự án EAS và khai báo mã hóa `ios.config.usesNonExemptEncryption`.
 - [ ] API production chạy bản có `/api/v1`: đưa `staging` lên `main` theo [release checklist](./release-checklist.md), đặt lệnh build và start theo

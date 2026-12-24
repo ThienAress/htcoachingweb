@@ -42,7 +42,7 @@ export function customerFixture() {
       package: "PT", sessions: 5, totalSessions: 5, status: "approved",
     });
     Object.assign(fixture, {
-      user, trainer, order, send: await signIn(user), signIn,
+      user, trainer, order, call, send: await signIn(user), signIn,
       cookie: (method, path) => withAuth(call(method, path), member.accessToken),
     });
   });

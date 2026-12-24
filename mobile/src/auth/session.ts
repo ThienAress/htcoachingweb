@@ -41,9 +41,11 @@ type State =
   | { phase: "loading" }
   | { phase: "guest" | "clearFailed"; accountDeleted?: boolean }
   | { phase: "unavailable"; message: string }
+  | { phase: "outdated"; signedIn: boolean }
   | { phase: "active"; profile: Me };
 
 const expired = () => new ApiError("Phiên đã hết hạn. Vui lòng đăng nhập lại.", 401);
+const outdated = (error: unknown) => error instanceof ApiError && error.code === "APP_UPDATE_REQUIRED";
 const sessionRejected = (error: unknown): error is ApiError =>
   error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
 
@@ -78,11 +80,24 @@ export class Session {
   private writes = Promise.resolve();
 
   constructor(
-    private readonly send: Client,
+    private readonly client: Client,
     private readonly store: TokenStore,
     private readonly reason: () => RefreshReason,
     readonly device?: MobileDevice,
   ) {}
+
+  // Máy chủ báo bản quá cũ ở bất kỳ yêu cầu nào thì dừng gửi nền, giữ bữa đang chờ và chỉ hiện lời nhắc cập nhật.
+  private send: Client = async (path, schema, options) => {
+    try {
+      return await this.client(path, schema, options);
+    } catch (error) {
+      if (outdated(error)) {
+        this.device?.pause();
+        this.update({ phase: "outdated", signedIn: !!this.access });
+      }
+      throw error;
+    }
+  };
 
   snapshot = () => this.state;
   subscribe = (listener: () => void) => {
@@ -331,7 +346,7 @@ export class Session {
         await this.clear(epoch);
         return;
       }
-      this.update({ phase: "unavailable", message: userMessage(error) });
+      if (!outdated(error)) this.update({ phase: "unavailable", message: userMessage(error) });
     }
   }
 

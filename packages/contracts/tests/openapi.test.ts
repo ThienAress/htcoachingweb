@@ -110,6 +110,8 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "get /ai-chat-capabilities": [undefined, "assistantCapabilitiesResponse"],
     "get /ai-conversations": [undefined, "assistantListResponse"],
     "get /ai-conversations/{id}": [undefined, "assistantConversationResponse"],
+    "delete /ai-conversations": [undefined, "assistantRemovedResponse"],
+    "delete /ai-conversations/{id}": [undefined, "assistantRemovedResponse"],
     "post /ai-messages": ["assistantRequest", "assistantEvent"],
     "get /meal-plan-preferences/me": [undefined, "mealSettingsResponse"],
     "put /meal-plan-preferences/me": ["mealPreferencesRequest", "mealSettingsResponse"],

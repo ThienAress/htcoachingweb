@@ -8,6 +8,29 @@ export const listOwnedConversations = userId => ChatConversation.find({ userId }
 
 export const ownedConversation = (userId, id) => ChatConversation.findOne({ _id: id, userId });
 
+// Máy chủ có thể tắt giữa lúc trả lời và để lại dấu "đang trả lời". Quá mười phút thì xem như đã dừng.
+export const STREAM_STALE_MS = 10 * 60 * 1000;
+const notAnswering = () => ({
+  $or: [
+    { activeStreamId: { $in: [null, ""] } },
+    { activeStreamStartedAt: { $lt: new Date(Date.now() - STREAM_STALE_MS) } },
+  ],
+});
+
+/** Trả "removed", "busy" khi trợ lý đang trả lời, hoặc "missing" khi không có hay của người khác. */
+export async function removeOwnedConversation(userId, id) {
+  const owned = { _id: id, userId };
+  const { deletedCount } = await ChatConversation.deleteOne({ ...owned, ...notAnswering() });
+  if (deletedCount) return "removed";
+  return await ChatConversation.exists(owned) ? "busy" : "missing";
+}
+
+export async function clearOwnedConversations(userId) {
+  if (await ChatConversation.exists({ userId, $nor: [notAnswering()] })) return "busy";
+  await ChatConversation.deleteMany({ userId });
+  return "removed";
+}
+
 // Báo cáo trên app đi vào cùng hàng đợi kiểm duyệt với phản hồi tiêu cực trên web.
 export async function recordAssistantFeedback({ userId, conversationId, messageId, feedback, reportOnly = false }) {
   const owner = { _id: conversationId, userId };

@@ -337,6 +337,9 @@ const stream = paths["/ai-messages"].post.responses[200];
 stream.description = "Luồng SSE. Mỗi dòng data chứa một đối tượng JSON theo schema assistantEvent.";
 stream.content = { "text/event-stream": stream.content["application/json"] };
 
+paths["/ai-conversations"].delete = operation("ai_chat.clear", bearer, "assistantRemovedResponse");
+paths["/ai-conversations/{id}"].delete =
+  operation("ai_chat.remove", bearer, "assistantRemovedResponse", null, contracts.assistantConversationParams);
 paths["/ai-conversations/{id}/reports"] = {
   post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
 };

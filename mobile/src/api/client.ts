@@ -24,6 +24,7 @@ type Config = {
   baseUrl: string;
   development: boolean;
   version: string;
+  platform: string;
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
 };
 
@@ -89,7 +90,10 @@ export function createClient(config: Config) {
     const streaming = "readStream" in schema;
     if (signal?.aborted) throw new ApiError("Đã dừng yêu cầu.");
     const url = apiRoot(config) + path;
-    const headers: Record<string, string> = { Accept: streaming ? "text/event-stream" : "application/json", "x-app-version": config.version };
+    const headers: Record<string, string> = {
+      Accept: streaming ? "text/event-stream" : "application/json",
+      "x-app-version": config.version, "x-app-platform": config.platform,
+    };
     if (path === "/coach-capabilities") {
       headers["X-App-Meal-Features"] = "1";
       headers["X-App-Assistant"] = "1";

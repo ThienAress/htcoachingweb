@@ -61,6 +61,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     extra: {
       ...config.extra,
       apiUrl: process.env.EXPO_PUBLIC_API_URL?.trim(),
+      iosAppId: process.env.EXPO_PUBLIC_IOS_APP_ID?.trim(),
       google: {
         iosClientId,
         webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim(),
