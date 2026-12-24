@@ -1,5 +1,6 @@
 import "../mealDevice";
-import { act, screen, waitFor } from "@testing-library/react-native";
+import { notifyManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { fail, ok, pending } from "../fixtures";
 import { tap as press, tapLocked } from "../tap";
@@ -35,6 +36,7 @@ async function open(list: () => Response, erase: (path: string) => Response | Pr
 }
 
 afterEach(() => {
+  notifyManager.setScheduler(done => setTimeout(done, 0));
   restoreViewport();
   mockOffline.mockReturnValue(false);
 });
@@ -80,6 +82,21 @@ it("khóa hộp hỏi lại khi đang xóa, báo khi trợ lý còn trả lời 
   expect(screen.getByLabelText(openLabel(warmUp))).toBeVisible();
   // Một cuộc thì nút thùng rác là đủ.
   expect(screen.queryByLabelText(eraseAll)).toBeNull();
+});
+
+it("bấm nhanh hai lần trước khi màn kịp khóa nút thì chỉ gửi một yêu cầu xóa", async () => {
+  const slow = pending<Response>();
+  const calls = await open(() => ok([warmUp, dinner]), () => slow.promise);
+  await press(label(dinner));
+  const button = screen.getByLabelText("Xác nhận: Xóa");
+  // Máy chậm: màn vẽ lại trễ nên nút còn sáng ở lần bấm thứ hai.
+  notifyManager.setScheduler(done => setTimeout(done, 300));
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+  await tapLocked("Giữ lại");
+  await act(async () => slow.resolve(removed()));
+  await waitFor(() => expect(screen.queryByLabelText(openLabel(dinner))).toBeNull());
+  expect(calls.filter(call => call.startsWith("DELETE"))).toEqual(["DELETE " + url + "/" + dinner.id]);
 });
 
 it("xóa cuộc đang mở thì quay lại là cuộc mới, xóa cuộc khác thì giữ nguyên", async () => {

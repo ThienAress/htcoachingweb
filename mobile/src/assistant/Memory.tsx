@@ -2,7 +2,7 @@ import type { AiMemory, AiMemoryEntry, AiMemoryKind, AiMemoryValue } from "@htco
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Share from "lucide-react-native/icons/share";
 import Trash from "lucide-react-native/icons/trash-2";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
@@ -40,6 +40,8 @@ export function Memory({ back }: { back: () => void }) {
   const offline = useOffline();
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
+  // Nút chỉ khóa sau khi màn vẽ lại, nên bấm nhanh hai lần phải chặn ngay tại đây.
+  const sending = useRef(false);
   const queryKey = ["assistant-memory", profile.id];
   const query = useQuery({ queryKey, queryFn: assistant.memory, networkMode: "always" });
   const save = useMutation({
@@ -54,7 +56,13 @@ export function Memory({ back }: { back: () => void }) {
     onError: error => {
       if (error instanceof ApiError && error.status === 409) void client.invalidateQueries({ queryKey });
     },
+    onSettled: () => { sending.current = false; },
   });
+  const change = (next: Change) => {
+    if (sending.current) return;
+    sending.current = true;
+    save.mutate(next);
+  };
   const copy = useMutation({
     networkMode: "always", retry: false,
     mutationFn: async ({ enabled, entries }: AiMemory) => {
@@ -82,7 +90,7 @@ export function Memory({ back }: { back: () => void }) {
             <View style={styles.row}>
               <Text style={[type.heading, { flex: 1, color: c.text }]}>Cho phép trợ lý ghi nhớ</Text>
               <Toggle accessibilityLabel="Cho phép trợ lý ghi nhớ" value={enabled} disabled={blocked}
-                onValueChange={next => save.mutate({ run: () => assistant.allowMemory(next), enabled: next })} />
+                onValueChange={next => change({ run: () => assistant.allowMemory(next), enabled: next })} />
             </View>
             <Text style={[type.body, { color: c.secondary }]}>
               Khi bật, các lựa chọn dưới đây được gửi cho DeepSeek và Google Gemini cùng câu hỏi của bạn. Trợ lý không tự ghi nhớ từ cuộc trò chuyện.
@@ -104,14 +112,14 @@ export function Memory({ back }: { back: () => void }) {
                     <Text style={[type.label, { flex: 1, color: c.text }]}>{title}</Text>
                     {!!saved && (
                       <Action small tone="link" label="Bỏ chọn" accessibilityLabel={"Bỏ chọn " + title} disabled={blocked}
-                        onPress={() => save.mutate({ run: () => assistant.forget(kind), kind })} />
+                        onPress={() => change({ run: () => assistant.forget(kind), kind })} />
                     )}
                   </View>
                   <View accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.chips}>
                     {options.map(([key, label]) => (
                       <Chip key={key} soft label={label} accessibilityLabel={title + ": " + label} selected={value === key}
                         disabled={blocked || !enabled}
-                        onPress={() => save.mutate({ run: () => assistant.remember(kind, key), kind, value: key })} />
+                        onPress={() => change({ run: () => assistant.remember(kind, key), kind, value: key })} />
                     ))}
                   </View>
                 </View>
@@ -133,7 +141,7 @@ export function Memory({ back }: { back: () => void }) {
       {asking && (
         <ConfirmSheet danger title="Xóa toàn bộ trí nhớ AI?" confirm="Xóa hết" cancel="Giữ lại" close={() => setAsking(false)}
           text="Mọi lựa chọn bị xóa và trí nhớ được tắt, cả trên web. Các cuộc trò chuyện vẫn còn." error={problem || undefined}
-          busy={save.isPending} disabled={offline} onConfirm={() => save.mutate({ run: assistant.clearMemory, cleared: true })} />
+          busy={save.isPending} disabled={offline} onConfirm={() => change({ run: assistant.clearMemory, cleared: true })} />
       )}
     </Page>
   );

@@ -1,7 +1,7 @@
 import type { AssistantSummary } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
@@ -32,6 +32,8 @@ export function History({ choose, back, memory, privacy, removed }: Props) {
   const queryKey = ["assistant-history", profile.id];
   const history = useQuery({ queryKey, queryFn: assistant.list, networkMode: "always" });
   const [target, setTarget] = useState<AssistantSummary | "all">();
+  // Nút chỉ khóa sau khi màn vẽ lại, nên bấm nhanh hai lần phải chặn ngay tại đây.
+  const sending = useRef(false);
   const erase = useMutation({
     mutationFn: async (item: AssistantSummary | "all") => {
       try {
@@ -52,6 +54,7 @@ export function History({ choose, back, memory, privacy, removed }: Props) {
       removed(item === "all" ? undefined : item.id);
       if (item !== "all") AccessibilityInfo.announceForAccessibility("Đã xóa cuộc trò chuyện.");
     },
+    onSettled: () => { sending.current = false; },
   });
   const items = history.data ?? [];
   const ask = (item: AssistantSummary | "all") => {
@@ -95,9 +98,13 @@ export function History({ choose, back, memory, privacy, removed }: Props) {
       )}
       {!!target && (
         <ConfirmSheet danger title={target === "all" ? "Xóa tất cả cuộc trò chuyện?" : "Xóa cuộc trò chuyện này?"}
-          confirm={target === "all" ? "Xóa tất cả" : "Xóa"} cancel="Giữ lại" close={() => setTarget(undefined)}
+          confirm={target === "all" ? "Xóa tất cả" : "Xóa"} cancel="Giữ lại" close={() => { if (!sending.current) setTarget(undefined); }}
           error={erase.error ? userMessage(erase.error) : undefined} busy={erase.isPending} disabled={offline}
-          onConfirm={() => erase.mutate(target)}>
+          onConfirm={() => {
+            if (sending.current) return;
+            sending.current = true;
+            erase.mutate(target);
+          }}>
           {target !== "all" && <Text style={[type.label, { color: c.text }]}>{target.title}</Text>}
           <Text style={[type.body, { color: c.secondary }]}>
             {(target !== "all" ? "Nội dung sẽ mất" : items.length < full ? "Cả " + items.length + " cuộc trò chuyện sẽ mất"

@@ -1,5 +1,6 @@
 import "../mealDevice";
 import type { AiMemory } from "@htcoaching/contracts";
+import { notifyManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
 import { AssistantScreen } from "../../src/assistant/AssistantScreen";
@@ -120,6 +121,24 @@ it("hiện ngay lựa chọn đang lưu, khóa bấm chồng và tải lại khi
   expect(await screen.findByText(/Đang tắt nên trợ lý không dùng/)).toBeVisible();
   expect(screen.getByLabelText("Mục tiêu: Giảm mỡ")).toBeChecked();
   expect(calls.map(([method]) => method)).toEqual(["GET", "PUT", "GET"]);
+});
+
+it("bấm nhanh hai lần trước khi màn kịp khóa nút thì chỉ gửi một yêu cầu xóa hết", async () => {
+  const slow = pending<Response>();
+  const calls = await open(method => method === "GET" ? ok(saved) : slow.promise);
+  await press("Xóa toàn bộ trí nhớ");
+  const button = screen.getByLabelText("Xác nhận: Xóa hết");
+  // Máy chậm: màn vẽ lại trễ nên nút còn sáng ở lần bấm thứ hai.
+  notifyManager.setScheduler(done => setTimeout(done, 300));
+  try {
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    await act(async () => slow.resolve(ok(none)));
+    expect(await screen.findByText("Đã xóa toàn bộ trí nhớ AI.")).toBeVisible();
+  } finally {
+    notifyManager.setScheduler(done => setTimeout(done, 0));
+  }
+  expect(calls.filter(([method]) => method === "DELETE")).toHaveLength(1);
 });
 
 it("hỏi lại trước khi xóa hết, lỗi thì giữ hộp thoại, xong thì tắt trí nhớ", async () => {
