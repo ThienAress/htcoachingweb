@@ -229,7 +229,7 @@ it("mất mạng hay khóa máy giữa chừng vẫn giữ bài đang soạn, g�
   await show(true);
   expect(await screen.findByLabelText("Tên buổi tập")).toHaveProp("value", "Chân");
   await tap("Gửi cho khách");
-  expect(await screen.findByText("Chưa lưu được bài tập.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\. Những gì bạn nhập vẫn còn\./)).toBeVisible();
   await tap("Thử lưu lại");
   expect(await screen.findByText("Đã gửi bài tập " + dayLabel(today) + " cho Đặng Bảo Anh.")).toBeVisible();
   expect(calls).toHaveLength(2);

@@ -166,7 +166,7 @@ it("hiện điểm đánh giá ngay khi mở bài tập, ẩn ô điểm nếu k
   await renderTracking(<Exercise />, screenReads);
   expect(await screen.findByText("Cable Row")).toBeVisible();
   await waitFor(() => expect(screen.queryByText("Đánh giá")).toBeNull());
-  expect(screen.getByText("Tạm chưa tải được đánh giá.")).toBeVisible();
+  expect(screen.getByText("Chưa tải được đánh giá.")).toBeVisible();
   expect(screen.getByLabelText("Thử lại")).toBeEnabled();
 });
 
@@ -226,7 +226,7 @@ it.each([
   });
   expect(await screen.findByText(item.name)).toBeVisible();
   await waitFor(() => expect(reads).toBe(1));
-  expect(await screen.findByText("Tạm chưa tải được đánh giá.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được đánh giá.")).toBeVisible();
   await press("Thử lại");
   expect(await screen.findByText("Chưa có đánh giá nào.")).toBeVisible();
   expect(screen.getByLabelText("Gửi đánh giá")).toBeDisabled();

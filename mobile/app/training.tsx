@@ -183,7 +183,7 @@ export default function TrainingScreen() {
       } />
       <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.content}>
         {(data || query.isPending) && (width > 0 && data ? <UpcomingSession /> : <Skeleton height={300} radius={26} />)}
-        {(query.isPending || query.error) && <ReadStatus query={query} loading="Đang tải lịch sử tập luyện…" />}
+        {(query.isPending || query.error) && <ReadStatus part query={query} loading="Đang tải lịch sử tập luyện…" />}
         {data && (
           <View style={{ gap: 12 }}>
             {(details || data.packages.length > 1) && <Text style={type.title} accessibilityRole="header">Gói tập của tôi</Text>}

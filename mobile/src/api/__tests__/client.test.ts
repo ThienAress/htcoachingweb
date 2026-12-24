@@ -73,3 +73,19 @@ it("hủy request quá thời gian, dọn timer", async () => {
     jest.useRealTimers();
   }
 });
+
+it("quá giờ được đánh dấu riêng để màn không báo nhầm là mất mạng", async () => {
+  jest.useFakeTimers();
+  try {
+    fetchImpl.mockImplementationOnce((_, options) => new Promise((_, reject) => {
+      options?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+    }));
+    const check = expect(request("/me", meResponse)).rejects.toMatchObject({ status: 0, code: "TIMEOUT" });
+    jest.advanceTimersByTime(30_000);
+    await check;
+    fetchImpl.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await expect(request("/me", meResponse)).rejects.toMatchObject({ status: 0, code: "" });
+  } finally {
+    jest.useRealTimers();
+  }
+});

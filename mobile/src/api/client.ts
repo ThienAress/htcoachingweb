@@ -15,6 +15,21 @@ export function userMessage(error: unknown, fallback = genericError) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
+/** `offline` là không gửi được, `busy` là máy chủ bận hoặc trả lời quá lâu. */
+export function causeOf(error: unknown): "offline" | "busy" | "other" {
+  if (!(error instanceof ApiError)) return "other";
+  if (error.status === 0 && !error.code) return "offline";
+  return error.status >= 500 || error.code === "TIMEOUT" ? "busy" : "other";
+}
+
+/** Gửi hoặc lưu biểu mẫu chưa xong vì mạng hay máy chủ: phần đã nhập vẫn nằm trên màn. */
+export function keptMessage(error: unknown, verb: "gửi" | "lưu") {
+  const cause = causeOf(error);
+  if (cause === "other") return userMessage(error);
+  return `Chưa ${verb} được. Những gì bạn nhập vẫn còn. ` +
+    (cause === "offline" ? `Kiểm tra Wi-Fi hoặc dữ liệu di động rồi ${verb} lại.` : `Hãy ${verb} lại sau ít phút.`);
+}
+
 export function check<T>(input: { success: true; data: T } | { success: false }) {
   if (!input.success) throw new ApiError("Vui lòng kiểm tra lại thông tin đã nhập.", 400);
   return input.data;
@@ -53,12 +68,12 @@ function apiRoot({ baseUrl, development }: Config) {
   try {
     url = new URL(baseUrl);
   } catch {
-    throw new ApiError(configError);
+    throw new ApiError(configError, 0, "CONFIG");
   }
   const local = development && /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?\/?$/i.test(baseUrl);
   if ((!local && url.protocol !== "https:") || url.username || url.password ||
       url.search || url.hash || url.pathname !== "/" || !url.hostname) {
-    throw new ApiError(configError);
+    throw new ApiError(configError, 0, "CONFIG");
   }
   return url.origin + "/api/v1";
 }
@@ -126,7 +141,8 @@ export function createClient(config: Config) {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener("abort", abort);
-    const timeout = setTimeout(abort, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : photo?.slow ? 45_000 : 15_000);
+    let late = false;
+    const timeout = setTimeout(() => { late = true; abort(); }, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : photo?.slow ? 45_000 : 15_000);
     try {
       const transport = streaming && !config.fetchImpl ? (await import("expo/fetch")).fetch : send;
       if (controller.signal.aborted) throw new ApiError("Đã dừng yêu cầu.");
@@ -142,7 +158,7 @@ export function createClient(config: Config) {
       return await parse(response, schema, !!photo?.scan);
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      throw new ApiError(connectionError);
+      throw new ApiError(connectionError, 0, late ? "TIMEOUT" : "");
     } finally {
       signal?.removeEventListener("abort", abort);
       clearTimeout(timeout);

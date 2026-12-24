@@ -15,6 +15,7 @@ import { amount } from "../ui/Nutrition";
 import { Text } from "../ui/Text";
 import { useVietnamToday } from "../ui/useVietnamToday";
 import { displayDay } from "../workouts/labels";
+import { LoadFailure } from "../ui/LoadFailure";
 import { ClientHero } from "./ClientHero";
 import { DayEnergy } from "./DayEnergy";
 import { lostAccess, useMealAccessError } from "./mealAccess";
@@ -90,10 +91,8 @@ export function MealDetail({ report, close, byClient }: Props) {
     )}>
       {query.isPending && <Loading label="Đang tải báo cáo bữa ăn…" />}
       {query.isError && (
-        <>
-          <Notice>{userMessage(query.error)}</Notice>
-          <Action label="Thử lại" busy={query.isFetching} onPress={refresh} />
-        </>
+        <LoadFailure error={query.error} loading="Đang tải bữa ăn của khách…" loadedAt={detail ? query.dataUpdatedAt : undefined}
+          busy={query.isFetching} retry={refresh} />
       )}
       {detail && (
         <>

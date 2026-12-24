@@ -4,10 +4,10 @@ import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { font, type, useTheme } from "../theme";
-import { Notice } from "../ui/controls";
 import { IconButton } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { Meter } from "../ui/Tracking";
+import { Problem } from "../ui/Notice";
 import { invalidNumber, numberText, numberValue, rangeMessage, type Numeric } from "./numbers";
 
 const format = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -64,7 +64,7 @@ export function AmountRow({ spec, icon: Icon, value, goal, disabled, divider, ch
       </View>
       {!!goal && <Meter label={"Mục tiêu " + name}
         percent={amount === null ? null : Math.min(100, Math.round(amount / goal * 100))} />}
-      {invalidNumber(value, spec) && <Notice>{rangeMessage(spec)}</Notice>}
+      <Problem>{invalidNumber(value, spec) && rangeMessage(spec)}</Problem>
     </View>
   );
 }

@@ -103,9 +103,10 @@ it("thiếu mục bắt buộc thì ở lại bước đó, điền xong lỗi t
   const { writes } = await mount(noStages);
   await tap("Đánh giá giai đoạn 1");
   await tap("Tiếp tục");
-  expect(await screen.findAllByText("Vui lòng nhập cân nặng.")).toHaveLength(2);
+  expect(await screen.findByText("Vui lòng nhập cân nặng.")).toBeVisible();
+  expect(screen.getByText("Còn 1 mục cần xem lại, đang báo đỏ ở trên.")).toBeVisible();
   await type("Cân nặng (kg)", "5");
-  expect(await screen.findAllByText("Cân nặng cần từ 10 đến 300.")).toHaveLength(2);
+  expect(await screen.findByText("Cân nặng cần từ 10 đến 300.")).toBeVisible();
   await type("Cân nặng (kg)", "68");
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   await tap("Tiếp tục");
@@ -128,7 +129,7 @@ it("bài test lại thiếu số thì nhắc, để trống hết thì bỏ qua 
   expect(await screen.findByText("Lần trước: 18 phút, mức trung bình")).toBeVisible();
   await type("Số hiệp (hiệp)", "3");
   await tap("Tiếp tục");
-  expect(await screen.findAllByText("Nhập đủ kết quả, hoặc để trống nếu chưa test lại.")).toHaveLength(2);
+  expect(await screen.findByText("Nhập đủ kết quả, hoặc để trống nếu chưa test lại.")).toBeVisible();
   await type("Số hiệp (hiệp)", "");
   await tap("Tiếp tục");
   expect(await screen.findByText("Overhead Squat")).toBeVisible();

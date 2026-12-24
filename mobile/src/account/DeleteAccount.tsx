@@ -28,7 +28,7 @@ function Consequences({ preview }: { preview: DeletionPreview }) {
   const { walletBalance, packages, fitnessPlus, deletedGroups, retainedGroups } = preview;
   return (
     <>
-      <Notice>Thao tác này không thể hoàn tác. Bạn sẽ bị đăng xuất trên mọi thiết bị và mất các quyền lợi còn lại.</Notice>
+      <Notice tone="warning">Thao tác này không thể hoàn tác. Bạn sẽ bị đăng xuất trên mọi thiết bị và mất các quyền lợi còn lại.</Notice>
       <Group title="Quyền lợi sẽ mất" items={[
         "Số dư ví: " + currency.format(walletBalance),
         ...packages.length ? packages.map(entry => entry.package + ", còn " + entry.sessions + " buổi") : ["Không còn buổi tập."],

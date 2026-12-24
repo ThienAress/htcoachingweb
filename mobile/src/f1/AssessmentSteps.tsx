@@ -123,7 +123,7 @@ export function SummaryStep({ work, disabled, checked, change, go }: StepProps) 
       )}
       <View style={{ gap: 4 }}>
         <Input label="Ghi chú tổng hợp" placeholder="Điểm mạnh, điểm yếu, bài nên ưu tiên, hạn chế hiện tại" value={work.values.notes} multiline
-          maxLength={2000} editable={!disabled} style={{ minHeight: 100 }} onChangeText={notes => change({ notes })} />
+          maxLength={2000} editable={!disabled} wrong={checked && !work.values.notes.trim()} style={{ minHeight: 100 }} onChangeText={notes => change({ notes })} />
         <Problem>{checked && !work.values.notes.trim() ? "Vui lòng nhập ghi chú tổng hợp." : undefined}</Problem>
       </View>
     </>

@@ -92,7 +92,7 @@ export function WellnessForm({ day, reload, children }: { day: JournalDay; reloa
         })}
       </View>
       {!self && !target.isPending && (
-        <TrackingResult query={target} loading="Đang tải mục tiêu…">
+        <TrackingResult part query={target} loading="Đang tải mục tiêu…">
           {goal => goal?.note || !goal
             ? <Text style={type.small}>{goal ? "HLV dặn: " + goal.note : "HLV chưa đặt mục tiêu cho ngày này."}</Text> : null}
         </TrackingResult>
@@ -107,7 +107,7 @@ export function WellnessForm({ day, reload, children }: { day: JournalDay; reloa
       {pain > 0 && <Input label="Vị trí đau" value={values.painArea} editable={!disabled} maxLength={120}
         placeholder="Ví dụ: vai trái" onChangeText={painArea => change({ painArea })} />}
       {pain === 2 && (
-        <Notice>Mức đau cao. Hãy dừng bài gây đau và gặp bác sĩ. Thông báo này không phải chẩn đoán.</Notice>
+        <Notice tone="warning">Mức đau cao. Hãy dừng bài gây đau và gặp bác sĩ. Thông báo này không phải chẩn đoán.</Notice>
       )}
       {children}
       {!self && (
@@ -121,7 +121,7 @@ export function WellnessForm({ day, reload, children }: { day: JournalDay; reloa
       <View style={layout.stack}>
         {outdated && (
           <>
-            <Notice>Sức khỏe đã thay đổi trên thiết bị khác. Tải bản mới sẽ thay thế phần bạn đang nhập.</Notice>
+            <Notice tone="warning">Sức khỏe đã thay đổi trên thiết bị khác. Tải bản mới sẽ thay thế phần bạn đang nhập.</Notice>
             <Action label="Tải bản mới" onPress={loadLatest} />
           </>
         )}

@@ -144,7 +144,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
               {chat.stopped && <Text style={type.small}>Đã dừng phản hồi.</Text>}
               {!!chat.error && <Notice>{chat.error}</Notice>}
               {chat.retry && <Action label="Gửi lại" disabled={blocked} onPress={() => { void chat.send(chat.retry); }} />}
-              {offline && <Notice>{noNetwork}</Notice>}
+              {offline && <Notice tone="offline">{noNetwork}</Notice>}
               {!chat.consent ? (
                 <View>
                   <Text style={type.small}>
@@ -221,7 +221,7 @@ export function AssistantScreen() {
     <Page tab>
       <Header title="HT Assistant" style={{ paddingHorizontal: 0, paddingTop: 0 }} />
       <ReadStatus query={access} loading="Đang kiểm tra quyền trò chuyện…" />
-      {access.isSuccess && <Notice>Trợ lý AI chưa bật cho tài khoản của bạn.</Notice>}
+      {access.isSuccess && <Notice tone="warning">Trợ lý AI chưa bật cho tài khoản của bạn.</Notice>}
     </Page>
   );
   if (showMemory) return <Memory back={() => setShowMemory(false)} />;

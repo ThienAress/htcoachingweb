@@ -4,6 +4,7 @@ import { invalidNumber, rangeMessage } from "../journal/numbers";
 import { BodyFigure, regions, type Region } from "../progress/BodyRegions";
 import { font, type, useTheme } from "../theme";
 import { Text } from "../ui/Text";
+import { Problem } from "../ui/Notice";
 import { measureFields, measureLimits, type Kind, type MeasureValues } from "./measureWork";
 
 type Segments = MeasureValues["segments"];
@@ -49,9 +50,7 @@ export function RegionInputs({ kind, segments, disabled, change }: Props) {
                   );
                 })}
               </View>
-              {wrong && (
-                <Text style={[type.small, { color: c.danger }]} accessibilityRole="alert">{rangeMessage(wrong.limits)}</Text>
-              )}
+              <Problem>{wrong && rangeMessage(wrong.limits)}</Problem>
             </View>
           );
         })}

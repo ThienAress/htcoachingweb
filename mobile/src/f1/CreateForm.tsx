@@ -2,7 +2,7 @@ import { f1CustomerRequest, type F1Customer } from "@htcoaching/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { View } from "react-native";
-import { ApiError, userMessage } from "../api/client";
+import { ApiError, keptMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { ConfirmSheet } from "../coach/ConfirmSheet";
 import { useMealAccessError } from "../coach/mealAccess";
@@ -96,14 +96,14 @@ export function CreateForm({ values, close, created }: {
             onChange={gender => change({ gender })} />
         ) : (
           <View key={key} style={{ gap: 4 }}>
-            <Input label={label} value={values[key]} editable={!disabled} onChangeText={text => change({ [key]: text })} {...props} />
+            <Input label={label} value={values[key]} wrong={!!problems[key]} editable={!disabled} onChangeText={text => change({ [key]: text })} {...props} />
             <Problem>{problems[key]}</Problem>
           </View>
         ))}
         <View style={{ gap: 12 }}>
-          {save.error && <Notice>{userMessage(save.error)}</Notice>}
-          {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
-          {count > 0 && <TimeWarning>{count === 1 ? Object.values(problems)[0]! : "Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
+          {save.error && <Notice>{keptMessage(save.error, "lưu")}</Notice>}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
+          {count > 0 && <TimeWarning>{"Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
           <Action big tone="primary" label="Tạo khách" busy={disabled} disabled={offline} onPress={submit} />
         </View>
       </Sheet>

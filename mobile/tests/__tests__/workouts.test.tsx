@@ -174,7 +174,7 @@ it("đổi lịch tự đặt theo phiên bản và không báo trống khi tả
   if (monday !== startDateKey) await click("Tuần sau");
   await fireEvent.press(await screen.findByLabelText(/^Buổi bạn tự đặt, .*09:00$/));
   await click("Đổi giờ");
-  expect(await screen.findByText("Vui lòng thử lại.")).toBeVisible();
+  expect(await screen.findByText("Chưa kiểm tra được lịch.")).toBeVisible();
   expect(screen.getByLabelText("Kiểm tra lịch")).toBeDisabled();
   await click("Thử lại");
   expect(await screen.findByText("HLV chưa có lịch bận trong ngày.")).toBeVisible();

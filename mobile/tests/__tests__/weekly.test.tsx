@@ -23,7 +23,7 @@ it("mở thẳng tuần từ thông báo, tải, lỗi và thử lại, chưa c�
   await renderTracking(<Journal />, path => path === root ? get() : undefined);
   expect(await screen.findByText("Đang tải báo cáo tuần…")).toBeVisible();
   first.resolve(fail(503, "TEMPORARY", "Chưa tải được báo cáo tuần."));
-  expect(await screen.findByText("Chưa tải được báo cáo tuần.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được báo cáo tuần")).toBeVisible();
   await tap("Thử lại");
   expect(await screen.findByText("Chưa có số đo tuần này.")).toBeVisible();
   expect(screen.getByLabelText("Cân nặng (kg)")).toHaveDisplayValue("");
@@ -48,7 +48,7 @@ it("lưu nháp thất bại giữ số đo, chặn đổi kỳ khi đang sửa, 
   expect(screen.getByText(/Tỷ lệ eo\/hông: 0,79/)).toBeVisible();
   expect(screen.getByLabelText("Đổi tuần")).toBeDisabled();
   await tap("Lưu bản nháp");
-  expect(await screen.findByText("Chưa thể lưu.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
   expect(screen.getByLabelText("Cân nặng (kg)")).toHaveDisplayValue("63,5");
   await tap("Thử lưu lại");
   expect(await screen.findByText("Đã lưu bản nháp.")).toBeVisible();
@@ -56,7 +56,7 @@ it("lưu nháp thất bại giữ số đo, chặn đổi kỳ khi đang sửa, 
   await tap("Gửi báo cáo cho HLV");
   expect(screen.getByText(/vòng bụng, tỷ lệ mỡ cơ thể, tỷ lệ cơ xương/)).toBeVisible();
   await tap("Vẫn gửi");
-  expect(await screen.findByText("Chưa thể gửi.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
   expect(post.mock.calls[0][0].expectedRevision).toBe(1);
   await tap("Thử lưu lại");
   expect(await screen.findByText("Đã gửi HLV")).toBeVisible();

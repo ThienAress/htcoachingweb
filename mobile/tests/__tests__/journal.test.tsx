@@ -52,7 +52,7 @@ it("đang tải, lỗi và thử lại, mục tiêu trống, thói quen trống,
   await renderTracking(<Journal />, path => path === root ? read() : undefined);
   expect(await screen.findByText("Đang tải nhật ký ngày…")).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa tải được nhật ký."));
-  expect(await screen.findByText("Chưa tải được nhật ký.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được nhật ký ngày")).toBeVisible();
   await tap("Thử lại");
   expect(await screen.findByText("HLV chưa đặt mục tiêu cho ngày này.")).toBeVisible();
   expect(await screen.findByText("Chưa có thói quen trong ngày.")).toBeVisible();
@@ -93,7 +93,7 @@ it("nhập theo mục tiêu, cảnh báo, xác nhận thiếu, lỗi giữ nháp
   expect(screen.getByText(/năng lượng, cảm giác đói, căng thẳng, đau mỏi/)).toBeVisible();
   expect(write).not.toHaveBeenCalled();
   await tap("Vẫn gửi");
-  expect(await screen.findByText("Chưa lưu được.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
   await tap("Thử lưu lại");
   await waitFor(() => expect(screen.getByLabelText("Gửi nhật ký ngày")).toBeDisabled());

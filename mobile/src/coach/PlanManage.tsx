@@ -57,7 +57,7 @@ export function PlanManage({ plan, changed, disabled, done }: {
   return (
     <View style={{ gap: 12 }}>
       {copy.error && <Notice>{userMessage(copy.error)}</Notice>}
-      {blocked && changed && <Notice>Hãy lưu thay đổi trước khi nhân bản.</Notice>}
+      {blocked && changed && <Notice tone="warning">Hãy lưu thay đổi trước khi nhân bản.</Notice>}
       <View style={styles.row}>
         <Action label="Nhân bản" style={styles.item} disabled={disabled || offline || busy} busy={copy.isPending}
           onPress={() => {

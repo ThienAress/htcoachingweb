@@ -92,7 +92,7 @@ export function ScheduleStep({ work: { values }, problems, disabled, change }: D
         <Choices title="Phương pháp tập luyện" options={splits} value={split} disabled={disabled} onChange={value => change({ split: value })} />
         {split === "custom" && (
           <Input hideLabel label="Tên phương pháp tập luyện" placeholder="Ví dụ: Upper / Lower / Cardio" value={values.method} maxLength={method}
-            editable={!disabled} onChangeText={value => change({ method: value })} boxStyle={!!problems.method && { borderColor: c.danger }} />
+            editable={!disabled} onChangeText={value => change({ method: value })} wrong={!!problems.method} />
         )}
         <Problem>{problems.method}</Problem>
       </View>
@@ -107,7 +107,7 @@ export function NumbersStep({ work: { values: { overrides } }, disabled, suggest
   return (
     <>
       <Section title="Số dự kiến cuối giai đoạn" hint="Hệ thống tính theo số tuần và lịch tập. Bấm cộng trừ nếu bạn thấy khác.">
-        <QueryContent query={suggestion} loading="Đang tính số dự kiến…">
+        <QueryContent part query={suggestion} loading="Đang tính số dự kiến…">
           {({ metrics }) => {
             const rows = metrics.filter(({ key, expected }) => expected !== null || overrides[key] !== null);
             if (!rows.length) return <Text style={type.body}>Khách chưa có số đo nào để hệ thống tính. Bạn vẫn lưu được giai đoạn này.</Text>;

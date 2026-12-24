@@ -96,7 +96,7 @@ export default function MealBuilder() {
     <View style={styles.status}>
       {planId && !plan ? <ReadStatus query={saved} loading="Đang tải thực đơn…" />
         : <ReadStatus query={settings} loading="Đang tải điều kiện ăn…" />}
-      {offline && <Notice>Cần kết nối mạng để cập nhật điều kiện, tạo hoặc lưu thực đơn.</Notice>}
+      {offline && <Notice tone="offline">Cần kết nối mạng để cập nhật điều kiện, tạo hoặc lưu thực đơn.</Notice>}
     </View>
   );
   return (

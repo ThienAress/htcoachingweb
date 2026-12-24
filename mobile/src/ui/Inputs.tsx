@@ -9,8 +9,10 @@ import { font, size, type, useTheme } from "../theme";
 import { IconButton } from "./Surfaces";
 import { Text } from "./Text";
 
-export function Input({ label, hideLabel, leading, trailing, style, containerStyle, boxStyle, ...props }: TextInputProps & {
+export function Input({ label, hideLabel, leading, trailing, style, containerStyle, boxStyle, wrong, ...props }: TextInputProps & {
   boxStyle?: StyleProp<ViewStyle>;
+  /** Ô nhập chưa đúng: viền đỏ, câu báo lỗi đặt ngay dưới bằng `Problem`. */
+  wrong?: boolean;
   label: string; hideLabel?: boolean; leading?: ReactNode; trailing?: ReactNode; containerStyle?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
@@ -18,7 +20,8 @@ export function Input({ label, hideLabel, leading, trailing, style, containerSty
   return (
     <View style={[styles.field, containerStyle]}>
       {!hideLabel && <Text style={[type.label, { color: c.text }]}>{label}</Text>}
-      <View style={[styles.input, { borderColor: c.strongBorder, backgroundColor: c.surface }, boxStyle]}>
+      <View style={[styles.input, { borderColor: c.strongBorder, backgroundColor: c.surface }, boxStyle,
+        wrong && { borderColor: c.danger, borderWidth: 2, margin: -0.5 }]}>
         {leading}
         <TextInput accessibilityLabel={label} placeholderTextColor={c.secondary} {...props}
           style={[styles.value, { color: c.text, minHeight: Math.max(49, 24 * fontScale + 16) },

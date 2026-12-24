@@ -4,6 +4,7 @@ import { Input, Segments, Stepper, Toggle } from "../ui/Inputs";
 import { ListRow } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { TimeWarning } from "../workouts/TimeWarning";
+import { Problem } from "../ui/Notice";
 import { Choices, Marks, NumberFields, Section } from "./Fields";
 import type { Form } from "./form";
 import {
@@ -29,7 +30,7 @@ export function Screening({ form }: { form: Form }) {
             trailing={<Toggle accessibilityLabel="Cho phép lưu thông tin sức khỏe" value={values.consent} disabled={disabled}
               onValueChange={consent => change({ consent })} />} />
         </View>
-        {!!problems.consent && <Text accessibilityRole="alert" style={[type.small, { color: c.danger }]}>{problems.consent}</Text>}
+        <Problem>{problems.consent}</Problem>
       </View>
       <Section title="Dấu hiệu cần lưu ý" hint="Nếu có, bạn nên gặp bác sĩ trước khi tự kiểm tra thể lực.">
         <Marks title="Bạn có đang gặp dấu hiệu nào không?" options={warningSigns} value={values.warningSigns} disabled={disabled}
@@ -69,7 +70,7 @@ export function Profile({ form }: { form: Form }) {
           <Text style={[type.label, { color: c.text }]}>Giới tính sinh học</Text>
           <Segments label="Giới tính sinh học" options={genders} value={values.gender as "male"} disabled={disabled}
             onChange={gender => change({ gender })} />
-          {!!problems.gender && <Text accessibilityRole="alert" style={[type.small, { color: c.danger }]}>{problems.gender}</Text>}
+          <Problem>{problems.gender}</Problem>
         </View>
         <NumberFields form={form} width={100} names={["age", "heightCm", "weightKg"]} />
         <Text style={type.body}>Bốn ô dưới không bắt buộc. Nhịp tim nghỉ đo lúc vừa thức dậy, giúp tính vùng nhịp tim sát hơn.</Text>

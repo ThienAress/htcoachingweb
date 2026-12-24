@@ -26,7 +26,7 @@ export function History({ current, open }: { current: string; open: (item: SelfA
   return (
     <View style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>Các lần đánh giá trước</Text>
-      {!!query.error && <ReadStatus query={query} loading="" />}
+      {!!query.error && <ReadStatus part query={query} loading="Đang tải các lần đánh giá trước…" />}
       {items.length > 0 && (
         <Sheet style={{ backgroundColor: c.muted }}>
           {items.map((item, index) => (

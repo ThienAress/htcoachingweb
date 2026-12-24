@@ -1,3 +1,4 @@
+import NetInfo from "@react-native-community/netinfo";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { useQuery } from "@tanstack/react-query";
 import { AppState, Text } from "react-native";
@@ -13,8 +14,18 @@ const listeners = new Set<(state: Phase) => void>();
 let clock = 0;
 const realNow = Date.now;
 
+type Network = Parameters<typeof NetInfo.addEventListener>[0];
+const networks = new Set<Network>();
+const network = (isConnected: boolean) => act(async () => {
+  networks.forEach(listener => listener({ isConnected, isInternetReachable: isConnected } as Parameters<Network>[0]));
+});
+
 beforeEach(() => {
   clock = 0;
+  jest.spyOn(NetInfo, "addEventListener").mockImplementation(listener => {
+    networks.add(listener);
+    return () => { networks.delete(listener); };
+  });
   jest.spyOn(Date, "now").mockImplementation(() => realNow() + clock);
   jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
     listeners.add(listener as never);
@@ -23,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   listeners.clear();
+  networks.clear();
   jest.restoreAllMocks();
 });
 
@@ -123,4 +135,47 @@ it("quay lại lúc chưa có mạng thì đợi nối lại được mới tả
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("có mạng lại thì tự tải phần đang mở, không cần bấm Thử lại", async () => {
+  const { session, capabilities } = coachMember(buyer);
+  read.mockImplementationOnce(offline).mockImplementationOnce(offline).mockImplementationOnce(offline);
+  await show(session);
+  expect(await screen.findByText("lịch error")).toBeTruthy();
+  expect(screen.getByText("assistant-detail error")).toBeTruthy();
+  await network(false);
+  expect(capabilities).toHaveBeenCalledTimes(1);
+  await network(true);
+  expect(await screen.findByText("lịch success")).toBeTruthy();
+  // Cuộc trò chuyện chưa mở được thì cũng được tải, mở được rồi thì để yên.
+  expect(await screen.findByText("assistant-detail success")).toBeTruthy();
+  const before = reads("lịch");
+  await network(false);
+  await network(true);
+  await waitFor(() => expect(reads("lịch")).toBe(before + 1));
+  expect(reads("assistant-detail")).toBe(2);
+});
+
+it("mở app lúc mất mạng: báo rõ nguyên nhân, có mạng lại thì tự vào", async () => {
+  const { session, capabilities } = coachMember(buyer);
+  capabilities.mockImplementationOnce(offline as never);
+  await show(session);
+  expect(await screen.findByText("Chưa mở được HT Coaching")).toBeTruthy();
+  expect(screen.getByText("Đang mất mạng.\nKiểm tra Wi-Fi hoặc dữ liệu di động.")).toBeTruthy();
+  await network(false);
+  await network(true);
+  expect(await screen.findByText("lịch success")).toBeTruthy();
+});
+
+it("phiên chưa kiểm tra được vì mất mạng thì tự kiểm tra lại khi có mạng", async () => {
+  const restore = jest.fn(async () => {});
+  const state = { phase: "unavailable", message: "Chưa kết nối được.", offline: true };
+  await render(
+    <AuthGate session={{ subscribe: () => () => {}, snapshot: () => state, restore, logout: jest.fn() } as unknown as Session}><Rights /></AuthGate>,
+  );
+  expect(screen.getByText("Chưa mở được HT Coaching")).toBeTruthy();
+  expect(restore).toHaveBeenCalledTimes(1);
+  await network(false);
+  await network(true);
+  expect(restore).toHaveBeenCalledTimes(2);
 });

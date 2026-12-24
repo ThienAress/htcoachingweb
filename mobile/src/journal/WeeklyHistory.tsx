@@ -31,7 +31,7 @@ export function WeeklyHistory({ dateKey }: { dateKey: string }) {
     <View style={layout.stack}>
       <Action label={open ? "Ẩn lịch sử chỉnh sửa" : "Lịch sử chỉnh sửa"} onPress={() => setOpen(!open)} />
       {open && (
-        <QueryContent query={query} loading="Đang tải lịch sử…">
+        <QueryContent part query={query} loading="Đang tải lịch sử…">
           {history => (
             <>
               {!history.items.length && <Text style={type.small}>Chưa có lần chỉnh sửa nào.</Text>}

@@ -65,7 +65,7 @@ it.each(screenWidths)("tạo dự đoán rồi đọc từng giai đoạn, ở %
 it("mất phản hồi thì gửi lại đúng mã cũ, dự đoán lại thì dùng mã mới", async () => {
   const { writes } = await mount({ answer: times => times === 1 ? fail(500, "INTERNAL_ERROR", "Chưa thể xử lý yêu cầu.") : undefined });
   await tap("Tạo dự đoán");
-  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(await screen.findByText("Chưa thể xử lý yêu cầu.")).toBeVisible();
   await tap("Tạo dự đoán");
   await tap("Dự đoán lại");
   await waitFor(() => expect(writes).toHaveLength(3));

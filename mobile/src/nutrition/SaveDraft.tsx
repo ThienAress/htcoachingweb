@@ -36,7 +36,7 @@ export function SaveDraft({ replacing, unchanged, canSave, offline, reviewedAt, 
     },
     onSettled: () => { saving.current = false; },
   });
-  if (!canSave) return <Notice>Tính năng lưu thực đơn đang tạm dừng.</Notice>;
+  if (!canSave) return <Notice tone="warning">Tính năng lưu thực đơn đang tạm dừng.</Notice>;
   function prepare() {
     const draft = { reviewedAt, meals, target, title: title.trim() };
     const prior = lastAttempt.current;

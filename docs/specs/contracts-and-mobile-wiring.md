@@ -137,7 +137,8 @@ thử lại bằng access hiện tại. Khi chạy nền, body làm mới gửi 
 gặp lỗi mạng, hết thời gian chờ, 429, 5xx hoặc dữ liệu sai hợp đồng, app giữ phiên và refresh token
 trong SecureStore. Các yêu cầu đã dùng cùng access nhận chung lỗi đó, kể cả khi 401 về muộn.
 Lần gọi mới đi thẳng vào làm mới. Nếu đã xoay thành công mà lần thử lại gặp lỗi tạm thời,
-app giữ cặp token mới. Khi khởi động mất mạng, người dùng có thể bấm **Thử lại**.
+app giữ cặp token mới. Khởi động lúc mất mạng thì app tự kiểm tra lại khi có mạng,
+người dùng cũng có thể bấm **Thử lại**.
 
 `REFRESH_INVALID`, 401 từ máy chủ khi làm mới hoặc 401 khi thử lại đều kết thúc phiên.
 Đăng xuất gọi server khi có thể và luôn xóa kho trong `finally`. Nếu đang chờ làm mới,

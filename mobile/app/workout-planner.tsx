@@ -163,7 +163,7 @@ export default function WorkoutPlanner() {
       <Sheet one flat style={{ gap: 24 }}>
         {!!exerciseId && !selected && (
           <View style={{ gap: 12 }}>
-            <ReadStatus query={exercise} loading="Đang tải bài tập…" errorTitle="Chưa tải được bài tập" />
+            <ReadStatus part query={exercise} loading="Đang tải bài tập…" errorTitle="Chưa tải được bài tập" />
             <Action label="Hủy chọn bài" onPress={close} />
           </View>
         )}

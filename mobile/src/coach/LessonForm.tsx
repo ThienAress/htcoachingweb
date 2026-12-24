@@ -21,6 +21,7 @@ import {
 import { exerciseType, monday } from "../workouts/labels";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { useTrainingNow } from "../workouts/useTrainingNow";
+import { LoadFailure } from "../ui/LoadFailure";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
 import { useKept, useKeptForm } from "./formWork";
@@ -136,10 +137,7 @@ export function LessonForm({ lesson, close }: Props) {
           <BookingClock day={day} now={now} times={times} ready={busy.isSuccess} loading={busy.isPending} disabled={saving}
             start={start} length={length} onStart={edit(setPicked)} onLength={edit(setLength)} />
           {busy.isError && (
-            <View style={{ gap: 8 }}>
-              <Notice>Chưa tải được giờ bận của bạn.</Notice>
-              <Action label="Thử lại" busy={busy.isFetching} onPress={() => { void busy.refetch(); }} />
-            </View>
+            <LoadFailure part error={busy.error} title="Chưa tải được giờ bận của bạn" busy={busy.isFetching} retry={() => { void busy.refetch(); }} />
           )}
         </View>
         <View style={{ gap: 10 }}>

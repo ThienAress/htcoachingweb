@@ -1,13 +1,13 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Image, type ImageProps } from "expo-image";
-import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ApiError, userMessage } from "../api/client";
+import { ApiError } from "../api/client";
 import { size, type, useTheme } from "../theme";
-import { Action, Loading, Notice } from "./controls";
+import { Loading } from "./controls";
 import { useContentBottom } from "./insets";
+import { LoadFailure } from "./LoadFailure";
 import { layout, Pager } from "./QueryContent";
 import { Header } from "./Surfaces";
 import { Text } from "./Text";
@@ -35,33 +35,16 @@ type ReadStatusProps<T> = {
   loading: string;
   errorTitle?: string;
   offlineHint?: string;
+  /** Phần còn lại của màn vẫn dùng được khi phần này chưa tải xong. */
+  part?: boolean;
 };
 
-export function ReadStatus<T>({ query, loading, errorTitle, offlineHint }: ReadStatusProps<T>) {
-  const c = useTheme();
+export function ReadStatus<T>({ query, loading, errorTitle, offlineHint, part }: ReadStatusProps<T>) {
   if (query.isPending) return <Loading label={loading} />;
   if (!query.error) return null;
-  if (errorTitle && !readable(query)) {
-    const offline = query.error instanceof ApiError && query.error.status === 0;
-    return (
-      <View style={styles.error}>
-        <RotateCcw size={44} color={c.primary} />
-        <Text accessibilityRole="header" style={[type.title, { textAlign: "center", marginTop: 8, color: c.text }]}>
-          {errorTitle}
-        </Text>
-        <Text accessibilityRole="alert" style={[type.body, styles.message, { color: c.secondary }]}>
-          {offline && offlineHint ? offlineHint : userMessage(query.error)}
-        </Text>
-        <Action label="Thử lại" tone="primary" busy={query.isFetching} onPress={() => query.refetch()}
-          style={{ minWidth: 180, alignSelf: "center", marginTop: 14 }} />
-      </View>
-    );
-  }
   return (
-    <View style={layout.stack}>
-      <Notice>{readable(query) ? "Đang mất mạng. Bạn đang xem dữ liệu đã tải." : userMessage(query.error)}</Notice>
-      <Action label="Thử lại" busy={query.isFetching} onPress={() => query.refetch()} />
-    </View>
+    <LoadFailure error={query.error} loading={loading} title={errorTitle} offlineHint={offlineHint} part={part}
+      loadedAt={readable(query) ? query.dataUpdatedAt : undefined} busy={query.isFetching} retry={() => { void query.refetch(); }} />
   );
 }
 
@@ -135,8 +118,6 @@ export function Catalog<T extends { id: string }>({
 }
 
 const styles = StyleSheet.create({
-  error: { alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 24 },
-  message: { textAlign: "center", fontSize: 16, lineHeight: 24 },
   inset: { paddingHorizontal: 20 },
   status: { paddingTop: 8 },
   columns: { paddingHorizontal: 20, gap: 14 },

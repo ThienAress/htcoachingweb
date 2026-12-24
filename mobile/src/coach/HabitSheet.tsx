@@ -43,7 +43,7 @@ export function HabitSheet({ habit, today, busy, offline, failure, save, reset, 
           <Text style={type.small}>Từ {weekRange(weeks[week])}. Khách chỉ đánh dấu được ở những ngày bạn chọn.</Text>
         </View>
       </HabitEditor>
-      {offline && <Notice>Đang mất mạng. Hãy kết nối lại để lưu thói quen.</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để lưu thói quen.</Notice>}
       {failure}
       {habit && <Action label="Xóa thói quen" tone="danger" disabled={busy} onPress={remove} />}
     </BottomSheet>

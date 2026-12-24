@@ -111,7 +111,7 @@ export default function RecipeLibrary() {
           )}
           {expanded ? (
             <View style={styles.panel}>
-              <ReadStatus query={options} loading="Đang tải bộ lọc…" />
+              <ReadStatus part query={options} loading="Đang tải bộ lọc…" />
               {selection("category", "Nhóm món", choices?.categories)}
               {selection("area", "Quốc gia", choices?.areas)}
               <Action label="Áp dụng bộ lọc" tone="primary" onPress={() => apply(draft)} disabled={query.isFetching} />

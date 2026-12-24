@@ -57,7 +57,8 @@ export function PlaceField({ value, onChange, disabled, problem }: Field) {
       <Text style={[type.label, { color: c.text }]}>Nơi tập</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={"Nơi tập, " + (label || "chưa chọn")} accessibilityState={{ disabled }}
         disabled={disabled} onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.place, { borderColor: c.strongBorder, backgroundColor: c.surface }, pressed && { opacity: 0.7 }]}>
+        style={({ pressed }) => [styles.place, { borderColor: c.strongBorder, backgroundColor: c.surface },
+          !!problem && { borderColor: c.danger, borderWidth: 2, margin: -0.5 }, pressed && { opacity: 0.7 }]}>
         <Text style={[type.body, { flex: 1, fontSize: 16, color: label ? c.text : c.secondary }]}>{label || "Chọn nơi tập"}</Text>
         <ChevronDown size={20} color={c.secondary} />
       </Pressable>

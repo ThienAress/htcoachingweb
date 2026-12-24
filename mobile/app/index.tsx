@@ -125,7 +125,7 @@ export default function TodayScreen() {
       </View>
     )}>
       <View style={styles.body}>
-        <ReadStatus query={query} loading="Đang tải kế hoạch trong ngày…" />
+        <ReadStatus part query={query} loading="Đang tải kế hoạch trong ngày…" />
         {day ? locked ? <Onboarding status={day.eligibility.status} /> : <Overview day={day} /> : <Shortcuts />}
         <ScanShortcut />
         {!locked && <DayControls {...dates} />}

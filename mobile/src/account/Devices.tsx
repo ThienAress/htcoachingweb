@@ -11,6 +11,7 @@ import { Action, Loading, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
 import { Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
+import { LoadFailure } from "../ui/LoadFailure";
 
 const platform = { web: "Trình duyệt web", ios: "Ứng dụng iPhone", android: "Ứng dụng Android" };
 
@@ -105,10 +106,8 @@ export function Devices({ accountId, session, disabled = false }: Props) {
       {query.isPending ? (
         <Loading label="Đang tải danh sách thiết bị" />
       ) : query.isError ? (
-        <>
-          <Notice>{userMessage(query.error, "Không tải được danh sách thiết bị. Vui lòng thử lại.")}</Notice>
-          <Action label="Thử lại" busy={query.isFetching} disabled={blocked} onPress={() => { void query.refetch(); }} />
-        </>
+        <LoadFailure error={query.error} title="Chưa tải được danh sách thiết bị" busy={query.isFetching} disabled={blocked}
+          retry={() => { void query.refetch(); }} />
       ) : !sessions.length ? (
         <Text style={type.body}>Chưa có thiết bị nào đang đăng nhập.</Text>
       ) : (

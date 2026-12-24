@@ -2,15 +2,12 @@ import type { ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { Chip, Input } from "../ui/Inputs";
+import { Problem } from "../ui/Notice";
 import { Text } from "../ui/Text";
 import type { Numeric } from "../journal/numbers";
 import { numbers, type Form, type NumberKey } from "./form";
 
-export function Problem({ children }: { children?: string }) {
-  const c = useTheme();
-  if (!children) return null;
-  return <Text accessibilityRole="alert" style={[type.small, { color: c.danger }]}>{children}</Text>;
-}
+export { Problem };
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   const c = useTheme();
@@ -47,7 +44,7 @@ export function NumberGrid<K extends string>({ form: { values, problems, disable
               keyboardType={integer ? "number-pad" : "decimal-pad"} onChangeText={value => change({ [name]: value } as Record<K, string>)}
               style={{ fontFamily: font.semibold }}
               trailing={<Text style={type.small}>{unit}</Text>}
-              boxStyle={[{ paddingHorizontal: 12, gap: 4 }, !!problem && { borderColor: c.danger }]} />
+              boxStyle={{ paddingHorizontal: 12, gap: 4 }} wrong={!!problem} />
             <Problem>{problem}</Problem>
           </View>
         );

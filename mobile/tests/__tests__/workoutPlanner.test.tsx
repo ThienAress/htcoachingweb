@@ -107,7 +107,7 @@ it("tìm bài từ thư viện, thử lại, mở trang 2, giữ bản nháp khi
   });
   await press("Thêm bài tập");
   await press("Chọn từ thư viện");
-  expect(await screen.findByText("Thư viện đang bận.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được thư viện.")).toBeVisible();
   await press("Thử lại");
   expect(await screen.findByText(/Bạn có thể tự nhập tên bài/)).toBeVisible();
   await fill("Tìm trong thư viện", " Row ");

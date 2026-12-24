@@ -35,7 +35,7 @@ export function AddTest({ title, guide, chosen, add, close }: {
         {!names.length && <ListRow title="Đã chọn hết bài của mức này." />}
       </View>
       <View style={{ gap: 8 }}>
-        <Input label="Hoặc nhập bài riêng của bạn" placeholder="Ví dụ: Jump Squat 30s" value={own} maxLength={80}
+        <Input label="Hoặc nhập bài riêng của bạn" placeholder="Ví dụ: Jump Squat 30s" value={own} maxLength={80} wrong={!!problem}
           onChangeText={text => { setOwn(text); setProblem(undefined); }} />
         <Problem>{problem}</Problem>
         <Action label="Thêm bài riêng" onPress={() => {

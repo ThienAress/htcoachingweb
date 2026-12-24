@@ -70,7 +70,7 @@ export function History({ choose, back, memory, privacy, removed }: Props) {
         <ListRow title="Trí nhớ AI" hint="Chọn điều trợ lý được nhớ về bạn" onPress={memory} />
         <ListRow divider title="Quyền riêng tư" hint="Dữ liệu gửi cho AI và lựa chọn đồng ý" onPress={privacy} />
       </Sheet>
-      <ReadStatus query={history} loading="Đang tải lịch sử…" />
+      <ReadStatus part query={history} loading="Đang tải lịch sử…" />
       {erase.isSuccess && erase.variables === "all" && <Notice success>Đã xóa tất cả cuộc trò chuyện.</Notice>}
       {history.isSuccess && items.length === 0 && <Text style={type.body}>Bạn chưa có cuộc trò chuyện nào.</Text>}
       {items.map(item => (
@@ -89,7 +89,7 @@ export function History({ choose, back, memory, privacy, removed }: Props) {
       {items.length > 0 && (
         <>
           <Text style={[type.small, { color: c.secondary }]}>Cuộc trò chuyện tự xóa sau 30 ngày không nhắn thêm.</Text>
-          {offline && !history.error && <Notice>Đang mất mạng. Hãy kết nối lại để xóa cuộc trò chuyện.</Notice>}
+          {offline && !history.error && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để xóa cuộc trò chuyện.</Notice>}
         </>
       )}
       {items.length > 1 && (

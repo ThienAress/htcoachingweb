@@ -2,6 +2,7 @@ import { StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { font, type, useTheme } from "../theme";
 import { invalidNumber, rangeMessage, type Numeric } from "./numbers";
 import { Text } from "../ui/Text";
+import { Problem } from "../ui/Notice";
 
 export function MeasureCard({ spec, value, previous, disabled, change }: {
   spec: Numeric & { unit: string }; value: string; previous?: string; disabled: boolean; change: (next: string) => void;
@@ -20,7 +21,7 @@ export function MeasureCard({ spec, value, previous, disabled, change }: {
         <Text style={[type.body, { color: c.secondary }]}>{spec.unit}</Text>
       </View>
       {invalid
-        ? <Text style={[type.small, { color: c.danger }]} accessibilityRole="alert">{rangeMessage(spec)}</Text>
+        ? <Problem>{rangeMessage(spec)}</Problem>
         : !!previous && <Text style={type.small}>{previous}</Text>}
     </View>
   );

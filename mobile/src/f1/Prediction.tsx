@@ -14,6 +14,7 @@ import { shortDate } from "../ui/dates";
 import { QueryContent } from "../ui/QueryContent";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
+import { LoadFailure } from "../ui/LoadFailure";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { openDesign } from "./designForm";
 import { PlanChoice, SwitchPlan } from "./PlanChoice";
@@ -100,7 +101,10 @@ export function Prediction({ id, message, say, leave }: Props) {
                   </Text>
                 </View>
                 {action}
-                {!blocker && design.isError && <Action tone="link" label="Tải lại cách HLV tự thiết kế" busy={design.isFetching} onPress={() => { void design.refetch(); }} />}
+                {!blocker && design.isError && (
+                  <LoadFailure part error={design.error} title="Chưa tải được cách HLV tự thiết kế" spoken="Tải lại cách HLV tự thiết kế"
+                    busy={design.isFetching} retry={() => { void design.refetch(); }} />
+                )}
               </>
             );
             const { outdated, locked, laterStages, createdAt } = prediction;
@@ -113,7 +117,7 @@ export function Prediction({ id, message, say, leave }: Props) {
                   </>
                 )}
                 {laterStages > 0 && (
-                  <Notice>{"Khách đã mở thêm " + laterStages + " giai đoạn. Kết quả thực tế và các giai đoạn đó nằm ở Đánh giá cuối giai đoạn."}</Notice>
+                  <Notice tone="warning">{"Khách đã mở thêm " + laterStages + " giai đoạn. Kết quả thực tế và các giai đoạn đó nằm ở Đánh giá cuối giai đoạn."}</Notice>
                 )}
                 <PredictionView prediction={prediction} adjusted={design.data?.adjusted} />
                 <View style={{ gap: 12 }}>

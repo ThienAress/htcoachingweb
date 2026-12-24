@@ -6,10 +6,11 @@ import { StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
-import { Action, Notice } from "../ui/controls";
+import { Action } from "../ui/controls";
 import { Chip, Input } from "../ui/Inputs";
 import { ConfirmBox } from "./ConfirmBox";
 import { Text } from "../ui/Text";
+import { Problem } from "../ui/Notice";
 
 const statusLabels = { none_known: "Chưa biết dị ứng nào", declared: "Có dị ứng", unsure: "Chưa chắc" };
 const labels = {
@@ -99,7 +100,7 @@ export function Preferences({ initial, disabled, onClose }: Props) {
           ? "Bạn chưa soạn được thực đơn cho tới khi xác nhận tình trạng dị ứng."
           : "Luôn đọc nhãn trước khi ăn nếu bạn bị dị ứng nặng."}</Text>
       </View>
-      {budgetWrong ? <Notice>Tiền ăn mỗi ngày từ 30.000 đến 2.000.000 đồng.</Notice> :
+      {budgetWrong ? <Problem>Tiền ăn mỗi ngày từ 30.000 đến 2.000.000 đồng.</Problem> :
         status === "declared" && !parsed.success && (
           <Text style={type.small}>Chọn ít nhất một món cần bỏ, hoặc ghi món khác. Tối đa 8 món khác.</Text>
         )}

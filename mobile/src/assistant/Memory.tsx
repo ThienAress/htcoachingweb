@@ -99,7 +99,7 @@ export function Memory({ back }: { back: () => void }) {
               <Text style={[type.body, { color: c.text }]}>Đang tắt nên trợ lý không dùng các lựa chọn này. Muốn bỏ hẳn thì xóa bên dưới.</Text>
             )}
           </Sheet>
-          {offline && <Notice>Đang mất mạng. Hãy kết nối lại để thay đổi trí nhớ.</Notice>}
+          {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để thay đổi trí nhớ.</Notice>}
           {!!problem && !asking && <Notice>{problem}</Notice>}
           {save.isSuccess && save.variables.cleared && <Notice success>Đã xóa toàn bộ trí nhớ AI.</Notice>}
           <Sheet flat style={[styles.sheet, { gap: 12 }]}>

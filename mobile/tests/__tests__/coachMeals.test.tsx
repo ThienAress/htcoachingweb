@@ -165,7 +165,7 @@ it("ẩn dữ liệu và ảnh khi mất quyền giữa hai lần tải, giữ n
   await fireEvent.changeText(await screen.findByLabelText("Viết nhận xét"), "Chờ gửi");
   expect(screen.queryByLabelText("Đánh dấu đã xem")).toBeNull();
   await refresh();
-  expect(await screen.findByText("Chưa làm mới được.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa tải được bản mới\. Đây là bữa ăn của khách tải lúc /)).toBeVisible();
   expect(screen.getByLabelText("Viết nhận xét")).toHaveDisplayValue("Chờ gửi");
   await refresh();
   expect(await screen.findByText("Không tìm thấy báo cáo.")).toBeVisible();

@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { ApiError, userMessage } from "../api/client";
+import { ApiError, keptMessage } from "../api/client";
 import { ConfirmBox } from "../nutrition/ConfirmBox";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
@@ -23,7 +23,7 @@ export function SaveFailure({ error, retry, reload }: {
   const conflict = error instanceof ApiError && error.status === 409;
   return (
     <View style={layout.stack}>
-      <Notice>{userMessage(error)}</Notice>
+      <Notice>{keptMessage(error, "lưu")}</Notice>
       {conflict ? (
         <>
           <Text style={type.small}>Tải bản mới sẽ thay thế phần bạn đang nhập.</Text>

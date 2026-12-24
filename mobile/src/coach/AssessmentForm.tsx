@@ -163,7 +163,7 @@ function MeasureForm({ client, data, openWeek, store, reload, sent, lost }: Form
       <View style={{ gap: 12 }}>
         {write.error && <SaveFailure error={write.error} retry={() => submit(write.variables!)} reload={reload} />}
         {write.isSuccess && !changed && <Notice success>Đã lưu nháp. Khách chỉ thấy sau khi bạn gửi.</Notice>}
-        {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
+        {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
         {!!problem && <TimeWarning>{problem}</TimeWarning>}
         <Action big tone="primary" label="Gửi cho khách" busy={saving && write.variables === "publish"}
           disabled={offline || saving || (!!published && !draft && !changed)} onPress={() => start("publish")} />

@@ -11,6 +11,7 @@ import { searchKey } from "../coach/searchKey";
 import { size, type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Action, Notice, Page } from "../ui/controls";
+import { OfflineBlock } from "../ui/LoadFailure";
 import { Input } from "../ui/Inputs";
 import { useContentBottom } from "../ui/insets";
 import { QueryContent } from "../ui/QueryContent";
@@ -155,7 +156,7 @@ export function F1Customers({ leave }: { leave: () => void }) {
   if (offline) return (
     <Page tab edge>
       <Header title="Khách F1" backLabel="Khách của tôi" onBack={leave} />
-      <View style={{ paddingHorizontal: 16 }}><Notice>Đang mất mạng. Hãy kết nối lại để xem khách F1.</Notice></View>
+      <OfflineBlock title="Chưa tải được khách F1" />
     </Page>
   );
   if (work.id && work.photos) return <Photos id={work.id} close={() => setWork({ photos: undefined })} />;

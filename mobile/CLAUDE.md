@@ -58,7 +58,11 @@ giao việc app phải ghi "đọc `mobile/CLAUDE.md` trước".
 - Hàng ngang: ô con cũng là hàng ngang thì đặt `width` hoặc `flex: 1`, không chỉ `flexGrow: 1`. Trên iPhone và Android, hai `flexGrow` lồng nhau
   làm ô đầu chiếm hết hàng; trình duyệt và Jest không lộ lỗi này (menu dưới từng chỉ còn hiện ngôi nhà).
 - Kiểm tra vùng an toàn, bàn phím và nút chính trên máy thật theo [checklist](../docs/operations/app-pilot-checklist.md).
-- Lỗi hiện cho người dùng lấy từ `userMessage`. Tên bài tập giữ tiếng Anh.
+- Lỗi hiện cho người dùng lấy từ `userMessage`; gửi hoặc lưu biểu mẫu hỏng thì dùng `keptMessage`. Tên bài tập giữ tiếng Anh.
+- Báo lỗi dùng khung chung, không tự vẽ. Tải hỏng: `LoadFailure` (hoặc `QueryContent`, `TrackingResult`, `ReadStatus`), thêm `part` khi phần
+  còn lại của màn vẫn dùng được. Thông báo: `Notice` với `offline` (mất mạng, vàng), `warning` (điều cần biết, vàng), mặc định đỏ (việc vừa
+  bấm chưa xong), `success` (đã xong). Ô nhập sai: `Input wrong` và `Problem` ngay dưới ô. Nút luôn ghi "Thử lại".
+- Có mạng lại thì `useCapabilities` tự tải lại phần đang mở. Màn mới dùng `useQuery` là được tự tải, không cần viết thêm.
 - Trạng thái của một bản ghi do một hàm dùng chung tính ra, mọi màn gọi hàm đó.
 - Quay lại đi theo lịch sử. Có mạng lại hoặc mở từ thông báo thì giữ nguyên màn và đích người dùng đang ở.
 - Ngày giờ theo `Asia/Ho_Chi_Minh`, dùng hàm trong contracts và `src/ui/dates.ts`.

@@ -130,9 +130,9 @@ export function Wizard({ data, leave, showLatest, gone }: Props) {
               void cache.invalidateQueries({ queryKey });
             }} />
           )}
-          {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
           {empty && <TimeWarning>Hãy nhập kết quả ít nhất một bài để có đánh giá.</TimeWarning>}
-          {count > 0 && <TimeWarning>{count === 1 ? Object.values(problems)[0]! : "Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
+          {count > 0 && <TimeWarning>{"Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
           {!hold && <Action big tone="primary" label={step === 3 ? "Xem kết quả" : "Tiếp tục"} busy={busy} disabled={offline} onPress={submit} />}
           {data.latest && <Action small tone="link" label="Xem kết quả gần nhất" disabled={busy} onPress={showLatest} />}
         </View>

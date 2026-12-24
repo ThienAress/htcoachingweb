@@ -82,7 +82,7 @@ function TodayPlans() {
       <Page tab edge refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
         <Header title="Thực đơn" />
         <View style={styles.body}>
-          <ReadStatus query={query} loading="Đang tải thực đơn…" />
+          <ReadStatus part query={query} loading="Đang tải thực đơn hôm nay…" />
           {(!query.isPending || energy) && (
             <EnergyCard large value={energy}
               label={energy && !goal ? "Tổng thực đơn hôm nay" : "Năng lượng cần mỗi ngày (TDEE)"}>

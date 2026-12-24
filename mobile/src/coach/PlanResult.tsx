@@ -91,7 +91,7 @@ export function PlanResult({ exercise, result, change, disabled = false }: {
             <Input label={required ? "Lý do không đạt" : "Ghi chú thêm"} accessibilityLabel={(required ? "Lý do không đạt của " : "Ghi chú thêm cho ") + name}
               value={result.failReason} maxLength={500} multiline numberOfLines={1} editable={!disabled} style={styles.note}
               placeholder={required ? "Cần ghi để hoàn thành" : "Không bắt buộc"}
-              boxStyle={required && !result.failReason.trim() && { borderColor: c.danger }}
+              wrong={required && !result.failReason.trim()}
               onChangeText={failReason => change({ failReason })} />
           ) : (
             <Action small tone="link" label="Thêm ghi chú" accessibilityLabel={"Thêm ghi chú cho " + name} disabled={disabled}

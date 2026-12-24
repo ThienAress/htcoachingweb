@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import LockKeyhole from "lucide-react-native/icons/lock-keyhole";
 import { useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View, type TextInputProps } from "react-native";
-import { ApiError, userMessage } from "../api/client";
+import { ApiError, keptMessage, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { Choices, Problem } from "../selfAssessment/Fields";
@@ -103,7 +103,7 @@ export function PackageForm({ item, again, close }: { item?: CoachPackage; again
   }
   const field = (key: "name" | "email" | "phone" | "schedule" | "note", label: string, props: TextInputProps = {}, hint?: string) => (
     <View style={{ gap: 4 }}>
-      <Input label={label} value={values[key]} editable={!disabled} onChangeText={text => change({ [key]: text })} {...props} />
+      <Input label={label} value={values[key]} wrong={!!problems[key]} editable={!disabled} onChangeText={text => change({ [key]: text })} {...props} />
       {!!hint && !problems[key] && <Text style={type.small}>{hint}</Text>}
       <Problem>{problems[key]}</Problem>
     </View>
@@ -157,9 +157,9 @@ export function PackageForm({ item, again, close }: { item?: CoachPackage; again
           </>
         )}
         <View style={{ gap: 12 }}>
-          {save.error && (full ? <TimeWarning>{userMessage(save.error)}</TimeWarning> : <Notice>{userMessage(save.error)}</Notice>)}
-          {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì gửi.</Notice>}
-          {count > 0 && <TimeWarning>{count === 1 ? Object.values(problems)[0]! : "Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
+          {save.error && (full ? <TimeWarning>{userMessage(save.error)}</TimeWarning> : <Notice>{keptMessage(save.error, editing ? "lưu" : "gửi")}</Notice>)}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì gửi.</Notice>}
+          {count > 0 && <TimeWarning>{"Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
           <Action big tone="primary" label={editing ? "Lưu thay đổi" : "Gửi để xác nhận"} busy={disabled}
             disabled={offline || (!!editing && !changed)} onPress={submit} />
           {!editing && <Text style={type.small}>HT Coaching kiểm tra rồi mới kích hoạt gói. Khi đó khách nhận email báo lịch tập.</Text>}

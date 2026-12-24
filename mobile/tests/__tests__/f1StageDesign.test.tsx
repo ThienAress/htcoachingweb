@@ -82,7 +82,8 @@ it.each(screenWidths)("HLV tự thiết kế giai đoạn 1 qua bốn bước r�
   await tap("Tăng mỗi buổi");
   await tap("Tự đặt");
   await tap("Tiếp tục");
-  expect(await screen.findAllByText("Nhập tên phương pháp tập luyện.")).toHaveLength(2);
+  expect(await screen.findByText("Nhập tên phương pháp tập luyện.")).toBeVisible();
+  expect(screen.getByText("Còn 1 mục cần xem lại, đang báo đỏ ở trên.")).toBeVisible();
   await type("Tên phương pháp tập luyện", " Upper / Lower / Cardio ");
   await tap("Tiếp tục");
   await tap("Thêm dòng cho trọng tâm chính");

@@ -113,7 +113,7 @@ export function PracticeCenter() {
                 <Text style={[type.small, { color: c.secondary }]}>{"Có thêm lượt lúc " + dateTime.format(new Date(data.quota.resetAt)) + "."}</Text>
               )}
             </Sheet>
-            {offline && <Notice>Đang mất mạng. Hãy kết nối lại để gửi email.</Notice>}
+            {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để gửi email.</Notice>}
             {!!send.error && <Notice>{userMessage(send.error)}</Notice>}
             {send.isSuccess && <Notice success>{"Đã gửi tới " + data.recipient + ". Email có nhãn [MÔ PHỎNG] ở tiêu đề."}</Notice>}
             {short && !send.isPending && !send.isSuccess && !failed(send.error, "PRACTICE_EMAIL_QUOTA_EXCEEDED") && (

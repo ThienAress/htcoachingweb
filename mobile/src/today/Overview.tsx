@@ -132,7 +132,7 @@ export function Overview({ day }: { day: Today }) {
         <Text style={type.body}>Gói huấn luyện hiện không hoạt động. Bạn vẫn có thể xem dữ liệu lịch sử của chính mình.</Text>
       )}
       {day.partialErrors.length > 0 &&
-        <Notice>Một phần dữ liệu đang tạm gián đoạn. Bạn có thể kéo xuống để thử lại.</Notice>}
+        <Notice tone="part">Một phần dữ liệu đang tạm gián đoạn. Bạn có thể kéo xuống để thử lại.</Notice>}
       <Tasks day={day} />
       <Shortcuts progress />
       {self && (
