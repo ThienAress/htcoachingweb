@@ -127,6 +127,8 @@ it("lời nhắn đang gõ còn nguyên sau khi khóa máy, gửi lại sau khi 
   await leave();
   await enter();
   expect(await screen.findByLabelText("Viết nhận xét")).toHaveDisplayValue("Nhớ giữ lưng thẳng");
+  // Mở lại màn thì hiện dữ liệu cũ ngay, nút Gửi khóa tới khi tải lại xong.
+  await waitFor(() => expect(screen.getByLabelText("Gửi nhận xét")).toBeEnabled());
   await tap("Gửi nhận xét");
   await waitFor(() => expect(screen.getByLabelText("Viết nhận xét")).toHaveDisplayValue(""));
   expect(calls).toHaveLength(2);
