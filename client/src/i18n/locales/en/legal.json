@@ -38,7 +38,7 @@
       "intro": "Your coach and HT Coaching administrators can see the data needed for your training. The companies below only receive the part they need for the service to work. Some of them run servers outside Vietnam.",
       "rows": [
         ["Google, Apple", "Confirm your sign-in."],
-        ["DeepSeek, Google Gemini", "Answer your questions. Google Gemini also analyses food photos. In the app, nothing is sent until you agree."],
+        ["DeepSeek, Google Gemini", "Answer your questions. Google Gemini also analyses food photos. Nothing is sent until you agree."],
         ["Brave Search", "Looks things up when you turn on smart search. Your question is filtered first."],
         ["Google Gemini, OpenAI", "Create an illustration of your goal from assessment photos, when you have allowed it."],
         ["Cloudinary", "Stores photos and videos."],
