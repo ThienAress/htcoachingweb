@@ -181,8 +181,18 @@ const Footer = () => {
         </div>
       </div>
 
-      <div className="bg-black/20 py-4 text-center">
-        <p className="text-gray text-sm">&copy; 2026 HTCOACHING</p>
+      <div className="bg-black/20 py-2">
+        <div className="container-custom flex flex-col items-center justify-between gap-x-6 sm:flex-row">
+          <div className="flex gap-6">
+            <Link to="/quyen-rieng-tu/" className="inline-flex min-h-11 items-center text-sm text-gray-300 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              {t("footer.privacy_policy")}
+            </Link>
+            <Link to="/xoa-tai-khoan/" className="inline-flex min-h-11 items-center text-sm text-gray-300 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              {t("footer.delete_account")}
+            </Link>
+          </div>
+          <p className="py-2 text-sm text-gray-400">&copy; 2026 HTCOACHING</p>
+        </div>
       </div>
       <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
     </footer>

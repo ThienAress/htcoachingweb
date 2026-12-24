@@ -9,6 +9,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg"
 import { userMessage } from "../api/client";
 import { font, size, type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
+import { PrivacyLink } from "../ui/PrivacyLink";
 import { Text } from "../ui/Text";
 import { googleMark, wordmark } from "../ui/welcomeArt";
 import { BrowserSignIn } from "./BrowserSignIn";
@@ -118,6 +119,7 @@ export function LoginScreen({ session, accountDeleted }: LoginProps) {
           <Text style={[styles.lead, { color: c.silver }]}>Tập, ăn và ghi nhật ký cùng HLV của bạn.</Text>
           <SignInActions onDark onLogin={login => session.login(login)} />
           <Text style={[type.small, styles.note, { color: c.onInk }]}>Dùng đúng tài khoản bạn đã đăng ký trên web.</Text>
+          <PrivacyLink onDark />
         </ScrollView>
       </SafeAreaView>
     </View>

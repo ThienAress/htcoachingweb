@@ -41,6 +41,8 @@ const staticRoutes = [
   { url: "/tdee-calculator", priority: 0.7, changefreq: "yearly", lastmod: today },
   { url: "/quet-mon-an", priority: 0.8, changefreq: "monthly", lastmod: today },
   { url: "/mealplan", priority: 0.7, changefreq: "yearly", lastmod: today },
+  { url: "/quyen-rieng-tu", priority: 0.6, changefreq: "yearly", lastmod: today },
+  { url: "/xoa-tai-khoan", priority: 0.6, changefreq: "yearly", lastmod: today },
 ];
 
 const validSlug = (value) => {

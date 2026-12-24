@@ -24,6 +24,8 @@ const Home = lazy(() => import("./pages/Home"));
 const Login = lazy(() => import("./pages/Login"));
 const LoginSuccess = lazy(() => import("./pages/LoginSuccess"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const PrivacyPage = lazy(() => import("./pages/legal/PrivacyPage"));
+const AccountDeletionPage = lazy(() => import("./pages/legal/AccountDeletionPage"));
 
 const Orders = lazy(() => import("./pages/admin/Orders"));
 const Checkin = lazy(() => import("./pages/admin/Checkin"));
@@ -164,6 +166,8 @@ function AppContent() {
             element={<TrainerProfile />}
           />
           <Route path="/quet-mon-an" element={<MealScan />} />
+          <Route path="/quyen-rieng-tu" element={<PrivacyPage />} />
+          <Route path="/xoa-tai-khoan" element={<AccountDeletionPage />} />
         </Route>
 
         <Route path="/login" element={<Login />} />

@@ -84,6 +84,16 @@ Tệp sai hoặc quá lớn trả 400 `INVALID_AVATAR`. Chưa có ảnh hoặc k
 Chỉ vai trò `user` được xem trước và tự xoá. Với `trainer` hoặc `admin`, server trả
 403 `ACCOUNT_DELETION_NOT_SELF_SERVICE` kèm hướng dẫn liên hệ quản trị viên.
 Luồng quản trị `DELETE /api/users/:id` tiếp tục gọi dịch vụ xoá theo quyền quản trị.
+Trong app, HLV có dòng **Xóa tài khoản** mở màn hướng dẫn: vì sao cần HT Coaching xóa giúp, điều gì xảy ra, nút soạn sẵn email và nút gọi điện.
+App không gửi gì lên server ở màn này. Quản trị viên không có dòng đó. Apple mục 5.1.1(v) đòi app cho tạo tài khoản phải cho bắt đầu xóa ngay trong app;
+cách gửi email có thể chưa đủ, cần chủ dự án quyết trước khi nộp App Store.
+
+## Trang công khai cho cửa hàng ứng dụng
+
+Web có hai trang song ngữ, không cần đăng nhập: `/quyen-rieng-tu/` và `/xoa-tai-khoan/` (`client/src/pages/legal/`, chữ trong `locales/*/legal.json`,
+email và số điện thoại trong `client/src/config/contact.js` và `mobile/src/links.ts`). App mở trang Quyền riêng tư từ màn đăng nhập, Tài khoản và phần xin đồng ý
+của HT Assistant; bản nối API thử thì mở web thử. Đổi nhà cung cấp AI, tra cứu, lưu trữ, thanh toán hay thời hạn giữ dữ liệu thì sửa trang này và câu xin đồng ý trong cùng PR,
+rồi đổi ngày cập nhật. Nút xóa trên web đưa khách qua đăng nhập và về thẳng `/account?tab=deletion`.
 
 1. Khi khách chọn **Xoá tài khoản**, web và ứng dụng tải bản xem trước riêng của tài khoản.
    Cả hai hiển thị số dư ví, tên và số buổi còn lại của từng đơn đã duyệt, tên và ngày hết hạn

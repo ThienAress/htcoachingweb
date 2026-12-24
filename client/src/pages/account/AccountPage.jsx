@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
@@ -132,7 +132,8 @@ function AccountPage() {
   }, []);
 
   // Tab state
-  const [activeTab, setActiveTab] = useState("profile");
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => (searchParams.get("tab") === "deletion" ? "deletion" : "profile"));
 
   // Inline editing state
   const [editingField, setEditingField] = useState(null);
@@ -193,6 +194,8 @@ function AccountPage() {
       phone: user.phone || "",
       address: user.address || "",
     });
+    // HLV và quản trị viên không có mục xóa tài khoản.
+    if (user.role !== "user") setActiveTab((tab) => (tab === "deletion" ? "profile" : tab));
   }, [user, loading, navigate]);
 
   // Handle single field save — Optimistic UI

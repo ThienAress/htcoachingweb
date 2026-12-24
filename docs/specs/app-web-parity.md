@@ -13,6 +13,7 @@ Khi làm xong một dòng thì sửa trạng thái tại đây. Cách làm theo 
 | Tài khoản: danh sách gói tập, HT Fitness+ và gói HLV kèm hạn dùng | Tài khoản, Gói của tôi: chỉ hiện trạng thái và hạn dùng, không có giá hay cách mua | Đã có |
 | HLV tải video mẫu cho bài tập trực tuyến (`POST /api/coaching/trainer/upload-demo`) | Quay hoặc chọn video trong máy, hoặc dán liên kết | Đã có |
 | HLV thêm khách, xem và sửa gói tập (`/trainer/orders`) | Khách của tôi, Thêm khách và Gói tập, xem [chi tiết](app-coach-packages.md) | Đã có |
+| Trang Quyền riêng tư và Xóa tài khoản (`/quyen-rieng-tu/`, `/xoa-tai-khoan/`) | Liên kết ở màn đăng nhập, Tài khoản và phần xin đồng ý của HT Assistant; HLV có màn gửi yêu cầu xóa | Đã có |
 | HT Assistant: tách nhánh cuộc trò chuyện | Không có | Ưu tiên thấp |
 
 ## Cần chủ dự án quyết trước khi web chỉ còn trang giới thiệu

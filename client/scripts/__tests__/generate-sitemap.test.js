@@ -30,7 +30,7 @@ describe("generateSitemap build modes", () => {
     );
     const [{ coreRoutes, prerenderRoutes }] = writeOutputsImpl.mock.calls[0];
     expect(prerenderRoutes).toEqual(coreRoutes);
-    expect(result).toEqual({ mode: "static", submittedUrlCount: 9 });
+    expect(result).toEqual({ mode: "static", submittedUrlCount: 11 });
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringMatching(/not valid for production deployment/i),
     );
@@ -75,7 +75,7 @@ describe("generateSitemap build modes", () => {
         recipeRoutes: [],
       }),
     );
-    expect(result).toEqual({ mode: "strict", submittedUrlCount: 9 });
+    expect(result).toEqual({ mode: "strict", submittedUrlCount: 11 });
   });
 
   it("keeps the approved SEO cohort mandatory for Netlify production", async () => {

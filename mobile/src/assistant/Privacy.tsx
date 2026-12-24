@@ -6,6 +6,7 @@ import { ConfirmSheet } from "../coach/ConfirmSheet";
 import { type, useTheme } from "../theme";
 import { Action, Page } from "../ui/controls";
 import { Header, ListRow, Sheet } from "../ui/Surfaces";
+import { PrivacyLink } from "../ui/PrivacyLink";
 import { Text } from "../ui/Text";
 import { readChoice, saveChoice } from "./choices";
 
@@ -31,11 +32,12 @@ export function Privacy({ back, memory, withdrawn }: { back: () => void; memory:
         <View style={{ gap: 12 }}>
           <Text style={[type.title, { color: c.text }]} accessibilityRole="header">Dữ liệu gửi cho AI</Text>
           <Text style={[type.body, { color: c.text }]}>
-            Tin nhắn, ngữ cảnh hội thoại và dữ liệu tập luyện liên quan có thể được gửi cho nhà cung cấp AI để trả lời bạn.
+            Để trả lời, HT Coaching gửi tin nhắn và dữ liệu tập luyện liên quan của bạn cho DeepSeek và Google Gemini.
           </Text>
           <Text style={[type.body, { color: c.text }]}>
-            Khi bật tìm kiếm thông minh, câu hỏi đã lọc có thể được gửi tới dịch vụ tra cứu.
+            Khi bật tìm kiếm thông minh, câu hỏi đã lọc được gửi thêm tới Brave Search.
           </Text>
+          <PrivacyLink label="Đọc Quyền riêng tư" />
         </View>
         {agreed ? (
           <View accessible style={[styles.state, { backgroundColor: c.successBg }]}>

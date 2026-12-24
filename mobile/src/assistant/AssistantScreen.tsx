@@ -17,6 +17,7 @@ import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { ReadStatus } from "../ui/Catalog";
 import { Action, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
+import { PrivacyLink } from "../ui/PrivacyLink";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { AnswerText } from "./AnswerText";
@@ -145,11 +146,15 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
               {chat.retry && <Action label="Gửi lại" disabled={blocked} onPress={() => { void chat.send(chat.retry); }} />}
               {offline && <Notice>{noNetwork}</Notice>}
               {!chat.consent ? (
-                <Text style={type.small}>
-                  Tin nhắn, ngữ cảnh hội thoại và dữ liệu tập luyện liên quan có thể được gửi cho nhà cung cấp AI.
-                  Tìm kiếm thông minh có thể gửi câu hỏi đã lọc tới dịch vụ tra cứu.
-                  Bạn chỉ cần đồng ý một lần trên máy này.
-                </Text>
+                <View>
+                  <Text style={type.small}>
+                    Để trả lời, HT Coaching gửi tin nhắn và dữ liệu tập luyện liên quan của bạn cho{" "}
+                    <Text style={{ fontFamily: font.semibold }}>DeepSeek và Google Gemini</Text>.
+                    Khi bật tìm kiếm thông minh, câu hỏi đã lọc được gửi thêm tới Brave Search.
+                    Bạn chỉ cần đồng ý một lần trên máy này.
+                  </Text>
+                  <PrivacyLink label="Đọc Quyền riêng tư" />
+                </View>
               ) : (
                 <View style={[layout.row, styles.search]}>
                   <View style={layout.fill}>

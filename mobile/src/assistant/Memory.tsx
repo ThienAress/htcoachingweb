@@ -85,7 +85,7 @@ export function Memory({ back }: { back: () => void }) {
                 onValueChange={next => save.mutate({ run: () => assistant.allowMemory(next), enabled: next })} />
             </View>
             <Text style={[type.body, { color: c.secondary }]}>
-              Khi bật, các lựa chọn dưới đây được gửi cho nhà cung cấp AI cùng câu hỏi của bạn. Trợ lý không tự ghi nhớ từ cuộc trò chuyện.
+              Khi bật, các lựa chọn dưới đây được gửi cho DeepSeek và Google Gemini cùng câu hỏi của bạn. Trợ lý không tự ghi nhớ từ cuộc trò chuyện.
             </Text>
             {!enabled && data.entries.length > 0 && (
               <Text style={[type.body, { color: c.text }]}>Đang tắt nên trợ lý không dùng các lựa chọn này. Muốn bỏ hẳn thì xóa bên dưới.</Text>
