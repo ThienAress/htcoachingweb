@@ -9,6 +9,8 @@ import { MeasureWorkProvider } from "../coach/measureWork";
 import { OnlineWorkProvider } from "../coach/onlineWork";
 import { PlanWorkProvider } from "../coach/planWork";
 import { F1WorkProvider } from "../f1/work";
+import { IntroScreen } from "../intro/IntroScreen";
+import { introSeen, markIntroSeen } from "../intro/seen";
 import { AssessWorkProvider } from "../selfAssessment/work";
 import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
@@ -47,9 +49,13 @@ type Props = { children: ReactNode; session: Session };
 
 export function AuthGate({ children, session }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
+  const [introduced, setIntroduced] = useState(introSeen);
   useEffect(() => { void session.restore(); }, [session]);
 
-  if (state.phase === "guest") return <LoginScreen session={session} accountDeleted={state.accountDeleted} />;
+  if (state.phase === "guest") {
+    if (introduced || state.accountDeleted) return <LoginScreen session={session} accountDeleted={state.accountDeleted} />;
+    return <IntroScreen onDone={() => { markIntroSeen(); setIntroduced(true); }} />;
+  }
   if (state.phase === "clearFailed") {
     return (
       <Page>
