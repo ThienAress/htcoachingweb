@@ -59,7 +59,7 @@ function List({ message, search, setSearch, close, open, add }: {
                       <Sheet>
                         {rows.map((item, index) => (
                           <ListRow key={item.id} divider={index > 0} title={item.name || "Khách chưa có tên"} hint={packageHint(item)}
-                            leading={<Avatar name={item.name || "Khách"} soft={ended} />} onPress={() => open(item.id)} />
+                            leading={<Avatar name={item.name || "Khách"} />} onPress={() => open(item.id)} />
                         ))}
                       </Sheet>
                       {ended && items.filter(({ state }) => (states as readonly string[]).includes(state)).length >= endedLimit && (
