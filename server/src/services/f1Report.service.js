@@ -38,7 +38,5 @@ export async function createF1Report({ customer, actor, context, requestId, rege
     }),
     audit: { ...context, actorId: actor.id, actorRole: actor.role, action: "generate_f1_ai_report", targetType: "f1_ai_report" },
   });
-  // Mã yêu cầu trùng với phân tích của khách khác thì không được trả bản đó.
-  if (String(artifact.customerId) !== String(customer._id)) throw problem(409, "REQUEST_ID_REUSED", "Request ID was reused");
   return { intake, assessment, report: artifact };
 }

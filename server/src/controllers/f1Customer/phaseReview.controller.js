@@ -1,12 +1,12 @@
 import F1PhaseReview from "../../models/F1PhaseReview.js";
 import { F1Customer, assertCustomerAccess } from "./shared.js";
 import { normalizePhaseReviewInput } from "./phaseReview.input.js";
-import { buildNextStage } from "./phaseReview.projection.js";
+import { buildDesignedNext, buildDesignedStage, keepDesignedStage } from "./phaseReview.design.js";
 import { serializeVisual } from "./phaseReview.visual.controller.js";
 import { normalizeProfile } from "./phaseReview.profile.js";
-import { applyOverrides, normalizeCustomStage } from "./stageDesign.helpers.js";
+import { normalizeCustomStage } from "./stageDesign.helpers.js";
 import { PLAN_MODE_LABELS, describePlanMode, planModeError, planModeForStage } from "./planMode.helpers.js";
-import { PHASE_META, buildPhaseRoadmap } from "./resultPrediction.helpers.js";
+import { buildPhaseRoadmap } from "./resultPrediction.helpers.js";
 import F1Media from "../../models/F1Media.js";
 import { queueF1MediaDeletion } from "../../services/f1MediaLifecycle.service.js";
 import {
@@ -15,7 +15,6 @@ import {
   buildStageGoals,
   phaseContext as contextFor,
   phaseIntake as intakeFor,
-  phaseReviewInput as reviewInput,
   readPhaseChain,
 } from "../../services/f1PhaseReview.service.js";
 
@@ -82,6 +81,8 @@ const buildPayload = (chain) => {
   };
 };
 
+const keptNote = (stageOrder) => ` Giai đoạn ${stageOrder} vẫn theo thiết kế của HLV, bạn xem lại nếu cần đổi.`;
+
 export const getPhaseReviews = async (req, res, next) => {
   try {
     const chain = await loadChain(req);
@@ -121,10 +122,12 @@ export const savePhaseReview = async (req, res, next) => {
     if (!review) {
       throw httpError(409, "Chưa có kế hoạch cho giai đoạn này.");
     }
+    const saved = chain.reviews.find((item) => item.stageOrder === stageOrder);
+    const kept = keepDesignedStage({ chain, saved, review: { ...review, profile: saved?.profile }, stageOrder });
 
     await F1PhaseReview.findOneAndUpdate(
       { customerId: chain.customer._id, predictionId: chain.prediction._id, stageOrder },
-      { $set: { trainerId: req.user.id, ...review } },
+      { $set: { trainerId: req.user.id, ...review, ...kept, nextPlanSource: kept ? "trainer" : "system" } },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
 
@@ -132,7 +135,7 @@ export const savePhaseReview = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: buildPayload(updated),
-      message: `Đã lưu đánh giá cuối giai đoạn ${stageOrder}.`,
+      message: `Đã lưu đánh giá cuối giai đoạn ${stageOrder}.${kept ? keptNote(stageOrder + 1) : ""}`,
     });
   } catch (error) {
     return next(error);
@@ -159,7 +162,8 @@ export const saveStageProfile = async (req, res, next) => {
       throw httpError(409, "Chỉ sửa được lần đánh giá gần nhất.");
     }
 
-    const { nextPhasePlan, nextOutcome } = buildStageGoals({ chain, review, profile });
+    const kept = keepDesignedStage({ chain, saved: review, review: { ...review, profile }, stageOrder });
+    const { nextPhasePlan, nextOutcome } = kept || buildStageGoals({ chain, review, profile });
 
     await F1PhaseReview.updateOne(
       { _id: review._id },
@@ -169,6 +173,7 @@ export const saveStageProfile = async (req, res, next) => {
           profileConfirmedAt: new Date(),
           nextPhasePlan,
           nextOutcome,
+          nextPlanSource: kept ? "trainer" : "system",
           trainerId: req.user.id,
         },
       },
@@ -178,41 +183,11 @@ export const saveStageProfile = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: buildPayload(updated),
-      message: `Đã lưu mục tiêu và dựng lộ trình giai đoạn ${stageOrder + 1}.`,
+      message: kept ? `Đã lưu mục tiêu.${keptNote(stageOrder + 1)}` : `Đã lưu mục tiêu và dựng lộ trình giai đoạn ${stageOrder + 1}.`,
     });
   } catch (error) {
     return next(error);
   }
-};
-
-// Dựng giai đoạn kế tiếp theo thiết kế của HLV (giai đoạn NASM, số tuần, số buổi do HLV chọn).
-const buildDesignedNext = ({ chain, review, stageOrder, custom }) => {
-  const base = intakeFor(chain, stageOrder, review.profile);
-  const intake = {
-    ...base,
-    trainingProfileGoal: {
-      ...(base?.trainingProfileGoal || {}),
-      trainingDaysPerWeek: custom.weeklySchedule.sessionsPerWeek,
-    },
-  };
-  const context = contextFor(chain, stageOrder, review.profile);
-  const evaluation = {
-    ...review.evaluation,
-    decision: "advance",
-    nextPhaseKey: custom.phaseKey,
-    nextPhaseTitle: PHASE_META[custom.phaseKey]?.phaseTitle || "",
-    blockedReason: "",
-  };
-  const built = buildNextStage({
-    input: reviewInput(review),
-    context,
-    evaluation,
-    intake,
-    assessment: chain.assessment,
-    aiReport: chain.aiReport,
-    durationOverride: custom.durationWeeks,
-  });
-  return { built, intake };
 };
 
 const loadReviewForDesign = async (req) => {
@@ -274,30 +249,12 @@ export const saveNextStageDesign = async (req, res, next) => {
         "F1_PLAN_MODE_MISMATCH",
       );
     }
-    const { built } = buildDesignedNext({ chain, review, stageOrder, custom });
-    const checkpoint = applyOverrides({
-      checkpoint: built.nextOutcome.checkpoint,
-      baseline: built.nextOutcome.baseline,
-      overrides: custom.overrides,
-      stageIndex: stageOrder,
-    });
-    const nextPhasePlan = {
-      ...built.nextPhasePlan,
-      durationWeeks: custom.durationWeeks,
-      objective: custom.objective || built.nextPhasePlan.objective,
-      entryReason: custom.entryReason || built.nextPhasePlan.entryReason,
-      keyFocus: custom.keyFocus,
-      expectedChanges: custom.expectedChanges,
-      exitCriteria: custom.exitCriteria,
-      weeklySchedule: custom.weeklySchedule,
-      designedBy: req.user.id,
-    };
+    const designed = buildDesignedStage({ chain, review, stageOrder, custom, designedBy: req.user.id });
     await F1PhaseReview.updateOne(
       { _id: review._id },
       {
         $set: {
-          nextPhasePlan,
-          nextOutcome: { ...built.nextOutcome, checkpoint },
+          ...designed,
           nextPlanSource: "trainer",
         },
       },
