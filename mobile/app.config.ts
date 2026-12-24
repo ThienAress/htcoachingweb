@@ -45,6 +45,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supportsTablet: true,
     },
     android: {
+      // Ảnh bữa ăn chờ gửi nằm trên máy: không để Android tự chép sang Google Drive của người dùng.
+      allowBackup: false,
       package: process.env.EXPO_PUBLIC_ANDROID_PACKAGE || "com.example.htcoaching",
       adaptiveIcon: {
         foregroundImage: "./assets/images/icon-android.png",

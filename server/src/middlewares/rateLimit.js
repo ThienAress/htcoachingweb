@@ -145,6 +145,11 @@ export const f1PhotoUploadLimiter = createV1UserLimiter(
   60, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau một giờ.",
 );
 
+/** Cùng mức 20 lần mỗi giờ như f1GenerationLimiter của web, đếm theo tài khoản HLV thay cho địa chỉ mạng. */
+export const f1PlanGenerationLimiter = createV1UserLimiter(
+  20, 60 * 60 * 1000, "Bạn đã tạo hoặc tính lại kế hoạch F1 nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
 export const f1StageProjectionLimiter = createV1UserLimiter(
   20, 60 * 60 * 1000, "Bạn đã tạo nhiều ảnh dự đoán. Vui lòng thử lại sau một giờ.",
 );

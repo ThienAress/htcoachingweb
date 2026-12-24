@@ -17,7 +17,9 @@ import {
   readStageDesign, readStageSuggestion, savePlanMode, saveStageDesign,
 } from "../../controllers/v1/f1StageDesigns.v1.controller.js";
 import { createStageProjection, readStagePhoto, readStagePhotos, saveStagePhoto } from "../../controllers/v1/f1StagePhotos.v1.controller.js";
-import { f1PhotoUploadLimiter, f1StageProjectionLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
+import {
+  f1PhotoUploadLimiter, f1PlanGenerationLimiter, f1StageProjectionLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter,
+} from "../../middlewares/rateLimit.js";
 import { hasF1Entitlement } from "../../services/f1Access.service.js";
 import { MAX_MEAL_PHOTO_BYTES } from "../../services/mealPhoto.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
@@ -54,6 +56,8 @@ const photoUpload = checkInput => (req, res, next) => checkInput(req, res, () =>
 
 const view = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1ReadLimiter };
 const write = { auth: "bearer", limiter: v1IpLimiter, userLimiter: v1WriteLimiter };
+/** Tạo dự đoán, phân tích và tính lại các giai đoạn: web cũng siết riêng các thao tác này. */
+const generate = { ...write, userLimiter: [v1WriteLimiter, f1PlanGenerationLimiter] };
 
 export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
@@ -116,11 +120,11 @@ export function registerF1CustomerRoutes(router) {
     validate: f1Input({ params: f1PhaseReviewParams, body: f1PhaseReviewRequest }), handler: savePhaseReview,
   });
   defineRoute(router, {
-    ...write, method: "delete", path: "/f1-customers/:id/phase-reviews/:stage", operation: "f1_customer.delete_phase_review",
+    ...generate, method: "delete", path: "/f1-customers/:id/phase-reviews/:stage", operation: "f1_customer.delete_phase_review",
     validate: f1Input({ params: f1PhaseReviewParams }), handler: deletePhaseReview,
   });
   defineRoute(router, {
-    ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage/goals", operation: "f1_customer.save_stage_goals",
+    ...generate, method: "put", path: "/f1-customers/:id/phase-reviews/:stage/goals", operation: "f1_customer.save_stage_goals",
     validate: f1Input({ params: f1PhaseReviewParams, body: f1StageGoalsRequest }), handler: saveStageGoals,
   });
   defineRoute(router, {
@@ -144,7 +148,7 @@ export function registerF1CustomerRoutes(router) {
     validate: f1Input({ params: workoutParams }), handler: readPrediction,
   });
   defineRoute(router, {
-    ...write, method: "post", path: "/f1-customers/:id/prediction", operation: "f1_customer.create_prediction",
+    ...generate, method: "post", path: "/f1-customers/:id/prediction", operation: "f1_customer.create_prediction",
     validate: f1Input({ params: workoutParams, body: f1PredictionRequest }), handler: createPrediction,
   });
   defineRoute(router, {
@@ -169,7 +173,7 @@ export function registerF1CustomerRoutes(router) {
     validate: f1Input({ params: workoutParams }), handler: readStageDesign,
   });
   defineRoute(router, {
-    ...write, method: "put", path: "/f1-customers/:id/stage-design", operation: "f1_customer.save_stage_design",
+    ...generate, method: "put", path: "/f1-customers/:id/stage-design", operation: "f1_customer.save_stage_design",
     validate: f1Input({ params: workoutParams, body: f1StageDesignRequest }), handler: saveStageDesign,
   });
   defineRoute(router, {
@@ -185,7 +189,7 @@ export function registerF1CustomerRoutes(router) {
     validate: f1Input({ params: workoutParams }), handler: readReport,
   });
   defineRoute(router, {
-    ...write, method: "post", path: "/f1-customers/:id/report", operation: "f1_customer.create_report",
+    ...generate, method: "post", path: "/f1-customers/:id/report", operation: "f1_customer.create_report",
     validate: f1Input({ params: workoutParams, body: f1ReportRequest }), handler: createReport,
   });
 }
