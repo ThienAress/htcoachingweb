@@ -109,3 +109,14 @@ it("phân tích lại không kéo lùi khách đã vào lộ trình, bản cũ t
     evidence: [{ entries: [{ name: "Đẩy thân trên: Wall Push-Up" }] }],
   });
 });
+
+it("mỗi HLV tạo tối đa 20 lần mỗi giờ như trên web, HLV khác và việc xem không bị chặn", async () => {
+  const body = again();
+  for (let turn = 0; turn < 20; turn += 1) expect((await coach("post", mine.report).send(body)).status).toBe(200);
+  const stopped = await coach("post", mine.report).send(body);
+  expect(code(stopped)).toEqual([429, "RATE_LIMITED"]);
+  expect(stopped.body.message).toBe("Bạn đã tạo hoặc tính lại kế hoạch F1 nhiều lần. Vui lòng thử lại sau một giờ.");
+  expect(code(await coach("delete", mine.report.replace(/report$/, "phase-reviews/2")))).toEqual([429, "RATE_LIMITED"]);
+  expect((await coach("get", mine.report)).status).toBe(200);
+  expect(code(await asOther("post", mine.report).send(body))).toEqual([404, "F1_CUSTOMER_NOT_FOUND"]);
+});
