@@ -8,7 +8,7 @@ import {
   create, list, listDeleted, read, readIntake, remove, restore, reviewTestPermission, saveIntake, submitIntake,
 } from "../../controllers/v1/f1Customers.v1.controller.js";
 import { readAssessment, writeAssessment } from "../../controllers/v1/f1Assessments.v1.controller.js";
-import { readPhaseReviews, savePhaseReview, saveStageGoals } from "../../controllers/v1/f1PhaseReviews.v1.controller.js";
+import { deletePhaseReview, readPhaseReviews, savePhaseReview, saveStageGoals } from "../../controllers/v1/f1PhaseReviews.v1.controller.js";
 import { deletePhoto, listPhotos, readPhoto, savePhoto } from "../../controllers/v1/f1Photos.v1.controller.js";
 import { createPrediction, readPrediction } from "../../controllers/v1/f1Predictions.v1.controller.js";
 import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.controller.js";
@@ -114,6 +114,10 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage", operation: "f1_customer.save_phase_review",
     validate: f1Input({ params: f1PhaseReviewParams, body: f1PhaseReviewRequest }), handler: savePhaseReview,
+  });
+  defineRoute(router, {
+    ...write, method: "delete", path: "/f1-customers/:id/phase-reviews/:stage", operation: "f1_customer.delete_phase_review",
+    validate: f1Input({ params: f1PhaseReviewParams }), handler: deletePhaseReview,
   });
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/phase-reviews/:stage/goals", operation: "f1_customer.save_stage_goals",

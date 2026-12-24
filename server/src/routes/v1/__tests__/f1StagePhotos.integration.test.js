@@ -9,6 +9,7 @@ import F1Assessment from "../../../models/F1Assessment.js";
 import F1Customer from "../../../models/F1Customer.js";
 import F1Intake from "../../../models/F1Intake.js";
 import F1Media from "../../../models/F1Media.js";
+import F1MediaDeletionJob from "../../../models/F1MediaDeletionJob.js";
 import F1PhaseReview from "../../../models/F1PhaseReview.js";
 import F1ResultPrediction from "../../../models/F1ResultPrediction.js";
 import TrainerSubscription from "../../../models/TrainerSubscription.js";
@@ -177,6 +178,39 @@ it("dịch vụ vẽ lỗi thì trả lại lượt, giữ ảnh cũ và nói l�
   expect((await settled(2)).projection.state).toBe("failed");
   read(await draw(2, { again: true }));
   expect((await settled(2)).projection).toMatchObject({ state: "ready", used: 3 });
+});
+
+it("xóa giai đoạn thì xóa luôn ảnh của giai đoạn đó, ảnh tư thế vẫn còn", async () => {
+  const review = await openSecond();
+  for (const stage of [1, 2]) for (const [view, tone] of [["front", red], ["side", blue]]) read(await put(stage, view, tone));
+  read(await draw(2));
+  expect((await settled(2)).projection.state).toBe("ready");
+  const ofStage = ["stage_front", "stage_side", "prediction_front", "prediction_side"], posture = ["posture_front", "before_front", "posture_side", "before_side"];
+  expect(await Promise.all(ofStage.map(count))).toEqual([1, 1, 1, 1]);
+  // Lỗi giữa chừng thì không mất gì, vì đánh giá và ảnh xóa trong cùng một lượt.
+  const spy = vi.spyOn(F1MediaDeletionJob, "updateOne").mockRejectedValueOnce(new Error("mất kết nối"));
+  expect((await coach("delete", root.replace("stage-photos", "phase-reviews/1"))).status).toBe(500);
+  spy.mockRestore();
+  expect(await Promise.all([...ofStage.map(count), F1PhaseReview.countDocuments()])).toEqual([1, 1, 1, 1, 1]);
+
+  expect((await coach("delete", root.replace("stage-photos", "phase-reviews/1"))).status).toBe(200);
+  expect(await F1PhaseReview.exists({ _id: review._id })).toBeNull();
+  expect(await Promise.all([...ofStage, ...posture].map(count))).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
+  expect(await Promise.all([F1MediaDeletionJob.countDocuments({ status: "pending" }), AuditLog.countDocuments({ action: "request_f1_media_deletion" })])).toEqual([4, 4]);
+  expect(code(await coach("get", root + "/2"))).toEqual([409, "F1_STAGE_NOT_OPEN"]);
+});
+
+it("xóa giai đoạn trong lúc đang vẽ thì ảnh vẽ xong cũng bị bỏ", async () => {
+  await openSecond();
+  for (const [view, tone] of [["front", red], ["side", blue]]) read(await put(2, view, tone));
+  let release;
+  ai.draw.mockImplementationOnce(() => new Promise(done => { release = async () => done(await drawn(120)); }));
+  expect(read(await draw(2)).projection.state).toBe("working");
+  await vi.waitFor(() => expect(release).toBeTypeOf("function"));
+  expect((await coach("delete", root.replace("stage-photos", "phase-reviews/1"))).status).toBe(200);
+  await release();
+  await vi.waitFor(async () => expect(await F1Media.countDocuments({ type: "prediction_side", status: "delete_pending" })).toBe(1), { timeout: 5_000 });
+  expect(await F1Media.countDocuments({ status: "ready" })).toBe(0);
 });
 
 it("khách chưa đồng ý lưu ảnh thì không tải lên và không gửi đi vẽ", async () => {

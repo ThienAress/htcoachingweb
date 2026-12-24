@@ -283,6 +283,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["delete", "/coaching-comments/:commentId", "bearer"],
       ["delete", "/exercises/:exerciseId/reviews/me", "bearer"],
       ["delete", "/f1-customers/:id", "bearer"],
+      ["delete", "/f1-customers/:id/phase-reviews/:stage", "bearer"],
       ["delete", "/f1-customers/:id/photos/:view", "bearer"],
       ["delete", "/me", "cookie|bearer"],
       ["delete", "/meal-plan-preferences/me", "bearer"],

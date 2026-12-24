@@ -1,9 +1,9 @@
 import { f1PhaseReviewsResponse } from "@htcoaching/contracts";
 import { getVietnamDateKey } from "../../utils/dateKey.js";
 import { f1TargetOf } from "../../services/f1Assessment.service.js";
-import { ownedF1Customer } from "../../services/f1Customers.service.js";
+import { auditContext, ownedF1Customer } from "../../services/f1Customers.service.js";
 import {
-  MAX_F1_STAGES, phaseChecks, phaseContext, readPhaseChain, retestKind, saveF1PhaseReview, saveF1StageGoals, stageProfile,
+  MAX_F1_STAGES, deleteF1PhaseReview, phaseChecks, phaseContext, readPhaseChain, retestKind, saveF1PhaseReview, saveF1StageGoals, stageProfile,
 } from "../../services/f1PhaseReview.service.js";
 import { describePlanMode, planModeForStage } from "../f1Customer/planMode.helpers.js";
 import { surveySections } from "./f1Customers.v1.controller.js";
@@ -113,3 +113,8 @@ const change = save => respond(f1PhaseReviewsResponse, async req => {
 export const readPhaseReviews = respond(f1PhaseReviewsResponse, async req => state(await ownedF1Customer(req.params.id, req.coach.id)));
 export const savePhaseReview = change(saveF1PhaseReview);
 export const saveStageGoals = change(saveF1StageGoals);
+export const deletePhaseReview = respond(f1PhaseReviewsResponse, async req => {
+  const customer = await ownedF1Customer(req.params.id, req.coach.id);
+  await deleteF1PhaseReview({ customer, actor: req.coach, context: auditContext(req), stage: Number(req.params.stage) });
+  return state(customer);
+});

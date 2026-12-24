@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import mongoose from "mongoose";
 import { f1DefaultTargets, f1Rating, scoreF1Result, scoreF1Volume } from "@htcoaching/contracts";
 import { buildStageContext } from "../controllers/f1Customer/phaseReview.context.js";
 import { normalizePhaseReviewInput } from "../controllers/f1Customer/phaseReview.input.js";
@@ -8,10 +9,12 @@ import { evaluatePhaseReview } from "../controllers/f1Customer/phaseReview.scori
 import F1AiReport from "../models/F1AiReport.js";
 import F1Assessment from "../models/F1Assessment.js";
 import F1Intake from "../models/F1Intake.js";
+import F1Media from "../models/F1Media.js";
 import F1PhaseReview from "../models/F1PhaseReview.js";
 import F1ResultPrediction from "../models/F1ResultPrediction.js";
 import { getVietnamDateKey } from "../utils/dateKey.js";
 import { f1TargetOf } from "./f1Assessment.service.js";
+import { queueF1MediaDeletion } from "./f1MediaLifecycle.service.js";
 
 export const MAX_F1_STAGES = 20;
 
@@ -199,6 +202,32 @@ export async function saveF1StageGoals({ customer, actorId, stage, input: { revi
   }
   assertNotDesigned(review);
   await replacePhaseReview(review, { ...buildStageGoals({ chain, review, profile }), profile, profileConfirmedAt: new Date(), trainerId: actorId });
+}
+
+/**
+ * Xóa lần đánh giá gần nhất, cùng mục tiêu, kế hoạch và ảnh của giai đoạn nó đã mở ra. Lần đánh giá đã xóa rồi thì coi như xong,
+ * để app gửi lại được khi mất phản hồi.
+ */
+export async function deleteF1PhaseReview({ customer, actor, context, stage }) {
+  const { prediction, reviews } = await readPhaseChain(customer);
+  if (!prediction) throw problem(400, "F1_PREDICTION_REQUIRED", "F1 prediction is required");
+  if (stage === reviews.length + 1) return;
+  if (stage !== reviews.length) throw phaseReviewChanged();
+  const { _id, updatedAt } = reviews.at(-1);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const removed = await F1PhaseReview.findOneAndDelete({ _id, customerId: customer._id, updatedAt }, { session });
+      if (!removed) throw phaseReviewChanged();
+      const { beforeFrontMediaId, beforeSideMediaId, frontMediaId, sideMediaId } = removed.visual ?? {};
+      const ids = [beforeFrontMediaId, beforeSideMediaId, frontMediaId, sideMediaId].filter(Boolean);
+      for (const media of await F1Media.find({ _id: { $in: ids }, customerId: customer._id }).session(session)) {
+        await queueF1MediaDeletion({ media, actorId: actor.id, actorRole: actor.role, requestContext: context, session });
+      }
+    });
+  } finally {
+    await session.endSession();
+  }
 }
 
 /** Giá trị gợi ý sẵn khi cập nhật mục tiêu: bản đã lưu, chưa có thì lấy khảo sát và các lần cập nhật trước. */

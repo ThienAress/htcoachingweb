@@ -458,6 +458,7 @@ paths["/f1-customers/{id}/phase-reviews"] = {
 };
 paths["/f1-customers/{id}/phase-reviews/{stage}"] = {
   put: operation("f1_customer.save_phase_review", bearer, "f1PhaseReviewsResponse", "f1PhaseReviewRequest", contracts.f1PhaseReviewParams),
+  delete: operation("f1_customer.delete_phase_review", bearer, "f1PhaseReviewsResponse", null, contracts.f1PhaseReviewParams),
 };
 paths["/f1-customers/{id}/phase-reviews/{stage}/goals"] = {
   put: operation("f1_customer.save_stage_goals", bearer, "f1PhaseReviewsResponse", "f1StageGoalsRequest", contracts.f1PhaseReviewParams),
