@@ -2,7 +2,7 @@ import {
   deletedF1CustomersResponse, f1AssessmentRequest, f1AssessmentResponse, f1CustomerRemovedResponse, f1CustomerRequest, f1CustomerResponse,
   f1CustomersResponse, f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhaseReviewsResponse, f1PhotoParams, f1PhotosResponse, f1PlanModeRequest, f1PredictionRequest,
   f1PredictionResponse, f1ReportRequest, f1ReportResponse, f1StageDesignRequest, f1StageDesignResponse, f1StageGoalsRequest, f1StagePhotoParams, f1StagePhotosParams, f1StagePhotosResponse, f1StagePhotoUrlParams,
-  f1StageProjectionRequest, f1StageSuggestionQuery, f1StageSuggestionResponse, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
+  f1StageProjectionRequest, f1StageSuggestionQuery, f1SummaryResponse, f1StageSuggestionResponse, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
   type F1AssessmentRequest, type F1CustomerRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1PhaseReviewRequest, type F1PhotoView, type F1ReportRequest,
   type F1PlanMode, type F1StageDesignRequest, type F1StageGoalsRequest, type F1StagePhotoKind, type F1StagePhotoView, type F1StageProjectionRequest, type F1StageSuggestion, type F1TestPermissionRequest,
 } from "@htcoaching/contracts";
@@ -86,6 +86,9 @@ export function createF1CustomersApi(request: Client) {
     },
     async saveStageGoals(id: string, order: number, input: F1StageGoalsRequest) {
       return request(stagePath(id, order) + "/goals", f1PhaseReviewsResponse, { method: "PUT", body: check(f1StageGoalsRequest.safeParse(input)) });
+    },
+    async summary(id: string) {
+      return request(base + "/" + check(workoutParams.safeParse({ id })).id + "/summary", f1SummaryResponse);
     },
     async stagePhotos(id: string, stage: number) {
       return request(stagePhotosPath(id, stage), f1StagePhotosResponse);

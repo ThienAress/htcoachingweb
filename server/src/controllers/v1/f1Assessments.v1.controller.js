@@ -12,7 +12,7 @@ const signs = {
 };
 const postureParts = Object.entries(f1AssessmentRequest.shape.posture.shape);
 
-function savedForm(assessment) {
+export function savedForm(assessment) {
   if (!assessment) return null;
   const { postureAssessment: posture, movementAssessment, overallPhysicalLevel, assessorNotes, updatedAt } = assessment;
   const squat = movementAssessment?.overheadSquat;

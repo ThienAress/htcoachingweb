@@ -340,6 +340,9 @@ stream.content = { "text/event-stream": stream.content["application/json"] };
 paths["/ai-conversations/{id}/reports"] = {
   post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
 };
+paths["/ai-conversations/{id}/feedback"] = {
+  post: operation("ai_chat.feedback", bearer, "assistantFeedbackResponse", "assistantFeedbackRequest", contracts.assistantConversationParams),
+};
 
 paths["/practice-center"] = {
   get: operation("practice_center.read", bearer, "practiceCenterResponse"),
@@ -496,6 +499,9 @@ paths["/f1-customers/{id}/stage-design/suggestion"] = {
 };
 paths["/f1-customers/{id}/plan-mode"] = {
   put: operation("f1_customer.switch_plan_mode", bearer, "f1StageDesignResponse", "f1PlanModeRequest", contracts.workoutParams),
+};
+paths["/f1-customers/{id}/summary"] = {
+  get: operation("f1_customer.summary", bearer, "f1SummaryResponse", null, contracts.workoutParams),
 };
 paths["/f1-customers/{id}/report"] = {
   get: operation("f1_customer.report", bearer, "f1ReportResponse", null, contracts.workoutParams),

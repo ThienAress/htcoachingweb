@@ -1,4 +1,4 @@
-import type { AssistantConversation, AssistantEvent, AssistantRequest } from "@htcoaching/contracts";
+import type { AssistantConversation, AssistantEvent, AssistantFeedback, AssistantRequest } from "@htcoaching/contracts";
 import { randomUUID } from "expo-crypto";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, userMessage } from "../api/client";
@@ -30,9 +30,9 @@ export function useAssistant(initial?: AssistantConversation) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<Retry>();
   const [stopped, setStopped] = useState(false);
-  const [reporting, setReporting] = useState("");
-  const [reportError, setReportError] = useState("");
-  const reportPending = useRef(false);
+  const [rating, setRating] = useState("");
+  const [rateError, setRateError] = useState("");
+  const ratePending = useRef(false);
   const active = useRef<AbortController | null>(null);
 
   useEffect(() => () => {
@@ -48,24 +48,24 @@ export function useAssistant(initial?: AssistantConversation) {
     setStopped(true);
   }
 
-  async function report(messageId: string) {
-    if (!conversationId || active.current || reportPending.current) return;
-    reportPending.current = true;
-    setReporting(messageId);
-    setReportError("");
+  async function rate(messageId: string, feedback: AssistantFeedback) {
+    if (!conversationId || active.current || ratePending.current) return;
+    ratePending.current = true;
+    setRating(messageId);
+    setRateError("");
     try {
-      await session.assistant.report(conversationId, messageId);
-      setMessages(items => items.map(item => item.messageId === messageId ? { ...item, reported: true } : item));
+      const saved = await session.assistant.rate(conversationId, messageId, feedback);
+      setMessages(items => items.map(item => item.messageId === messageId ? { ...item, feedback: saved.feedback } : item));
     } catch {
-      setReportError(messageId);
+      setRateError(messageId);
     } finally {
-      reportPending.current = false;
-      setReporting("");
+      ratePending.current = false;
+      setRating("");
     }
   }
 
   async function send(attempt?: Retry) {
-    if (active.current || reportPending.current || !consent || !(attempt || draft.trim())) return;
+    if (active.current || ratePending.current || !consent || !(attempt || draft.trim())) return;
     const controller = new AbortController();
     active.current = controller;
     const current = () => active.current === controller;
@@ -151,6 +151,6 @@ export function useAssistant(initial?: AssistantConversation) {
 
   return {
     messages, remaining, draft, changeDraft, consent, agree, search, changeSearch,
-    busy, tool, error, retry, stopped, send, stop, report, reporting, reportError,
+    busy, tool, error, retry, stopped, send, stop, rate, rating, rateError,
   };
 }

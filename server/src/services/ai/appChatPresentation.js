@@ -101,7 +101,7 @@ export function appChatCard({ cardType, data }) {
 
 export const conversationTitle = title => appChatText(title, 120) || "Cuộc trò chuyện";
 
-export function appChatMessages(messages) {
+export function appChatMessages(messages, { withFeedback = false } = {}) {
   const output = [];
   for (const message of messages.slice(-40)) {
     const { role, content, uiCard } = message;
@@ -112,8 +112,10 @@ export function appChatMessages(messages) {
       const text = role === "assistant" && content ? answerText(content) : "";
       const card = uiCard ? appChatCard(uiCard) : null;
       if (text || card) {
-        const feedback = role === "assistant" && message._id
-          ? { messageId: String(message._id), reported: message.feedback === "down" } : {};
+        const feedback = role === "assistant" && message._id ? {
+          messageId: String(message._id), reported: message.feedback === "down",
+          ...(withFeedback && { feedback: message.feedback ?? null }),
+        } : {};
         output.push({ role: "assistant", text, card, ...feedback });
       }
     }

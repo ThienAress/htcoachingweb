@@ -4,6 +4,8 @@ export const light = {
   ink: "#111111", ink2: "#1e1f22", ink3: "#2b2d31", brand: "#ff5a00",
   // Thẻ và hình tròn nền đen nằm trên nền trang; mục đang chọn trong một nhóm.
   panel: "#111111", picked: "#111111", onPicked: "#ffffff",
+  // Bậc tập trên nền đen: bậc chưa tới và bậc đã qua.
+  stair: "#2b2d31", trail: "#5a2a10", onTrail: "#ffb48a",
   primary: "#c94300", pressed: "#a63700", tint: "#fff1e8", onTint: "#8f3000",
   skeleton: "#e3e6ea", bg: "#f3f4f6", surface: "#ffffff", muted: "#eceef1", border: "#e1e4e8", strongBorder: "#7c858e", unlit: "#c9ced3",
   text: "#17191c", secondary: "#565d64", carb: "#2b62c4", fat: "#e8ad00",
@@ -19,7 +21,7 @@ export const light = {
 
 export const dark: typeof light = {
   ...light,
-  panel: "#2b2d31", picked: "#f4f5f7", onPicked: "#111111",
+  panel: "#2b2d31", picked: "#f4f5f7", onPicked: "#111111", stair: "#43474d",
   skeleton: "#33363b", bg: "#111111", surface: "#1c1d20", muted: "#2a2c30", border: "#33363b", strongBorder: "#80878f", unlit: "#43474d",
   text: "#f4f5f7", secondary: "#b3bac1", primary: "#ff7b2c", pressed: "#ff9350", onPrimary: "#111111",
   tint: "#3b1e0d", onTint: "#ffb48a", success: "#34d399", successBg: "#0f2a20",

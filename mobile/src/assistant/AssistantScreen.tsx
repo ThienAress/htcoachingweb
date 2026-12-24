@@ -5,7 +5,6 @@ import HistoryIcon from "lucide-react-native/icons/history";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Square from "lucide-react-native/icons/square";
-import Flag from "lucide-react-native/icons/flag";
 import { useRef, useState } from "react";
 import {
   FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
@@ -22,7 +21,9 @@ import { layout } from "../ui/QueryContent";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { AnswerText } from "./AnswerText";
+import { AnswerRating, type RatingActions } from "./AnswerRating";
 import { Memory } from "./Memory";
+import { Privacy } from "./Privacy";
 import { ThinkingDots } from "./ThinkingDots";
 import { useAssistant } from "./useAssistant";
 
@@ -51,35 +52,25 @@ function Card({ card }: { card: AssistantCard }) {
   );
 }
 
-type ReportActions = Pick<ReturnType<typeof useAssistant>, "report" | "reporting" | "reportError" | "busy">;
-
-function Bubble({ message, actions, offline }: { message: Message; actions: ReportActions; offline: boolean }) {
+function Bubble({ message, actions, offline }: { message: Message; actions: RatingActions; offline: boolean }) {
   const c = useTheme();
   const mine = message.role === "user";
-  const { messageId } = message;
   return (
     <View style={mine ? [styles.mine, { backgroundColor: c.panel }] : styles.answer}>
       {!!message.text && (mine
         ? <Text selectable style={[type.body, { color: c.white, fontSize: 16, lineHeight: 24 }]}>{message.text}</Text>
         : <AnswerText text={message.text} />)}
       {message.card && <Card card={message.card} />}
-      {!mine && messageId && (
-        message.reported ? <Text style={type.small}>Đã báo cáo nội dung.</Text> : (
-          <>
-            {actions.reportError === messageId && <Notice>Chưa gửi được báo cáo. Hãy thử lại.</Notice>}
-            <IconButton label="Báo cáo nội dung không phù hợp" busy={actions.reporting === messageId}
-              disabled={offline || actions.busy || !!actions.reporting} style={{ backgroundColor: "transparent", marginLeft: -15 }}
-              onPress={() => { void actions.report(messageId); }}>
-              <Flag size={18} color={c.secondary} />
-            </IconButton>
-          </>
-        )
+      {!mine && message.messageId && (
+        <AnswerRating id={message.messageId} value={message.feedback ?? null} actions={actions} offline={offline} />
       )}
     </View>
   );
 }
 
-function History({ choose, back, memory }: { choose: (id?: string) => void; back: () => void; memory: () => void }) {
+function History({ choose, back, memory, privacy }: {
+  choose: (id?: string) => void; back: () => void; memory: () => void; privacy: () => void;
+}) {
   const c = useTheme();
   const { session, profile } = useMember();
   const history = useQuery({
@@ -91,6 +82,7 @@ function History({ choose, back, memory }: { choose: (id?: string) => void; back
       <Action label="Cuộc trò chuyện mới" tone="primary" onPress={() => choose()} />
       <Sheet flat style={{ padding: 0 }}>
         <ListRow title="Trí nhớ AI" hint="Chọn điều trợ lý được nhớ về bạn" onPress={memory} />
+        <ListRow divider title="Quyền riêng tư" hint="Dữ liệu gửi cho AI và lựa chọn đồng ý" onPress={privacy} />
       </Sheet>
       <ReadStatus query={history} loading="Đang tải lịch sử…" />
       {history.isSuccess && history.data.length === 0 && <Text style={type.body}>Bạn chưa có cuộc trò chuyện nào.</Text>}
@@ -142,7 +134,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
   const offline = useOffline();
   const list = useRef<FlatList<Message>>(null);
   const cost = costs.cost + (chat.search ? costs.searchExtra : 0);
-  const blocked = !chat.consent || chat.busy || !!chat.reporting || offline;
+  const blocked = !chat.consent || chat.busy || !!chat.rating || offline;
   const scroll = () => list.current?.scrollToEnd({ animated: false });
   const prompts = chat.messages.length
     ? ["Giải thích kỹ hơn giúp tôi", "Cho tôi một ví dụ"]
@@ -233,6 +225,7 @@ export function AssistantScreen() {
   const { session, profile } = useMember();
   const [showHistory, setShowHistory] = useState(false);
   const [showMemory, setShowMemory] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [id, setId] = useState<string>();
   const [revision, setRevision] = useState(0);
   const access = useQuery({
@@ -246,6 +239,7 @@ export function AssistantScreen() {
     setId(selected);
     setRevision(value => value + 1);
     setShowHistory(false);
+    setShowPrivacy(false);
   }
   if (!access.isSuccess || !access.data.enabled) return (
     <Page tab>
@@ -255,7 +249,10 @@ export function AssistantScreen() {
     </Page>
   );
   if (showMemory) return <Memory back={() => setShowMemory(false)} />;
-  if (showHistory) return <History choose={choose} back={() => setShowHistory(false)} memory={() => setShowMemory(true)} />;
+  if (showPrivacy) return <Privacy back={() => setShowPrivacy(false)} memory={() => setShowMemory(true)} withdrawn={() => choose()} />;
+  if (showHistory) return (
+    <History choose={choose} back={() => setShowHistory(false)} memory={() => setShowMemory(true)} privacy={() => setShowPrivacy(true)} />
+  );
   if (id && !detail.isSuccess) return (
     <Page tab>
       <Header title="HT Assistant" style={{ paddingHorizontal: 0, paddingTop: 0 }} />

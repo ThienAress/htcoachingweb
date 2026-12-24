@@ -23,6 +23,7 @@ export * from "./f1Reports.js";
 export * from "./f1Scoring.js";
 export * from "./f1StageDesigns.js";
 export * from "./f1StagePhotos.js";
+export * from "./f1Summary.js";
 export * from "./onlineWorkouts.js";
 export * from "./selfAssessments.js";
 export * from "./notifications.js";

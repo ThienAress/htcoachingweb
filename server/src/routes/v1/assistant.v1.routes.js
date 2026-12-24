@@ -1,11 +1,11 @@
 import {
   aiMemoryConsentRequest, aiMemoryParams, aiMemoryRequest,
-  assistantConversationParams, assistantReportRequest, assistantRequest,
+  assistantConversationParams, assistantFeedbackRequest, assistantReportRequest, assistantRequest,
 } from "@htcoaching/contracts";
 import { canUseAppAssistant } from "../../config/appAiChat.js";
 import { chatStream } from "../../controllers/ai.controller.js";
 import { clearMemory, readMemory, removeMemory, saveMemory, setMemoryConsent } from "../../controllers/v1/aiMemory.v1.controller.js";
-import { capabilities, detail, list, report } from "../../controllers/v1/assistant.v1.controller.js";
+import { capabilities, detail, list, report, saveFeedback } from "../../controllers/v1/assistant.v1.controller.js";
 import { prepareAiChatRequest } from "../../middlewares/aiChatRequest.js";
 import { enforceAiCredits } from "../../middlewares/aiCredits.js";
 import { ensureAiActor } from "../../middlewares/aiGuestSession.js";
@@ -91,6 +91,12 @@ export function registerAssistantRoutes(router) {
     limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
     validate: validateV1({ params: assistantConversationParams, body: assistantReportRequest }),
     afterValidate: [checkAccess], handler: report,
+  });
+  defineRoute(router, {
+    method: "post", path: "/ai-conversations/:id/feedback", operation: "ai_chat.feedback", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1({ params: assistantConversationParams, body: assistantFeedbackRequest }),
+    afterValidate: [checkAccess], handler: saveFeedback,
   });
   defineRoute(router, {
     method: "get", path: "/ai-memories/me", operation: "ai_memory.read", auth: "bearer",

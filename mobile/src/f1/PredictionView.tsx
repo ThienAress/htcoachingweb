@@ -66,7 +66,7 @@ export function MeasureRows({ rows }: { rows: readonly Row[] }) {
   );
 }
 
-function Schedule({ schedule: { sessions, minutes, method, days, note } }: { schedule: NonNullable<F1PredictionStage["schedule"]> }) {
+export function Schedule({ schedule: { sessions, minutes, method, days, note } }: { schedule: NonNullable<F1PredictionStage["schedule"]> }) {
   const c = useTheme();
   const facts = [sessions + " buổi mỗi tuần", minutes ? amount(minutes) + " phút mỗi buổi" : "", method].filter(Boolean).join(", ");
   return (
