@@ -85,7 +85,7 @@ export async function createF1Prediction({ customer, actor, context, requestId, 
   if (blocker) throw problem(...blocked[blocker], "F1 prediction is not available yet");
   if (locked) throw problem(409, "F1_PREDICTION_LOCKED", "F1 prediction can only be changed on the web");
   const [frontMedia, sideMedia] = await Promise.all([latestBefore(customer._id, "before_front"), latestBefore(customer._id, "before_side")]);
-  const { artifact } = await createIdempotentF1Artifact({
+  await createIdempotentF1Artifact({
     Model: F1ResultPrediction, customerId: customer._id, requestId, regenerate, engineVersion: PREDICTION_ENGINE,
     sourceFields: { customerId: customer._id, intakeId: intake._id, assessmentId: assessment._id, aiReportId: report._id },
     sourceDocuments: [intake, assessment, report],
@@ -93,6 +93,4 @@ export async function createF1Prediction({ customer, actor, context, requestId, 
     customerUpdate: prediction => ({ lastResultPredictionId: prediction._id }),
     audit: { ...context, actorId: actor.id, actorRole: actor.role, action: "generate_f1_prediction", targetType: "f1_result_prediction" },
   });
-  // Mã yêu cầu trùng với dự đoán của khách khác thì không được trả bản đó.
-  if (String(artifact.customerId) !== String(customer._id)) throw problem(409, "REQUEST_ID_REUSED", "Request ID was reused");
 }
