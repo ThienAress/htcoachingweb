@@ -125,7 +125,7 @@ export function WellnessForm({ day, reload, children }: { day: JournalDay; reloa
             <Action label="Tải bản mới" onPress={loadLatest} />
           </>
         )}
-        {write.error && <SaveFailure error={write.error} retry={write.retry} reload={loadLatest} />}
+        {write.error && <SaveFailure error={write.error} verb={self ? "lưu" : "gửi"} retry={write.retry} reload={loadLatest} />}
         {write.success && <Notice success>{self ? "Đã lưu nhật ký." : "Đã gửi nhật ký ngày cho HLV."}</Notice>}
         {confirm && !disabled && !outdated && <ConfirmMissing labels={missing} send={send} cancel={() => setConfirm(false)} />}
         {locked && !editing ? (

@@ -56,9 +56,10 @@ it("lưu nháp thất bại giữ số đo, chặn đổi kỳ khi đang sửa, 
   await tap("Gửi báo cáo cho HLV");
   expect(screen.getByText(/vòng bụng, tỷ lệ mỡ cơ thể, tỷ lệ cơ xương/)).toBeVisible();
   await tap("Vẫn gửi");
-  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
+  expect(await screen.findByText(/^Chưa gửi được\./)).toBeVisible();
+  expect(screen.queryByText("Thử lưu lại")).toBeNull();
   expect(post.mock.calls[0][0].expectedRevision).toBe(1);
-  await tap("Thử lưu lại");
+  await tap("Thử gửi lại");
   expect(await screen.findByText("Đã gửi HLV")).toBeVisible();
   expect(save).toHaveBeenCalledTimes(3);
   expect(post).toHaveBeenCalledTimes(2);
@@ -93,6 +94,36 @@ it("kết quả HLV, trao đổi, lịch sử và một lượt cập nhật có
   expect(send.mock.calls[0][0]).toBe(root + "/corrections");
   expect(send.mock.calls[0][1]).toMatchObject({ expectedRevision: 3, reason: "Đo lại", patch: { body: { weightKg: 64 } } });
   expect(screen.queryByText("Tập đều nhé")).toBeNull();
+});
+
+it("gửi cập nhật hỏng thì báo chưa gửi được và gửi lại đúng lệnh cũ", async () => {
+  const send = jest.fn().mockReturnValueOnce(fail(503, "TEMPORARY", "Chưa thể gửi."))
+    .mockReturnValueOnce(ok({ ...submitted, revision: 4, correctionCount: 1 }));
+  await renderTracking(<Journal />, (path, method, input) => {
+    if (method === "POST") return send(path, input);
+    if (path === root) return ok(reviewed);
+  });
+  await tap("Cập nhật số đo");
+  await fill("Cân nặng (kg)", "64");
+  await fill("Lý do chỉnh sửa", "Đo lại");
+  await tap("Gửi cập nhật");
+  await tap("Vẫn gửi");
+  expect(await screen.findByText(/^Chưa gửi được\./)).toBeVisible();
+  await tap("Thử gửi lại");
+  expect(await screen.findByText(/đã sử dụng lượt cập nhật duy nhất/i)).toBeVisible();
+  expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+});
+
+it("khách tự theo dõi lưu số đo hỏng thì vẫn báo chưa lưu được", async () => {
+  await renderTracking(<Journal />, (path, method) => {
+    if (path.endsWith("/me")) return ok({ ...calendar, accessMode: "self_managed" });
+    if (method === "PUT") return fail(503, "TEMPORARY", "Chưa thể lưu.");
+    if (path === root) return ok({ ...week, accessMode: "self_managed" });
+  });
+  await fill("Cân nặng (kg)", "63,5");
+  await tap("Lưu số đo tuần");
+  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
+  expect(screen.getByText("Thử lưu lại")).toBeVisible();
 });
 
 it("kỳ đã qua cần xác nhận, nộp rồi khóa ngay, kỳ tương lai chỉ xem", async () => {
