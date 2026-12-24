@@ -92,7 +92,7 @@ cách gửi email có thể chưa đủ, cần chủ dự án quyết trước k
 
 Web có hai trang song ngữ, không cần đăng nhập: `/quyen-rieng-tu/` và `/xoa-tai-khoan/` (`client/src/pages/legal/`, chữ trong `locales/*/legal.json`,
 email và số điện thoại trong `client/src/config/contact.js` và `mobile/src/links.ts`). App mở trang Quyền riêng tư từ màn đăng nhập, Tài khoản và phần xin đồng ý
-của HT Assistant; bản nối API thử thì mở web thử. Đổi nhà cung cấp AI, tra cứu, lưu trữ, thanh toán hay thời hạn giữ dữ liệu thì sửa trang này và câu xin đồng ý trong cùng PR,
+của HT Assistant; bản nối API thử thì mở web thử. Đổi nhà cung cấp AI, tra cứu, lưu trữ, thanh toán hay thời hạn giữ dữ liệu thì sửa trang này và câu xin đồng ý trên app lẫn web trong cùng PR,
 rồi đổi ngày cập nhật. Nút xóa trên web đưa khách qua đăng nhập và về thẳng `/account?tab=deletion`.
 
 1. Khi khách chọn **Xoá tài khoản**, web và ứng dụng tải bản xem trước riêng của tài khoản.

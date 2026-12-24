@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { agreeToAi } from "./fixtures/aiConsent";
 
 const pubmedUri = "https://pubmed.ncbi.nlm.nih.gov/12345678/";
 const legacyRedirectUri = "https://vertexaisearch.cloud.google.com/grounding/redirect?source=cdc";
@@ -14,6 +15,7 @@ const createHistory = (messages) => ({
 });
 
 const installHistory = async (page, history) => {
+  await agreeToAi(page);
   await page.route("**/api/**", (route) => route.continue({
     headers: { ...route.request().headers(), "x-e2e-role": "user" },
   }));

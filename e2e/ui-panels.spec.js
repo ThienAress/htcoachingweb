@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { agreeToAi } from "./fixtures/aiConsent";
 import { expectNoOverflow, expectPanel } from "./fixtures/overflow";
 import { resizePage, VIEWPORTS } from "./fixtures/viewports";
 
@@ -258,6 +259,7 @@ test("floating contact channels fit above their trigger", async ({ page, browser
 });
 
 const openChat = async (page) => {
+  await agreeToAi(page);
   await asRole(page, "user");
   const sources = ["a", "b", "c"].map((key) => ({ title: "Bài " + key, uri: "https://" + key + ".example/research" }));
   await page.route("**/api/ai/history", (route) => route.fulfill({

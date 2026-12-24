@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { agreeToAi } from "./fixtures/aiConsent";
 
 test.describe("AI chat", () => {
   test.beforeEach(async ({ page }) => {
+    await agreeToAi(page);
     await page.route("**/api/**", (route) =>
       route.continue({
         headers: { ...route.request().headers(), "x-e2e-role": "user" },

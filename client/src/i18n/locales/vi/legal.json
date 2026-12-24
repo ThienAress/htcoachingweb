@@ -38,7 +38,7 @@
       "intro": "HLV phụ trách bạn và quản trị viên HT Coaching xem được dữ liệu cần cho việc huấn luyện. Các công ty dưới đây chỉ nhận phần họ cần để dịch vụ chạy được. Một số công ty đặt máy chủ ngoài Việt Nam.",
       "rows": [
         ["Google, Apple", "Xác nhận đăng nhập của bạn."],
-        ["DeepSeek, Google Gemini", "Trả lời câu hỏi của bạn. Google Gemini còn phân tích ảnh món ăn. Trên app, bạn đồng ý rồi mới gửi."],
+        ["DeepSeek, Google Gemini", "Trả lời câu hỏi của bạn. Google Gemini còn phân tích ảnh món ăn. Bạn đồng ý rồi mới gửi."],
         ["Brave Search", "Tra cứu khi bạn bật tìm kiếm thông minh. Câu hỏi được lọc trước khi gửi."],
         ["Google Gemini, OpenAI", "Tạo ảnh minh họa mục tiêu từ ảnh đánh giá, khi bạn đã cho phép."],
         ["Cloudinary", "Lưu ảnh và video."],
