@@ -17,6 +17,7 @@ import { createPracticeCenterApi } from "../api/practiceCenter";
 import { createCoachAssessmentsApi } from "../api/coachAssessments";
 import { createCoachOnlineApi } from "../api/coachOnline";
 import { createCoachPackagesApi } from "../api/coachPackages";
+import { createCoachContractsApi, createMyContractsApi } from "../api/contracts";
 import { createCoachMealsApi } from "../api/coachMeals";
 import { createOnlineWorkoutsApi } from "../api/onlineWorkouts";
 import { createSelfAssessmentsApi } from "../api/selfAssessments";
@@ -58,6 +59,8 @@ export class Session {
   readonly coachAssessments = createCoachAssessmentsApi(this.request.bind(this));
   readonly coachOnline = createCoachOnlineApi(this.request.bind(this));
   readonly coachPackages = createCoachPackagesApi(this.request.bind(this));
+  readonly coachContracts = createCoachContractsApi(this.request.bind(this));
+  readonly contracts = createMyContractsApi(this.request.bind(this));
   readonly coachMeals = createCoachMealsApi(this.request.bind(this));
   readonly practiceCenter = createPracticeCenterApi(this.request.bind(this));
   readonly f1Customers = createF1CustomersApi(this.request.bind(this));

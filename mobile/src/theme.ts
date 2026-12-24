@@ -12,6 +12,8 @@ export const light = {
   text: "#17191c", secondary: "#565d64", carb: "#2b62c4", fat: "#e8ad00",
   success: "#047857", successBg: "#e3f4ec", warning: "#8a5a00", warningBg: "#fdf4e3",
   danger: "#b3261e", dangerBg: "#fdecea", badge: "#ff3b1f", onPrimary: "#ffffff", white: "#ffffff",
+  // Chữ ghi chú trong ô chữ ký: ô luôn trắng nên chữ không đổi theo nền tối.
+  onPaper: "#555c63",
   onInk: "#b3bac1", silver: "#c9ced3", steel: "#8b9198", rail: "rgba(255,255,255,0.28)",
   ghost: "rgba(255,255,255,0.38)", shade: "rgba(17,17,17,0.55)", scrim: "rgba(17,17,17,0.62)",
   glass: "rgba(255,255,255,0.64)", glassEdge: "rgba(255,255,255,0.7)", selected: "rgba(17,17,17,0.11)",

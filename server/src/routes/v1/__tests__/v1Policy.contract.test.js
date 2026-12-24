@@ -10,7 +10,7 @@ import { coachingFeedbackUploadLimiter } from "../../../middlewares/coachingUplo
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { avatarUploadLimiter, pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
-import { orderMutationLimiter, savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
+import { contractMutationLimiter, orderMutationLimiter, savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
 import {
   exerciseReviewMutationLimiter, exerciseSuggestionLimiter, recipeReviewMutationLimiter,
 } from "../../../middlewares/rateLimit.js";
@@ -61,6 +61,19 @@ const expected = {
   "POST /coach-packages": "bearer",
   "GET /coach-packages/:id": "bearer",
   "PUT /coach-packages/:id": "bearer",
+  "GET /coach-contracts": "bearer",
+  "POST /coach-contracts": "bearer",
+  "GET /coach-contracts/available-packages": "bearer",
+  "GET /coach-contracts/:id": "bearer",
+  "PUT /coach-contracts/:id": "bearer",
+  "POST /coach-contracts/:id/send": "bearer",
+  "POST /coach-contracts/:id/cancel": "bearer",
+  "GET /coach-contracts/:id/pdf": "bearer",
+  "GET /me/contracts": "bearer",
+  "GET /me/contracts/:id": "bearer",
+  "POST /me/contracts/:id/view": "bearer",
+  "POST /me/contracts/:id/sign": "bearer",
+  "POST /me/contracts/:id/download": "bearer",
   "GET /coach-online-workouts": "bearer",
   "GET /coach-online-workouts/:clientId/:dateKey": "bearer",
   "PUT /coach-online-workouts/:clientId/:dateKey": "bearer",
@@ -389,6 +402,10 @@ describe("chính sách route v1", () => {
       if (route.path.startsWith("/coach-packages")) {
         expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
         if (method !== "GET") expect(handlers.indexOf(orderMutationLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
+      }
+      if (/^\/(coach|me\/)-?contracts/.test(route.path)) {
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (method !== "GET") expect(handlers.indexOf(contractMutationLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
       }
       if (route.path === "/coach-demo-videos") {
         expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));

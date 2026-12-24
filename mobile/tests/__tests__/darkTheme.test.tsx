@@ -64,6 +64,8 @@ it.each([["sáng", light], ["tối", dark]] as const)("màu chữ đủ tương 
     [c.text, c.bg], [c.text, c.surface], [c.text, c.muted], [c.secondary, c.bg], [c.secondary, c.surface], [c.secondary, c.muted],
     [c.onPrimary, c.primary], [c.primary, c.surface], [c.primary, c.bg], [c.primary, c.tint], [c.white, c.stair], [c.pressed, c.surface], [c.pressed, c.bg], [c.onTint, c.tint], [c.onPicked, c.picked], [c.white, c.panel], [c.onInk, c.panel],
     [c.danger, c.surface], [c.danger, c.dangerBg], [c.success, c.successBg], [c.warning, c.warningBg],
+    // Ô chữ ký hợp đồng luôn nền trắng.
+    [c.onPaper, c.white],
   ];
   for (const [text, back] of pairs) expect(contrast(text, back)).toBeGreaterThanOrEqual(4.5);
 });

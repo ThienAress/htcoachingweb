@@ -2,6 +2,7 @@ import type { CoachClient, CoachLesson } from "@htcoaching/contracts";
 import { router } from "expo-router";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
+import FilePenLine from "lucide-react-native/icons/file-pen-line";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Ticket from "lucide-react-native/icons/ticket";
@@ -26,6 +27,7 @@ import { ClientProfile, type SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
 import { CoachPackages } from "./CoachPackages";
 import { CoachPlans } from "./CoachPlans";
+import { CoachContracts, type ContractScreenState } from "./contracts/CoachContracts";
 import { KeptForm, useClientForm, useKeptForm } from "./formWork";
 import { LessonForm } from "./LessonForm";
 import { useMeasureWork } from "./measureWork";
@@ -122,10 +124,10 @@ function ClientRow({ item, index, last, disabled, open }: {
 
 type DirectoryProps = {
   search: string; setSearch: (text: string) => void; open: OpenClient; schedule: () => void; plans: () => void;
-  packages: () => void; add: () => void;
+  packages: () => void; contracts: () => void; add: () => void;
 };
 
-function Directory({ search, setSearch, open, schedule, plans, packages, add }: DirectoryProps) {
+function Directory({ search, setSearch, open, schedule, plans, packages, contracts, add }: DirectoryProps) {
   const { session, f1Enabled } = useMember();
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -154,6 +156,8 @@ function Directory({ search, setSearch, open, schedule, plans, packages, add }: 
                 icon={<UserPlus size={20} color={c.text} />} onPress={() => router.push("/f1-customers")} />}
               <Action label="Gói tập" style={[styles.shortcut, { backgroundColor: c.surface }]}
                 icon={<Ticket size={20} color={c.text} />} onPress={packages} />
+              <Action label="Hợp đồng" style={[styles.shortcut, { backgroundColor: c.surface }]}
+                icon={<FilePenLine size={20} color={c.text} />} onPress={contracts} />
             </View>
             <View style={styles.search}>
               <SearchBox label="Tìm khách theo tên" value={search} onChange={setSearch} />
@@ -187,6 +191,8 @@ export function CoachClients() {
   const [page, setPage] = useState(lesson.opened?.page ?? 0);
   const packageForm = useKeptForm("package");
   const [packages, showPackages] = useState(packageForm.opened?.screen);
+  const contractForm = useKeptForm("contract");
+  const [contracts, showContracts] = useState<ContractScreenState>();
   const [client, select] = useState((measuring ?? composing ?? (work ? undefined : form))?.client);
   const [message, setMessage] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -200,8 +206,9 @@ export function CoachClients() {
       }} />
     </KeptForm>
   );
-  // Khu gói tập tự báo khi mất mạng và giữ biểu mẫu đang nhập.
+  // Khu gói tập và khu hợp đồng tự báo khi mất mạng và giữ biểu mẫu đang nhập.
   if (packageForm.opened || (packages && !client)) return <CoachPackages screen={packages} show={showPackages} openClient={select} />;
+  if (contractForm.opened || contracts) return <CoachContracts screen={contracts} show={showContracts} />;
   // Giáo án đang soạn cũng vậy. Danh sách giáo án thì cần mạng như các màn khác.
   if (plans.open && (work || !offline)) return (
     <CoachPlans client={plans.client} close={() => setPlans({ ...plans, open: false })}
@@ -230,7 +237,7 @@ export function CoachClients() {
       }} />
   );
   return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)}
-    plans={() => setPlans({ open: true })} packages={() => showPackages({})} add={() => packageForm.open({})} />;
+    plans={() => setPlans({ open: true })} packages={() => showPackages({})} contracts={() => showContracts({})} add={() => packageForm.open({})} />;
 }
 
 const styles = StyleSheet.create({

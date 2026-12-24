@@ -47,7 +47,9 @@ it("bấm thông báo nhận xét ngày, duyệt tuần và công bố đánh gi
   open("/meals?dateKey=2026-12-18");
   open("/journal?dateKey=2026-12-14&section=weekly");
   open("/progress?section=composition");
+  open("/contracts?id=" + "a".repeat(24));
   expect((router.navigate as jest.Mock).mock.calls).toEqual([
     ["/journal?dateKey=2026-12-18"], ["/journal?dateKey=2026-12-14&section=weekly"], ["/progress?section=composition"],
+    ["/contracts?id=" + "a".repeat(24)],
   ]);
 });

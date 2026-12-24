@@ -1,5 +1,5 @@
 import * as contractService from "../services/contract.service.js";
-import { sendContractMail } from "../utils/sendMail.js";
+import { notifyContractSent } from "../services/contractNotice.service.js";
 import { referencesSameDocument } from "../utils/mongooseReference.js";
 import { safeLog } from "../utils/safeLogger.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
@@ -127,19 +127,7 @@ export const sendContract = async (req, res) => {
       { trainerId: req.isAdmin ? null : req.user.id, expectedRevision: req.body.expectedRevision },
     );
 
-    // Gửi email cho khách hàng
-    const clientEmail = contract.clientInfo?.email;
-    if (clientEmail) {
-      const clientUrl = process.env.CLIENT_URL || "https://htcoachingweb.io.vn";
-      const contractLink = `${clientUrl}/contracts/${contract._id}`;
-      await sendContractMail(clientEmail, {
-        clientName: contract.clientInfo.name,
-        trainerName: contract.trainerInfo?.name || "HLV",
-        packageName: contract.packageDetails?.packageName || "",
-        sessions: contract.packageDetails?.sessions || 0,
-        contractLink,
-      });
-    }
+    await notifyContractSent(contract);
 
     res.json({ success: true, data: contract });
   } catch (error) {

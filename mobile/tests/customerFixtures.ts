@@ -80,5 +80,6 @@ export function member(device?: import("../src/device").MobileDevice) {
   jest.spyOn(session.checkins, "capabilities").mockResolvedValue({
     coachMode: false, customerMode: true, canDelete: false, checkinEnabled: false,
   });
+  jest.spyOn(session.contracts, "list").mockResolvedValue([]);
   return { fetchImpl, session, store };
 }

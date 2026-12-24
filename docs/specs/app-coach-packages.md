@@ -1,7 +1,8 @@
 # HLV thêm khách và quản lý gói tập trên app
 
 HLV gửi gói tập của khách mới, xem mọi gói mình phụ trách và sửa thông tin ngay trên app, như trang `/trainer/orders`
-của web. HT Coaching duyệt, hủy và xóa gói trên web như trước. App không có giá, không nhận tiền và không có hợp đồng.
+của web. HT Coaching duyệt, hủy và xóa gói trên web như trước. App không nhận tiền. Giá nằm
+trong [hợp đồng](app-contracts.md), không nằm trong gói tập.
 
 ## Ai dùng được
 

@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Ticket from "lucide-react-native/icons/ticket";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useMember } from "../auth/AuthGate";
+import { ContractList, WaitingContracts } from "../contracts/myContracts";
 import { type, useTheme } from "../theme";
 import { ReadStatus, readable, sessionRead } from "../ui/Catalog";
 import { Page } from "../ui/controls";
@@ -77,14 +78,21 @@ function Empty({ staff }: { staff: boolean }) {
 
 const groups = [["waiting", "Đang chờ xác nhận"], ["active", "Đang dùng"], ["ended", "Đã kết thúc"]] as const;
 
-/** Chỉ xem trạng thái gói. App không có giá, cách mua hay gia hạn (ADR 0004). */
+/** Chỉ xem trạng thái gói và hợp đồng đã nhận. App không có cách mua hay gia hạn (ADR 0004). */
 export function PackageList({ back }: { back: () => void }) {
+  const cache = useQueryClient();
+  const { profile, mode } = useMember();
   const { query, cards, staff } = usePackages();
+  const customer = mode === "customer";
   const lonely = cards && !cards.some(({ group }) => group !== "ended") && (staff || !cards.length);
   return (
-    <Page tab edge refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }}>
+    <Page tab edge refreshing={query.isRefetching} onRefresh={() => {
+      void query.refetch();
+      if (customer) void cache.invalidateQueries({ queryKey: ["contracts", profile.id] });
+    }}>
       <Header title="Gói của tôi" onBack={back} />
       <View style={styles.body}>
+        {customer && <WaitingContracts />}
         <ReadStatus query={query} loading="Đang tải gói của bạn…" errorTitle="Chưa tải được gói" />
         {lonely && <Empty staff={staff} />}
         {groups.map(([group, title]) => {
@@ -98,6 +106,7 @@ export function PackageList({ back }: { back: () => void }) {
             </View>
           );
         })}
+        {customer && <ContractList />}
       </View>
     </Page>
   );

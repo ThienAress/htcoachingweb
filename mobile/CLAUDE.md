@@ -5,7 +5,7 @@ giao việc app phải ghi "đọc `mobile/CLAUDE.md` trước".
 
 ## Hướng sản phẩm
 
-- App là nơi khách và HLV làm việc hằng ngày. Về lâu dài web giữ trang giới thiệu, quản trị, ký hợp đồng và thanh toán.
+- App là nơi khách và HLV làm việc hằng ngày. Về lâu dài web giữ trang giới thiệu, quản trị và thanh toán.
 - Web cho mỗi loại tài khoản thấy gì thì app cho thấy như vậy. Chưa rõ hành vi thì đọc code web trước, sau đó tới spec `docs/specs/app-*.md`.
 - Tính năng đã sang app chỉ được gỡ khỏi web khi chủ dự án yêu cầu. Riêng check-in còn phải qua cổng trong ADR 0004.
 - Một app cho mọi vai trò. Server quyết định vai trò và quyền; app chỉ ẩn hoặc hiện lối vào.

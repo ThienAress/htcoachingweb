@@ -59,6 +59,8 @@ export type RequestOptions = {
   /** `slow`: máy chủ xử lý và cất nhiều bản của ảnh nên cần chờ lâu hơn. */
   photo?: { uri: string; clientKey?: string; scan?: MealScanRequest; slow?: boolean };
   video?: { uri: string; name: string; type: string };
+  /** Yêu cầu kèm ảnh chữ ký hoặc bản PDF nên cần chờ lâu hơn. */
+  slow?: boolean;
   accessToken?: string;
   signal?: AbortSignal;
 };
@@ -100,7 +102,7 @@ export function createClient(config: Config) {
   return async function request<T>(
     path: string,
     schema: ResponseSchema<T>,
-    { method = "GET", body, accessToken, photo, video, signal }: RequestOptions = {},
+    { method = "GET", body, accessToken, photo, video, signal, slow }: RequestOptions = {},
   ): Promise<T> {
     const streaming = "readStream" in schema;
     if (signal?.aborted) throw new ApiError("Đã dừng yêu cầu.");
@@ -142,7 +144,7 @@ export function createClient(config: Config) {
     const abort = () => controller.abort();
     signal?.addEventListener("abort", abort);
     let late = false;
-    const timeout = setTimeout(() => { late = true; abort(); }, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : photo?.slow ? 45_000 : 15_000);
+    const timeout = setTimeout(() => { late = true; abort(); }, video ? 180_000 : streaming ? 90_000 : photo?.scan ? 75_000 : photo?.slow || slow ? 45_000 : 15_000);
     try {
       const transport = streaming && !config.fetchImpl ? (await import("expo/fetch")).fetch : send;
       if (controller.signal.aborted) throw new ApiError("Đã dừng yêu cầu.");
