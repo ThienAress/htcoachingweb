@@ -59,7 +59,7 @@ it.each([trainer, administrator, both])("khởi động và điều hướng đ�
   expect(await screen.findByText("Thiết bị này")).toBeVisible();
   await fireEvent.press(screen.getByLabelText("Quay lại"));
   expect(!!screen.queryByText("Trang quản trị trên web")).toBe(rights.canDelete);
-  expect(!!screen.queryByText("Xóa tài khoản")).toBe(rights.customerMode);
+  expect(!!screen.queryByText("Xóa tài khoản")).toBe(!rights.canDelete);
   if (rights === both) {
     await fireEvent.press(screen.getByText("Chuyển sang Khách"));
     expect(await screen.findByLabelText("Hôm nay")).toBeVisible();

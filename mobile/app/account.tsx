@@ -5,6 +5,7 @@ import Camera from "lucide-react-native/icons/camera";
 import CircleUserRound from "lucide-react-native/icons/circle-user-round";
 import ExternalLink from "lucide-react-native/icons/external-link";
 import LogOut from "lucide-react-native/icons/log-out";
+import Shield from "lucide-react-native/icons/shield";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import UserRound from "lucide-react-native/icons/user-round";
@@ -12,6 +13,7 @@ import UsersRound from "lucide-react-native/icons/users-round";
 import { useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { AvatarEditor } from "../src/account/AvatarEditor";
+import { CoachDeletion } from "../src/account/CoachDeletion";
 import { ContactForm } from "../src/account/ContactForm";
 import { Devices, useDevices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
@@ -20,6 +22,7 @@ import { userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { appleCredentials } from "../src/auth/providers";
 import { useAppleAvailable } from "../src/auth/useAppleAvailable";
+import { privacyProblem, privacyUrl, useOutsideLink } from "../src/links";
 import { useInbox } from "../src/notifications/NotificationBell";
 import { type, useTheme } from "../src/theme";
 import { Avatar } from "../src/ui/Avatar";
@@ -47,6 +50,7 @@ export default function Account() {
   const [view, setView] = useState<"avatar" | "contact" | "packages" | "devices" | "delete">();
   const [message, setMessage] = useState("");
   const sending = useRef(false);
+  const privacy = useOutsideLink();
 
   async function link() {
     if (sending.current) return;
@@ -75,7 +79,9 @@ export default function Account() {
 
   const role = mode === "coach" && profile.role === "user" ? "trainer" : profile.role;
   const name = profile.name.trim() || roleLabels[role];
-  if (view === "delete") return <DeleteAccount onCancel={() => setView(undefined)} />;
+  if (view === "delete") {
+    return profile.role === "user" ? <DeleteAccount onCancel={() => setView(undefined)} /> : <CoachDeletion back={() => setView(undefined)} />;
+  }
   if (view === "packages") return <PackageList back={() => setView(undefined)} />;
   if (view === "avatar") {
     return (
@@ -120,7 +126,7 @@ export default function Account() {
           </View>
         </View>
         {mode === "coach" && <LibraryShortcuts practice={clientsEnabled} />}
-        {message ? <Notice>{message}</Notice> : null}
+        {message || privacy.problem ? <Notice>{message || privacy.problem}</Notice> : null}
         {linked ? <Notice success>Đã liên kết tài khoản Apple.</Notice> : null}
         <Sheet>
           <ListRow title="Thông tin cá nhân" hint="Tên, số điện thoại, địa chỉ" disabled={!!busy}
@@ -134,6 +140,8 @@ export default function Account() {
             <ListRow title="Liên kết tài khoản Apple" divider busy={busy === "link"} disabled={!!busy}
               leading={<CircleUserRound size={24} color={c.secondary} />} onPress={() => { void link(); }} />
           )}
+          <ListRow title="Quyền riêng tư" divider disabled={!!busy} leading={<Shield size={24} color={c.secondary} />}
+            onPress={() => privacy.open(privacyUrl(), privacyProblem)} />
         </Sheet>
         {(switchMode || canDelete) && (
           <Sheet>
@@ -153,7 +161,7 @@ export default function Account() {
         <Sheet>
           <ListRow title="Đăng xuất trên thiết bị này" busy={busy === "logout"} disabled={!!busy} trailing={<View />}
             leading={<LogOut size={24} color={c.text} />} onPress={logout} />
-          {profile.role === "user" && (
+          {(profile.role === "user" || profile.role === "trainer") && (
             <ListRow title="Xóa tài khoản" danger divider disabled={!!busy} trailing={<View />}
               leading={<Trash2 size={24} color={c.danger} />} onPress={() => setView("delete")} />
           )}

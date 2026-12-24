@@ -18,6 +18,7 @@ import viBlog from "./locales/vi/blog.json";
 import viAuth from "./locales/vi/auth.json";
 import viAccount from "./locales/vi/account.json";
 import viCoaching from "./locales/vi/coaching.json";
+import viLegal from "./locales/vi/legal.json";
 
 // English
 import enCommon from "./locales/en/common.json";
@@ -35,6 +36,7 @@ import enBlog from "./locales/en/blog.json";
 import enAuth from "./locales/en/auth.json";
 import enAccount from "./locales/en/account.json";
 import enCoaching from "./locales/en/coaching.json";
+import enLegal from "./locales/en/legal.json";
 
 i18n
   .use(LanguageDetector)
@@ -57,6 +59,7 @@ i18n
         auth: viAuth,
         account: viAccount,
         coaching: viCoaching,
+        legal: viLegal,
       },
       en: {
         common: enCommon,
@@ -74,6 +77,7 @@ i18n
         auth: enAuth,
         account: enAccount,
         coaching: enCoaching,
+        legal: enLegal,
       },
     },
     defaultNS: "common",

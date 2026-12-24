@@ -25,7 +25,7 @@ Hợp đồng chặt trong `packages/contracts/src/assistant.ts`. Danh sách đ�
 
 **Trí nhớ AI** mở từ màn Lịch sử, dùng chung `aiMemory.service.js` và dữ liệu với web theo
 [đặc tả gốc](ai-explicit-memory.md). Mặc định tắt. Chat trên app vốn đã đọc trí nhớ khách bật trên web, nên khách
-xem, tắt và xóa được ngay trong app. Màn hình nói rõ các lựa chọn được gửi cho nhà cung cấp AI. Tắt thì dừng dùng ngay nhưng
+xem, tắt và xóa được ngay trong app. Màn hình nói rõ các lựa chọn được gửi cho DeepSeek và Google Gemini. Tắt thì dừng dùng ngay nhưng
 vẫn giữ lựa chọn, xóa toàn bộ thì bỏ cả lựa chọn và quyền. Mỗi lựa chọn hết hạn sau 180 ngày. **Tải bản sao về máy** viết các lựa chọn đang lưu
 thành tệp chữ tiếng Việt ngay trên máy (web tải tệp JSON), mở bảng chia sẻ rồi xóa tệp tạm. Không có đường API riêng.
 
@@ -34,8 +34,8 @@ một nơi là mất ở cả hai. App luôn hỏi lại và nói rõ không l�
 đang trả lời cũ hơn mười phút được xem là máy chủ đã dừng giữa chừng và không chặn xóa. App coi 404 là đã xóa xong, vì cuộc đó
 đã mất từ web hoặc từ lần gửi trước bị mất phản hồi. Trí nhớ AI không bị xóa theo. Cuộc không nhắn thêm tự xóa sau 30 ngày.
 
-Trước khi gửi, khách đọc thông báo và chủ động đồng ý chia sẻ dữ liệu cho nhà cung cấp AI trong cuộc trò
-chuyện đang mở. Tra cứu bổ sung mặc định tắt. Màn hình hiện chi phí lấy từ server và hạn mức còn lại khi
+Trước khi gửi, khách đọc thông báo nêu tên DeepSeek, Google Gemini và Brave Search, có liên kết tới trang Quyền riêng tư, rồi chủ động đồng ý
+một lần trên máy đó. Tra cứu bổ sung mặc định tắt. Màn hình hiện chi phí lấy từ server và hạn mức còn lại khi
 có sự kiện. Tìm kiếm có thể được hoàn phụ phí nếu lượt đó không cần tra cứu. Khi hết lượt, app hiển thị
 lời giải thích của server. Giữ bản nháp khi bị từ chối trước luồng.
 

@@ -14,7 +14,10 @@ import DeleteAccountSection from "../DeleteAccountSection";
 
 vi.mock("../../../../utils/api", () => ({ default: { get: vi.fn(), delete: vi.fn() } }));
 vi.mock("../../../../context/AuthContext", () => ({ useAuth: vi.fn() }));
-vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
+const address = vi.hoisted(() => ({ search: "" }));
+vi.mock("react-router-dom", () => ({
+  useNavigate: () => vi.fn(), useSearchParams: () => [new URLSearchParams(address.search)],
+}));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: vi.fn(), useMutation: vi.fn(), useQueryClient: () => ({}), queryOptions: options => options,
@@ -64,6 +67,16 @@ describe("mục tự xoá trên trang tài khoản", () => {
     expect(html.includes("Xoá tài khoản")).toBe(role === "user");
     expect(html).toContain("Thiết bị đăng nhập");
     expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it("mở thẳng mục xoá khi tới từ trang hướng dẫn xóa tài khoản", () => {
+    const data = { ...preview, trainerSubscriptions: [], trainerOrders: [], clientOrders: [] };
+    expect(render({ data }, {}, "user", true)).not.toContain("Quyền lợi sẽ mất");
+    address.search = "tab=deletion";
+    const html = render({ data }, {}, "user", true);
+    address.search = "";
+    expect(html).toContain("Quyền lợi sẽ mất");
+    expect(api.delete).not.toHaveBeenCalled();
   });
 
   it("chờ bản xem trước, ẩn dữ liệu cũ khi lỗi và cho thử lại", () => {
