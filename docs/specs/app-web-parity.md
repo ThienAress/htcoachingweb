@@ -12,11 +12,12 @@ Khi làm xong một dòng thì sửa trạng thái tại đây. Cách làm theo 
 | HT Assistant: tải Trí nhớ AI (`GET /api/ai/memory/export`) | Nút tải bản sao, máy tự viết tệp chữ rồi mở bảng chia sẻ | Đã có |
 | Tài khoản: danh sách gói tập, HT Fitness+ và gói HLV kèm hạn dùng | Tài khoản, Gói của tôi: chỉ hiện trạng thái và hạn dùng, không có giá hay cách mua | Đã có |
 | HLV tải video mẫu cho bài tập trực tuyến (`POST /api/coaching/trainer/upload-demo`) | Quay hoặc chọn video trong máy, hoặc dán liên kết | Đã có |
+| HLV thêm khách, xem và sửa gói tập (`/trainer/orders`) | Khách của tôi, Thêm khách và Gói tập, xem [chi tiết](app-coach-packages.md) | Đã có |
 | HT Assistant: tách nhánh cuộc trò chuyện | Không có | Ưu tiên thấp |
 
 ## Cần chủ dự án quyết trước khi web chỉ còn trang giới thiệu
 
-- HLV quản lý đơn của khách (`/trainer/orders`) và hợp đồng (HLV soạn, khách xem, ký, tải) hiện chỉ có trên web.
+- Hợp đồng (HLV soạn, khách xem, ký, tải) hiện chỉ có trên web.
 - Khách F1 do quản trị viên tạo trên web chưa gắn HLV nào (`assignedTrainerId: null`) nên không hiện trong app.
 
 ## Ở lại web

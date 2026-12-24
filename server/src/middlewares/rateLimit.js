@@ -121,6 +121,10 @@ export const v1WriteLimiter = createV1UserLimiter(
   50, v1WindowMs, "Bạn đã gửi nhiều thay đổi. Vui lòng thử lại sau 15 phút.",
 );
 
+export const orderMutationLimiter = createV1UserLimiter(
+  30, 60 * 60 * 1000, "Bạn đã thêm hoặc sửa gói tập nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
 export const deletionPreviewLimiter = createV1UserLimiter(
   20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
 );

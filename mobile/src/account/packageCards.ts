@@ -12,22 +12,33 @@ const dayOf = (at: string) => vietnamDateKey(new Date(at));
 const onDay = (text: string, at: string | null) => at ? text + " ngày " + displayDay(dayOf(at)) : text;
 const daysTo = (at: string, today: string) => Math.max(0, Math.round((Date.parse(dayOf(at)) - Date.parse(today)) / 86_400_000));
 
+type Training = Pick<TrainingPackage, "state" | "sessions" | "totalSessions" | "endAt">;
+
+/** Gói đã kết thúc: tập đủ, đã hủy hoặc kết thúc, kèm ngày khi có. */
+export const packageEnd = ({ state, sessions, endAt }: Training) =>
+  onDay(state === "cancelled" ? "Đã hủy" : sessions === 0 ? "Tập đủ" : "Kết thúc", endAt);
+
+/** Phần đã tập, chỉ có khi gói ghi đủ tổng số buổi. */
+export function usedSessions({ sessions, totalSessions }: Pick<Training, "sessions" | "totalSessions">) {
+  if (!totalSessions || sessions === null || sessions > totalSessions) return undefined;
+  const done = totalSessions - sessions;
+  return { percent: Math.round(done / totalSessions * 100), label: "Đã tập " + done + " trong " + totalSessions + " buổi" };
+}
+
 function trainingCard(item: TrainingPackage): PackageCard {
-  const { id, name: title, coachName, state, sessions, totalSessions, createdAt, endAt } = item;
+  const { id, name: title, coachName, state, sessions, createdAt } = item;
   const coach = coachName ? "HLV " + coachName : "";
   if (state === "pending") return {
     id, group: "waiting", title, hint: onDay("Đăng ký", createdAt), brief: "chờ xác nhận", tag: { label: "Chờ xác nhận", tone: "fail" },
   };
   if (state !== "active") {
-    const end = onDay(state === "cancelled" ? "Đã hủy" : sessions === 0 ? "Tập đủ" : "Kết thúc", endAt);
+    const end = packageEnd(item);
     return { id, group: "ended", title, hint: coach ? coach + ", " + end.toLowerCase() : end };
   }
-  const done = totalSessions && sessions !== null && sessions <= totalSessions ? totalSessions - sessions : undefined;
   return {
     id, group: "active", title, hint: coach, brief: sessions === null ? "đang dùng" : "còn " + sessions + " buổi",
     tag: { label: sessions === null ? "Đang dùng" : "Còn " + sessions + " buổi", tone: "pass" },
-    used: done === undefined ? undefined
-      : { percent: Math.round(done / totalSessions! * 100), label: "Đã tập " + done + " trong " + totalSessions + " buổi" },
+    used: usedSessions(item),
   };
 }
 

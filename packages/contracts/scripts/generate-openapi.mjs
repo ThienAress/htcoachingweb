@@ -531,6 +531,15 @@ paths["/coach-online-workouts/{clientId}/{dateKey}/comments"] = {
   post: operation("coach_online_workout.comment", bearer, "commentResponse", "coachMealCommentRequest", contracts.coachOnlineWorkoutParams),
 };
 paths["/coach-online-workouts/{clientId}/{dateKey}/comments"].post.responses[201] = { description: "Đã tạo", content: content("commentResponse") };
+paths["/coach-packages"] = {
+  get: operation("coach_package.list", bearer, "coachPackagesResponse"),
+  post: operation("coach_package.create", bearer, "coachPackageResponse", "coachPackageRequest"),
+};
+paths["/coach-packages"].post.responses[201] = { description: "Đã tạo", content: content("coachPackageResponse") };
+paths["/coach-packages/{id}"] = {
+  get: operation("coach_package.read", bearer, "coachPackageResponse", null, contracts.workoutParams),
+  put: operation("coach_package.update", bearer, "coachPackageResponse", "coachPackageEditRequest", contracts.workoutParams),
+};
 paths["/coach-demo-videos"] = {
   post: operation("coach_demo_video.create", bearer, "coachDemoVideoResponse"),
 };

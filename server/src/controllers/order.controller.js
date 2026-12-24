@@ -4,10 +4,6 @@ import { sendMail } from "../utils/sendMail.js";
 import Checkin from "../models/Checkin.js";
 import Contract from "../models/Contract.js";
 import AuditLog from "../models/AuditLog.js";
-import User from "../models/User.js";
-import TrainerSubscription from "../models/TrainerSubscription.js";
-import TrainerTransferLock from "../models/TrainerTransferLock.js";
-import { getMaxClientsByPlan } from "../services/trainerPlanCatalog.service.js";
 import jwt from "jsonwebtoken";
 import { listCheckinOrders } from "../services/checkinQueries.service.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
@@ -27,93 +23,9 @@ import {
   SERVICE_ACCESS_TIERS,
   createServiceEntitlementSnapshot,
 } from "../constants/serviceAccessPolicies.js";
-import { resolveDefaultAdminTrainer } from "../services/defaultAdminTrainer.service.js";
 import { resolveOrderCoach } from "../services/effectiveCoach.service.js";
+import { acquireTrainerCapacity, orderError, reserveOrderClient } from "../services/orderClient.service.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
-
-const orderError = (status, code, message, data = null) =>
-  Object.assign(new Error(message), {
-    status,
-    code,
-    ...(data ? { data } : {}),
-  });
-
-const acquireTrainerCapacity = async ({ trainerId, clientId, session }) => {
-  if (!mongoose.isValidObjectId(trainerId) || !mongoose.isValidObjectId(clientId)) {
-    throw orderError(
-      400,
-      "INVALID_TRAINER_ASSIGNMENT",
-      "Khách hàng hoặc HLV không hợp lệ",
-    );
-  }
-  await TrainerTransferLock.findOneAndUpdate(
-    { _id: trainerId },
-    { $inc: { revision: 1 } },
-    {
-      upsert: true,
-      returnDocument: "after",
-      setDefaultsOnInsert: true,
-      session,
-    },
-  );
-  const now = new Date();
-  const trainer = await User.findById(trainerId)
-    .select("role")
-    .session(session)
-    .lean();
-  if (trainer?.role === "admin") {
-    const defaultTrainer = await resolveDefaultAdminTrainer({ session });
-    if (String(defaultTrainer._id) === String(trainerId)) return;
-  }
-  const subscription = await TrainerSubscription.findOne({
-    userId: trainerId,
-    status: "active",
-    isActive: true,
-    endDate: { $gt: now },
-  })
-    .select("planCode planTitle")
-    .session(session)
-    .lean();
-  if (!trainer || (trainer.role !== "trainer" && !subscription)) {
-    throw orderError(
-      409,
-      "TARGET_TRAINER_INACTIVE",
-      "HLV được chọn không có quyền hoạt động",
-    );
-  }
-  const maxClients = getMaxClientsByPlan(
-    subscription?.planCode || subscription?.planTitle || "free",
-  );
-  if (maxClients < 1) {
-    throw orderError(
-      409,
-      "TARGET_TRAINER_PLAN_INVALID",
-      "Không xác định được giới hạn gói của HLV được chọn",
-    );
-  }
-  const existingClientIds = await Order.distinct("userId", {
-    trainerId,
-    userId: { $ne: null },
-    status: { $in: ["pending", "approved"] },
-    sessions: { $gt: 0 },
-  }).session(session);
-  const alreadyManaged = existingClientIds.some(
-    (existingClientId) => String(existingClientId) === String(clientId),
-  );
-  if (!alreadyManaged && existingClientIds.length >= maxClients) {
-    const planTitle = subscription?.planTitle || "Miễn phí";
-    throw orderError(
-      403,
-      "TRAINER_CAPACITY_EXCEEDED",
-      `Gói "${planTitle}" chỉ cho phép quản lý tối đa ${maxClients} học viên. Hiện tại đã có ${existingClientIds.length} học viên.`,
-      {
-        currentClients: existingClientIds.length,
-        maxClients,
-        planTitle,
-      },
-    );
-  }
-};
 
 const syncOrderDailyJournalRetention = async ({
   clientId,
@@ -173,21 +85,7 @@ export const createOrder = async (req, res) => {
         session,
       });
 
-      let user = await User.findOne({ email: normalizedEmail }).session(session);
-      if (!user) {
-        [user] = await User.create(
-          [{ name, email: normalizedEmail, role: "user" }],
-          { session },
-        );
-      }
-
-      if (trainerId) {
-        await acquireTrainerCapacity({
-          trainerId,
-          clientId: user._id,
-          session,
-        });
-      }
+      const user = await reserveOrderClient({ name, email: normalizedEmail, trainerId, session });
 
       [order] = await Order.create(
         [{
