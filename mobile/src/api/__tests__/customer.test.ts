@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { inbox, item, member, preferences, preview, today, training } from "../../../tests/customerFixtures";
+import { inbox, item, member, packages, preferences, preview, today, training } from "../../../tests/customerFixtures";
 import { ok, pending, profile, settings, tokens } from "../../../tests/fixtures";
 import type { Session } from "../../auth/session";
 import { ApiError } from "../client";
@@ -15,6 +15,7 @@ const actions: [string, string, (s: Session) => Promise<unknown>, object, object
   ["GET", "/today/2026-12-18", s => s.customer.today(today.dateKey), today],
   ["GET", "/today/prompt-eligibility", s => s.customer.promptEligibility(), prompt],
   ["GET", "/me/training?limit=100", s => s.customer.training(), training],
+  ["GET", "/me/packages", s => s.customer.packages(), packages],
   ["GET", "/notifications?status=unread&page=2&limit=20", s => s.customer.notifications("unread", 2), inbox],
   ["POST", "/notifications/" + item.id + "/read", s => s.customer.read(item.id), { ...item, readAt: item.createdAt }],
   ["POST", "/notifications/read-all", s => s.customer.readAll(), { updated: 1 }],

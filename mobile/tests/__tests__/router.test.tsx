@@ -8,6 +8,11 @@ import { inbox, today, training } from "../customerFixtures";
 const mockMealDay = jest.fn(async () => jest.requireActual("../mealFixtures").emptyDay);
 const mockCapabilities = jest.fn(async () => jest.requireActual("../coachFixtures").customer);
 jest.mock("../../src/api/checkins", () => ({ createCheckinsApi: () => ({ capabilities: mockCapabilities }) }));
+const mockPackages = jest.fn(async () => ({ training: [], fitness: [], coach: [] }));
+jest.mock("../../src/api/customer", () => {
+  const { createCustomerApi } = jest.requireActual("../../src/api/customer");
+  return { createCustomerApi: (request: never) => ({ ...createCustomerApi(request), packages: mockPackages }) };
+});
 jest.mock("../../src/api/meals", () => ({ createMealsApi: () => ({ day: mockMealDay }) }));
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
@@ -91,6 +96,7 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
     expect(send).toHaveBeenCalledTimes(4);
     expect(mockCapabilities).toHaveBeenCalledTimes(1);
+    expect(mockPackages).toHaveBeenCalledTimes(1);
     expect(reads).toHaveBeenCalledTimes(3);
     expect(transport).toHaveBeenCalledTimes(7);
   } finally {

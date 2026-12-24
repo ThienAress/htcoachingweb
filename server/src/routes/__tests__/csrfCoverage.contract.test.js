@@ -303,6 +303,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["post", "/ai-messages", "bearer"],
       ["post", "/check-ins", "bearer"],
       ["post", "/coach-body-assessments/:clientId/:weekStartDateKey/publish", "bearer"],
+      ["post", "/coach-demo-videos", "bearer"],
       ["post", "/coach-habits", "bearer"],
       ["post", "/coach-habits/:id/archive", "bearer"],
       ["post", "/coach-meals/:journalId/comments", "bearer"],

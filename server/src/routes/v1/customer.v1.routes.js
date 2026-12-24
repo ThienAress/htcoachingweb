@@ -2,7 +2,7 @@ import {
   notificationParams, notificationPreferencesRequest, notificationQuery, todayParams, trainingQuery,
 } from "@htcoaching/contracts";
 import {
-  getPreferences, getPrompt, getToday, getTraining, listNotifications,
+  getPackages, getPreferences, getPrompt, getToday, getTraining, listNotifications,
   readAllNotifications, readNotification, updatePreferences,
 } from "../../controllers/v1/customer.v1.controller.js";
 import {
@@ -31,6 +31,11 @@ export const registerCustomerRoutes = router => {
     method: "get", path: "/me/training", auth: "bearer",
     operation: "checkin.me", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
     validate: validateV1({ query: trainingQuery }), handler: getTraining,
+  });
+  defineRoute(router, {
+    method: "get", path: "/me/packages", auth: "bearer",
+    operation: "package.me", limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1(), handler: getPackages,
   });
   defineRoute(router, {
     method: "get", path: "/notifications", auth: "bearer", operation: "notification.list",

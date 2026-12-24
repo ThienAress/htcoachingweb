@@ -1,12 +1,12 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 183 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 196 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
 | --- | ---: | --- |
 | Xác thực, quản lý phiên, hồ sơ và ảnh đại diện | 13 | `Session`, `/auth`, `GET /me`, `GET` và `PATCH /me/profile`, `PUT /me/avatar`. [`POST /auth/browser`](app-browser-login-staging.md) chỉ mở trên staging |
-| [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md) | 10 | `Session.customer`, `Session.reauthenticate`, `Session.deleteAccount` |
+| [Hôm nay, tập luyện, thông báo và tự xoá](app-customer-data-and-self-deletion.md) | 11 | `Session.customer`, `Session.reauthenticate`, `Session.deleteAccount` |
 | [Bữa ăn, nhận xét, ảnh riêng tư và thiết bị nhận thông báo đẩy](app-meals-photos-push.md) | 15 | `Session.meals` và `MobileDevice` |
 | [Hạn mức và phân tích ảnh món ăn](app-meal-scan.md) | 2 | `Session.mealScans` gọi `quota`, `analyze` |
 | [Nhật ký ngày và mục tiêu](app-journal-progress.md) | 6 | `Session.journal` gọi `day`, `save`, `submit`, `correct`, `timeline`, `target` |
@@ -23,7 +23,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [HLV soạn và đánh giá giáo án](app-coach-workout-plans.md) | 9 | `Session.coachPlans` mở từ Khách của tôi và hồ sơ khách |
 | [HLV đặt mục tiêu và giao thói quen](app-coach-goals.md) | 6 | `Session.coachGoals` mở từ mục Nhật ký và Thói quen của hồ sơ khách |
 | [HLV nhập số đo cơ thể](app-coach-body-assessments.md) | 3 | `Session.coachAssessments` mở từ Tiến trình của hồ sơ khách |
-| [HLV soạn bài tập trực tuyến](app-coach-online-workouts.md) | 6 | `Session.coachOnline` mở từ Giáo án của hồ sơ khách |
+| [HLV soạn bài tập trực tuyến](app-coach-online-workouts.md) | 7 | `Session.coachOnline` mở từ Giáo án của hồ sơ khách |
 | [Khách F1](app-f1-customers.md) | 23 | `Session.f1Customers` mở từ Khách của tôi khi gói của HLV có khu F1 |
 | [Khách tập trực tuyến](app-online-workouts.md) | 5 | `Session.onlineWorkouts` mở từ Tập luyện |
 | [Đánh giá bản thân](app-self-assessments.md) | 4 | `Session.selfAssessments` mở từ Hôm nay và Tập luyện |

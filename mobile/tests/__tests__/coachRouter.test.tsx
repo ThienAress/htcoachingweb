@@ -182,8 +182,8 @@ it("sang tab khác hoặc khóa máy giữa chừng, quay lại vẫn còn buổ
   expect(screen.queryByLabelText("Ghi chú")).toBeNull();
   await become("active");
   expect(await screen.findByLabelText("Ghi chú")).toHaveDisplayValue("Mang dây kháng lực");
-  spy.mockRestore();
   await testRouter.navigate("/account");
   await fireEvent.press(await screen.findByText("Đăng xuất trên thiết bị này"));
   expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
+  spy.mockRestore();
 });

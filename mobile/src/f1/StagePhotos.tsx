@@ -18,6 +18,7 @@ import { Action, Notice, Page } from "../ui/controls";
 import { amount } from "../ui/Nutrition";
 import { QueryContent } from "../ui/QueryContent";
 import { BottomSheet, Header, Sheet } from "../ui/Surfaces";
+import { sheetClosed } from "../ui/systemPicker";
 import { Text } from "../ui/Text";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { useF1Read } from "./queries";
@@ -48,6 +49,7 @@ export function StagePhotos({ id, stage, close }: { id: string; stage: number; c
   const change = useMutation({
     networkMode: "always", onSettled,
     mutationFn: async ({ view, source }: { view: F1StagePhotoView; source: "camera" | "library" }) => {
+      await sheetClosed();
       const uri = await pickPhoto(source);
       if (!uri) return undefined;
       try {

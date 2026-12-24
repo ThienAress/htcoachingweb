@@ -21,6 +21,7 @@ Tên ở cột DTO là schema cho toàn bộ phản hồi thành công trong
 | GET | `/today/:dateKey` | Bearer | `todayDashboardReadLimiter` | `getTodayDashboard` | `todayResponse` |
 | GET | `/today/prompt-eligibility` | Bearer | `todayDashboardReadLimiter` | `getTodayProgressPromptEligibility` | `promptEligibilityResponse` |
 | GET | `/me/training` | Bearer | `apiLimiter` | `getCustomerTraining` dùng chung với `GET /api/check-ins/me` | `trainingResponse` |
+| GET | `/me/packages` | Bearer | `v1IpLimiter`, `v1ReadLimiter` | `getMyPackages` đọc `Order`, `FitnessSubscription`, `TrainerSubscription` của chính tài khoản | `packagesResponse` |
 | GET | `/notifications` | Bearer | — | `listInAppNotifications` | `notificationsResponse` |
 | POST | `/notifications/:notificationId/read` | Bearer | `notificationMutationLimiter` | `markNotificationRead` | `notificationReadResponse` |
 | POST | `/notifications/read-all` | Bearer | `notificationMutationLimiter` | `markAllNotificationsRead` | `notificationsReadAllResponse` |
@@ -67,7 +68,9 @@ Dữ liệu phản hồi được chiếu theo danh sách trường công khai r
 ## Mục Tài khoản và ảnh đại diện
 
 Tài khoản chỉ chứa phần cài đặt: ảnh đại diện, thông báo, thiết bị đăng nhập, liên kết Apple, đổi khu vực,
-đăng xuất và xoá tài khoản. Số buổi còn lại của gói nằm ở **Tập luyện**. HLV xem số check-in ở **Check-in**.
+đăng xuất và xoá tài khoản. Ngoài ra có một dòng **Gói của tôi**, cùng nguồn với tab Đơn hàng trên web: gói đang chờ, đang dùng và
+đã kết thúc. Khách thấy gói tập và HT Fitness+, khu HLV chỉ thấy gói HLV. Server không trả giá, mã giao dịch hay thông tin liên hệ, app
+không có cách mua hoặc gia hạn (ADR 0004). Gói quá hạn mà lịch dọn chưa chạy vẫn báo hết hạn. Số ngày còn lại tính theo ngày Việt Nam. Số buổi còn lại của gói nằm ở **Tập luyện**. HLV xem số check-in ở **Check-in**.
 Lối vào thư viện bài tập và công thức của HLV vẫn ở đây vì chế độ HLV chưa có tab khác cho hai mục này.
 
 Chạm ảnh đại diện để chọn từ thư viện hoặc chụp mới. Mọi vai trò đổi được ảnh của chính mình.

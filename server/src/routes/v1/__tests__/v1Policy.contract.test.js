@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { protect } from "../../../middlewares/auth.middleware.js";
 import { checkV1Credentials, protectBearer, protectCookieOrBearer } from "../../../middlewares/bearerAuth.js";
+import { coachingFeedbackUploadLimiter } from "../../../middlewares/coachingUpload.js";
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { avatarUploadLimiter, pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
@@ -55,6 +56,7 @@ const expected = {
   "POST /coach-workout-plans/:id/duplicate": "bearer",
   "GET /coach-workout-plans/:id/comments": "bearer",
   "POST /coach-workout-plans/:id/comments": "bearer",
+  "POST /coach-demo-videos": "bearer",
   "GET /coach-online-workouts": "bearer",
   "GET /coach-online-workouts/:clientId/:dateKey": "bearer",
   "PUT /coach-online-workouts/:clientId/:dateKey": "bearer",
@@ -208,6 +210,7 @@ const expected = {
   "GET /today/prompt-eligibility": "bearer",
   "GET /today/:dateKey": "bearer",
   "GET /me/training": "bearer",
+  "GET /me/packages": "bearer",
   "GET /notifications": "bearer",
   "POST /notifications/:notificationId/read": "bearer",
   "POST /notifications/read-all": "bearer",
@@ -378,7 +381,11 @@ describe("chính sách route v1", () => {
         expect(handlers).toContain(coachingCommentMutationLimiter);
       }
       if (route.path.startsWith("/today/")) expect(handlers).toContain(todayDashboardReadLimiter);
-      if (route.path === "/me/training") expect(handlers).toContain(v1IpLimiter);
+      if (["/me/training", "/me/packages"].includes(route.path)) expect(handlers).toContain(v1IpLimiter);
+      if (route.path === "/coach-demo-videos") {
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        expect(handlers.indexOf(coachingFeedbackUploadLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
+      }
       if (route.path.startsWith("/notifications") && method !== "GET") {
         expect(handlers).toContain(notificationMutationLimiter);
       }

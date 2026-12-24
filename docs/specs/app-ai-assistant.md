@@ -26,7 +26,8 @@ Hợp đồng chặt trong `packages/contracts/src/assistant.ts`. Danh sách đ�
 **Trí nhớ AI** mở từ màn Lịch sử, dùng chung `aiMemory.service.js` và dữ liệu với web theo
 [đặc tả gốc](ai-explicit-memory.md). Mặc định tắt. Chat trên app vốn đã đọc trí nhớ khách bật trên web, nên khách
 xem, tắt và xóa được ngay trong app. Màn hình nói rõ các lựa chọn được gửi cho nhà cung cấp AI. Tắt thì dừng dùng ngay nhưng
-vẫn giữ lựa chọn, xóa toàn bộ thì bỏ cả lựa chọn và quyền. Mỗi lựa chọn hết hạn sau 180 ngày. App chưa có nút xuất tệp như web.
+vẫn giữ lựa chọn, xóa toàn bộ thì bỏ cả lựa chọn và quyền. Mỗi lựa chọn hết hạn sau 180 ngày. **Tải bản sao về máy** viết các lựa chọn đang lưu
+thành tệp chữ tiếng Việt ngay trên máy (web tải tệp JSON), mở bảng chia sẻ rồi xóa tệp tạm. Không có đường API riêng.
 
 **Xóa cuộc trò chuyện** nằm ở màn Lịch sử, dùng chung `removeOwnedConversation` và `clearOwnedConversations` với web, nên xóa ở
 một nơi là mất ở cả hai. App luôn hỏi lại và nói rõ không lấy lại được. Trợ lý đang trả lời thì server trả 409 `AI_CHAT_BUSY`. Dấu

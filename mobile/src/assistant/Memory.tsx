@@ -1,5 +1,7 @@
 import type { AiMemory, AiMemoryEntry, AiMemoryKind, AiMemoryValue } from "@htcoaching/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Share from "lucide-react-native/icons/share";
+import Trash from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../api/client";
@@ -12,6 +14,7 @@ import { Chip, Toggle } from "../ui/Inputs";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
+import { shareMemory } from "./memoryCopy";
 
 type Field = { kind: AiMemoryKind; title: string; options: readonly (readonly [AiMemoryValue, string])[] };
 const field = <K extends AiMemoryKind>(
@@ -50,6 +53,17 @@ export function Memory({ back }: { back: () => void }) {
     },
     onError: error => {
       if (error instanceof ApiError && error.status === 409) void client.invalidateQueries({ queryKey });
+    },
+  });
+  const copy = useMutation({
+    networkMode: "always", retry: false,
+    mutationFn: async ({ enabled, entries }: AiMemory) => {
+      const choices = fields.flatMap(({ kind, title, options }) => {
+        const entry = entries.find(item => item.kind === kind);
+        const value = options.find(([key]) => key === entry?.value)?.[1];
+        return entry && value ? [{ title, value, expiresAt: entry.expiresAt }] : [];
+      });
+      if (!(await shareMemory(enabled, choices))) throw new ApiError("Máy này chưa hỗ trợ lưu tệp.");
     },
   });
   const { data } = query;
@@ -106,7 +120,13 @@ export function Memory({ back }: { back: () => void }) {
           </Sheet>
           <Text style={[type.small, { color: c.secondary }]}>Mỗi lựa chọn được giữ 180 ngày rồi tự xóa. Chọn lại thì tính lại từ đầu.</Text>
           {(data.enabled || data.entries.length > 0) && (
-            <Action label="Xóa toàn bộ trí nhớ" tone="danger" disabled={blocked} onPress={() => { save.reset(); setAsking(true); }} />
+            <View style={{ gap: 12 }}>
+              {copy.error && <Notice>{userMessage(copy.error, "Chưa tạo được bản sao. Hãy kiểm tra bộ nhớ máy rồi thử lại.")}</Notice>}
+              <Action label="Tải bản sao về máy" busy={copy.isPending} disabled={save.isPending} style={{ backgroundColor: c.surface }}
+                icon={<Share size={20} color={save.isPending ? c.secondary : c.text} />} onPress={() => copy.mutate(data)} />
+              <Action label="Xóa toàn bộ trí nhớ" tone="danger" disabled={blocked} icon={<Trash size={20} color={blocked ? c.secondary : c.danger} />}
+                onPress={() => { save.reset(); setAsking(true); }} />
+            </View>
           )}
         </>
       )}

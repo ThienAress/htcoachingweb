@@ -19,6 +19,7 @@ const avatar = "https://media.invalid/me.jpg";
 async function open() {
   const { session, fetchImpl } = member();
   const training = jest.spyOn(session.customer, "training");
+  jest.spyOn(session.customer, "packages").mockResolvedValue({ training: [], fitness: [], coach: [] });
   jest.spyOn(session.customer, "notifications").mockResolvedValue({
     items: [], unreadCount: 1, pagination: { page: 1, limit: 20, total: 1 },
   });

@@ -1,6 +1,5 @@
-import { onlineVideoUrl } from "@htcoaching/contracts";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Linking, Modal, Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { ConfirmBox } from "../nutrition/ConfirmBox";
 import { size, type } from "../theme";
 import { useCatalog } from "../ui/CatalogAccess";
@@ -9,35 +8,16 @@ import { Chip, Input } from "../ui/Inputs";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { useReducedMotion } from "../ui/useAccessibility";
-import { useOffline } from "../ui/useOffline";
 import { EntryExercise, ExercisePicker, type PickedExercise } from "../workouts/EntryExercise";
 import { muscleLabel } from "../workouts/labels";
-import { TimeWarning } from "../workouts/TimeWarning";
 import { EntryCounter } from "../workouts/WorkoutEntryEditor";
+import { DemoVideoField, DemoVideoSheet, wrongLink } from "./DemoVideo";
 import { useKept } from "./formWork";
 import type { OnlineExercise } from "./onlineWork";
+import { useDemoVideo, type VideoSlot } from "./useDemoVideo";
 
 const rests = ["30s", "60s", "90s", "120s"];
-const wrongLink = (value: string) => !onlineVideoUrl.safeParse(value).success;
-
-function VideoLink({ label, value, change }: { label: string; value: string; change: (value: string) => void }) {
-  const offline = useOffline();
-  const [failed, setFailed] = useState(false);
-  const link = value.trim();
-  const wrong = wrongLink(link);
-  return (
-    <View style={{ gap: 4 }}>
-      <Input label={label} value={value} maxLength={2048} placeholder="Dán link YouTube" keyboardType="url" autoCapitalize="none"
-        autoCorrect={false} onChangeText={text => { setFailed(false); change(text); }} />
-      {wrong && <TimeWarning>Link cần bắt đầu bằng https:// và không có dấu cách.</TimeWarning>}
-      {failed && <TimeWarning>Không mở được link này. Bạn kiểm tra lại giúp nhé.</TimeWarning>}
-      {!wrong && /^http/i.test(link) && (
-        <Action small tone="link" label="Xem thử" accessibilityLabel={"Xem thử " + label.toLowerCase()} disabled={offline}
-          style={{ alignSelf: "flex-start" }} onPress={() => { Linking.openURL(link).catch(() => setFailed(true)); }} />
-      )}
-    </View>
-  );
-}
+const videos = [["videoUrl", "Video mẫu 1"], ["videoUrl2", "Video mẫu 2"]] as const;
 
 type Props = { initial: OnlineExercise; added: boolean; onSave: (exercise: OnlineExercise) => void; onClose: () => void };
 
@@ -54,11 +34,14 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
   const [step, setStep] = useState<"pick" | "discard">();
   const [changed, setChanged] = useKept("changed", false);
   const saved = useRef(false);
+  const [source, setSource] = useState<VideoSlot>();
+  const upload = useDemoVideo((slot, url) => change({ [slot]: url }));
   const compact = Math.min(width, size.content) / fontScale < 370;
   const sets = Number(draft.sets);
   const wrongSets = !/^\d+$/.test(draft.sets.trim()) || sets < 1 || sets > 20;
   const wrong = !draft.name.trim() ? "Cần có tên bài tập để lưu." : wrongSets ? "Số hiệp cần là số từ 1 đến 20."
-    : [draft.videoUrl, draft.videoUrl2].some(value => wrongLink(value.trim())) ? "Hãy sửa link video đang báo sai." : undefined;
+    : [draft.videoUrl, draft.videoUrl2].some(value => wrongLink(value.trim())) ? "Hãy sửa link video đang báo sai."
+    : upload.working ? "Đợi tải xong video mẫu để lưu." : undefined;
 
   function change(part: Partial<typeof draft>) {
     setChanged(true);
@@ -66,8 +49,12 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
   }
   function close() {
     if (step) setStep(undefined);
-    else if (changed) setStep("discard");
-    else onClose();
+    else if (changed || upload.working) setStep("discard");
+    else leave();
+  }
+  function leave() {
+    upload.leave();
+    onClose();
   }
   async function pick({ id, name, muscleGroup, imageUrl }: PickedExercise) {
     const before = draft.videoUrl;
@@ -87,6 +74,7 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
   function save() {
     if (saved.current || wrong) return;
     saved.current = true;
+    upload.leave();
     onSave({
       ...draft, sets, name: draft.name.trim(), reps: draft.reps.trim(), rest: draft.rest.trim(),
       videoUrl: draft.videoUrl.trim(), videoUrl2: draft.videoUrl2.trim(),
@@ -101,7 +89,7 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
           {step === "discard" ? (
             <Sheet one flat>
               <ConfirmBox text="Bỏ thay đổi của bài tập này?" cancel="Tiếp tục sửa" busy={false} onCancel={close}>
-                <Action label="Bỏ thay đổi" tone="danger" onPress={onClose} />
+                <Action label="Bỏ thay đổi" tone="danger" onPress={leave} />
               </ConfirmBox>
             </Sheet>
           ) : step === "pick" ? <ExercisePicker onSelect={item => { void pick(item); }} /> : (
@@ -124,8 +112,10 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
                     ))}
                   </View>
                 </View>
-                <VideoLink label="Video mẫu 1" value={draft.videoUrl} change={videoUrl => change({ videoUrl })} />
-                <VideoLink label="Video mẫu 2" value={draft.videoUrl2} change={videoUrl2 => change({ videoUrl2 })} />
+                {videos.map(([slot, label]) => (
+                  <DemoVideoField key={slot} slot={slot} label={label} value={draft[slot]} upload={upload} pick={setSource}
+                    change={value => change({ [slot]: value })} />
+                ))}
                 <Text style={type.small}>Không bắt buộc. Khách bấm vào là xem được trước khi tập.</Text>
                 {!!wrong && <Text style={type.small}>{wrong}</Text>}
                 <Action label={added ? "Thêm vào buổi tập" : "Lưu thay đổi"} tone="primary" big disabled={!!wrong} busy={filling} onPress={save} />
@@ -133,6 +123,12 @@ export function OnlineExerciseEditor({ initial, added, onSave, onClose }: Props)
             </>
           )}
         </Page>
+        {source && (
+          <DemoVideoSheet close={() => setSource(undefined)} choose={from => {
+            setSource(undefined);
+            void upload.choose(source, from);
+          }} />
+        )}
       </KeyboardAvoidingView>
     </Modal>
   );
