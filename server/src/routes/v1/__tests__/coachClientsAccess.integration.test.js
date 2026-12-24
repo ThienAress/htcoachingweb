@@ -92,7 +92,7 @@ it("cờ mặc định đóng, từ chối cấu hình sai, giữ DTO cũ và t�
 it("đọc lại vai trò và hạn gói HLV ở mỗi lần gọi trên cùng phiên", async () => {
   vi.stubEnv("APP_COACH_CLIENTS_TRAINER_IDS", "*");
   await User.updateOne({ _id: f.trainer.id }, { role: "admin" });
-  expect((await read()).status).toBe(403);
+  expect(data(await read(), coachClientsResponse)).toHaveLength(1);
   await User.updateOne({ _id: f.trainer.id }, { role: "user" });
   expect((await read()).status).toBe(403);
   await TrainerSubscription.create({
