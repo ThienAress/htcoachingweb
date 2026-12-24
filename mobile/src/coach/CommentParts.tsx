@@ -21,7 +21,7 @@ export function CoachComment({ item, me }: { item: CoachingComment; me: Me }) {
       <Avatar name={item.isMine ? me.name : author} uri={item.isMine ? me.avatar : undefined} size={40} soft={!item.isMine} />
       <Sheet style={styles.bubble}>
         {!item.isMine && <Text style={type.caption}>{author}</Text>}
-        <Text style={[type.body, { color: c.text }]}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
+        <Text style={[type.body, { color: c.text }]}>{item.status === "removed" ? "Nhận xét đã được xóa." : item.body}</Text>
         <Text style={type.small}>{dateTime.format(new Date(item.createdAt))}{item.editedAt ? ", đã sửa" : ""}</Text>
       </Sheet>
     </View>

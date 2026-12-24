@@ -122,7 +122,7 @@ export function Preferences() {
                   reset();
                   setEditing(true);
                 }} />
-              {editing && <Action label="Huỷ" disabled={busy} onPress={reset} />}
+              {editing && <Action label="Hủy" disabled={busy} onPress={reset} />}
             </View>
           </>
         );
