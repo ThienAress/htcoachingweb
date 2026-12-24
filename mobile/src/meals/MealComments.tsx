@@ -136,14 +136,14 @@ function Comments({ targetId, dateKey, weekly = false, workout: plan = false, on
                     {item.isMine ? "Bạn" : item.actorRole === "user" ? "Khách hàng" :
                       item.actorRole === "admin" ? "Quản trị viên" : "Huấn luyện viên"}
                   </Text>}
-                  <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xoá." : item.body}</Text>
+                  <Text style={type.body}>{item.status === "removed" ? "Nhận xét đã được xóa." : item.body}</Text>
                   <Text style={type.small}>
                     {(workout ? hour : dateTime).format(new Date(item.createdAt))}{item.editedAt ? ", đã sửa" : ""}
                   </Text>
                   {thread.canComment && item.isMine && item.editKey && item.status === "visible" && !edit && (
                     <View style={layout.row}>
                       <Action label="Sửa trả lời" disabled={busy} onPress={() => change({ item, remove: false })} />
-                      <Action label="Xoá trả lời" tone="danger" disabled={busy}
+                      <Action label="Xóa trả lời" tone="danger" disabled={busy}
                         onPress={() => change({ item, remove: true })} />
                     </View>
                   )}
@@ -169,15 +169,15 @@ function Comments({ targetId, dateKey, weekly = false, workout: plan = false, on
                         <Send size={20} color={disabled ? c.secondary : c.onPrimary} />
                       </IconButton>
                     )} />
-                ) : edit?.remove ? <Text style={type.body}>Xoá câu trả lời này?</Text> : (
+                ) : edit?.remove ? <Text style={type.body}>Xóa câu trả lời này?</Text> : (
                   <Field label={edit ? "Sửa câu trả lời" : "Trả lời huấn luyện viên"}
                     value={body} maxLength={2000} editable={!busy} multiline onChangeText={setBody} />
                 )}
                 {mutation.error && <Notice>{userMessage(mutation.error)}</Notice>}
-                {(!workout || !!edit) && <Action label={edit?.remove ? "Xác nhận xoá" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
+                {(!workout || !!edit) && <Action label={edit?.remove ? "Xác nhận xóa" : edit ? "Lưu thay đổi" : "Gửi trả lời"}
                   disabled={disabled} busy={mutation.isPending}
                   tone={edit?.remove ? "danger" : "primary"} onPress={send} />}
-                {edit && <Action label="Huỷ" disabled={busy} onPress={() => change()} />}
+                {edit && <Action label="Hủy" disabled={busy} onPress={() => change()} />}
               </>
             )}
           </>

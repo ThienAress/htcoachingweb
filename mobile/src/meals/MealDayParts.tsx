@@ -87,7 +87,7 @@ export function SubmitDay({ confirm, today, eaten, problem, onConfirm, onSubmit 
       </Text>
       {problem ? <Notice>{problem}</Notice> : null}
       <Action label="Xác nhận nộp" tone="primary" disabled={!eaten} onPress={onSubmit} />
-      <Action label="Huỷ" onPress={() => onConfirm(false)} />
+      <Action label="Hủy" onPress={() => onConfirm(false)} />
     </Sheet>
   ) : (
     <Sheet ink style={styles.submit}>

@@ -111,7 +111,7 @@ export function LoginScreen({ session, accountDeleted }: LoginProps) {
             <SvgXml xml={wordmark.replaceAll("#111111", c.white)} width={190} height={31} />
           </View>
           <View style={styles.space} />
-          {accountDeleted && <Notice success>Tài khoản đã được xoá.</Notice>}
+          {accountDeleted && <Notice success>Tài khoản đã được xóa.</Notice>}
           <Text accessibilityRole="header" style={{ fontFamily: font.display, fontSize: headline, lineHeight: headline * 1.3, color: c.white }}>
             Mỗi ngày{"\n"}thêm một đĩa tạ
           </Text>

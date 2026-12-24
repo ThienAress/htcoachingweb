@@ -126,7 +126,7 @@ export const deletionPreviewLimiter = createV1UserLimiter(
 );
 
 export const selfDeletionLimiter = createV1UserLimiter(
-  5, 60 * 60 * 1000, "Bạn đã yêu cầu xoá tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
+  5, 60 * 60 * 1000, "Bạn đã yêu cầu xóa tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
 );
 
 export const pushDeviceMutationLimiter = createV1UserLimiter(

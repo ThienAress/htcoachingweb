@@ -60,7 +60,7 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
     );
     if (link.isFetching || link.isPending) return <Loading label="Đang tải ảnh…" />;
     if (link.error instanceof ApiError && link.error.status === 404) {
-      const gone = <Text style={[type.small, small && styles.center]}>{coachJournalId || source ? "Ảnh không còn khả dụng." : "Ảnh đã bị xoá"}</Text>;
+      const gone = <Text style={[type.small, small && styles.center]}>{coachJournalId || source ? "Ảnh không còn khả dụng." : "Ảnh đã bị xóa"}</Text>;
       return small ? <View style={[styles.tile, styles.state, { backgroundColor: c.muted }]}>{gone}</View> : gone;
     }
     if (small && (link.isError || failed)) return (

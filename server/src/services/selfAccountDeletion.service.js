@@ -29,7 +29,7 @@ const reject = (status, code, message) => {
 
 const checkRole = role => {
   if (role !== "user") {
-    reject(403, "ACCOUNT_DELETION_NOT_SELF_SERVICE", "Vui lòng liên hệ quản trị viên để xoá tài khoản này.");
+    reject(403, "ACCOUNT_DELETION_NOT_SELF_SERVICE", "Vui lòng liên hệ quản trị viên để xóa tài khoản này.");
   }
 };
 
@@ -63,7 +63,7 @@ export const previewAccountDeletion = async ({ user, sessionId }) => {
     deletedGroups: [
       "Hồ sơ cá nhân, liên kết đăng nhập và phiên trên mọi thiết bị",
       "Lịch tập, điểm danh, giáo án, dữ liệu sức khoẻ và dinh dưỡng",
-      "Hồ sơ đánh giá đã liên kết và ảnh, video huấn luyện thuộc diện xoá",
+      "Hồ sơ đánh giá đã liên kết và ảnh, video huấn luyện thuộc diện xóa",
       "Hội thoại, ghi nhớ của trợ lý, thông báo và tuỳ chọn nhận tin",
     ],
     retainedGroups: ACCOUNT_DELETION_RETAINED_COLLECTIONS.map(key => retainedLabels[key]),
@@ -97,7 +97,7 @@ export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses }, 
     beforeDelete: async ({ role, session }) => {
       checkRole(role);
       if (!(await recentLogin(userId, sessionId, session))) {
-        reject(403, "REAUTH_REQUIRED", "Vui lòng đăng nhập lại rồi xác nhận xoá tài khoản trong vòng 10 phút.");
+        reject(403, "REAUTH_REQUIRED", "Vui lòng đăng nhập lại rồi xác nhận xóa tài khoản trong vòng 10 phút.");
       }
       const { walletBalance, packages, fitnessPlus } = await readLosses(userId, session);
       if ((walletBalance > 0 || packages.length || fitnessPlus) && acknowledgedLosses !== true) {

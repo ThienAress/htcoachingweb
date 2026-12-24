@@ -81,7 +81,7 @@ function MealList({ page, filters, filter, setPage, open }: ListProps) {
           {!!summary && (
             <View style={styles.filter}>
               <Text style={[type.label, styles.summary, { color: c.primary }]}>Đang xem {summary}</Text>
-              <Action small label="Xoá bộ lọc" style={{ backgroundColor: c.surface }} onPress={() => filter({})} />
+              <Action small label="Xóa bộ lọc" style={{ backgroundColor: c.surface }} onPress={() => filter({})} />
             </View>
           )}
           <QueryContent query={query} loading="Đang tải bữa ăn khách…">

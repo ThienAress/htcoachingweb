@@ -158,7 +158,7 @@ it("thực đơn, tổng, ảnh chỉ trong bộ nhớ, xem lớn và nhận xé
   expect(await screen.findByText("Đang chờ gửi")).toBeVisible();
 });
 
-it("ngày đã nộp chỉ xem và ảnh đã xoá có thông báo", async () => {
+it("ngày đã nộp chỉ xem và ảnh đã xóa có thông báo", async () => {
   const { show, fetchImpl } = setup();
   fetchImpl.mockImplementation(async (url: string) => {
     if (url.endsWith("/url")) return fail(404, "MEAL_PHOTO_NOT_FOUND");
@@ -167,7 +167,7 @@ it("ngày đã nộp chỉ xem và ảnh đã xoá có thông báo", async () =>
   });
   await show();
   expect(await screen.findByText("Đã nộp dinh dưỡng")).toBeVisible();
-  expect(await screen.findByText("Ảnh đã bị xoá")).toBeVisible();
+  expect(await screen.findByText("Ảnh đã bị xóa")).toBeVisible();
   expect(screen.queryByText("Thêm bữa ăn")).toBeNull();
   expect(screen.queryByLabelText("Sửa Bữa trưa")).toBeNull();
 });
@@ -225,7 +225,7 @@ it("cho phép chọn công thức, lưu và xem bữa từ phản hồi sau khi 
   expect(device.queue.snapshot()).toHaveLength(0);
 });
 
-it("gửi trả lời, sửa rồi xoá lời của mình trong nhật ký ngày", async () => {
+it("gửi trả lời, sửa rồi xóa lời của mình trong nhật ký ngày", async () => {
   const { show, fetchImpl } = setup();
   let mine = { ...comment, actorRole: "user", isMine: true, editKey: "a".repeat(64), id: "b".repeat(24), body: "" };
   const methods: string[] = [];
@@ -245,8 +245,8 @@ it("gửi trả lời, sửa rồi xoá lời của mình trong nhật ký ngày
   await fireEvent.changeText(screen.getByLabelText("Sửa câu trả lời"), "Em cảm ơn.");
   await fireEvent.press(screen.getByText("Lưu thay đổi"));
   expect(await screen.findByText("Em cảm ơn.")).toBeVisible();
-  await fireEvent.press(screen.getByText("Xoá trả lời"));
-  await fireEvent.press(screen.getByText("Xác nhận xoá"));
+  await fireEvent.press(screen.getByText("Xóa trả lời"));
+  await fireEvent.press(screen.getByText("Xác nhận xóa"));
   await waitFor(() => expect(screen.queryByText("Em cảm ơn.")).toBeNull());
   expect(methods).toEqual(["POST", "PATCH", "DELETE"]);
 });

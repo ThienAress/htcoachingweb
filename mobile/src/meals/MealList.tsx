@@ -146,14 +146,14 @@ function LocalMeal({ job, queue, edit, offline }: {
       {!sending && (confirm ? (
         <>
           <Text style={type.small}>{job.kind === "meal"
-            ? "Bỏ bữa này trên máy và huỷ yêu cầu nộp đang chờ của ngày này?"
-            : "Huỷ yêu cầu nộp đang chờ?"}</Text>
+            ? "Bỏ bữa này trên máy và hủy yêu cầu nộp đang chờ của ngày này?"
+            : "Hủy yêu cầu nộp đang chờ?"}</Text>
           <View style={layout.row}>
             <Action label="Giữ lại" onPress={() => setConfirm(false)} />
             <Action label="Xác nhận bỏ" tone="danger" onPress={() => act(true)} />
           </View>
         </>
-      ) : job.kind === "submit" && <Action label="Huỷ nộp" tone="danger"
+      ) : job.kind === "submit" && <Action label="Hủy nộp" tone="danger"
         accessibilityLabel={"Bỏ khỏi hàng đợi " + title} onPress={() => setConfirm(true)} />)}
     </View>
   );
