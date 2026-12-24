@@ -27,6 +27,8 @@ type Work = {
   design?: DesignWork;
   /** Đang xem ảnh tư thế của khách đang mở. */
   photos?: boolean;
+  /** Đang mở báo cáo tổng quát. */
+  summary?: boolean;
   /** Đang xem ảnh của một giai đoạn. */
   stagePhotos?: number;
 };

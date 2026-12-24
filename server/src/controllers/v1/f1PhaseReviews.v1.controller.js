@@ -55,7 +55,7 @@ function formDto(chain, order, review) {
   };
 }
 
-function reviewDto({ stageOrder, phaseKey, measuredAt, actual, evaluation: result, nextPhasePlan, nextOutcome, nextPlanSource, profileConfirmedAt }) {
+export function reviewDto({ stageOrder, phaseKey, measuredAt, actual, evaluation: result, nextPhasePlan, nextOutcome, nextPlanSource, profileConfirmedAt }) {
   const designed = nextPlanSource === "trainer";
   return {
     order: stageOrder, phase: phaseKey, weeks: number(result.stageWeeks) ?? 0, measuredOn: getVietnamDateKey(measuredAt), score: result.total,

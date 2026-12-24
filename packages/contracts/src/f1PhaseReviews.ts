@@ -56,7 +56,7 @@ const form = z.strictObject({
   saved: z.strictObject(saved).nullable(),
 });
 
-const review = z.strictObject({
+export const f1ReviewedStage = z.strictObject({
   order, phase, weeks: z.number().nonnegative(), measuredOn: dateKey, score: z.number().min(0).max(100),
   decision: z.enum(["advance", "extend", "repeat", "coach_review"]),
   parts: z.array(z.strictObject({ key: z.enum(["sessions", "advice", "retest", "ohsa", "body"]), points: number, max: number })),
@@ -78,7 +78,7 @@ export const f1PhaseReviewsResponse = successEnvelope(z.strictObject({
   blocker: z.enum(["prediction", "sources"]).nullable(),
   /** Khách theo cách HLV tự thiết kế, giai đoạn kế tiếp thiết kế trên web. */
   designOnWeb: z.boolean(),
-  reviews: z.array(review).max(20),
+  reviews: z.array(f1ReviewedStage).max(20),
   /** Phiếu của lần đánh giá gần nhất để sửa, và của giai đoạn kế tiếp để nhập mới. */
   edit: form.nullable(), next: form.nullable(),
   /** Mục tiêu cần cập nhật để mở giai đoạn `order`. */
@@ -117,7 +117,7 @@ export const f1StageGoalsRequest = z.strictObject({
 });
 
 export type F1PhaseReviews = z.infer<typeof f1PhaseReviewsResponse>["data"];
-export type F1PhaseReview = z.infer<typeof review>;
+export type F1PhaseReview = z.infer<typeof f1ReviewedStage>;
 export type F1PhaseReviewForm = z.infer<typeof form>;
 export type F1PhaseReviewRequest = z.infer<typeof f1PhaseReviewRequest>;
 export type F1StageGoals = NonNullable<F1PhaseReviews["goals"]>;

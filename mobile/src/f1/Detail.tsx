@@ -15,6 +15,7 @@ import { Header, ListRow, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { WorkoutTag } from "../workouts/WorkoutTag";
 import { openAssessment } from "./assessmentForm";
+import { FactRows } from "./FactRows";
 import { genderLabels, permissions, readiness, stages } from "./labels";
 import { useF1Read } from "./queries";
 import { ReviewSheet } from "./ReviewSheet";
@@ -71,12 +72,7 @@ function Info({ customer }: { customer: F1Customer }) {
   return (
     <View style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>Thông tin liên hệ</Text>
-      {facts.map(([label, value]) => (
-        <View key={label} style={styles.fact}>
-          <Text style={[type.body, { color: c.secondary }]}>{label}</Text>
-          <Text selectable style={[type.label, styles.value, { color: c.text }]}>{value || "Chưa có"}</Text>
-        </View>
-      ))}
+      <FactRows rows={facts.map(([label, value]) => [label, value || "Chưa có"])} />
     </View>
   );
 }
@@ -127,7 +123,7 @@ export function Detail({ id, message, say, close }: Props) {
     active.current = true;
     mutation.mutate(customer);
   }
-  function open(part: { report: true } | { photos: true } | { prediction: true } | { stages: true }) {
+  function open(part: { report: true } | { photos: true } | { prediction: true } | { stages: true } | { summary: true }) {
     say();
     setWork(part);
   }
@@ -188,7 +184,8 @@ export function Detail({ id, message, say, close }: Props) {
                   <View style={{ gap: 12 }}>
                     <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>Hồ sơ đánh giá</Text>
                     <View style={{ borderRadius: 20, backgroundColor: c.muted }}>
-                      <ListRow title="Khảo sát" label="Xem lại khảo sát" busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />
+                      <ListRow title="Báo cáo tổng quát" label="Mở báo cáo tổng quát" disabled={busy} onPress={() => open({ summary: true })} />
+                      <ListRow divider title="Khảo sát" label="Xem lại khảo sát" busy={survey.isPending} disabled={busy} onPress={() => run(survey, customer)} />
                       <ListRow divider title="Ảnh tư thế" label="Mở ảnh tư thế" disabled={busy} onPress={() => open({ photos: true })} />
                       {analysed(stage) && testPermission && !hold && (
                         <ListRow divider title="Đánh giá thể chất" label="Xem lại đánh giá thể chất" busy={assess.isPending} disabled={busy}
@@ -232,6 +229,4 @@ const styles = StyleSheet.create({
   step: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 32 },
   dot: { minWidth: 32, minHeight: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   number: { fontFamily: font.bold, fontSize: 14, lineHeight: 20 },
-  fact: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, justifyContent: "space-between" },
-  value: { flexShrink: 1, textAlign: "right" },
 });

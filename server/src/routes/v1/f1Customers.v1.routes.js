@@ -12,6 +12,7 @@ import { readPhaseReviews, savePhaseReview, saveStageGoals } from "../../control
 import { deletePhoto, listPhotos, readPhoto, savePhoto } from "../../controllers/v1/f1Photos.v1.controller.js";
 import { createPrediction, readPrediction } from "../../controllers/v1/f1Predictions.v1.controller.js";
 import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.controller.js";
+import { readSummary } from "../../controllers/v1/f1Summary.v1.controller.js";
 import {
   readStageDesign, readStageSuggestion, savePlanMode, saveStageDesign,
 } from "../../controllers/v1/f1StageDesigns.v1.controller.js";
@@ -101,6 +102,10 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/assessment", operation: "f1_customer.save_assessment",
     validate: f1Input({ params: workoutParams, body: f1AssessmentRequest }), handler: writeAssessment,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/summary", operation: "f1_customer.summary",
+    validate: f1Input({ params: workoutParams }), handler: readSummary,
   });
   defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/phase-reviews", operation: "f1_customer.phase_reviews",

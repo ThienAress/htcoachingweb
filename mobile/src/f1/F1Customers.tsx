@@ -30,6 +30,7 @@ import { Prediction } from "./Prediction";
 import { Report } from "./Report";
 import { StageGoals } from "./StageGoals";
 import { StagePhotos } from "./StagePhotos";
+import { Summary } from "./Summary";
 import { StageReview } from "./StageReview";
 import { Stages } from "./Stages";
 import { Survey } from "./Survey";
@@ -164,6 +165,7 @@ export function F1Customers({ leave }: { leave: () => void }) {
       say();
     }} />
   );
+  if (work.id && work.summary) return <Summary id={work.id} close={() => setWork({ summary: undefined })} />;
   if (work.id && work.stages) return (
     <Stages id={work.id} message={message} close={() => {
       setWork({ stages: undefined });

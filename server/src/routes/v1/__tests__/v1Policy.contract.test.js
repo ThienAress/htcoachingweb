@@ -85,6 +85,7 @@ const expected = {
   "PUT /f1-customers/:id/stage-photos/:stage/:view": "bearer",
   "GET /f1-customers/:id/stage-photos/:stage/:photo/url": "bearer",
   "POST /f1-customers/:id/stage-photos/:stage/projections": "bearer",
+  "GET /f1-customers/:id/summary": "bearer",
   "GET /f1-customers/:id/stage-design": "bearer",
   "PUT /f1-customers/:id/stage-design": "bearer",
   "GET /f1-customers/:id/stage-design/suggestion": "bearer",
