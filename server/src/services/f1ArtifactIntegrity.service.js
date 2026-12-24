@@ -20,13 +20,25 @@ const sourceFingerprint = ({ sourceDocuments, engineVersion }) => {
     .digest("hex");
 };
 
+// Mã yêu cầu đã dùng cho khách khác thì báo lỗi, không trả bản của khách đó.
+const assertSameCustomer = (artifact, customerId) => {
+  if (artifact && String(artifact.customerId) !== String(customerId)) {
+    throw Object.assign(
+      new Error("Yêu cầu này đã được dùng cho khách khác. Vui lòng tải lại trang rồi thử lại."),
+      { status: 409, code: "REQUEST_ID_REUSED", expose: true },
+    );
+  }
+};
+
 const findReplay = async ({
   Model,
+  customerId,
   requestId,
   canonicalFilter,
   regenerate,
 }) => {
   const byRequest = await Model.findOne({ requestId });
+  assertSameCustomer(byRequest, customerId);
   if (byRequest) return byRequest;
   if (!regenerate) return Model.findOne(canonicalFilter);
   return null;
@@ -54,6 +66,7 @@ export const createIdempotentF1Artifact = async ({
   };
   const existing = await findReplay({
     Model,
+    customerId,
     requestId,
     canonicalFilter,
     regenerate,
@@ -69,6 +82,7 @@ export const createIdempotentF1Artifact = async ({
     let idempotentReplay = false;
     await session.withTransaction(async () => {
       const replay = await Model.findOne({ requestId }).session(session);
+      assertSameCustomer(replay, customerId);
       if (replay) {
         artifact = replay;
         idempotentReplay = true;
@@ -142,6 +156,7 @@ export const createIdempotentF1Artifact = async ({
       incrementMetric("f1.artifact_conflicts");
       const replay = await findReplay({
         Model,
+        customerId,
         requestId,
         canonicalFilter,
         regenerate,

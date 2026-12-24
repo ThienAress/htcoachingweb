@@ -395,6 +395,19 @@ describe("Phase 8 F1 integrity and privacy", () => {
     expect(String(results[0].artifact._id)).toBe(
       String(results[1].artifact._id),
     );
+
+    // Cùng mã yêu cầu nhưng khác khách: báo lỗi, không trả báo cáo của khách kia, kể cả khi tạo lại.
+    const other = await createCustomerFixture(trainer.user._id, "artifact-other");
+    for (const regenerate of [false, true]) {
+      await expect(createIdempotentF1Artifact({
+        ...command,
+        regenerate,
+        customerId: other.customer._id,
+        sourceFields: { ...command.sourceFields, customerId: other.customer._id, intakeId: other.intake._id },
+        sourceDocuments: [other.intake, assessment],
+      })).rejects.toMatchObject({ status: 409, code: "REQUEST_ID_REUSED", expose: true });
+    }
+    expect(await F1AiReport.countDocuments()).toBe(1);
   });
 
   it("deletes provider objects before health data and keeps a pseudonymous tombstone", async () => {
