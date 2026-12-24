@@ -5,6 +5,9 @@ jest.mock("expo-blur", () => {
   return { BlurView: View, BlurTargetView: View };
 });
 
+// Mọi test vào thẳng đăng nhập như máy đã xem giới thiệu; test của phần giới thiệu tự đặt lại.
+jest.mock("../src/intro/seen", () => ({ introSeen: () => true, markIntroSeen: jest.fn() }));
+
 // Jest không gắn nút giao diện vào Fabric. Giữ thời lượng và đường cong, chạy bằng đồng hồ JS.
 const timing = Animated.timing;
 jest.spyOn(Animated, "timing").mockImplementation((value, config) =>
