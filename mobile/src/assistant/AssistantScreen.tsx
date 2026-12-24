@@ -185,17 +185,19 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
                 <Text style={type.small}>
                   Tin nhắn, ngữ cảnh hội thoại và dữ liệu tập luyện liên quan có thể được gửi cho nhà cung cấp AI.
                   Tìm kiếm thông minh có thể gửi câu hỏi đã lọc tới dịch vụ tra cứu.
+                  Bạn chỉ cần đồng ý một lần trên máy này.
                 </Text>
               ) : (
                 <View style={[layout.row, styles.search]}>
                   <View style={layout.fill}>
                     <Text style={type.body}>Tìm kiếm thông minh</Text>
                     <Text style={type.small}>
-                      {cost} lượt mỗi câu hỏi{chat.remaining === undefined ? "" : ", còn " + chat.remaining + " lượt"}
+                      {cost} lượt mỗi câu hỏi{chat.search ? ", hoàn " + costs.searchExtra + " nếu không cần tra cứu" : ""}
+                      {chat.remaining === undefined ? "" : ", còn " + chat.remaining + " lượt"}
                     </Text>
                   </View>
                   <Toggle accessibilityLabel="Tìm kiếm thông minh" value={chat.search}
-                    disabled={chat.busy} onValueChange={chat.setSearch} />
+                    disabled={chat.busy} onValueChange={chat.changeSearch} />
                 </View>
               )}
             </View>
@@ -203,7 +205,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
         />
         <View style={styles.footer}>
           {!chat.consent ? (
-            <Action label="Đồng ý xử lý dữ liệu và trò chuyện" tone="primary" onPress={() => chat.setConsent(true)} />
+            <Action label="Đồng ý xử lý dữ liệu và trò chuyện" tone="primary" onPress={chat.agree} />
           ) : (
             <>
               {!chat.draft && !chat.busy && (

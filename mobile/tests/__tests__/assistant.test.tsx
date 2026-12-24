@@ -13,6 +13,8 @@ import { renderTracking } from "../tracking";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
+// Mỗi test bắt đầu như máy chưa lưu lựa chọn nào. Phần ghi nhớ nằm ở assistantChoices.test.tsx.
+jest.mock("../../src/assistant/choices", () => ({ readChoice: () => false, saveChoice: jest.fn() }));
 const mockOffline = jest.fn(() => false);
 jest.mock("../../src/ui/useOffline", () => ({ useOffline: () => mockOffline() }));
 
