@@ -92,6 +92,17 @@ export const acquireTrainerCapacity = async ({ trainerId, clientId, session, exc
   }
 };
 
+/**
+ * Email của đơn đang chờ quyết định gói sẽ vào tài khoản nào. Trả về true khi email vừa đổi,
+ * hoặc khi đơn còn gắn với một tài khoản có email khác (đơn bị sửa trước khi có bước này).
+ */
+export const orderClientChanged = async (order, email) => {
+  if (order.status !== "pending" || !email) return false;
+  if (email !== order.email?.toLowerCase().trim()) return true;
+  const linked = await User.findById(order.userId).select("email").lean();
+  return Boolean(linked) && linked.email !== email;
+};
+
 /** Khách của đơn mới: dùng tài khoản đã có email này hoặc tạo tài khoản khách, rồi giữ chỗ trong giới hạn của HLV. */
 export const reserveOrderClient = async ({ name, email, trainerId, session, exceptOrderId }) => {
   let user = await User.findOne({ email }).session(session);

@@ -40,10 +40,13 @@ Máy chủ tự lấy mã HLV từ phiên, app không gửi được HLV, trạn
 - Khóa máy hoặc mất mạng giữ nguyên phần đang nhập, chỉ khóa nút gửi. Thoát khi có thay đổi thì hỏi lại.
 - Tên gói và nơi tập gửi lên đúng giá trị web đang lưu (`mobile/src/coach/packageLabels.ts`), giá trị lạ vẫn hiện nguyên văn.
 
-## Khác web
+## Giống web khi sửa gói đang chờ
 
-- Web cho HLV đổi email của gói đang chờ nhưng giữ tài khoản cũ, và báo lỗi khi tăng số buổi của gói đang chờ. App không có hai lỗi này.
-- Ô nơi tập trên web lưu "Chung cư Phú Đông Sky Garden" thành "Chung cư Flora Novia". App lưu đúng nơi đã chọn.
+- Đổi email là đổi sang tài khoản có email đó, chưa có thì tạo tài khoản khách, rồi kiểm lại giới hạn khách của HLV. Gói còn gắn tài khoản có email khác
+  (bị sửa trên web trước 24/12/2026) thì mở form trên web và bấm Lưu là được gắn lại.
+- Đổi số buổi là đổi cả tổng số buổi. Gói đã duyệt thì tổng số buổi giữ nguyên.
+- Web và app dùng cùng danh sách nơi tập (`client/src/constants/orderGyms.js`, `mobile/src/coach/packageLabels.ts`), test `orderGyms.test.js` giữ hai bên khớp nhau.
+  Đơn trên web lưu trước 24/12/2026 với "Chung cư Flora Novia" có thể là Phú Đông Sky Garden, cần HLV xem lại.
 
 ## Kiểm thử
 

@@ -39,6 +39,7 @@ import {
 } from "../../services/order.service";
 import { createContract } from "../../services/contract.service";
 import { getTrainerAssignmentCandidates } from "../../services/trainerAssignment.service";
+import { ORDER_GYMS } from "../../constants/orderGyms";
 import { getOrderStatusMeta } from "../../constants/orderStatus";
 import { useAuth } from "../../context/AuthContext";
 import { useConversionOriginOptions } from "../../hooks/useConversionOriginOptions";
@@ -788,33 +789,7 @@ const Orders = ({ embedded = false }) => {
                           className="min-h-11 w-full border border-gray-300 rounded-lg px-3 py-2"
                         >
                           <option value="">Chọn phòng</option>
-                          <option value="Waystation Trương Văn Hải">
-                            Waystation Trương Văn Hải
-                          </option>
-                          <option value="Waystation Dân chủ">
-                            Waystation Dân chủ
-                          </option>
-                          <option value="Waystation Hiệp Bình">
-                            Waystation Hiệp Bình
-                          </option>
-                          <option value="Waystation Nguyễn Xí">
-                            Waystation Nguyễn Xí
-                          </option>
-                          <option value="Waystation Ung Văn Khiêm">
-                            Waystation Ung Văn Khiêm
-                          </option>
-                          <option value="Waystation Trần Thị Điệu">
-                            Waystation Trần Thị Điệu
-                          </option>
-                          <option value="Chung cư Flora Novia">
-                            Chung cư Flora Novia
-                          </option>
-                          <option value="Chung cư Flora Novia">
-                            Chung cư Phú Đông Sky Garden
-                          </option>
-                          <option value="Home gym">
-                            Home gym
-                          </option>
+                          {ORDER_GYMS.map((gym) => <option key={gym} value={gym}>{gym}</option>)}
                         </SelectField>
                       )}
                     />
