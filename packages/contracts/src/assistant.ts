@@ -25,9 +25,15 @@ export const assistantCard = z.strictObject({
 });
 export const assistantReportRequest = z.strictObject({ messageId: id });
 export const assistantReportResponse = successEnvelope(z.strictObject({ reported: z.literal(true) }));
+const feedback = z.enum(["up", "down"]);
+// Đánh giá "down" vào cùng hàng đợi kiểm duyệt với báo cáo. null là bỏ đánh giá.
+export const assistantFeedbackRequest = z.strictObject({ messageId: id, feedback: feedback.nullable() });
+export const assistantFeedbackResponse = successEnvelope(assistantFeedbackRequest);
 const message = z.strictObject({
   messageId: id.optional(),
   reported: z.boolean().optional(),
+  // Chỉ có khi app gửi X-App-Answer-Feedback, để bản app cũ không gặp trường lạ.
+  feedback: feedback.nullable().optional(),
   role: z.enum(["user", "assistant"]),
   // Câu trả lời có thể kèm dấu Markdown cho tiêu đề, chữ đậm, danh sách và bảng. Không có liên kết hay HTML.
   text: z.string().max(20000),
@@ -59,5 +65,6 @@ export type AssistantCapabilities = z.infer<typeof assistantCapabilitiesResponse
 export type AssistantConversation = z.infer<typeof assistantConversationResponse>["data"];
 export type AssistantSummary = z.infer<typeof assistantListResponse>["data"][number];
 export type AssistantCard = z.infer<typeof assistantCard>;
+export type AssistantFeedback = z.infer<typeof assistantFeedbackRequest>["feedback"];
 export type AssistantRequest = z.infer<typeof assistantRequest>;
 export type AssistantEvent = z.infer<typeof assistantEvent>;

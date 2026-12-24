@@ -96,6 +96,7 @@ export function createClient(config: Config) {
       headers["X-App-Coach-Clients"] = "1";
       headers["X-App-F1-Customers"] = "1";
     }
+    if (path.startsWith("/ai-conversations/")) headers["X-App-Answer-Feedback"] = "1";
     let payload: FormData | string | undefined;
     if (photo) {
       if (photo.clientKey) headers["Idempotency-Key"] = photo.clientKey;

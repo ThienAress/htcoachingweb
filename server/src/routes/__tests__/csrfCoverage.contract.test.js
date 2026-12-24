@@ -295,6 +295,7 @@ describe("ADR 0005 Phase 0A", () => {
       ["patch", "/f1-customers/:id/intake", "bearer"],
       ["patch", "/me/profile", "bearer"],
       ["patch", "/saved-meal-plans/:id", "bearer"],
+      ["post", "/ai-conversations/:id/feedback", "bearer"],
       ["post", "/ai-conversations/:id/reports", "bearer"],
       ["post", "/ai-messages", "bearer"],
       ["post", "/check-ins", "bearer"],

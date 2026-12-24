@@ -163,25 +163,27 @@ it("chỉ dẫn kiểm tra lịch sử khi máy chủ chưa thể xác nhận ho
   expect(screen.queryByLabelText("Gửi lại")).toBeNull();
 });
 
-it("báo cáo câu trả lời ngay trong app, thử lại bằng mã tin và không gửi kèm nội dung", async () => {
+it("báo câu trả lời chưa ổn ngay trong app, thử lại bằng mã tin và không gửi kèm nội dung", async () => {
   const messageId = "b".repeat(24);
-  const report = jest.fn().mockReturnValueOnce(fail(503, "TEMPORARY"))
-    .mockReturnValueOnce(ok({ reported: true }));
+  const rate = jest.fn().mockReturnValueOnce(fail(503, "TEMPORARY"))
+    .mockReturnValueOnce(ok({ messageId, feedback: "down" }));
   await renderTracking(<AssistantScreen />, (path, method, body) => {
     if (path === "/ai-chat-capabilities") return ok(enabled);
     if (path === "/ai-messages") return stream(start, answer, { ...done, messageId });
-    if (path === "/ai-conversations/" + id + "/reports") return report(method, body);
+    if (path === "/ai-conversations/" + id + "/feedback") return rate(method, body);
   });
-  const button = "Báo cáo nội dung không phù hợp";
+  const button = "Câu trả lời chưa ổn";
   await press(consent);
   await fill("Gợi ý bữa ăn");
   await press("Gửi");
   await press(button);
-  expect(await screen.findByText(/Chưa gửi được báo cáo/)).toBeVisible();
+  expect(await screen.findByText(/Chưa lưu được đánh giá/)).toBeVisible();
+  expect(screen.getByLabelText(button)).not.toBeSelected();
   await press(button);
-  expect(await screen.findByText("Đã báo cáo nội dung.")).toBeVisible();
-  expect(screen.queryByLabelText(button)).toBeNull();
-  expect(report.mock.calls).toEqual([["POST", { messageId }], ["POST", { messageId }]]);
+  expect(await screen.findByText("Đã ghi nhận câu trả lời chưa ổn.")).toBeVisible();
+  expect(screen.queryByText(/Chưa lưu được đánh giá/)).toBeNull();
+  const sent = ["POST", { messageId, feedback: "down" }];
+  expect(rate.mock.calls).toEqual([sent, sent]);
 });
 
 it("câu trả lời có đầu mục riêng và không lộ dấu định dạng", async () => {

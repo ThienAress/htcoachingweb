@@ -98,6 +98,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "put /coach-habits/{id}": ["coachHabitEditRequest", "habitResponse"],
     "post /coach-habits/{id}/archive": ["coachHabitArchiveRequest", "habitResponse"],
     "post /ai-conversations/{id}/reports": ["assistantReportRequest", "assistantReportResponse"],
+    "post /ai-conversations/{id}/feedback": ["assistantFeedbackRequest", "assistantFeedbackResponse"],
     "get /practice-center": [undefined, "practiceCenterResponse"],
     "post /practice-center/messages": ["practiceEmailRequest", "practiceEmailResponse"],
     "get /ai-memories/me": [undefined, "aiMemoryResponse"],

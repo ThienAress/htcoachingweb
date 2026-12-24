@@ -340,6 +340,9 @@ stream.content = { "text/event-stream": stream.content["application/json"] };
 paths["/ai-conversations/{id}/reports"] = {
   post: operation("ai_chat.report", bearer, "assistantReportResponse", "assistantReportRequest", contracts.assistantConversationParams),
 };
+paths["/ai-conversations/{id}/feedback"] = {
+  post: operation("ai_chat.feedback", bearer, "assistantFeedbackResponse", "assistantFeedbackRequest", contracts.assistantConversationParams),
+};
 
 paths["/practice-center"] = {
   get: operation("practice_center.read", bearer, "practiceCenterResponse"),
