@@ -86,6 +86,7 @@ it("nhập theo mục tiêu, cảnh báo, xác nhận thiếu, lỗi giữ nháp
   expect(screen.getByLabelText("Mục tiêu nước uống").props.accessibilityValue.now).toBe(100);
   await tap("Đau nhiều");
   expect(screen.getByText(/Mức đau cao/)).toBeVisible();
+  expect(screen.getByText(/Mức đau cao/)).toHaveTextContent(/gặp bác sĩ/);
   await fill("Vị trí đau", "Vai");
   await fill("Ghi chú cho HLV", "Xin góp ý");
   await tap("Gửi nhật ký ngày");

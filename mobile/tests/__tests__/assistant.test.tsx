@@ -192,6 +192,12 @@ it("câu trả lời có đầu mục riêng và không lộ dấu định dạn
   expect(screen.queryByText(/[*#]/)).toBeNull();
 });
 
+it("dòng nhắc dưới ô nhập dẫn khách tới bác sĩ, không bảo hỏi HLV về đau hay bệnh", async () => {
+  await renderTracking(<AssistantScreen />, () => ok(enabled));
+  await press(consent);
+  expect(screen.getByText(/^Trợ lý có thể sai/)).toHaveTextContent("Trợ lý có thể sai. Đau hoặc có bệnh, hãy gặp bác sĩ.");
+});
+
 it("dừng phản hồi và bỏ qua tin đến muộn", async () => {
   const late = pending<Response>();
   const fetchImpl = await renderTracking(<AssistantScreen />, path =>

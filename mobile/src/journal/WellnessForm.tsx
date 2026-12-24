@@ -107,9 +107,7 @@ export function WellnessForm({ day, reload, children }: { day: JournalDay; reloa
       {pain > 0 && <Input label="Vị trí đau" value={values.painArea} editable={!disabled} maxLength={120}
         placeholder="Ví dụ: vai trái" onChangeText={painArea => change({ painArea })} />}
       {pain === 2 && (
-        <Notice>{self
-          ? "Mức đau cao. Hãy dừng bài gây đau và liên hệ chuyên gia y tế phù hợp. Thông báo này không phải chẩn đoán."
-          : "Mức đau cao. Hãy dừng bài gây đau và liên hệ HLV hoặc chuyên gia y tế phù hợp. Thông báo này không phải chẩn đoán."}</Notice>
+        <Notice>Mức đau cao. Hãy dừng bài gây đau và gặp bác sĩ. Thông báo này không phải chẩn đoán.</Notice>
       )}
       {children}
       {!self && (

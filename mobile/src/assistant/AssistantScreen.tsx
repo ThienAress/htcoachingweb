@@ -218,7 +218,7 @@ function Thread({ costs, initial, history, start }: ThreadProps) {
                 </ScrollView>
               )}
               <Composer chat={chat} blocked={blocked} />
-              <Text style={[type.small, { textAlign: "center" }]}>Trợ lý có thể sai. Đau hoặc bệnh thì hỏi HLV, bác sĩ.</Text>
+              <Text style={[type.small, { textAlign: "center" }]}>Trợ lý có thể sai. Đau hoặc có bệnh, hãy gặp bác sĩ.</Text>
             </>
           )}
         </View>
