@@ -187,6 +187,17 @@ it("có ảnh mà không gõ món thì vẫn lưu được, không ảnh thì v�
   expect(device.queue.snapshot()[0]).toMatchObject({ body: { mealName: "Bữa trưa", description: "Món trong ảnh" } });
 });
 
+it("chưa tải được ngày vì mất mạng thì không nói đây là bữa đầu tiên", async () => {
+  const { show, fetchImpl } = setup();
+  fetchImpl.mockRejectedValueOnce(new TypeError("Network request failed")).mockResolvedValue(ok(emptyDay));
+  await show();
+  expect(await screen.findByText("Chụp bữa vừa ăn")).toBeVisible();
+  expect(screen.queryByText("Chụp bữa đầu tiên")).toBeNull();
+  await fireEvent.press(screen.getByText("Thử lại"));
+  expect(await screen.findByText("Chụp bữa đầu tiên")).toBeVisible();
+  expect(screen.queryByText("Chụp bữa vừa ăn")).toBeNull();
+});
+
 it("chọn ngày trên lịch chỉ đổi ngày khi bấm Xem ngày này", async () => {
   const { show, fetchImpl } = setup();
   fetchImpl.mockImplementation(async () => ok(emptyDay));

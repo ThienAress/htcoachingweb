@@ -1,8 +1,8 @@
 import { roleLabels } from "@htcoaching/contracts";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Monitor from "lucide-react-native/icons/monitor";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { AppState, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import { FormWorkProvider } from "../coach/formWork";
 import { MeasureWorkProvider } from "../coach/measureWork";
@@ -19,6 +19,7 @@ import { LoginScreen } from "./LoginScreen";
 import { MemberContext, type SignedIn } from "./member";
 import type { Session } from "./session";
 import { UpdateScreen } from "./UpdateScreen";
+import { useCapabilities } from "./useCapabilities";
 import { Text } from "../ui/Text";
 
 export { useMember } from "./member";
@@ -82,20 +83,9 @@ export function AuthGate({ children, session }: Props) {
 function Capabilities({ children, profile, session }: SignedIn & { children: ReactNode }) {
   const c = useTheme();
   const [customer, setCustomer] = useState(false);
-  const { data, error, isFetching, refetch } = useQuery({
-    queryKey: ["coach-capabilities", profile.id],
-    queryFn: session.checkins.capabilities,
-    networkMode: "always",
-  });
-  useEffect(() => {
-    if (!data) return;
-    const listener = AppState.addEventListener("change", state => {
-      if (state === "active") void refetch();
-    });
-    return () => listener.remove();
-  }, [data, refetch]);
+  const { data, error, denied, isFetching, refetch } = useCapabilities({ profile, session });
 
-  if (!data || (error && data.clientsEnabled && !customer && !data.checkinEnabled && !data.mealFeedEnabled)) {
+  if (!data || (denied && data.clientsEnabled && !customer && !data.checkinEnabled && !data.mealFeedEnabled)) {
     if (!error) return <Page><Loading label="Đang kiểm tra quyền truy cập…" /></Page>;
     return (
       <Page>
@@ -110,7 +100,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
   const switchMode = data.customerMode && data.coachMode ? () => setCustomer(value => !value) : undefined;
   const checkinEnabled = mode === "coach" && data.checkinEnabled;
   const mealFeedEnabled = mode === "coach" && data.mealFeedEnabled === true;
-  const clientsEnabled = mode === "coach" && !error && data.clientsEnabled === true;
+  const clientsEnabled = mode === "coach" && !denied && data.clientsEnabled === true;
   const f1Enabled = clientsEnabled && data.f1Enabled === true;
   if (mode === "coach" ? !checkinEnabled && !mealFeedEnabled && !clientsEnabled : !data.customerMode) {
     return (
@@ -127,7 +117,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     );
   }
   const canDelete = mode === "coach" && data.canDelete;
-  const assistantEnabled = mode === "customer" && !error && data.assistantEnabled === true;
+  const assistantEnabled = mode === "customer" && !denied && data.assistantEnabled === true;
   const mealScanEnabled = mode === "customer" && data.mealScanEnabled === true;
   return (
     <MemberContext.Provider key={mode + canDelete} value={{

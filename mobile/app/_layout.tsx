@@ -5,7 +5,7 @@ import { Oswald_600SemiBold } from "@expo-google-fonts/oswald/600SemiBold";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { BlurTargetView } from "expo-blur";
-import { useIsFocused } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -24,6 +24,7 @@ import { MealLaunchProvider } from "../src/meals/MealLaunch";
 import { useTheme } from "../src/theme";
 import { GlassMenu, type BlurTargets } from "../src/ui/GlassMenu";
 import { MenuVisible, ScreenFocus } from "../src/ui/insets";
+import { ScreenGuard } from "../src/ui/ScreenGuard";
 import { parentTab, tabLabels, type TabName } from "../src/ui/TabIcons";
 
 // Giữ màn khởi động tới khi có phông chữ, để không lộ màn trắng ở giữa.
@@ -44,8 +45,14 @@ function tab(name: TabName) {
   return <Tabs.Screen key={name} name={name} options={{ title, tabBarAccessibilityLabel: title }} />;
 }
 
-function FocusedScreen({ children }: { children: ReactNode }) {
-  return <ScreenFocus.Provider value={useIsFocused()}>{children}</ScreenFocus.Provider>;
+const goHome = () => router.replace("/");
+
+function FocusedScreen({ children, menu }: { children: ReactNode; menu: boolean }) {
+  return (
+    <ScreenFocus.Provider value={useIsFocused()}>
+      <ScreenGuard leave={menu ? undefined : goHome}>{children}</ScreenGuard>
+    </ScreenFocus.Provider>
+  );
 }
 
 function MemberTabs() {
@@ -62,13 +69,16 @@ function MemberTabs() {
     <MealLaunchProvider>
       {customer && <DeviceEvents />}
       <Tabs backBehavior="history" screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg } }}
-        screenLayout={({ route, children }) => (
-          <MenuVisible.Provider value={!!parentTab(route.name, customer)}>
-            <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>
-              <View style={{ flex: 1 }} aria-hidden={covered}><FocusedScreen>{children}</FocusedScreen></View>
-            </BlurTargetView>
-          </MenuVisible.Provider>
-        )}
+        screenLayout={({ route, children }) => {
+          const menu = !!parentTab(route.name, customer);
+          return (
+            <MenuVisible.Provider value={menu}>
+              <BlurTargetView ref={targets[route.name]} style={{ flex: 1 }}>
+                <View style={{ flex: 1 }} aria-hidden={covered}><FocusedScreen menu={menu}>{children}</FocusedScreen></View>
+              </BlurTargetView>
+            </MenuVisible.Provider>
+          );
+        }}
         tabBar={props => <GlassMenu {...props} targets={targets} onCover={setCovered} unread={unread} />}>
         <Tabs.Protected guard={customer} redirectTo={coachHome}>
           {tab("index")}
@@ -130,9 +140,11 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" />
-      <AuthGate session={session}>
-        <MemberTabs />
-      </AuthGate>
+      <ScreenGuard>
+        <AuthGate session={session}>
+          <MemberTabs />
+        </AuthGate>
+      </ScreenGuard>
     </>
   );
 }

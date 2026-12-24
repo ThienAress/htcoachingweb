@@ -52,16 +52,20 @@ export function DayPicker({ dateKey, today, onChange, close }: {
   );
 }
 
-type EmptyProps = { camera: () => void; plan: () => void; coaching: boolean; today: boolean };
+type EmptyProps = {
+  camera: () => void; plan: () => void; coaching: boolean; today: boolean;
+  /** Đã tải được ngày này. Lúc mất mạng thì chưa biết khách đã ghi bữa nào chưa. */
+  known: boolean;
+};
 
-export function FirstMeal({ camera, plan, coaching, today }: EmptyProps) {
+export function FirstMeal({ camera, plan, coaching, today, known }: EmptyProps) {
   const c = useTheme();
   return (
     <View style={{ gap: 16 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Chụp bữa ăn" onPress={camera}
         style={[styles.cover, { backgroundColor: c.ink }]}>
         <MealCover />
-        <Text style={[type.title, styles.title, { color: c.white }]}>Chụp bữa đầu tiên</Text>
+        <Text style={[type.title, styles.title, { color: c.white }]}>{known ? "Chụp bữa đầu tiên" : "Chụp bữa vừa ăn"}</Text>
         <Text style={[type.body, { fontSize: 16, color: c.white }]}>
           {coaching ? "Một tấm ảnh là đủ để HLV nhận xét." : "Lưu ảnh cùng những món bạn đã ăn."}
         </Text>
