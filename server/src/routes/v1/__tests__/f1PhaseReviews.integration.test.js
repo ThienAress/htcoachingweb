@@ -26,6 +26,7 @@ const read = response => {
 };
 let coach, asOther, mine, path;
 const put = (stage, body, tail = "") => coach("put", path + "/" + stage + tail).send(body);
+const remove = stage => coach("delete", path + "/" + stage);
 /** Phiếu ghi đủ cho giai đoạn đang mở, khách làm tốt mọi mục. */
 const sheet = ({ revision, checks, retests, squat }, part = {}) => ({
   revision, measuredOn: getVietnamDateKey(), actual: { weightKg: 67.5, waistCm: 80, hipCm: null, bodyFatPercent: 30, restingHeartRate: 72 },
@@ -55,10 +56,10 @@ const predict = async () => {
   for (const step of [mine.report, mine.prediction]) expect((await coach("post", step).send({ requestId: randomUUID(), regenerate: true })).status).toBe(200);
 };
 
-it("đòi Bearer, gói có khu F1 và đúng HLV phụ trách ở cả ba thao tác", async () => {
+it("đòi Bearer, gói có khu F1 và đúng HLV phụ trách ở cả bốn thao tác", async () => {
   await predict();
   const { next } = read(await coach("get", path));
-  const calls = [["get", path], ["put", path + "/1", sheet(next)], ["put", path + "/1/goals", {
+  const calls = [["get", path], ["delete", path + "/1"], ["put", path + "/1", sheet(next)], ["put", path + "/1/goals", {
     revision: new Date().toISOString(), healthScreening: {}, lifestyleNutrition: {}, trainingProfileGoal: {},
   }]];
   for (const [method, url, body] of calls) {
@@ -171,5 +172,43 @@ it("giai đoạn kế tiếp HLV đã thiết kế trên web thì app chỉ xem,
   const state = read(await coach("get", path));
   expect(state).toMatchObject({ designOnWeb: false, edit: null, goals: null, reviews: [{ next: { designed: true, stage: { objective: "Theo ý HLV" } } }], next: { order: 2 } });
   expect(code(await put(1, { ...sheet(edit), safety: { newPain: true, newInjury: false, warningSigns: false, note: "" } }))).toEqual([409, "F1_STAGE_DESIGNED"]);
-  expect(code(await put(1, goalsOf(confirmed, { targetWeightKg: 50 }), "/goals"))).toEqual([409, "F1_STAGE_DESIGNED"]);
+  const locked = await put(1, goalsOf(confirmed, { targetWeightKg: 50 }), "/goals");
+  expect(code(locked)).toEqual([409, "F1_STAGE_DESIGNED"]);
+  expect(locked.body.message).not.toMatch(/web/);
+  // Xóa giai đoạn tự thiết kế thì đánh giá lại được từ đầu.
+  expect(read(await remove(1))).toMatchObject({ reviews: [], next: { order: 1, revision: null, saved: null } });
+});
+
+it("chỉ xóa giai đoạn mới nhất, gửi lại sau khi mất phản hồi thì không xóa thêm", async () => {
+  await predict();
+  expect(read(await remove(1)).reviews).toEqual([]);
+  const { next } = read(await coach("get", path));
+  const { goals } = read(await put(1, sheet(next)));
+  const opened = read(await put(1, goalsOf(goals), "/goals"));
+  const { goals: second } = read(await put(2, sheet(opened.next, { squat: [] })));
+  expect(read(await put(2, goalsOf(second), "/goals")).next.order).toBe(3);
+  expect(code(await remove(1))).toEqual([409, "F1_PHASE_REVIEW_CHANGED"]);
+  expect(code(await asOther("delete", path + "/2"))).toEqual([404, "F1_CUSTOMER_NOT_FOUND"]);
+  for (const stage of [0, 21, "a"]) expect((await remove(stage)).status).toBe(400);
+  expect(await F1PhaseReview.countDocuments()).toBe(2);
+
+  const left = read(await remove(2));
+  expect(left).toMatchObject({ reviews: [{ order: 1, next: { stage: { order: 2 } } }], edit: { order: 1 }, next: { order: 2, revision: null, saved: null } });
+  expect(read(await remove(2))).toEqual(left);
+  expect(await F1PhaseReview.countDocuments()).toBe(1);
+  expect((await coach("get", mine.prediction)).body.data.prediction).toMatchObject({ laterStages: 1 });
+  expect(read(await remove(1)).reviews).toEqual([]);
+  expect((await coach("get", mine.prediction)).body.data.prediction).toMatchObject({ locked: false, laterStages: 0 });
+});
+
+it("chưa có dự đoán thì không có gì để xóa, đánh giá vừa đổi thì không xóa nhầm", async () => {
+  expect(code(await remove(1))).toEqual([400, "F1_PREDICTION_REQUIRED"]);
+  await predict();
+  const { next } = read(await coach("get", path));
+  read(await put(1, sheet(next)));
+  const original = F1PhaseReview.findOneAndDelete.bind(F1PhaseReview);
+  const spy = vi.spyOn(F1PhaseReview, "findOneAndDelete").mockImplementationOnce((filter, options) => original({ ...filter, updatedAt: new Date(0) }, options));
+  expect(code(await remove(1))).toEqual([409, "F1_PHASE_REVIEW_CHANGED"]);
+  spy.mockRestore();
+  expect(await F1PhaseReview.countDocuments()).toBe(1);
 });

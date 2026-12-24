@@ -54,6 +54,7 @@ it("OpenAPI 3.1 ghi đủ thao tác và trỏ tới đúng schema Zod", () => {
     "put /f1-customers/{id}/assessment": ["f1AssessmentRequest", "f1AssessmentResponse"],
     "get /f1-customers/{id}/phase-reviews": [undefined, "f1PhaseReviewsResponse"],
     "put /f1-customers/{id}/phase-reviews/{stage}": ["f1PhaseReviewRequest", "f1PhaseReviewsResponse"],
+    "delete /f1-customers/{id}/phase-reviews/{stage}": [undefined, "f1PhaseReviewsResponse"],
     "put /f1-customers/{id}/phase-reviews/{stage}/goals": ["f1StageGoalsRequest", "f1PhaseReviewsResponse"],
     "get /f1-customers/{id}/photos": [undefined, "f1PhotosResponse"],
     "put /f1-customers/{id}/photos/{view}": [undefined, "f1PhotosResponse"],

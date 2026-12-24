@@ -84,6 +84,10 @@ export function createF1CustomersApi(request: Client) {
     async savePhaseReview(id: string, order: number, input: F1PhaseReviewRequest) {
       return request(stagePath(id, order), f1PhaseReviewsResponse, { method: "PUT", body: check(f1PhaseReviewRequest.safeParse(input)) });
     },
+    /** Xóa lần đánh giá `order` cùng giai đoạn nó đã mở ra. Gửi lại khi đã xóa thì chỉ đọc lại trạng thái. */
+    async deletePhaseReview(id: string, order: number) {
+      return request(stagePath(id, order), f1PhaseReviewsResponse, { method: "DELETE" });
+    },
     async saveStageGoals(id: string, order: number, input: F1StageGoalsRequest) {
       return request(stagePath(id, order) + "/goals", f1PhaseReviewsResponse, { method: "PUT", body: check(f1StageGoalsRequest.safeParse(input)) });
     },

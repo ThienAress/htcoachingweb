@@ -15,6 +15,7 @@ import { Text } from "../ui/Text";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { openDesign } from "./designForm";
 import { useF1Read } from "./queries";
+import { RemoveStage } from "./RemoveStage";
 import { phaseNames } from "./reportLabels";
 import { Hero } from "./ReportView";
 import { openReview } from "./stageForm";
@@ -34,6 +35,8 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
   const { setWork } = useF1Work();
   const query = useF1Read([id, "phase-reviews"], () => f1Customers.phaseReviews(id));
   const [chosen, choose] = useState<string>();
+  const [removed, setRemoved] = useState("");
+  const notice = removed || message;
   const reviews = query.data?.reviews ?? [];
   // Chỉ khách theo lộ trình HLV tự thiết kế mới cần đọc thêm phần này.
   const designing = !!query.data?.designOnWeb || reviews.some(({ next }) => next?.designed);
@@ -42,7 +45,8 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
   const review = reviews.find(({ order }) => String(order) === chosen) ?? reviews.at(-1);
   const upcoming = query.data?.next;
   return (
-    <Page tab edge refreshing={query.isRefetching} onRefresh={() => {
+    // Xóa xong thì dựng lại màn, để HLV thấy ngay lời báo ở đầu màn.
+    <Page key={removed} tab edge refreshing={query.isRefetching} onRefresh={() => {
       void query.refetch();
       if (designing) void design.refetch();
     }}>
@@ -55,7 +59,7 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
         </View>
       )}
       <Sheet one flat style={{ gap: 24 }}>
-        {!!message && <Notice success>{message}</Notice>}
+        {!!notice && <Notice success>{notice}</Notice>}
         <QueryContent query={query} loading="Đang tải các giai đoạn…">
           {({ blocker, next, edit, goals, designOnWeb }) => (
             <>
@@ -111,6 +115,9 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
               {review?.next && (
                 <Action big label={"Ảnh giai đoạn " + review.next.stage.order} icon={<ImageIcon size={18} color={c.text} />}
                   onPress={() => setWork({ stagePhotos: review.next!.stage.order })} />
+              )}
+              {review?.next && review === reviews.at(-1) && (
+                <RemoveStage id={id} order={review.order + 1} blocked={!!blocker} removed={setRemoved} />
               )}
             </>
           )}

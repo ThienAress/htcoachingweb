@@ -25,7 +25,7 @@ const messages = {
   F1_PHASE_REVIEW_CHANGED: "Lộ trình hoặc đánh giá này vừa thay đổi ở nơi khác. Hãy tải lại rồi nhập tiếp.",
   F1_PHASE_REVIEW_DATE: "Ngày đo không được ở tương lai.",
   F1_RETEST_INCOMPLETE: "Mỗi bài đã test lại cần đủ kết quả.",
-  F1_STAGE_DESIGNED: "Bạn đã tự thiết kế giai đoạn kế tiếp, nên kết quả và mục tiêu của giai đoạn này chỉ sửa được trên web.",
+  F1_STAGE_DESIGNED: "Bạn đã tự thiết kế giai đoạn kế tiếp nên kết quả và mục tiêu của giai đoạn này đã khóa. Muốn sửa thì xóa giai đoạn kế tiếp trước.",
   F1_PLAN_MODE_LOCKED: "Khách này đã đổi cách dựng giai đoạn một lần nên không đổi thêm được.",
   F1_PLAN_MODE_MISMATCH: "Giai đoạn này đang theo cách dựng khác. Hãy tải lại rồi tiếp tục.",
   F1_PLAN_MODE_UNCHANGED: "Khách đang theo đúng cách dựng này rồi. Hãy tải lại.",
