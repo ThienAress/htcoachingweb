@@ -28,6 +28,7 @@ const noLoss = { ...preview, walletBalance: 0, packages: [], fitnessPlus: null }
 async function open(initial = preview) {
   const { session, store, fetchImpl } = member();
   jest.spyOn(session.customer, "training").mockResolvedValue({ packages: [], checkins: [], total: 0 });
+  jest.spyOn(session.customer, "packages").mockResolvedValue({ training: [], fitness: [], coach: [] });
   jest.spyOn(session.customer, "notifications").mockResolvedValue({
     items: [], unreadCount: 0, pagination: { page: 1, limit: 20, total: 0 },
   });

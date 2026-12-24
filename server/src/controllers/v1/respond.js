@@ -77,6 +77,7 @@ const messages = {
   INVALID_ONLINE_WORKOUT: "Nội dung bài tập chưa hợp lệ. Vui lòng kiểm tra lại.",
   ONLINE_WORKOUT_EXERCISE_GONE: "HLV vừa bỏ hoặc đổi bài này. Hãy tải lại để xem bản mới.",
   INVALID_ONLINE_WORKOUT_VIDEO: "Video chưa hợp lệ. Vui lòng chọn một video khác, tối đa 25 MB.",
+  INVALID_COACH_DEMO_VIDEO: "Video chưa hợp lệ. Vui lòng chọn một video khác, tối đa 25 MB.",
   COACHING_MEDIA_OWNERSHIP_REQUIRED: "Ngày này có video cũ chưa rõ nguồn nên chưa xóa được. Vui lòng liên hệ quản trị viên.",
   SELF_ASSESSMENT_ENTITLEMENT_REQUIRED: "Gói HT Fitness+ không còn hiệu lực nên bạn chưa làm đánh giá mới được. Kết quả cũ vẫn xem lại được.",
   SELF_ASSESSMENT_CONFLICT: "Bản đánh giá vừa được cập nhật ở nơi khác. Hãy tải lại rồi thử lại.",

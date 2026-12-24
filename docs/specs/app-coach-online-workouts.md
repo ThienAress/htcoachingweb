@@ -12,6 +12,7 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
 | PUT `/coach-online-workouts/:clientId/:dateKey` | `coachOnlineWorkoutRequest` | `coachOnlineWorkoutResponse`, 201 khi tạo mới |
 | DELETE `/coach-online-workouts/:clientId/:dateKey` | `coachOnlineWorkoutParams` | `coachOnlineWorkoutRemovedResponse` |
 | GET `/coach-online-workouts/:clientId/:dateKey/comments` | `mealPageQuery` | `commentThreadResponse` |
+| POST `/coach-demo-videos` | `multipart/form-data`, một tệp `video` tối đa 25 MB | `coachDemoVideoResponse`, 201 kèm đường dẫn |
 | POST `/coach-online-workouts/:clientId/:dateKey/comments` | `coachMealCommentRequest` | `commentResponse`, mới 201, gửi lại cùng `requestId` 200 |
 
 - Cùng cổng cờ với Khách của tôi (`APP_COACH_CLIENTS_ENABLED`, danh sách HLV). Bearer, Zod strict, `v1IpLimiter`,
@@ -26,6 +27,9 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
   Ngày chưa có bài trả 404 `ONLINE_WORKOUT_NOT_FOUND`. Máy chủ tự tìm buổi theo khách và ngày, app không gửi mã buổi. Mỗi lần HLV đọc
   được ghi nhật ký kiểm toán. Viết thêm giới hạn `coachingCommentMutationLimiter` như web.
 - `rest` là thời gian nghỉ, lưu ở trường `weight` như web. Video tổng quan của buổi cũ được giữ nguyên.
+- Video mẫu lưu ở thư mục công khai như web, nên ai có đường dẫn đều xem được. App nhắc HLV đừng quay mặt khách. Đường tải lên
+  không gắn khách, kiểm quyền HLV rồi mới nhận tệp, thêm `coachingFeedbackUploadLimiter` (60 video mỗi giờ). Tệp không phải video hoặc quá nặng
+  trả 400 `INVALID_COACH_DEMO_VIDEO`. Bỏ video khỏi bài thì tệp vẫn còn trên kho, như web.
 - Đường dẫn video của khách có chữ ký, chỉ dùng được vài phút.
 
 ## Trên app
@@ -37,10 +41,12 @@ HLV mở hồ sơ khách trong **Khách của tôi**, vào **Giáo án**, rồi 
 - App lấy lại đường dẫn ngay trước khi mở video khách quay.
 - Khách tập và gửi video ở [màn riêng của khách](app-online-workouts.md).
 - Khung "Trao đổi với khách" nằm dưới bài của ngày đang xem trong mục Giáo án của hồ sơ. Mất mạng thì giữ lời nhắn, gửi lại không tạo tin trùng.
-- Chưa có trên app: HLV tải tệp video mẫu lên (web cho tới 25 MB).
+- Mỗi ô video mẫu dán được link hoặc quay, chọn video trong máy (`useDemoVideo`). Mỗi lúc tải một video, đang tải thì khóa nút lưu bài.
+  Khóa máy giữa chừng thì mở lại vẫn theo dõi tiếp lượt tải. Dừng tải hoặc bỏ bài thì ngắt lượt tải và xóa tệp tạm. Rớt mạng thì tải lại đúng video đó.
+- Máy ảnh, thư viện ảnh và hộp hỏi quyền làm app chuyển nền, nên màn Khách của tôi và Khách F1 không đóng trong lúc chúng đang mở (`systemPicker`).
 
 ## Kiểm chứng
 
 `coachOnlineWorkouts.integration` kiểm quyền, IDOR, trường thừa, phát lại, bản cũ, ngày của HLV khác, giữ phần khách đã làm, xóa kèm
-video, hai máy cùng tạo và phần trao đổi (quyền, IDOR, gửi lại, xóa theo buổi). Jest `clientFollowUp` kiểm khung trao đổi. Jest `coachOnline` kiểm màn soạn ở mọi khổ, video của khách, xóa, đổi ngày, mất mạng, app xuống nền, bản cũ
+video, hai máy cùng tạo và phần trao đổi (quyền, IDOR, gửi lại, xóa theo buổi). Jest `clientFollowUp` kiểm khung trao đổi. Jest `coachDemoVideo` kiểm tải video mẫu. Jest `coachOnline` kiểm màn soạn ở mọi khổ, video của khách, xóa, đổi ngày, mất mạng, app xuống nền, bản cũ
 và khách vừa đổi HLV.

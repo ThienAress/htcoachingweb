@@ -4,6 +4,7 @@ export * from "./auth.js";
 export * from "./me.js";
 export * from "./today.js";
 export * from "./training.js";
+export * from "./packages.js";
 export * from "./workouts.js";
 export * from "./catalog.js";
 export * from "./checkins.js";

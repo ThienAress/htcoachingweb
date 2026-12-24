@@ -2,6 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as Picker from "expo-image-picker";
 import { ApiError } from "../api/client";
+import { whilePicking } from "../ui/systemPicker";
 
 export function removeTemporary(uri?: string) {
   if (!uri || !uri.startsWith(Paths.cache.uri.replace(/\/?$/, "/"))) return;
@@ -14,7 +15,9 @@ export function removeTemporary(uri?: string) {
 }
 
 /** `square` cho người dùng tự cắt ảnh vuông trước khi gửi, dùng cho ảnh đại diện. */
-export async function pickPhoto(source: "camera" | "library", square = false) {
+export const pickPhoto = (source: "camera" | "library", square = false) => whilePicking(() => choosePhoto(source, square));
+
+async function choosePhoto(source: "camera" | "library", square: boolean) {
   const options: Picker.ImagePickerOptions = {
     mediaTypes: ["images"], allowsMultipleSelection: false, quality: 1, exif: false,
     ...(square && { allowsEditing: true, aspect: [1, 1] }),

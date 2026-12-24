@@ -15,6 +15,7 @@ import { AvatarEditor } from "../src/account/AvatarEditor";
 import { ContactForm } from "../src/account/ContactForm";
 import { Devices, useDevices } from "../src/account/Devices";
 import { DeleteAccount } from "../src/account/DeleteAccount";
+import { PackageList, PackageRow } from "../src/account/PackageList";
 import { userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { appleCredentials } from "../src/auth/providers";
@@ -43,7 +44,7 @@ export default function Account() {
   const devices = useDevices(profile.id, session);
   const [busy, setBusy] = useState<"link" | "logout">();
   const [linked, setLinked] = useState(false);
-  const [view, setView] = useState<"avatar" | "contact" | "devices" | "delete">();
+  const [view, setView] = useState<"avatar" | "contact" | "packages" | "devices" | "delete">();
   const [message, setMessage] = useState("");
   const sending = useRef(false);
 
@@ -75,6 +76,7 @@ export default function Account() {
   const role = mode === "coach" && profile.role === "user" ? "trainer" : profile.role;
   const name = profile.name.trim() || roleLabels[role];
   if (view === "delete") return <DeleteAccount onCancel={() => setView(undefined)} />;
+  if (view === "packages") return <PackageList back={() => setView(undefined)} />;
   if (view === "avatar") {
     return (
       <Page tab edge>
@@ -123,6 +125,7 @@ export default function Account() {
         <Sheet>
           <ListRow title="Thông tin cá nhân" hint="Tên, số điện thoại, địa chỉ" disabled={!!busy}
             leading={<UserRound size={24} color={c.secondary} />} onPress={() => setView("contact")} />
+          <PackageRow disabled={!!busy} onPress={() => setView("packages")} />
           {mode === "customer" && <NotificationRow />}
           <ListRow title="Thiết bị đăng nhập" divider disabled={!!busy}
             hint={count === undefined ? "Xem nơi đang đăng nhập" : count + " thiết bị"}

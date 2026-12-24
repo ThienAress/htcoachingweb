@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import {
-  coachOnlineWorkoutRemovedResponse, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse, commentResponse, commentThreadResponse,
+  coachDemoVideoResponse, coachOnlineWorkoutRemovedResponse, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse, commentResponse, commentThreadResponse,
 } from "@htcoaching/contracts";
 import { createTestUser } from "../../../__tests__/setup.js";
 import { installPrivateMediaAdapter } from "../../../controllers/__tests__/coachingSecurity.testSupport.js";
@@ -25,7 +25,7 @@ const video = {
 };
 /** Bài đã lưu, bỏ phần của khách, để gửi lại như app làm. */
 const keep = ({ completed: _done, feedback: _note, feedbackVideoUrl: _video, ...item }) => item;
-let coach, other, asOther;
+let coach, other, asOther, media;
 const save = async (...values) => data(await coach("put", path()).send(input(...values)), coachOnlineWorkoutResponse);
 const create = async (...values) => data(await coach("put", path()).send(input(null, ...values)), coachOnlineWorkoutResponse, 201);
 const read = async () => data(await coach("get", path()), coachOnlineWorkoutResponse);
@@ -35,12 +35,29 @@ beforeAll(() => CoachingDay.init());
 beforeEach(async () => {
   vi.stubEnv("APP_COACH_CLIENTS_ENABLED", "true");
   vi.stubEnv("APP_COACH_CLIENTS_TRAINER_IDS", "*");
-  installPrivateMediaAdapter();
+  media = installPrivateMediaAdapter();
   other = (await createTestUser({ email: "other-coach@example.com", role: "trainer" })).user;
   coach = await f.signIn(f.trainer);
   asOther = await f.signIn(other);
 });
 afterEach(resetCoachingPrivateMediaAdapterForTests);
+
+it("HLV tải video mẫu lên kho công khai như web rồi gắn vào bài, khách và tệp sai thì bị từ chối", async () => {
+  const upload = (send = coach, file = { filename: "mau.mov", contentType: "video/quicktime" }, name = "video") =>
+    send("post", "/coach-demo-videos").attach(name, Buffer.from("video-mau"), file);
+  expect((await f.cookie("post", "/coach-demo-videos")).status).toBe(401);
+  expect((await upload(f.send)).status).toBe(403);
+  for (const response of [
+    await coach("post", "/coach-demo-videos"), await upload(coach, { filename: "a.txt", contentType: "text/plain" }), await upload(coach, undefined, "clip"),
+  ]) expect(response).toMatchObject({ status: 400, body: { code: "INVALID_COACH_DEMO_VIDEO", message: expect.stringContaining("25 MB") } });
+  expect(media.uploadStreamSpy).not.toHaveBeenCalled();
+
+  const { url } = data(await upload(), coachDemoVideoResponse, 201);
+  expect(media.uploadOptions).toMatchObject({ type: "upload", resource_type: "video" });
+  expect(media.uploadOptions).not.toHaveProperty("access_mode");
+  expect(media.uploadOptions.folder).toContain("coaching-videos");
+  expect((await create({ exercises: [exercise({ videoUrl: url })] })).exercises[0].videoUrl).toBe(url);
+});
 
 it("mọi thao tác đòi Bearer, quyền HLV, cờ bật và từ chối trường thừa", async () => {
   const routes = [["get", list()], ["get", path()], ["put", path()], ["delete", path()]];

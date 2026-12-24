@@ -34,6 +34,14 @@ it.each([
   expect(removeTemporary).toHaveBeenCalledWith("file:///cache/tap.mov");
 });
 
+it("video mẫu của HLV dài bao lâu cũng được, chỉ chặn tệp nặng", async () => {
+  library.mockResolvedValueOnce(chosen({ duration: 90_000 })).mockResolvedValueOnce(chosen({ duration: 3_000, fileSize: size + 1 }));
+  await expect(pickVideo("library", true)).resolves.toMatchObject({ name: "video.mov" });
+  expect(library.mock.calls[0]![0]).not.toHaveProperty("videoMaxDuration");
+  await expect(pickVideo("library", true)).rejects.toThrow("Video nặng hơn 25 MB. Hãy cắt ngắn hoặc quay ở 720p rồi thử lại.");
+  expect(removeTemporary).toHaveBeenCalledTimes(1);
+});
+
 it("chưa cho dùng máy ảnh thì báo, thôi không quay thì không có gì", async () => {
   (Picker.requestCameraPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false }).mockResolvedValueOnce({ granted: true });
   camera.mockResolvedValueOnce({ canceled: true, assets: null });

@@ -32,6 +32,8 @@ export const coachOnlineWorkoutsResponse = successEnvelope(z.strictObject({
   page: z.int().positive(), limit: z.int().min(1).max(50), total: count, items: z.array(onlineWorkoutSummary).max(50),
 }));
 export const coachOnlineWorkoutResponse = successEnvelope(workout.nullable());
+/** Video mẫu HLV tải lên. Ai có đường dẫn đều mở được, như video mẫu tải trên web. */
+export const coachDemoVideoResponse = successEnvelope(z.strictObject({ url: z.url({ protocol: /^https$/ }) }));
 export const coachOnlineWorkoutRemovedResponse = successEnvelope(z.strictObject({ dateKey }));
 
 /** `revision` là bản HLV đang xem, bỏ trống (null) khi ngày đó chưa có buổi nào. Bài mới thêm có `id` là null. */

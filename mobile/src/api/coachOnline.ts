@@ -1,9 +1,10 @@
 import {
-  coachMealCommentRequest, coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRemovedResponse,
+  coachDemoVideoResponse, coachMealCommentRequest, coachOnlineWorkoutParams, coachOnlineWorkoutQuery, coachOnlineWorkoutRemovedResponse,
   coachOnlineWorkoutRequest, coachOnlineWorkoutResponse, coachOnlineWorkoutsResponse, commentResponse, commentThreadResponse, mealPageQuery,
   type CoachMealCommentRequest, type CoachOnlineWorkoutRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
+import type { WorkoutVideo } from "./onlineWorkouts";
 
 const root = "/coach-online-workouts";
 function dayPath(clientId: string, dateKey: string) {
@@ -28,6 +29,10 @@ export function createCoachOnlineApi(request: Client) {
     },
     async remove(clientId: string, dateKey: string) {
       return request(dayPath(clientId, dateKey), coachOnlineWorkoutRemovedResponse, { method: "DELETE" });
+    },
+    /** Trả về đường dẫn để gắn vào bài tập. Chưa lưu buổi thì khách chưa thấy. */
+    async saveDemoVideo(video: WorkoutVideo, signal: AbortSignal) {
+      return request("/coach-demo-videos", coachDemoVideoResponse, { method: "POST", video, signal });
     },
     async comments(clientId: string, dateKey: string, page: number) {
       const query = { page: String(page), limit: "20" };

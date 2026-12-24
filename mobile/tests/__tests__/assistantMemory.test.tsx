@@ -1,6 +1,7 @@
 import "../mealDevice";
 import type { AiMemory } from "@htcoaching/contracts";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { isAvailableAsync, shareAsync } from "expo-sharing";
 import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
@@ -8,6 +9,18 @@ import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import { tap as press, tapLocked } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+const mockFiles = { write: jest.fn(), remove: jest.fn() };
+jest.mock("expo-file-system", () => ({
+  Paths: { cache: { uri: "file:///cache/" } },
+  File: class {
+    exists = true;
+    uri: string;
+    constructor(folder: string | { uri: string }, name = "") { this.uri = typeof folder === "string" ? folder : folder.uri + name; }
+    write = async (text: string) => mockFiles.write(this.uri, text);
+    delete = () => mockFiles.remove(this.uri);
+  },
+}));
+jest.mock("expo-sharing", () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => {}) }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 const mockOffline = jest.fn(() => false);
 jest.mock("../../src/ui/useOffline", () => ({ useOffline: () => mockOffline() }));
@@ -34,6 +47,8 @@ async function open(answer: (method: string, path: string, body: Record<string, 
 }
 
 afterEach(() => {
+  jest.useRealTimers();
+  jest.clearAllMocks();
   restoreViewport();
   mockOffline.mockReturnValue(false);
 });
@@ -63,6 +78,33 @@ it.each(screenWidths)("khung %i, bật trí nhớ, chọn và bỏ chọn, quay 
   await press("Quay lại lịch sử");
   expect(await screen.findByLabelText("Cuộc trò chuyện mới")).toBeVisible();
 }, 30_000);
+
+it("tải bản sao về máy: tệp chữ tiếng Việt có hạn giữ, chia sẻ xong thì xóa tệp tạm", async () => {
+  const [today, file] = ["24/12/2026", "file:///cache/Trí nhớ AI 24-12-2026.txt"];
+  jest.useFakeTimers({ now: new Date("2026-12-24T03:00:00Z"), doNotFake: ["setTimeout", "setInterval", "setImmediate", "queueMicrotask", "nextTick"] });
+  await open(() => ok({ enabled: false, entries: [goal, { kind: "training_environment", value: "gym", expiresAt: "2027-06-11T18:00:00.000Z" }] }));
+  await press("Tải bản sao về máy");
+  await waitFor(() => expect(mockFiles.remove).toHaveBeenCalledWith(file));
+  expect(mockFiles.write).toHaveBeenCalledWith(file, "\uFEFF" + [
+    "Trí nhớ AI của HT Assistant", "Tải ngày " + today, "", "Cho phép trợ lý ghi nhớ: Đang tắt", "",
+    "Nơi tập: Phòng gym", "Giữ đến 12/06/2027", "", "Mục tiêu: Giảm mỡ", "Giữ đến 20/06/2027", "",
+  ].join("\n"));
+  expect(shareAsync).toHaveBeenCalledWith(file, expect.objectContaining({ mimeType: "text/plain", UTI: "public.plain-text" }));
+});
+
+it("không ghi được tệp hoặc máy không hỗ trợ thì báo rõ, mất mạng vẫn tải được", async () => {
+  mockOffline.mockReturnValue(true);
+  await open(() => ok({ enabled: true, entries: [] }));
+  mockFiles.write.mockImplementationOnce(() => { throw new Error("ENOSPC: no space left"); });
+  await press("Tải bản sao về máy");
+  expect(await screen.findByText("Chưa tạo được bản sao. Hãy kiểm tra bộ nhớ máy rồi thử lại.")).toBeVisible();
+  jest.mocked(isAvailableAsync).mockResolvedValueOnce(false);
+  await press("Tải bản sao về máy");
+  expect(await screen.findByText("Máy này chưa hỗ trợ lưu tệp.")).toBeVisible();
+  await press("Tải bản sao về máy");
+  await waitFor(() => expect(shareAsync).toHaveBeenCalledTimes(1));
+  expect(mockFiles.write.mock.calls.at(-1)![1]).toContain("Đang bật\n\nChưa có lựa chọn nào được lưu.\n");
+});
 
 it("hiện ngay lựa chọn đang lưu, khóa bấm chồng và tải lại khi trí nhớ vừa bị tắt trên web", async () => {
   const slow = pending<Response>();

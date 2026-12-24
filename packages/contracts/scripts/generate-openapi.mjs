@@ -68,6 +68,9 @@ paths["/today/{dateKey}"] = {
 paths["/me/training"] = {
   get: operation("checkin.me", bearer, "trainingResponse", null, null, contracts.trainingQuery),
 };
+paths["/me/packages"] = {
+  get: operation("package.me", bearer, "packagesResponse"),
+};
 paths["/notifications"] = {
   get: operation("notification.list", bearer, "notificationsResponse", null, null, contracts.notificationQuery),
 };
@@ -528,6 +531,10 @@ paths["/coach-online-workouts/{clientId}/{dateKey}/comments"] = {
   post: operation("coach_online_workout.comment", bearer, "commentResponse", "coachMealCommentRequest", contracts.coachOnlineWorkoutParams),
 };
 paths["/coach-online-workouts/{clientId}/{dateKey}/comments"].post.responses[201] = { description: "Đã tạo", content: content("commentResponse") };
+paths["/coach-demo-videos"] = {
+  post: operation("coach_demo_video.create", bearer, "coachDemoVideoResponse"),
+};
+paths["/coach-demo-videos"].post.responses[201] = { description: "Đã tạo", content: content("coachDemoVideoResponse") };
 paths["/self-assessments"] = {
   get: operation("self_assessment.list", bearer, "selfAssessmentsResponse", null, null, contracts.selfAssessmentQuery),
 };
@@ -553,7 +560,7 @@ paths["/online-workouts/{dateKey}/exercises/{exerciseId}/video"] = {
   put: operation("online_workout.video", bearer, "onlineWorkoutSavedResponse", null, contracts.onlineWorkoutExerciseParams),
   delete: operation("online_workout.video_remove", bearer, "onlineWorkoutSavedResponse", null, contracts.onlineWorkoutExerciseParams),
 };
-paths["/online-workouts/{dateKey}/exercises/{exerciseId}/video"].put.requestBody = {
+paths["/coach-demo-videos"].post.requestBody = paths["/online-workouts/{dateKey}/exercises/{exerciseId}/video"].put.requestBody = {
   required: true,
   content: {
     "multipart/form-data": {
