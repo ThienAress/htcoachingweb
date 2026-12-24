@@ -15,7 +15,8 @@ import {
 } from "../../../middlewares/rateLimit.js";
 import { aiChatLimiter, mealScanLimiter } from "../../../middlewares/aiRateLimit.js";
 import {
-  apiLimiter, authLimiter, notificationMutationLimiter, todayDashboardReadLimiter,
+  apiLimiter, authLimiter, f1PhotoUploadLimiter, f1PlanGenerationLimiter, f1StageProjectionLimiter, notificationMutationLimiter,
+  todayDashboardReadLimiter,
   v1IpLimiter, v1ReadLimiter, v1WriteLimiter, wellnessTargetMutationLimiter,
 } from "../../../middlewares/rateLimit.js";
 import { findNamingViolations } from "../../__tests__/apiNamingScan.js";
@@ -216,6 +217,17 @@ const expected = {
   "GET /me/profile": "bearer",
   "PATCH /me/profile": "bearer",
 };
+// Web siết riêng việc tạo phân tích, dự đoán và ảnh F1; app phải giữ đúng các thao tác đó.
+const f1Limits = {
+  "POST /f1-customers/:id/prediction": f1PlanGenerationLimiter,
+  "POST /f1-customers/:id/report": f1PlanGenerationLimiter,
+  "PUT /f1-customers/:id/stage-design": f1PlanGenerationLimiter,
+  "PUT /f1-customers/:id/phase-reviews/:stage/goals": f1PlanGenerationLimiter,
+  "DELETE /f1-customers/:id/phase-reviews/:stage": f1PlanGenerationLimiter,
+  "PUT /f1-customers/:id/photos/:view": f1PhotoUploadLimiter,
+  "PUT /f1-customers/:id/stage-photos/:stage/:view": f1PhotoUploadLimiter,
+  "POST /f1-customers/:id/stage-photos/:stage/projections": f1StageProjectionLimiter,
+};
 const handler = (_req, res) => res.status(200).json({ success: true, data: {} });
 const validate = (_req, _res, next) => next();
 
@@ -266,6 +278,11 @@ describe("chính sách route v1", () => {
         expect(handlers.indexOf(accountLimiter), key).toBeGreaterThan(handlers.indexOf(protectBearer));
         expect(handlers.filter(step => step === v1ReadLimiter || step === v1WriteLimiter), key)
           .toEqual([accountLimiter]);
+      }
+      if (route.path.includes("f1-customers")) {
+        const limits = handlers.filter(step => [f1PhotoUploadLimiter, f1PlanGenerationLimiter, f1StageProjectionLimiter].includes(step));
+        expect(limits, key).toEqual(f1Limits[key] ? [f1Limits[key]] : []);
+        if (limits.length) expect(handlers.indexOf(limits[0]), key).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
       }
       const review = route.path.includes("/reviews");
       if (review || route.path.startsWith("/recipe-bookmarks")) {

@@ -26,6 +26,10 @@ it("đăng nhập qua trình duyệt chỉ có trong bản Expo Go nối staging
   expect(fs.readFileSync(path.join(root, "eas.json"), "utf8")).not.toContain("HT_EXPO_GO");
 });
 
+it("bản phát hành không để Android sao lưu dữ liệu của app ra ngoài máy", () => {
+  expect(configFor(undefined).android?.allowBackup).toBe(false);
+});
+
 it("module thay thế đủ những gì app gọi khi khởi động và mở mục thông báo", async () => {
   const native = jest.requireActual("../../src/staging/missingNative");
   await expect(native.isAvailableAsync()).resolves.toBe(false);
