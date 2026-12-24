@@ -474,6 +474,19 @@ paths["/f1-customers/{id}/prediction"] = {
   get: operation("f1_customer.prediction", bearer, "f1PredictionResponse", null, contracts.workoutParams),
   post: operation("f1_customer.create_prediction", bearer, "f1PredictionResponse", "f1PredictionRequest", contracts.workoutParams),
 };
+paths["/f1-customers/{id}/stage-photos/{stage}"] = {
+  get: operation("f1_customer.stage_photos", bearer, "f1StagePhotosResponse", null, contracts.f1StagePhotosParams),
+};
+paths["/f1-customers/{id}/stage-photos/{stage}/{view}"] = {
+  put: operation("f1_customer.save_stage_photo", bearer, "f1StagePhotosResponse", null, contracts.f1StagePhotoParams),
+};
+paths["/f1-customers/{id}/stage-photos/{stage}/{view}"].put.requestBody = onePhoto;
+paths["/f1-customers/{id}/stage-photos/{stage}/{photo}/url"] = {
+  get: operation("f1_customer.stage_photo", bearer, "mealPhotoUrlResponse", null, contracts.f1StagePhotoUrlParams),
+};
+paths["/f1-customers/{id}/stage-photos/{stage}/projections"] = {
+  post: operation("f1_customer.create_stage_projection", bearer, "f1StagePhotosResponse", "f1StageProjectionRequest", contracts.f1StagePhotosParams),
+};
 paths["/f1-customers/{id}/stage-design"] = {
   get: operation("f1_customer.stage_design", bearer, "f1StageDesignResponse", null, contracts.workoutParams),
   put: operation("f1_customer.save_stage_design", bearer, "f1StageDesignResponse", "f1StageDesignRequest", contracts.workoutParams),

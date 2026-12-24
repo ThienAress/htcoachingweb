@@ -209,6 +209,40 @@ describe("F1 follow-up stage photos and generated images", () => {
     expect(aiMock.generate).not.toHaveBeenCalled();
   });
 
+  it("generates stage 1 images from the intake photos and replaces them on demand", async () => {
+    const trainer = await createTrainer("f1-vis-first@example.com");
+    const { customer, prediction } = await createFixture(trainer.user._id, { withReview: false });
+    const [front, side] = await Promise.all(["before_front", "before_side"].map(async (type) => {
+      const media = await F1Media.create({
+        customerId: customer._id, intakeId: prediction.intakeId, type, provider: "mock", storageKey: `mock/${type}.webp`,
+        status: "ready", uploadedBy: trainer.user._id, checksum: type, mimeType: "image/webp", sizeBytes: 10,
+      });
+      return media._id;
+    }));
+    await F1ResultPrediction.updateOne({ _id: prediction._id }, { $set: {
+      beforeImages: { frontMediaId: front, sideMediaId: side }, visualStages: [{ phaseKey: "phase_2", label: "Phase 2" }],
+    } });
+    aiMock.generate.mockResolvedValue({ frontUrl: dataUrl, sideUrl: dataUrl, provider: "mock", model: "mock" });
+    const post = (body) =>
+      withAuth(
+        request(app).post(`/api/f1-customers/${customer._id}/result-predictions/${prediction._id}/visual-stages/phase_2/generate-images`),
+        trainer.accessToken,
+      ).send({ requestId: randomUUID(), ...body });
+
+    const first = await post();
+    expect(first.status).toBe(200);
+    expect(first.body.data).toMatchObject({ imageStatus: "generated", maxAttempts: 3, generation: { attemptCount: 1 } });
+    expect(first.body.data.images.frontUrl).toContain("/content");
+    expect((await post()).body.idempotentReplay).toBe(true);
+    expect(aiMock.generate).toHaveBeenCalledTimes(1);
+
+    aiMock.generate.mockRejectedValueOnce(Object.assign(new Error("quota"), { code: "AI_IMAGE_PROVIDER_ERROR", status: 502, expose: true }));
+    expect((await post({ forceRegenerate: true })).status).toBe(502);
+    const failed = await F1ResultPrediction.findById(prediction._id).lean();
+    expect(failed.visualStages[0]).toMatchObject({ imageStatus: "failed", generation: { attemptCount: 1, lastError: "AI_IMAGE_PROVIDER_ERROR" } });
+    expect(String(failed.visualStages[0].images.frontMediaId)).toBe(first.body.data.images.frontMediaId);
+  });
+
   it("does not spend an attempt when the image provider fails", async () => {
     const trainer = await createTrainer("f1-vis-fail@example.com");
     const { customer } = await createFixture(trainer.user._id);

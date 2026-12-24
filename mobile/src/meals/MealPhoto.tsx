@@ -70,8 +70,8 @@ export function MealPhoto({ cover, tile, id, label, coachJournalId, coachClientI
       </Pressable>
     );
     if (link.isError || failed) return (
-      <View style={styles.problem}>
-        <Text style={type.small}>Không tải được ảnh</Text>
+      <View style={[styles.problem, cover && styles.middle]}>
+        <Text style={[type.small, cover && styles.center]}>Không tải được ảnh</Text>
         <Action label="Thử tải lại ảnh" onPress={retry} />
       </View>
     );
@@ -118,5 +118,6 @@ const styles = StyleSheet.create({
   state: { alignItems: "center", justifyContent: "center", gap: 6, padding: 8 },
   center: { textAlign: "center" },
   thumb: { width: size.thumb, height: size.thumb, borderRadius: radius.md },
+  middle: { flex: 1, maxWidth: "100%", alignItems: "center", justifyContent: "center" },
   problem: { maxWidth: 130, gap: space.sm, padding: space.sm },
 });
