@@ -14,6 +14,7 @@ import { member } from "../customerFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { thread } from "../mealFixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 const dateKey = "2026-12-24";
 jest.mock("expo-router", () => ({
@@ -67,7 +68,6 @@ async function mount(start: OnlineWorkout | null = fresh, write?: (call: Write) 
   await render(<AuthGate session={session}><Day /></AuthGate>);
   return { calls, reads, store };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const path = (id: string, action: string) => root + "/" + dateKey + "/exercises/" + id + "/" + action;
 
 it("danh sách ngày: tiến độ, mở đúng ngày, ngày trống và lỗi", async () => {

@@ -1,6 +1,6 @@
 import "../mealDevice";
 import type { PracticeCenter as Center } from "@htcoaching/contracts";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AuthGate } from "../../src/auth/AuthGate";
 import { PracticeCenter } from "../../src/coach/PracticeCenter";
@@ -8,6 +8,7 @@ import { LibraryShortcuts } from "../../src/ui/LibraryShortcuts";
 import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap as press, tapLocked } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -35,7 +36,6 @@ async function open(read: () => Response, send: (body: Sent) => Response | Promi
   await render(<AuthGate session={session}><PracticeCenter /></AuthGate>);
   return sent;
 }
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
 afterEach(() => {
   restoreViewport();
@@ -53,7 +53,7 @@ it.each(screenWidths)("khung %i, chọn email, gửi một lần và cập nhậ
   expect(screen.getByLabelText("Check-in buổi tập")).toBeChecked();
   await press("Gửi email thử");
   await waitFor(() => expect(screen.getByLabelText("Cả hai email")).toBeDisabled());
-  await press("Gửi email thử");
+  await tapLocked("Gửi email thử");
   await act(async () => slow.resolve(ok({ scenario: "checkin", quota: quota(1) })));
   expect(await screen.findByText("Đã gửi tới hlv@example.com. Email có nhãn [MÔ PHỎNG] ở tiêu đề.")).toBeVisible();
   expect(screen.getByText("Còn 1 trên 2 lượt")).toBeVisible();

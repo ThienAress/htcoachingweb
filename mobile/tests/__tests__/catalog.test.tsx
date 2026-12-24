@@ -12,6 +12,7 @@ import Recipes from "../../app/recipes";
 import { inbox } from "../customerFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press, tapLocked } from "../tap";
 
 let mockOffline = false;
 jest.mock("../../src/ui/useOffline", () => ({ useOffline: () => mockOffline }));
@@ -44,7 +45,6 @@ const time = "2026-12-19T08:15:00.000Z";
 const review = {
   id, displayName: "An", rating: 4, comment: "Dễ hiểu", isOwner: true, createdAt: time, updatedAt: time,
 };
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 
 it.each(screenWidths)("hai thư viện ở Hôm nay vẫn mở khi tổng quan bị lỗi, rộng %i", async width => {
@@ -102,7 +102,7 @@ it("lưu và bỏ lưu đúng món, thử lại sau lỗi và chặn gửi lặp
   await press("Lưu công thức");
   expect(await screen.findByText("Hãy lưu lại sau.")).toBeVisible();
   await press("Lưu công thức");
-  await press("Lưu công thức");
+  await tapLocked("Lưu công thức");
   expect(writes).toEqual(["PUT", "PUT"]);
   delayed.resolve(ok({ saved: true }));
   await waitFor(() => expect(screen.getByLabelText("Bỏ lưu công thức")).toBeEnabled());
@@ -132,7 +132,7 @@ it("sao chép đúng liên kết công khai khi thử lại, chặn hai lần ch
   await press("Sao chép liên kết");
   expect(await screen.findByText(/Chưa sao chép được/)).toBeVisible();
   await press("Sao chép liên kết");
-  await press("Sao chép liên kết");
+  await tapLocked("Sao chép liên kết");
   expect(copy).toHaveBeenCalledTimes(2);
   expect(copy).toHaveBeenLastCalledWith("https://htcoachingweb.io.vn/cong-thuc-nau-an/pho-ga/");
   delayed.resolve(true);
@@ -233,7 +233,7 @@ it.each([
   await press("4 sao");
   await fill("Nhận xét (không bắt buộc)", "  Dễ hiểu  ");
   await press("Gửi đánh giá");
-  await press("Gửi đánh giá");
+  await tapLocked("Gửi đánh giá");
   expect(changes).toEqual([["PUT", { rating: 4, comment: "Dễ hiểu" }]]);
   first.resolve(ok(review));
   expect(await screen.findByText("4/5, 1 đánh giá")).toBeVisible();

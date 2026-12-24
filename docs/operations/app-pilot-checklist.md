@@ -242,6 +242,23 @@ một iPhone và một iPad hoặc máy tính bảng Android. Trên máy tính b
   check-in web đến khi mọi HLV có khách đã dùng app, app chiếm ít nhất 95% lượt mới mỗi tuần
   trong hai tuần liên tiếp và đối soát đúng số buổi. Loại các lần gửi lại khi tính tỷ lệ.
 
+## Trước khi lên App Store và Google Play
+
+Rà ngày 24/12/2026: các mục dưới đây chưa có.
+
+- [ ] Trang chính sách quyền riêng tư công khai trên web và liên kết tới trang đó trong app. Cả hai cửa hàng đều đòi
+  ([Apple 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)).
+- [ ] Trang web công khai hướng dẫn yêu cầu xóa tài khoản, mở được khi chưa cài app
+  ([Google Play](https://support.google.com/googleplay/android-developer/answer/13327111)). App đã có nút tự xóa.
+- [ ] Phiên bản tối thiểu: cấu hình công khai và lỗi `APP_UPDATE_REQUIRED` theo
+  [ADR 0007](../architecture/adr/0007-api-v1-namespace-for-shared-web-and-app-contract.md), kèm màn mời cập nhật.
+- [ ] Công cụ ghi nhận app sập, đã lọc tên, token và dữ liệu sức khỏe.
+- [ ] Định danh thật thay `com.example.htcoaching`, mã dự án EAS và khai báo mã hóa `ios.config.usesNonExemptEncryption`.
+- [ ] API production chạy bản có `/api/v1`: đưa `staging` lên `main` theo [release checklist](./release-checklist.md), đặt lệnh build và start theo
+  [runbook Render](./runbooks/render-native-runtime.md), đặt cờ `APP_*` và `TODAY_*`. Giữ `APP_BROWSER_LOGIN_ENABLED` tắt.
+- [ ] Chỉ mục phiên và định danh đăng nhập trên production: `migrate:auth-session-indexes`, `migrate:auth-identity-indexes`, chạy bản xem trước rồi mới ghi.
+  Chỉ mục của `PushDevice` và `MealPhoto` chưa có migration, trong khi production tắt `autoIndex`.
+
 ## Cần chủ dự án quyết
 
 - Duyệt dự án EAS, định danh ký, cách gắn kênh, người giữ khóa APNs/FCM, người trực sự cố

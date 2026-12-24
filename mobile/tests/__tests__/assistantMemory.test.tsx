@@ -5,6 +5,7 @@ import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap as press, tapLocked } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -17,7 +18,6 @@ const expiresAt = "2027-06-20T00:00:00.000Z";
 const goal = { kind: "fitness_goal", value: "fat_loss", expiresAt } as const;
 const none: AiMemory = { enabled: false, entries: [] };
 const saved: AiMemory = { enabled: true, entries: [goal] };
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
 async function open(answer: (method: string, path: string, body: Record<string, unknown>) => Response | Promise<Response>) {
   const calls: [string, string, Record<string, unknown>][] = [];
@@ -71,7 +71,7 @@ it("hiện ngay lựa chọn đang lưu, khóa bấm chồng và tải lại khi
   await press("Mục tiêu: Tăng cơ");
   await waitFor(() => expect(screen.getByLabelText("Mục tiêu: Tăng cơ")).toBeChecked());
   expect(screen.getByLabelText("Mục tiêu: Giảm mỡ")).toBeDisabled();
-  await press("Mục tiêu: Duy trì");
+  await tapLocked("Mục tiêu: Duy trì");
   state = { ...saved, enabled: false };
   await act(async () => slow.resolve(fail(409, "AI_MEMORY_DISABLED", "Trí nhớ AI đang tắt. Hãy bật lại rồi chọn.")));
   expect(await screen.findByText("Trí nhớ AI đang tắt. Hãy bật lại rồi chọn.")).toBeVisible();

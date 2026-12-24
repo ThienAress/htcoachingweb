@@ -7,6 +7,7 @@ import { restoreViewport, screenWidths, setViewport } from "../viewports";
 import { publicWorkouts } from "../../src/staging/exercises";
 import { publicRecipes } from "../../src/staging/recipes";
 import { ok, response } from "../fixtures";
+import { tap as press } from "../tap";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock("react-native-nitro-google-signin", () => {
@@ -68,7 +69,6 @@ async function openApp() {
     tdee: jest.requireActual("../../staging/tdee").default,
   });
 }
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
 it.each(screenWidths)("tab Tài khoản chỉ mở web staging khi được bấm trên màn hình rộng %i", async width => {
   setViewport(width);

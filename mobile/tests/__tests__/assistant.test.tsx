@@ -10,6 +10,7 @@ import { AuthGate } from "../../src/auth/AuthGate";
 import { inbox, member, today } from "../customerFixtures";
 import { fail, ok, pending, tokens } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -22,7 +23,6 @@ const id = "a".repeat(24);
 const enabled = { enabled: true, cost: 1, searchExtra: 4 };
 const message = "Tin nhắn cho trợ lý";
 const consent = "Đồng ý xử lý dữ liệu và trò chuyện";
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (text: string) => fireEvent.changeText(await screen.findByLabelText(message), text);
 const start = { type: "conversation", conversationId: id };
 const done = { type: "done", conversationId: id, duplicate: false };

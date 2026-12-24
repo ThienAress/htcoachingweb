@@ -1,10 +1,11 @@
 import "../mealDevice";
-import { fireEvent, renderRouter, screen, testRouter } from "expo-router/testing-library";
+import { renderRouter, screen, testRouter } from "expo-router/testing-library";
 import { waitFor } from "@testing-library/react-native";
 import { appRoutes } from "../appRoutes";
 import { administrator, coachMember, customer, order, trainer } from "../coachFixtures";
 import { inbox, today } from "../customerFixtures";
 import { fail, ok } from "../fixtures";
+import { tap as press } from "../tap";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock("expo-constants", () => ({
@@ -31,7 +32,6 @@ const exercise = { id, name: "Bench Press", muscleGroup: "Chest", imageUrl: null
 const details = { slug: "pho", area: "Vietnamese", category: "Chicken", prepTime: "30 phút", thumbnail: null };
 const recipe = { id, name: "Phở", details };
 const page = { page: 1, limit: 20, total: 1 };
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
 async function start(rights: typeof customer) {
   const { send, fetchImpl } = coachMember(rights);

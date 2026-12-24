@@ -8,6 +8,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { readyCustomer } from "../f1Fixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => {
@@ -41,7 +42,6 @@ async function mount(state: F1Photos = { consented: true, photos: [] }, answer?:
   await fireEvent.press(await screen.findByLabelText("Mở ảnh tư thế"));
   return { ...context, writes };
 }
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
 it.each(screenWidths)("thêm, xem và xóa ảnh từng góc, ở %i px", async width => {
   setViewport(width, 1.3);

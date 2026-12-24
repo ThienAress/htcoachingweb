@@ -28,6 +28,8 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Khách tập trực tuyến](app-online-workouts.md) | 5 | `Session.onlineWorkouts` mở từ Tập luyện |
 | [Đánh giá bản thân](app-self-assessments.md) | 4 | `Session.selfAssessments` mở từ Hôm nay và Tập luyện |
 
+Tính năng web chưa có trên app và phần ở lại web: [App so với web](app-web-parity.md).
+
 Các quyết định nền tảng nằm trong
 [ADR 0004](../architecture/adr/0004-mobile-app-with-react-native-and-expo.md),
 [ADR 0005](../architecture/adr/0005-per-device-sessions-provider-identities-and-app-bearer-tokens.md),

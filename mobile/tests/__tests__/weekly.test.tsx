@@ -1,10 +1,11 @@
 import "../mealDevice";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 import Journal from "../../app/journal";
 import { fail, ok, pending, profile } from "../fixtures";
 import { calendar, day, history, week } from "../journalFixtures";
 import { comment } from "../mealFixtures";
 import { renderTracking } from "../tracking";
+import { tap } from "../tap";
 
 const mockParams = { dateKey: "2026-12-14", section: "weekly" };
 jest.mock("expo-router", () => jest.requireActual("../trackingParams").trackingParams(() => mockParams));
@@ -14,10 +15,6 @@ const root = "/weekly-checkins/" + week.weekStartDateKey;
 const draft = { ...week, checkinId: profile.id, revision: 1, body: { ...week.body, weightKg: 63.5 } };
 const submitted = { ...draft, revision: 2, status: "submitted" };
 const reviewed = { ...submitted, revision: 3, status: "reviewed", trainerReview: { rating: 9, message: "Tập đều nhé" } };
-const tap = async (label: string) => {
-  await waitFor(() => expect(screen.getByLabelText(label)).toBeEnabled());
-  await fireEvent.press(screen.getByLabelText(label));
-};
 const fill = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 
 it("mở thẳng tuần từ thông báo, tải, lỗi và thử lại, chưa có số đo", async () => {

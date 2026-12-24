@@ -9,6 +9,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok, pending, response } from "../fixtures";
 import { emptyProgress } from "../journalFixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap, tapLocked } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => { restoreViewport(); jest.restoreAllMocks(); });
@@ -25,7 +26,6 @@ const comment = (body: string, isMine: boolean, id = "1"): CoachingComment => ({
   id: id.repeat(24), actorRole: isMine ? "trainer" : "user", isMine, body, status: "visible",
   createdAt: "2026-12-20T03:00:00.000Z", editedAt: null,
 });
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 
 async function mount({ attention = () => ok([]), day = null, comments = () => [], send }: {
   attention?: (path: string) => Response; day?: CoachClientOverview["coachingDay"]; comments?: () => CoachingComment[];
@@ -104,7 +104,7 @@ it("trao đổi về buổi trực tuyến: đọc tin của khách, gửi một
   expect(screen.getByText("Trao đổi với khách")).toBeVisible();
   await fireEvent.changeText(screen.getByLabelText("Viết nhận xét"), " Giảm tạ còn 20 kg nhé ");
   await tap("Gửi nhận xét");
-  await tap("Gửi nhận xét");
+  await tapLocked("Gửi nhận xét");
   await waitFor(() => expect(screen.getByLabelText("Gửi nhận xét")).toBeDisabled());
   await act(async () => first.resolve(fail(503, "TEMPORARY", "Chưa gửi được, vui lòng thử lại.")));
   expect(await screen.findByText("Chưa gửi được, vui lòng thử lại.")).toBeVisible();
