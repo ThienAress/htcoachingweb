@@ -24,7 +24,12 @@ import {
   createServiceEntitlementSnapshot,
 } from "../constants/serviceAccessPolicies.js";
 import { resolveOrderCoach } from "../services/effectiveCoach.service.js";
-import { acquireTrainerCapacity, orderError, reserveOrderClient } from "../services/orderClient.service.js";
+import {
+  acquireTrainerCapacity,
+  orderClientChanged,
+  orderError,
+  reserveOrderClient,
+} from "../services/orderClient.service.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
 
 const syncOrderDailyJournalRetention = async ({
@@ -353,6 +358,14 @@ export const updateOrder = async (req, res) => {
     if (updateData.email) {
       updateData.email = updateData.email.toLowerCase().trim();
     }
+    // Đơn chờ chưa dùng buổi nào, nên đổi số buổi là đổi cả tổng số buổi.
+    if (
+      order.status === "pending" &&
+      updateData.sessions !== undefined &&
+      updateData.totalSessions === undefined
+    ) {
+      updateData.totalSessions = updateData.sessions;
+    }
 
     const nextSessions = updateData.sessions ?? order.sessions;
     const nextTotalSessions = updateData.totalSessions ?? order.totalSessions;
@@ -396,9 +409,11 @@ export const updateOrder = async (req, res) => {
       updateData.status === "approved" &&
       !order.trainerId &&
       !updateData.trainerId;
+    const assignsTrainer = isInitialTrainerAssignment || assignsDefaultLeadOnApproval;
+    const changesClient = await orderClientChanged(order, updateData.email);
     let updated;
-    if (isInitialTrainerAssignment || assignsDefaultLeadOnApproval) {
-      if (!order.userId) {
+    if (assignsTrainer || changesClient) {
+      if (!order.userId && !changesClient) {
         return res.status(409).json({
           success: false,
           code: "ORDER_CLIENT_LINK_REQUIRED",
@@ -414,22 +429,38 @@ export const updateOrder = async (req, res) => {
               session,
             }));
           }
-          await acquireTrainerCapacity({
-            trainerId: updateData.trainerId,
-            clientId: order.userId,
-            session,
-          });
+          if (changesClient) {
+            const client = await reserveOrderClient({
+              name: updateData.name || order.name,
+              email: updateData.email,
+              trainerId: updateData.trainerId || order.trainerId,
+              session,
+              exceptOrderId: order._id,
+            });
+            updateData.userId = client._id;
+          } else {
+            await acquireTrainerCapacity({
+              trainerId: updateData.trainerId,
+              clientId: order.userId,
+              session,
+            });
+          }
           updated = await Order.findOneAndUpdate(
             {
               ...ownerFilter,
-              trainerId: null,
+              ...(assignsTrainer ? { trainerId: null } : {}),
               status: order.status,
               updatedAt: order.updatedAt,
             },
             { $set: updateData },
             { returnDocument: "after", runValidators: true, session },
           );
-          if (!updated) return;
+          if (!updated) {
+            // Đơn vừa đổi ở nơi khác: hủy cả tài khoản khách mới tạo trong giao dịch này.
+            await session.abortTransaction();
+            return;
+          }
+          if (!assignsTrainer) return;
           await AuditLog.create(
             [{
               actorId: req.user.id,

@@ -8,8 +8,8 @@
   "evalCorpora": 9,
   "evalScenarios": 49,
   "testFiles": {
-    "client": 210,
-    "server": 477,
+    "client": 211,
+    "server": 478,
     "e2e": 36
   },
   "serverModules": {
