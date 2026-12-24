@@ -27,6 +27,8 @@ type Work = {
   design?: DesignWork;
   /** Đang xem ảnh tư thế của khách đang mở. */
   photos?: boolean;
+  /** Đang xem ảnh của một giai đoạn. */
+  stagePhotos?: number;
 };
 type Store = { work: Work; setWork: (part: Partial<Work>) => void };
 const F1WorkContext = createContext<Store | null>(null);

@@ -1,7 +1,7 @@
 import {
   f1AssessmentRequest, f1CustomerRequest, f1IntakeDraftRequest, f1IntakeRequest, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhotoParams,
-  f1PlanModeRequest, f1PredictionRequest, f1ReportRequest, f1StageDesignRequest, f1StageGoalsRequest, f1StageSuggestionQuery,
-  f1TestPermissionRequest, workoutParams,
+  f1PlanModeRequest, f1PredictionRequest, f1ReportRequest, f1StageDesignRequest, f1StageGoalsRequest, f1StagePhotoParams, f1StagePhotosParams,
+  f1StagePhotoUrlParams, f1StageProjectionRequest, f1StageSuggestionQuery, f1TestPermissionRequest, workoutParams,
 } from "@htcoaching/contracts";
 import multer from "multer";
 import {
@@ -15,7 +15,8 @@ import { createReport, readReport } from "../../controllers/v1/f1Reports.v1.cont
 import {
   readStageDesign, readStageSuggestion, savePlanMode, saveStageDesign,
 } from "../../controllers/v1/f1StageDesigns.v1.controller.js";
-import { f1PhotoUploadLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
+import { createStageProjection, readStagePhoto, readStagePhotos, saveStagePhoto } from "../../controllers/v1/f1StagePhotos.v1.controller.js";
+import { f1PhotoUploadLimiter, f1StageProjectionLimiter, v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { hasF1Entitlement } from "../../services/f1Access.service.js";
 import { MAX_MEAL_PHOTO_BYTES } from "../../services/mealPhoto.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
@@ -45,7 +46,7 @@ const readFile = multer({
 }).single("photo");
 const photoInput = f1Input({ params: f1PhotoParams });
 /** Chỉ đọc tệp sau khi đã kiểm quyền. Tệp quá lớn hoặc sai cách gửi thì để trống, dịch vụ trả lỗi ảnh chưa hợp lệ. */
-const photoUpload = (req, res, next) => photoInput(req, res, () => readFile(req, res, error => {
+const photoUpload = checkInput => (req, res, next) => checkInput(req, res, () => readFile(req, res, error => {
   req.photo = error ? undefined : req.file?.buffer;
   next();
 }));
@@ -119,7 +120,7 @@ export function registerF1CustomerRoutes(router) {
   });
   defineRoute(router, {
     ...write, method: "put", path: "/f1-customers/:id/photos/:view", operation: "f1_customer.save_photo",
-    userLimiter: [v1WriteLimiter, f1PhotoUploadLimiter], validate: photoUpload, handler: savePhoto,
+    userLimiter: [v1WriteLimiter, f1PhotoUploadLimiter], validate: photoUpload(photoInput), handler: savePhoto,
   });
   defineRoute(router, {
     ...write, method: "delete", path: "/f1-customers/:id/photos/:view", operation: "f1_customer.delete_photo",
@@ -136,6 +137,23 @@ export function registerF1CustomerRoutes(router) {
   defineRoute(router, {
     ...write, method: "post", path: "/f1-customers/:id/prediction", operation: "f1_customer.create_prediction",
     validate: f1Input({ params: workoutParams, body: f1PredictionRequest }), handler: createPrediction,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/stage-photos/:stage", operation: "f1_customer.stage_photos",
+    validate: f1Input({ params: f1StagePhotosParams }), handler: readStagePhotos,
+  });
+  defineRoute(router, {
+    ...write, method: "put", path: "/f1-customers/:id/stage-photos/:stage/:view", operation: "f1_customer.save_stage_photo",
+    userLimiter: [v1WriteLimiter, f1PhotoUploadLimiter], validate: photoUpload(f1Input({ params: f1StagePhotoParams })), handler: saveStagePhoto,
+  });
+  defineRoute(router, {
+    ...view, method: "get", path: "/f1-customers/:id/stage-photos/:stage/:photo/url", operation: "f1_customer.stage_photo",
+    validate: f1Input({ params: f1StagePhotoUrlParams }), handler: readStagePhoto,
+  });
+  defineRoute(router, {
+    ...write, method: "post", path: "/f1-customers/:id/stage-photos/:stage/projections", operation: "f1_customer.create_stage_projection",
+    userLimiter: [v1WriteLimiter, f1StageProjectionLimiter], validate: f1Input({ params: f1StagePhotosParams, body: f1StageProjectionRequest }),
+    handler: createStageProjection,
   });
   defineRoute(router, {
     ...view, method: "get", path: "/f1-customers/:id/stage-design", operation: "f1_customer.stage_design",

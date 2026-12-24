@@ -85,6 +85,7 @@ const getProviderConfig = () => {
         ", ",
       )}`,
     );
+    error.code = "AI_IMAGE_PROVIDER_NOT_CONFIGURED";
     error.status = 500;
     throw error;
   }
@@ -241,6 +242,7 @@ const callOpenAiImageEdit = async ({
 }) => {
   if (!openaiApiKey) {
     const error = new Error("Thiếu OPENAI_API_KEY");
+    error.code = "AI_IMAGE_PROVIDER_NOT_CONFIGURED";
     error.status = 500;
     throw error;
   }
@@ -318,6 +320,7 @@ const callGeminiImageEdit = async ({
 }) => {
   if (!geminiApiKey) {
     const error = new Error("Thiếu GEMINI_API_KEY");
+    error.code = "AI_IMAGE_PROVIDER_NOT_CONFIGURED";
     error.status = 500;
     throw error;
   }

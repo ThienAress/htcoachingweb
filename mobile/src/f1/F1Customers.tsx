@@ -29,6 +29,7 @@ import { StageDesign } from "./StageDesign";
 import { Prediction } from "./Prediction";
 import { Report } from "./Report";
 import { StageGoals } from "./StageGoals";
+import { StagePhotos } from "./StagePhotos";
 import { StageReview } from "./StageReview";
 import { Stages } from "./Stages";
 import { Survey } from "./Survey";
@@ -157,6 +158,12 @@ export function F1Customers({ leave }: { leave: () => void }) {
     </Page>
   );
   if (work.id && work.photos) return <Photos id={work.id} close={() => setWork({ photos: undefined })} />;
+  if (work.id && work.stagePhotos) return (
+    <StagePhotos id={work.id} stage={work.stagePhotos} close={() => {
+      setWork({ stagePhotos: undefined });
+      say();
+    }} />
+  );
   if (work.id && work.stages) return (
     <Stages id={work.id} message={message} close={() => {
       setWork({ stages: undefined });

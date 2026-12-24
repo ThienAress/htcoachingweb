@@ -1,5 +1,6 @@
 import type { F1PlanMode, F1PredictionState } from "@htcoaching/contracts";
 import { useQueryClient } from "@tanstack/react-query";
+import ImageIcon from "lucide-react-native/icons/image";
 import Pencil from "lucide-react-native/icons/pencil";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import TrendingUp from "lucide-react-native/icons/trending-up";
@@ -118,6 +119,7 @@ export function Prediction({ id, message, say, leave }: Props) {
                 <View style={{ gap: 12 }}>
                   <Action big tone={laterStages || !outdated ? "primary" : "secondary"} label="Đánh giá cuối giai đoạn" disabled={busy}
                     onPress={() => leave({ stages: true })} />
+                  <Action big label="Ảnh giai đoạn 1" icon={<ImageIcon size={18} color={c.text} />} disabled={busy} onPress={() => setWork({ stagePhotos: 1 })} />
                   {open?.order === 1 && open.saved && <Action big label="Sửa thiết kế" icon={<Pencil size={18} color={c.text} />} onPress={startDesign} />}
                   {!!mode?.switchFrom && (
                     <Action big label="Đổi cách dựng" icon={<RefreshCw size={18} color={c.text} />} disabled={busy} onPress={() => { say(); setSwitching(true); }} />

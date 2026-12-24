@@ -145,6 +145,10 @@ export const f1PhotoUploadLimiter = createV1UserLimiter(
   60, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau một giờ.",
 );
 
+export const f1StageProjectionLimiter = createV1UserLimiter(
+  20, 60 * 60 * 1000, "Bạn đã tạo nhiều ảnh dự đoán. Vui lòng thử lại sau một giờ.",
+);
+
 export const dailyJournalMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 120,

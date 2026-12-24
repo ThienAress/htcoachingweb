@@ -1,4 +1,5 @@
 import type { F1PhaseReviews } from "@htcoaching/contracts";
+import ImageIcon from "lucide-react-native/icons/image";
 import { useState } from "react";
 import { View } from "react-native";
 import { userMessage } from "../api/client";
@@ -107,6 +108,10 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
                   options={reviews.map(({ order }) => [String(order), "Giai đoạn " + order] as const)} />
               )}
               {review && <StageView key={review.order} review={review} adjusted={design.data?.adjusted} />}
+              {review?.next && (
+                <Action big label={"Ảnh giai đoạn " + review.next.stage.order} icon={<ImageIcon size={18} color={c.text} />}
+                  onPress={() => setWork({ stagePhotos: review.next!.stage.order })} />
+              )}
             </>
           )}
         </QueryContent>

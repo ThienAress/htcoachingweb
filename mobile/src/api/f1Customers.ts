@@ -1,9 +1,10 @@
 import {
   deletedF1CustomersResponse, f1AssessmentRequest, f1AssessmentResponse, f1CustomerRemovedResponse, f1CustomerRequest, f1CustomerResponse,
   f1CustomersResponse, f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhaseReviewsResponse, f1PhotoParams, f1PhotosResponse, f1PlanModeRequest, f1PredictionRequest,
-  f1PredictionResponse, f1ReportRequest, f1ReportResponse, f1StageDesignRequest, f1StageDesignResponse, f1StageGoalsRequest, f1StageSuggestionQuery, f1StageSuggestionResponse, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
+  f1PredictionResponse, f1ReportRequest, f1ReportResponse, f1StageDesignRequest, f1StageDesignResponse, f1StageGoalsRequest, f1StagePhotoParams, f1StagePhotosParams, f1StagePhotosResponse, f1StagePhotoUrlParams,
+  f1StageProjectionRequest, f1StageSuggestionQuery, f1StageSuggestionResponse, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
   type F1AssessmentRequest, type F1CustomerRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1PhaseReviewRequest, type F1PhotoView, type F1ReportRequest,
-  type F1PlanMode, type F1StageDesignRequest, type F1StageGoalsRequest, type F1StageSuggestion, type F1TestPermissionRequest,
+  type F1PlanMode, type F1StageDesignRequest, type F1StageGoalsRequest, type F1StagePhotoKind, type F1StagePhotoView, type F1StageProjectionRequest, type F1StageSuggestion, type F1TestPermissionRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
 
@@ -18,6 +19,11 @@ const photoPath = (id: string, view: F1PhotoView) => {
 const stagePath = (id: string, order: number) => {
   const params = check(f1PhaseReviewParams.safeParse({ id, stage: String(order) }));
   return base + "/" + params.id + "/phase-reviews/" + params.stage;
+};
+
+const stagePhotosPath = (id: string, stage: number) => {
+  const params = check(f1StagePhotosParams.safeParse({ id, stage: String(stage) }));
+  return base + "/" + params.id + "/stage-photos/" + params.stage;
 };
 
 export function createF1CustomersApi(request: Client) {
@@ -80,6 +86,21 @@ export function createF1CustomersApi(request: Client) {
     },
     async saveStageGoals(id: string, order: number, input: F1StageGoalsRequest) {
       return request(stagePath(id, order) + "/goals", f1PhaseReviewsResponse, { method: "PUT", body: check(f1StageGoalsRequest.safeParse(input)) });
+    },
+    async stagePhotos(id: string, stage: number) {
+      return request(stagePhotosPath(id, stage), f1StagePhotosResponse);
+    },
+    async saveStagePhoto(id: string, stage: number, view: F1StagePhotoView, uri: string) {
+      const params = check(f1StagePhotoParams.safeParse({ id, stage: String(stage), view }));
+      return request(stagePhotosPath(id, stage) + "/" + params.view, f1StagePhotosResponse, { method: "PUT", photo: { uri, slow: true } });
+    },
+    async stagePhoto(id: string, stage: number, photo: F1StagePhotoKind) {
+      const params = check(f1StagePhotoUrlParams.safeParse({ id, stage: String(stage), photo }));
+      return request(stagePhotosPath(id, stage) + "/" + params.photo + "/url", mealPhotoUrlResponse);
+    },
+    async createProjection(id: string, stage: number, input: F1StageProjectionRequest) {
+      return request(stagePhotosPath(id, stage) + "/projections", f1StagePhotosResponse,
+        { method: "POST", body: check(f1StageProjectionRequest.safeParse(input)) });
     },
     async stageDesign(id: string) {
       return request(customerPath(id) + "/stage-design", f1StageDesignResponse);

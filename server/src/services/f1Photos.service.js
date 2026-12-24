@@ -56,8 +56,10 @@ export async function deleteF1Photo({ customer, actor, context, view }) {
   await recomputeIntakeMediaSummary(customer._id, intake?._id, actor.id);
 }
 
-export async function openF1Photo({ customer, actor, context, view }) {
-  const media = await ready(customer._id, view).findOne();
+export const openF1Photo = async ({ view, ...rest }) => openF1Media({ ...rest, media: await ready(rest.customer._id, view).findOne() });
+
+/** Đường dẫn tạm của một ảnh riêng tư, mỗi lần mở đều ghi nhật ký. */
+export async function openF1Media({ customer, actor, context, media }) {
   if (!media) throw problem(404, "F1_PHOTO_NOT_FOUND", "F1 photo was not found");
   await AuditLog.create({
     actorId: actor.id, actorRole: actor.role, action: "read_f1_media", targetType: "f1_media", targetId: media._id,
