@@ -146,7 +146,7 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
           {dateError && !editor && <Notice>{dateError}</Notice>}
           {(query.isError || queue.error) && <Action label="Thử lại" busy={query.isFetching} onPress={reload} />}
           {empty && <FirstMeal camera={() => edit({ camera: true })} plan={followPlan}
-            today={dateKey === today} coaching={day?.accessMode === "coaching"} />}
+            today={dateKey === today} coaching={day?.accessMode === "coaching"} known={!!day} />}
           {day && hasMeals && (
             <View style={{ marginHorizontal: -4, gap: 8 }}>
               <NutritionSummary value={day.dailyTotals} target={day.assignment?.totals} />

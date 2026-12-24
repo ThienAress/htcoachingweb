@@ -166,6 +166,11 @@ và quản trị viên phải đăng nhập lại. Phiên mới mồ côi chiế
   vào ba tab Check-in, Lịch sử, Tài khoản. Khi tắt, app hiện “Tài khoản này làm việc trên web”
   kèm “Check-in trên app chưa bật cho tài khoản của bạn”. Người có cả hai quyền vẫn chuyển được sang Khách.
   App kiểm tra lại quyền HLV khi trở về từ nền và tải lại hồ sơ khi máy chủ báo mất quyền hay tắt cờ.
+  Mất mạng, 429 hoặc 5xx không phải mất quyền: app giữ các mục đang có và hỏi lại sau 15 giây. Máy chủ trả ít quyền
+  hơn hoặc từ chối thì ẩn ngay. Rời app từ một phút, hỏi được quyền xong app tải mới dữ liệu đang mở
+  (`mobile/src/auth/useCapabilities.ts`), trừ cuộc trò chuyện với HT Assistant.
+- Một màn lỗi lúc dựng thì hiện “Màn này vừa gặp lỗi” kèm nút Mở lại, các màn khác vẫn dùng được
+  (`mobile/src/ui/ScreenGuard.tsx`).
 - **H01–H03** tìm gói, chọn khách, xem số buổi, đổi ngày giờ Việt Nam nếu cần. Mặc định là thời điểm
   mở form. Khi đổi, chọn ngày từ đầu năm nay như web. Chọn ít nhất một nhóm trong Ngực, Lưng, Chân,
   Vai, Tay, Bụng, Cardio, Boxing. Ghi chú khi tạo giới hạn 500 ký tự theo form web.
