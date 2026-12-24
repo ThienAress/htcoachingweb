@@ -31,6 +31,7 @@ nguồn canonical trước khi thay đổi code.
 - [Workspace navigation spec](./specs/workspace-navigation.md)
 - [Wallet/Account Query migration spec](./specs/wallet-account-query-migration.md)
 - [Meal Scan spec](./specs/meal-scan.md)
+- [App so với web: phần còn thiếu và phần ở lại web](./specs/app-web-parity.md)
 - [Recipe community và nutrition mở rộng spec](./specs/recipe-community-and-nutrition.md)
 - [Đồng bộ một chiều tài khoản kiểm thử giữa môi trường](./specs/single-account-environment-sync.md)
 - [Value-first public journey spec](./specs/value-first-public-journey.md)
