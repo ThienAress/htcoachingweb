@@ -155,10 +155,10 @@ function Capture({ quota, refresh, onResult, onFailure }: {
           accessible accessibilityLabel="Ảnh món ăn đã chọn" style={[styles.preview, { backgroundColor: c.muted }]} />
           : <Text style={type.body}>Chụp trọn phần ăn, đủ sáng và rõ nét. Tránh để người hoặc thông tin cá nhân trong ảnh.</Text>}
         <View style={layout.row}>
-          <Action label="Chụp ảnh" onPress={() => choose("camera")} disabled={locked} />
-          <Action label="Thư viện" accessibilityLabel="Chọn ảnh từ thư viện"
+          <Action label="Chụp ảnh" style={styles.pick} onPress={() => choose("camera")} disabled={locked} />
+          <Action label="Thư viện" accessibilityLabel="Chọn ảnh từ thư viện" style={styles.pick}
             onPress={() => choose("library")} disabled={locked} />
-          {photo && <Action label="Bỏ ảnh" onPress={clearPhoto} disabled={locked} />}
+          {photo && <Action label="Bỏ ảnh" style={styles.pick} onPress={clearPhoto} disabled={locked} />}
         </View>
         {busy === "photo" && <Loading label="Đang kiểm tra ảnh…" />}
         {!!photo?.warnings.length && <Text style={type.small}>{photo.warnings.join(" ")} Bạn có thể chụp lại.</Text>}
@@ -283,4 +283,5 @@ const styles = StyleSheet.create({
   count: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, marginTop: 10 },
   quota: { borderRadius: radius.md, padding: space.md, gap: space.xs },
   preview: { aspectRatio: 4 / 3, width: "100%", borderRadius: radius.md },
+  pick: { flexGrow: 1, flexBasis: 128 },
 });

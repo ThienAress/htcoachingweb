@@ -67,7 +67,7 @@ function MenuItem({ name, selected, user, photo, dot, onPress, onLongPress, redu
           transform: [{ scale: focus.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
         }]} />
       <TabIcon name={name} selected={selected} user={user} photo={photo} />
-      {dot && <View pointerEvents="none" style={[styles.dot, { backgroundColor: c.badge, borderColor: c.menuSurface }]} />}
+      {dot && !selected && <View pointerEvents="none" style={[styles.dot, { backgroundColor: c.badge, borderColor: c.menuSurface }]} />}
     </Pressable>
   );
 }

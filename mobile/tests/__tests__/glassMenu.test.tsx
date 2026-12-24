@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { AccessibilityInfo, Animated, DeviceEventEmitter, Platform, StyleSheet } from "react-native";
 import { MemberContext } from "../../src/auth/member";
 import { MealLaunchProvider } from "../../src/meals/MealLaunch";
+import { light } from "../../src/theme";
 import { GlassMenu } from "../../src/ui/GlassMenu";
 import { member } from "../customerFixtures";
 import { profile } from "../fixtures";
@@ -18,8 +19,8 @@ const emit = jest.fn((event: { type: string; target: string }) => ({
 }));
 const { session } = member();
 const onCover = jest.fn();
-function menu(active = "index", scan = true, coach = false) {
-  const routes = (coach ? ["coach", "coach-history", "account"]
+function menu(active = "index", scan = true, coach = false, unread = false) {
+  const routes = (unread ? ["coach", "coach-meals", "account"] : coach ? ["coach", "coach-history", "account"]
     : ["index", "meals", "training", "account", "notifications", "meal-plans"]).map(name => ({ name, key: name }));
   const props = {
     state: { index: routes.findIndex(item => item.name === active), routes },
@@ -30,7 +31,8 @@ function menu(active = "index", scan = true, coach = false) {
       session, profile, mode: coach ? "coach" : "customer", canDelete: false, checkinEnabled: coach,
       f1Enabled: false, clientsEnabled: false, mealFeedEnabled: false, assistantEnabled: false, mealScanEnabled: scan,
     }}>
-      <MealLaunchProvider><GlassMenu {...props} targets={{}} onCover={onCover} /></MealLaunchProvider>
+      <MealLaunchProvider><GlassMenu {...props} targets={{}} onCover={onCover}
+        unread={{ "coach-meals": unread }} /></MealLaunchProvider>
     </MemberContext.Provider>
   );
 }
@@ -49,6 +51,15 @@ it("icon Check-in và Lịch sử vẫn đủ nét sau khi rời tab", async () 
   expect(strokes(view.toJSON())).toEqual(["true", "true"]);
   await view.rerender(menu("account", false, true));
   expect(strokes(view.toJSON())).toEqual(["true", "true"]);
+});
+
+it("chấm báo cáo chưa xem ẩn khi đang đứng ở chính mục đó", async () => {
+  const dots = () => JSON.stringify(screen.toJSON()).split(light.badge).length - 1;
+  const view = await render(menu("coach", false, true, true));
+  expect(dots()).toBe(1);
+  await view.rerender(menu("coach-meals", false, true, true));
+  expect(dots()).toBe(0);
+  expect(screen.getByRole("tab", { name: "Bữa ăn khách" })).toHaveAccessibilityValue({ text: "có báo cáo chưa xem" });
 });
 
 it.each(screenWidths)("menu có lựa chọn và nút ghi đủ lớn ở %i px", async width => {
