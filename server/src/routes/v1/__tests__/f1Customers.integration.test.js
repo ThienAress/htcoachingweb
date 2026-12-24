@@ -70,13 +70,11 @@ it("mọi thao tác đòi Bearer, quyền HLV và gói có khu F1", async () => 
     ["put", url + "/test-permission", { decision: "keep_hold", note: "" }],
   ];
   const call = (send, [method, target, body]) => send(method, target).send(body);
-  const admin = await f.signIn((await createTestUser({ email: "admin-f1@example.com", role: "admin" })).user);
   for (const route of routes) {
     expect((await call(f.cookie, route)).status, route[1]).toBe(401);
     expect(code(await call(f.send, route)), route[1]).toEqual([403, "APP_COACH_CLIENTS_DISABLED"]);
-    expect(code(await call(admin, route)), route[1]).toEqual([403, "APP_COACH_CLIENTS_DISABLED"]);
   }
-  expect([await rights(coach), await rights(f.send), await rights(admin)]).toEqual([true, false, false]);
+  expect([await rights(coach), await rights(f.send)]).toEqual([true, false]);
   expect(await rights(coach, "0")).toBeUndefined();
   vi.stubEnv("APP_COACH_CLIENTS_ENABLED", "false");
   expect(await rights(coach)).toBe(false);

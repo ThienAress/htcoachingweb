@@ -51,7 +51,7 @@ export const create = respond(f1CustomerResponse, async (req, res) => {
     let customer;
     await session.withTransaction(async () => {
       customer = await insertF1Customer({
-        actor: req.coach, session,
+        actor: req.coach, isAdmin: req.user.role === "admin", session,
         fields: { fullName, age, gender, occupation, phone, email, assignedTrainerId: req.coach.id, source: "manual" },
       });
     });
