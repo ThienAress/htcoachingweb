@@ -1,9 +1,9 @@
 import {
   deletedF1CustomersResponse, f1AssessmentRequest, f1AssessmentResponse, f1CustomerRemovedResponse, f1CustomerRequest, f1CustomerResponse,
-  f1CustomersResponse, f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhaseReviewsResponse, f1PhotoParams, f1PhotosResponse, f1PredictionRequest,
-  f1PredictionResponse, f1ReportRequest, f1ReportResponse, f1StageGoalsRequest, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
+  f1CustomersResponse, f1IntakeDraftRequest, f1IntakeRequest, f1IntakeResponse, f1PhaseReviewParams, f1PhaseReviewRequest, f1PhaseReviewsResponse, f1PhotoParams, f1PhotosResponse, f1PlanModeRequest, f1PredictionRequest,
+  f1PredictionResponse, f1ReportRequest, f1ReportResponse, f1StageDesignRequest, f1StageDesignResponse, f1StageGoalsRequest, f1StageSuggestionQuery, f1StageSuggestionResponse, f1TestPermissionRequest, mealPhotoUrlResponse, workoutParams,
   type F1AssessmentRequest, type F1CustomerRequest, type F1IntakeDraftRequest, type F1IntakeRequest, type F1PhaseReviewRequest, type F1PhotoView, type F1ReportRequest,
-  type F1StageGoalsRequest, type F1TestPermissionRequest,
+  type F1PlanMode, type F1StageDesignRequest, type F1StageGoalsRequest, type F1StageSuggestion, type F1TestPermissionRequest,
 } from "@htcoaching/contracts";
 import { check, type Client } from "./client";
 
@@ -80,6 +80,19 @@ export function createF1CustomersApi(request: Client) {
     },
     async saveStageGoals(id: string, order: number, input: F1StageGoalsRequest) {
       return request(stagePath(id, order) + "/goals", f1PhaseReviewsResponse, { method: "PUT", body: check(f1StageGoalsRequest.safeParse(input)) });
+    },
+    async stageDesign(id: string) {
+      return request(customerPath(id) + "/stage-design", f1StageDesignResponse);
+    },
+    async stageSuggestion(id: string, { stage, phase, weeks, sessions }: { stage: number; phase: F1StageSuggestion["phase"]; weeks: number; sessions: number }) {
+      const query = check(f1StageSuggestionQuery.safeParse({ stage: String(stage), phase, weeks: String(weeks), sessions: String(sessions) }));
+      return request(customerPath(id) + "/stage-design/suggestion?" + new URLSearchParams(query), f1StageSuggestionResponse);
+    },
+    async saveStageDesign(id: string, input: F1StageDesignRequest) {
+      return request(customerPath(id) + "/stage-design", f1StageDesignResponse, { method: "PUT", body: check(f1StageDesignRequest.safeParse(input)) });
+    },
+    async switchPlanMode(id: string, input: { mode: F1PlanMode }) {
+      return request(customerPath(id) + "/plan-mode", f1StageDesignResponse, { method: "PUT", body: check(f1PlanModeRequest.safeParse(input)) });
     },
     async report(id: string) {
       return request(customerPath(id) + "/report", f1ReportResponse);

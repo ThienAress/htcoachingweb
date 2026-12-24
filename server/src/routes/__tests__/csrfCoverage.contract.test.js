@@ -352,6 +352,8 @@ describe("ADR 0005 Phase 0A", () => {
       ["put", "/f1-customers/:id/phase-reviews/:stage", "bearer"],
       ["put", "/f1-customers/:id/phase-reviews/:stage/goals", "bearer"],
       ["put", "/f1-customers/:id/photos/:view", "bearer"],
+      ["put", "/f1-customers/:id/plan-mode", "bearer"],
+      ["put", "/f1-customers/:id/stage-design", "bearer"],
       ["put", "/f1-customers/:id/test-permission", "bearer"],
       ["put", "/me/avatar", "bearer"],
       ["put", "/meal-plan-preferences/me", "bearer"],

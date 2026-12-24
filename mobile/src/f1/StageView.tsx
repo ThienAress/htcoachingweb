@@ -8,7 +8,7 @@ import { Text } from "../ui/Text";
 import { Meter } from "../ui/Tracking";
 import { TimeWarning } from "../workouts/TimeWarning";
 import { WorkoutTag } from "../workouts/WorkoutTag";
-import { MeasureRows, Stage } from "./PredictionView";
+import { MeasureRows, Stage, type Adjusted } from "./PredictionView";
 import { measures, phaseNames } from "./reportLabels";
 import { Hero } from "./ReportView";
 import { outcomes, partLabels } from "./stageLabels";
@@ -17,7 +17,7 @@ export const StageHero = ({ review: { order, score, phase } }: { review: F1Phase
   <Hero lead={"Kết quả giai đoạn " + order} title={"Hoàn thành " + amount(score) + "%"} text={phaseNames[phase]} />;
 
 /** Kết quả một giai đoạn: chấm theo từng phần, số đo thực tế so với dự kiến, và giai đoạn kế tiếp nếu đã mở. */
-export function StageView({ review }: { review: F1PhaseReview }) {
+export function StageView({ review, adjusted }: { review: F1PhaseReview; adjusted?: Adjusted }) {
   const c = useTheme();
   const { decision, parts, warnings, safetyNote, measures: rows, gaps, to80, to90, next, measuredOn, weeks } = review;
   const missing = to80 > 0 ? "Còn thiếu " + amount(to80) + "% để chuyển giai đoạn" : "Còn thiếu " + amount(to90) + "% để đạt mức tốt (90%)";
@@ -56,10 +56,9 @@ export function StageView({ review }: { review: F1PhaseReview }) {
       {next && (
         <>
           <View style={{ height: 1, backgroundColor: c.border }} />
-          <Stage stage={next.stage} start={null} opened />
+          <Stage stage={next.stage} start={null} opened designed={next.designed} adjusted={adjusted} />
           {!!next.stage.summary && <Text style={type.small}>{next.stage.summary}</Text>}
           {next.carry.length > 0 && <Block title="Việc cần làm tiếp từ giai đoạn trước"><Lines items={next.carry} /></Block>}
-          {next.designed && <Text style={type.small}>Giai đoạn này do bạn tự thiết kế trên web.</Text>}
         </>
       )}
     </>

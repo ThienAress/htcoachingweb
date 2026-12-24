@@ -157,13 +157,13 @@ it("sửa lần gần nhất mở lại đúng số đã ghi, thoát khi chưa s
   expect(await screen.findByText("Bỏ phần chưa lưu?")).toBeVisible();
 });
 
-it("chưa có dự đoán, hoặc lộ trình HLV tự thiết kế trên web thì nói rõ", async () => {
+it("chưa có dự đoán, hoặc tới lượt HLV tự thiết kế thì nói rõ", async () => {
   await mount({ blocker: "prediction", designOnWeb: false, reviews: [], edit: null, next: null, goals: null });
   expect(await screen.findByText(/^Cần tạo dự đoán kết quả của khách trước/)).toBeVisible();
   await screen.unmount();
   const review = openedStages.reviews[0]!;
   await mount({ ...openedStages, edit: null, goals: null, designOnWeb: true, reviews: [{ ...review, next: { ...review.next!, designed: true } }] });
-  expect(await screen.findByText("Khách này theo lộ trình bạn tự thiết kế. Hãy thiết kế giai đoạn 2 trên web.")).toBeVisible();
-  expect(screen.getByText("Giai đoạn này do bạn tự thiết kế trên web.")).toBeVisible();
+  expect(await screen.findByLabelText("Thử tải lại phần thiết kế")).toBeVisible();
+  expect(screen.getByText("HLV thiết kế")).toBeVisible();
   expect(screen.queryByLabelText(/^Sửa/)).toBeNull();
 });

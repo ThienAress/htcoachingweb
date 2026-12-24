@@ -5,12 +5,12 @@ import { BottomSheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 
 type Props = {
-  title: string; text?: string; confirm: string; cancel: string; onConfirm: () => void; close: () => void;
+  title: string; text?: string; strong?: string; confirm: string; cancel: string; onConfirm: () => void; close: () => void;
   danger?: boolean; busy?: boolean; disabled?: boolean; error?: string;
 };
 
 /** Hỏi lại trước việc không quay lại được: gửi, hoàn thành, xóa hoặc bỏ phần đang soạn. */
-export function ConfirmSheet({ title, text, confirm, cancel, onConfirm, close, danger, busy, disabled, error }: Props) {
+export function ConfirmSheet({ title, text, strong, confirm, cancel, onConfirm, close, danger, busy, disabled, error }: Props) {
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const leave = () => { if (!busy) close(); };
@@ -18,6 +18,7 @@ export function ConfirmSheet({ title, text, confirm, cancel, onConfirm, close, d
     <BottomSheet label={title} close={leave} backdropColor={c.shade}>
       <Text style={[type.title, { color: c.text }]} accessibilityRole="header">{title}</Text>
       {!!text && <Text style={[type.body, { color: c.secondary }]}>{text}</Text>}
+      {!!strong && <Text style={[type.label, { color: c.text }]}>{strong}</Text>}
       {!!error && <Notice>{error}</Notice>}
       <View style={{ flexDirection: width / fontScale < 340 ? "column" : "row", gap: 12 }}>
         <Action label={cancel} big style={styles.half} disabled={busy} onPress={leave} />

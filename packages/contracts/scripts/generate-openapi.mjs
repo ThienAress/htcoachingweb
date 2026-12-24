@@ -474,6 +474,16 @@ paths["/f1-customers/{id}/prediction"] = {
   get: operation("f1_customer.prediction", bearer, "f1PredictionResponse", null, contracts.workoutParams),
   post: operation("f1_customer.create_prediction", bearer, "f1PredictionResponse", "f1PredictionRequest", contracts.workoutParams),
 };
+paths["/f1-customers/{id}/stage-design"] = {
+  get: operation("f1_customer.stage_design", bearer, "f1StageDesignResponse", null, contracts.workoutParams),
+  put: operation("f1_customer.save_stage_design", bearer, "f1StageDesignResponse", "f1StageDesignRequest", contracts.workoutParams),
+};
+paths["/f1-customers/{id}/stage-design/suggestion"] = {
+  get: operation("f1_customer.stage_suggestion", bearer, "f1StageSuggestionResponse", null, contracts.workoutParams, contracts.f1StageSuggestionQuery),
+};
+paths["/f1-customers/{id}/plan-mode"] = {
+  put: operation("f1_customer.switch_plan_mode", bearer, "f1StageDesignResponse", "f1PlanModeRequest", contracts.workoutParams),
+};
 paths["/f1-customers/{id}/report"] = {
   get: operation("f1_customer.report", bearer, "f1ReportResponse", null, contracts.workoutParams),
   post: operation("f1_customer.create_report", bearer, "f1ReportResponse", "f1ReportRequest", contracts.workoutParams),

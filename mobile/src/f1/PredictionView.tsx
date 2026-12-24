@@ -1,4 +1,4 @@
-import type { F1Prediction, F1PredictionStage } from "@htcoaching/contracts";
+import type { F1Prediction, F1PredictionStage, F1StageDesignState } from "@htcoaching/contracts";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Block, Lines } from "../selfAssessment/PlanSections";
@@ -7,14 +7,22 @@ import { Segments } from "../ui/Inputs";
 import { amount } from "../ui/Nutrition";
 import { Text } from "../ui/Text";
 import { Meter } from "../ui/Tracking";
+import { WorkoutTag } from "../workouts/WorkoutTag";
 import { ratings } from "./assessmentLabels";
+import { weekDays } from "./designLabels";
 import { measures, phaseNames } from "./reportLabels";
 import { Facts, goalLabel, Hero } from "./ReportView";
 
-const weekDays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+/** Các số dự kiến HLV đã chỉnh, kèm số hệ thống đề xuất. */
+export type Adjusted = F1StageDesignState["adjusted"];
 const kilos = (value: number | null) => value === null ? "Chưa có" : amount(value) + " kg";
 
-export function PredictionHero({ prediction: { stages, target } }: { prediction: F1Prediction }) {
+export function PredictionHero({ prediction: { stages, target, designed, laterStages } }: { prediction: F1Prediction }) {
+  const [first] = stages;
+  if (designed && first) return (
+    <Hero lead="Lộ trình do HLV thiết kế" title={"Giai đoạn 1, " + amount(first.weeks) + " tuần"}
+      text={laterStages ? undefined : "Giai đoạn 2 mở sau khi đánh giá cuối giai đoạn 1."} />
+  );
   const weeks = stages.reduce((sum, stage) => sum + stage.weeks, 0);
   return <Hero lead="Lộ trình dự kiến" title={amount(weeks) + " tuần, " + stages.length + " giai đoạn"} text={target?.summary} />;
 }
@@ -22,13 +30,14 @@ export function PredictionHero({ prediction: { stages, target } }: { prediction:
 type Row = { label: string; unit: string; from: string; to: string; note: string };
 
 /** Số đo dự kiến cuối giai đoạn so với lúc ban đầu. Khoảng ước tính luôn đi kèm để HLV không hứa một con số chắc chắn. */
-function Results({ stage: { metrics, level }, start }: { stage: F1PredictionStage; start: F1Prediction["level"] }) {
+function Results({ stage: { order, metrics, level }, start, adjusted }: { stage: F1PredictionStage; start: F1Prediction["level"]; adjusted: Adjusted }) {
   const rows: Row[] = metrics.map(({ key, now, expected, change, range }) => {
     const [label, unit] = measures[key];
+    const own = adjusted.find(item => item.order === order && item.key === key);
     const moved = !change ? "Giữ nguyên" : (change < 0 ? "Giảm " : "Tăng ") + amount(Math.abs(change)) + unit;
     return {
       label, unit, from: now === null || now === expected ? "" : amount(now), to: amount(expected) + unit,
-      note: range && range.min !== range.max ? moved + ", khoảng " + amount(range.min) + " đến " + amount(range.max) + unit : moved,
+      note: own ? "HLV chỉnh" + (own.system === null ? "" : ", hệ thống đề xuất " + amount(own.system) + unit) : range && range.min !== range.max ? moved + ", khoảng " + amount(range.min) + " đến " + amount(range.max) + unit : moved,
     };
   });
   if (level) rows.push({ label: "Mức thể chất", unit: "", from: start && start !== level ? ratings[start].label : "", to: ratings[level].label, note: "" });
@@ -64,7 +73,7 @@ function Schedule({ schedule: { sessions, minutes, method, days, note } }: { sch
     <Block title="Lịch tập mỗi tuần">
       <Text style={[type.body, { color: c.text }]}>{facts}</Text>
       <View style={styles.days}>
-        {weekDays.map((day, index) => (
+        {weekDays.map(([day], index) => (
           <View key={day} accessible accessibilityLabel={day + (days[index] ? ": buổi tập" : ": nghỉ")}
             style={[styles.day, { backgroundColor: days[index] ? c.tint : c.muted }]}>
             <Text style={[type.label, { color: days[index] ? c.onTint : c.secondary }]}>{day}</Text>
@@ -77,18 +86,21 @@ function Schedule({ schedule: { sessions, minutes, method, days, note } }: { sch
 }
 
 /** `opened` là giai đoạn đã mở sau một lần đánh giá, số đo bắt đầu là số đo thực tế của lần đó. */
-export function Stage({ stage, start, opened }: { stage: F1PredictionStage; start: F1Prediction["level"]; opened?: boolean }) {
+export function Stage({ stage, start, opened, designed, adjusted = [] }: {
+  stage: F1PredictionStage; start: F1Prediction["level"]; opened?: boolean; designed?: boolean; adjusted?: Adjusted;
+}) {
   const c = useTheme();
   return (
     <>
       <View style={{ gap: 6 }}>
+        {designed && <WorkoutTag tone="assigned" label="HLV thiết kế" />}
         <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>{"Giai đoạn " + stage.order + ": " + phaseNames[stage.phase]}</Text>
         <Text style={type.label}>{amount(stage.weeks) + " tuần"}</Text>
         {!!stage.objective && <Text style={[type.body, { color: c.text }]}>{stage.objective}</Text>}
         {stage.order > 1 && !opened && <Text style={type.small}>Giai đoạn này mở sau khi bạn đánh giá cuối giai đoạn trước.</Text>}
       </View>
-      {stage.metrics.length > 0 && <Block title="Số đo dự kiến cuối giai đoạn"><Results stage={stage} start={start} /></Block>}
       {stage.schedule && <Schedule schedule={stage.schedule} />}
+      {stage.metrics.length > 0 && <Block title="Số đo dự kiến cuối giai đoạn"><Results stage={stage} start={start} adjusted={adjusted} /></Block>}
       {stage.focus.length > 0 && <Block title="Trọng tâm chính"><Lines items={stage.focus} /></Block>}
       {stage.changes.length > 0 && <Block title="Thay đổi có thể thấy"><Lines items={stage.changes} /></Block>}
       {stage.exit.length > 0 && <Block title="Khi nào nên chuyển tiếp"><Lines items={stage.exit} /></Block>}
@@ -97,17 +109,19 @@ export function Stage({ stage, start, opened }: { stage: F1PredictionStage; star
   );
 }
 
-export function PredictionView({ prediction }: { prediction: F1Prediction }) {
+export function PredictionView({ prediction, adjusted }: { prediction: F1Prediction; adjusted?: Adjusted }) {
   const c = useTheme();
-  const { stages, target, goal, weightKg, level } = prediction;
+  const { stages, target, goal, weightKg, level, designed } = prediction;
   const [chosen, choose] = useState("0");
   const stage = stages[Number(chosen)] ?? stages[0];
   return (
     <>
-      <Facts facts={[
-        ["Mục tiêu chính", goalLabel(goal)], ["Cân nặng hiện tại", kilos(weightKg)],
-        ["Cân nặng mong muốn", kilos(target?.weightKg ?? null)], ["Thời gian mong muốn", target?.timeframe || "Chưa có"],
-      ]} />
+      {!designed && (
+        <Facts facts={[
+          ["Mục tiêu chính", goalLabel(goal)], ["Cân nặng hiện tại", kilos(weightKg)],
+          ["Cân nặng mong muốn", kilos(target?.weightKg ?? null)], ["Thời gian mong muốn", target?.timeframe || "Chưa có"],
+        ]} />
+      )}
       {target && target.percent !== null && (
         <View style={{ gap: 6 }}>
           <View style={styles.line}>
@@ -121,7 +135,7 @@ export function PredictionView({ prediction }: { prediction: F1Prediction }) {
         <Segments label="Chọn giai đoạn" value={chosen} onChange={choose}
           options={stages.map(({ order }, index) => [String(index), "Giai đoạn " + order] as const)} />
       )}
-      {stage && <Stage stage={stage} start={level} />}
+      {stage && <Stage stage={stage} start={level} designed={designed} adjusted={adjusted} />}
     </>
   );
 }
