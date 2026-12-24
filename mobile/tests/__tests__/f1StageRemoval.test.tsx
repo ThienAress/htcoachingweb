@@ -8,6 +8,7 @@ import { readyCustomer } from "../f1Fixtures";
 import { noStages, openedStages, reviewedStages } from "../f1StageFixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -20,7 +21,6 @@ const third: F1PhaseReviews = {
   ...openedStages, edit: null, goals: null, next: { ...openedStages.next!, order: 3 },
   reviews: [first!, { ...first!, order: 2, next: { ...first!.next!, stage: { ...first!.next!.stage, order: 3 } } }],
 };
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 
 async function mount(state: F1PhaseReviews, answer: (times: number) => Response | Promise<Response>) {
   const context = coachMember({ ...trainer, clientsEnabled: true, f1Enabled: true });

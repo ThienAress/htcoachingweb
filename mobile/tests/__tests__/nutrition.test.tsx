@@ -10,6 +10,7 @@ import Saved from "../../app/saved-plan";
 import Tdee from "../../app/tdee";
 import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press } from "../tap";
 
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "a".repeat(24), slug: "pho" }),
@@ -39,7 +40,6 @@ const details = {
 const recipe = {
   ...details, id, name: "Phở", nameEn: "Pho", tags: [], ingredients: [], instructions: [], nutrition: null,
 };
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 
 it.each([

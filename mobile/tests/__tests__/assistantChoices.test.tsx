@@ -4,6 +4,7 @@ import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { readChoice, saveChoice } from "../../src/assistant/choices";
 import { fail, ok } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -26,7 +27,6 @@ jest.mock("expo-file-system", () => ({
 
 const consent = "Đồng ý xử lý dữ liệu và trò chuyện";
 const search = "Tìm kiếm thông minh";
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 async function open() {
   const sent: Record<string, unknown>[] = [];
   await renderTracking(<AssistantScreen />, (path, method, body) => {

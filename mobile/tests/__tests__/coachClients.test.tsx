@@ -11,6 +11,7 @@ import { displayDay } from "../../src/workouts/labels";
 import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { assessments, progress, target, week } from "../journalFixtures";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -81,7 +82,6 @@ async function mount(override?: (url: string) => Response | Promise<Response> | 
   return context;
 }
 
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 async function refresh() {
   const control = RefreshControl as typeof RefreshControl & { latestRef: RefreshControl };
   await act(async () => { await control.latestRef.props.onRefresh?.(); });

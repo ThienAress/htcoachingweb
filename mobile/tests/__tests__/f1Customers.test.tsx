@@ -8,6 +8,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { doneIntake, emptyIntake, f1Customer, heldCustomer } from "../f1Fixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => { restoreViewport(); jest.restoreAllMocks(); });
@@ -76,7 +77,6 @@ async function mount({ customers = [f1Customer, heldCustomer], deleted = [], int
   const { rerender } = await render(view(true));
   return { ...context, store, writes, reads, leave, show: (shown: boolean) => rerender(view(shown)) };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 const flip = async (label: string, value = true) => fireEvent(await screen.findByLabelText(label), "valueChange", value);
 const openFirst = () => tap(/^Mở Đặng Bảo Anh/);

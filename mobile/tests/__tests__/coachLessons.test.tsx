@@ -9,6 +9,7 @@ import { shiftDateKey, vietnamDateKey } from "../../src/ui/dates";
 import { dayLabel, shortDay } from "../../src/workouts/bookingTime";
 import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok, pending } from "../fixtures";
+import { tap, tapLocked } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -51,7 +52,6 @@ async function mount(write: (call: Write) => Response | Promise<Response> = () =
   };
   return { ...context, calls, lock };
 }
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
 const editLabel = "Đổi hoặc hủy buổi 17:00 của " + an.name;
 const ready = () => screen.findByText(/^Bạn (bận|chưa có lịch bận)|^Giờ gạch ngang là bạn/);
@@ -65,7 +65,7 @@ it.each(screenWidths)("đặt buổi cho khách với giờ, thời lượng, lo
   await tap("Chọn " + minh.name);
   await tap("14:00");
   await tap("Thêm 15 phút");
-  await tap("Thêm 15 phút");
+  await tapLocked("Thêm 15 phút");
   await tap("Tập thể hình");
   await type("Ghi chú", "  Mang găng tay ");
   expect(screen.getByText("Đặt 14:00 đến 15:30, " + shortDay(tomorrow))).toBeVisible();
@@ -118,7 +118,7 @@ it("hủy buổi phải xác nhận, chạm hai lần chỉ gửi một yêu c�
   expect(screen.queryByText("Hủy buổi của " + an.name + "?")).toBeNull();
   await tap("Hủy buổi này");
   await tap("Xác nhận hủy buổi");
-  await tap("Xác nhận hủy buổi");
+  await tapLocked("Xác nhận hủy buổi");
   await waitFor(() => expect(screen.getByLabelText("Xác nhận hủy buổi")).toBeDisabled());
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({ method: "DELETE", path: "/coach-schedules/" + lesson.id, body: { revision: 2 } });

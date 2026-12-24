@@ -7,6 +7,7 @@ import { vietnamDateKey } from "../src/ui/dates";
 import { displayDay } from "../src/workouts/labels";
 import { coachMember, trainer } from "./coachFixtures";
 import { ok } from "./fixtures";
+import { tap } from "./tap";
 
 export const an = { id: "a".repeat(24), name: "Đặng Bảo Anh" };
 export const minh = { id: "b".repeat(24), name: "Lê Minh" };
@@ -80,5 +81,5 @@ export async function mountPlans({ plans = [], write, read }: { plans?: CoachPla
   return { ...context, calls, reads, leave: () => screen.rerender(show(null)), enter: () => screen.rerender(show(<CoachClients />)) };
 }
 
-export const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
+export { tap };
 export const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);

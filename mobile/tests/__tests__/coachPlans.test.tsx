@@ -5,6 +5,7 @@ import { act, screen, waitFor } from "@testing-library/react-native";
 import { an, entry, minh, mountPlans, planId, planOf, root, rowLabel, tap, today, type } from "../coachPlanFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tapLocked } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -121,7 +122,7 @@ it("mất phản hồi thì bấm lại dùng đúng mã cũ, đổi nội dung 
   await type("Tên giáo án", "Vai sau");
   expect(screen.queryByText("Chưa lưu được.")).toBeNull();
   await tap("Lưu nháp");
-  await tap("Lưu nháp");
+  await tapLocked("Lưu nháp");
   expect(calls).toHaveLength(3);
   const ids = calls.map(call => call.body.clientRequestId);
   expect(ids[1]).toBe(ids[0]);

@@ -9,6 +9,7 @@ import { member } from "../customerFixtures";
 import { fail, ok, pending } from "../fixtures";
 import { draft, emptyState, filled, held, rated, unrated } from "../selfAssessmentFixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("expo-router", () => ({
   useIsFocused: () => true, router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -51,7 +52,6 @@ async function mount(start: SelfAssessment = emptyState, { history = [], write, 
   const view = await render(<AuthGate session={session}><Assessment /></AuthGate>);
   return { calls, store, view, session };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 const atStep = (part: Partial<SelfAssessmentDraft>, more: Partial<SelfAssessment> = {}): SelfAssessment =>
   ({ ...emptyState, consented: true, draft: { ...filled, ...part }, ...more });

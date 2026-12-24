@@ -9,6 +9,7 @@ import { readyCustomer } from "../f1Fixtures";
 import { openedStages } from "../f1StageFixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => {
@@ -56,7 +57,6 @@ async function mount(first: Partial<F1StagePhotos> = {}, answer?: (write: Write)
   await tap("Ảnh giai đoạn 2");
   return { ...context, store, writes };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 
 it.each(screenWidths)("thêm đủ ảnh, hỏi lại rồi tạo ảnh dự đoán, ở %i px", async width => {
   setViewport(width, 1.3);

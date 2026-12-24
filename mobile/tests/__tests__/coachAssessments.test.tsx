@@ -8,6 +8,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok } from "../fixtures";
 import { assessments, calendar, emptyProgress } from "../journalFixtures";
 import { expectKeyboardScroll, restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => { restoreViewport(); jest.restoreAllMocks(); });
@@ -65,7 +66,6 @@ async function mount({ saved = none, write, lost = () => false }: {
   return { calls, reads, show: (shown: boolean) => rerender(view(shown)) };
 }
 
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 function network() {
   const listeners = new Set<Parameters<typeof NetInfo.addEventListener>[0]>();

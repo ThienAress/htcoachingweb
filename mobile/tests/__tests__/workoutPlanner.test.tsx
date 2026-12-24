@@ -10,6 +10,7 @@ import { shareWorkout } from "../../src/workouts/shareWorkout";
 import { workoutHtml } from "../../src/workouts/workoutPdf";
 import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press, tapLocked } from "../tap";
 
 let mockOffline = false;
 const mockDelete = jest.fn();
@@ -28,7 +29,6 @@ jest.mock("expo-print", () => ({ printToFileAsync: jest.fn() }));
 jest.mock("expo-sharing", () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
 const uri = "file:///cache/Print/ht.pdf";
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 const sample = { ...newEntry("Cơ ngực", "Bench Press"), id: "bench" };
 
@@ -156,7 +156,7 @@ it("mất mạng vẫn soạn lịch, xuất được sau lỗi và bỏ qua l�
   expect(mockDelete).toHaveBeenCalledWith(uri);
   await press("Thử xuất lại PDF");
   await waitFor(() => expect(shareAsync).toHaveBeenCalledTimes(2));
-  await press("Xuất lịch tập PDF");
+  await tapLocked("Xuất lịch tập PDF");
   expect(printToFileAsync).toHaveBeenCalledTimes(2);
   expect(shareAsync).toHaveBeenCalledWith(uri, expect.objectContaining({ mimeType: "application/pdf", UTI: "com.adobe.pdf" }));
   expect(mockDelete).toHaveBeenCalledTimes(1);
@@ -180,7 +180,7 @@ it("giữ góp ý khi lỗi, gửi lại đúng tên một lần và thu gọn �
   await press("Gửi góp ý");
   expect(await screen.findByText("Vui lòng gửi sau.")).toBeVisible();
   await press("Gửi góp ý");
-  await press("Gửi góp ý");
+  await tapLocked("Gửi góp ý");
   const request = ["/exercise-suggestions", "POST", { name: "Box Squat" }];
   expect(writes).toEqual([request, request]);
   delayed.resolve(ok({ received: true }));

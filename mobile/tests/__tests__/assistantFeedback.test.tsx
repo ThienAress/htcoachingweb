@@ -5,6 +5,7 @@ import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { size } from "../../src/theme";
 import { ok } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press, tapLocked } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -16,7 +17,6 @@ const id = "a".repeat(24);
 const [first, second] = ["b".repeat(24), "c".repeat(24)] as const;
 const good = "Câu trả lời hữu ích";
 const bad = "Câu trả lời chưa ổn";
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const reply = (messageId: string | undefined, text: string, feedback?: "up" | "down" | null) =>
   ({ role: "assistant", text, card: null, ...(messageId && { messageId, reported: feedback === "down" }), ...(feedback !== undefined && { feedback }) });
 
@@ -84,6 +84,6 @@ it("mất mạng thì không bấm được nút đánh giá", async () => {
   mockOffline.mockReturnValue(true);
   const { sent } = await openSaved([reply(first, "Ăn cá", null)]);
   expect(screen.getByLabelText(good)).toBeDisabled();
-  await press(bad);
+  await tapLocked(bad);
   expect(sent).toEqual([]);
 });
