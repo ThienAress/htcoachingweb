@@ -274,6 +274,8 @@ describe("ADR 0005 Phase 0A", () => {
     const writes = v1Router.stack.filter(({ v1Policy }) =>
       v1Policy.method !== "get" && !v1Policy.path.startsWith("/auth/"));
     expect(writes.map(({ v1Policy: p }) => [p.method, p.path, p.auth]).sort()).toEqual([
+      ["delete", "/ai-conversations", "bearer"],
+      ["delete", "/ai-conversations/:id", "bearer"],
       ["delete", "/ai-memories/me", "bearer"],
       ["delete", "/ai-memories/me/:kind", "bearer"],
       ["delete", "/check-ins/:id", "bearer"],

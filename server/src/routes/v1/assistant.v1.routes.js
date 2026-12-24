@@ -5,7 +5,7 @@ import {
 import { canUseAppAssistant } from "../../config/appAiChat.js";
 import { chatStream } from "../../controllers/ai.controller.js";
 import { clearMemory, readMemory, removeMemory, saveMemory, setMemoryConsent } from "../../controllers/v1/aiMemory.v1.controller.js";
-import { capabilities, detail, list, report, saveFeedback } from "../../controllers/v1/assistant.v1.controller.js";
+import { capabilities, clear, detail, list, remove, report, saveFeedback } from "../../controllers/v1/assistant.v1.controller.js";
 import { prepareAiChatRequest } from "../../middlewares/aiChatRequest.js";
 import { enforceAiCredits } from "../../middlewares/aiCredits.js";
 import { ensureAiActor } from "../../middlewares/aiGuestSession.js";
@@ -23,6 +23,11 @@ const checkAccess = (req, res, next) => {
   return sendApiError(res, { status: 403, code: "APP_AI_CHAT_DISABLED" }, req.v1Operation, {
     fallbackMessage: "Trợ lý AI chưa bật cho tài khoản của bạn.",
   });
+};
+
+const conversationParams = {
+  params: assistantConversationParams,
+  paramsError: { success: false, code: "VALIDATION_FAILED", message: "Hãy chọn lại cuộc trò chuyện." },
 };
 
 const memoryParams = {
@@ -80,11 +85,17 @@ export function registerAssistantRoutes(router) {
   defineRoute(router, {
     method: "get", path: "/ai-conversations/:id", operation: "ai_chat.detail", auth: "bearer",
     limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
-    validate: validateV1({
-      params: assistantConversationParams,
-      paramsError: { success: false, code: "VALIDATION_FAILED", message: "Hãy chọn lại cuộc trò chuyện." },
-    }),
-    afterValidate: [checkAccess], handler: detail,
+    validate: validateV1(conversationParams), afterValidate: [checkAccess], handler: detail,
+  });
+  defineRoute(router, {
+    method: "delete", path: "/ai-conversations/:id", operation: "ai_chat.remove", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1(conversationParams), afterValidate: [checkAccess], handler: remove,
+  });
+  defineRoute(router, {
+    method: "delete", path: "/ai-conversations", operation: "ai_chat.clear", auth: "bearer",
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: validateV1(), afterValidate: [checkAccess], handler: clear,
   });
   defineRoute(router, {
     method: "post", path: "/ai-conversations/:id/reports", operation: "ai_chat.report", auth: "bearer",

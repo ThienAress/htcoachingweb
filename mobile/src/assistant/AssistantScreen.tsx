@@ -13,8 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
 import { font, size, type, useTheme } from "../theme";
 import { Toggle } from "../ui/Inputs";
-import { Header, IconButton, ListRow, Sheet } from "../ui/Surfaces";
-import { shortDate } from "../ui/dates";
+import { Header, IconButton, Sheet } from "../ui/Surfaces";
 import { ReadStatus } from "../ui/Catalog";
 import { Action, Notice, Page } from "../ui/controls";
 import { layout } from "../ui/QueryContent";
@@ -22,6 +21,7 @@ import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
 import { AnswerText } from "./AnswerText";
 import { AnswerRating, type RatingActions } from "./AnswerRating";
+import { History } from "./History";
 import { Memory } from "./Memory";
 import { Privacy } from "./Privacy";
 import { ThinkingDots } from "./ThinkingDots";
@@ -65,35 +65,6 @@ function Bubble({ message, actions, offline }: { message: Message; actions: Rati
         <AnswerRating id={message.messageId} value={message.feedback ?? null} actions={actions} offline={offline} />
       )}
     </View>
-  );
-}
-
-function History({ choose, back, memory, privacy }: {
-  choose: (id?: string) => void; back: () => void; memory: () => void; privacy: () => void;
-}) {
-  const c = useTheme();
-  const { session, profile } = useMember();
-  const history = useQuery({
-    queryKey: ["assistant-history", profile.id], queryFn: session.assistant.list, networkMode: "always",
-  });
-  return (
-    <Page tab refreshing={history.isRefetching} onRefresh={() => { void history.refetch(); }}>
-      <Header title="Lịch sử trò chuyện" onBack={back} style={{ paddingHorizontal: 0, paddingTop: 0 }} />
-      <Action label="Cuộc trò chuyện mới" tone="primary" onPress={() => choose()} />
-      <Sheet flat style={{ padding: 0 }}>
-        <ListRow title="Trí nhớ AI" hint="Chọn điều trợ lý được nhớ về bạn" onPress={memory} />
-        <ListRow divider title="Quyền riêng tư" hint="Dữ liệu gửi cho AI và lựa chọn đồng ý" onPress={privacy} />
-      </Sheet>
-      <ReadStatus query={history} loading="Đang tải lịch sử…" />
-      {history.isSuccess && history.data.length === 0 && <Text style={type.body}>Bạn chưa có cuộc trò chuyện nào.</Text>}
-      {history.isSuccess && history.data.map(item => (
-        <Pressable key={item.id} style={[layout.card, { backgroundColor: c.surface }]} accessibilityRole="button"
-          accessibilityLabel={"Mở cuộc trò chuyện " + item.title} onPress={() => choose(item.id)}>
-          <Text style={type.heading}>{item.title}</Text>
-          <Text style={type.small}>{shortDate.format(new Date(item.updatedAt))}</Text>
-        </Pressable>
-      ))}
-    </Page>
   );
 }
 
@@ -251,7 +222,9 @@ export function AssistantScreen() {
   if (showMemory) return <Memory back={() => setShowMemory(false)} />;
   if (showPrivacy) return <Privacy back={() => setShowPrivacy(false)} memory={() => setShowMemory(true)} withdrawn={() => choose()} />;
   if (showHistory) return (
-    <History choose={choose} back={() => setShowHistory(false)} memory={() => setShowMemory(true)} privacy={() => setShowPrivacy(true)} />
+    <History choose={choose} back={() => setShowHistory(false)} memory={() => setShowMemory(true)} privacy={() => setShowPrivacy(true)}
+      // Quay lại không được mở cuộc vừa bị xóa.
+      removed={gone => { if (!gone || gone === id) setId(undefined); }} />
   );
   if (id && !detail.isSuccess) return (
     <Page tab>

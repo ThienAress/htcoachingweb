@@ -1,11 +1,13 @@
 import {
   assistantCapabilitiesResponse, assistantConversationResponse, assistantFeedbackResponse, assistantListResponse,
-  assistantReportResponse,
+  assistantRemovedResponse, assistantReportResponse,
 } from "@htcoaching/contracts";
 import { canUseAppAssistant } from "../../config/appAiChat.js";
 import { AI_CREDIT_COSTS } from "../../constants/serviceAccessPolicies.js";
 import { appChatMessages, conversationTitle } from "../../services/ai/appChatPresentation.js";
-import { listOwnedConversations, ownedConversation, recordAssistantFeedback } from "../../services/ai/ownedConversations.js";
+import {
+  clearOwnedConversations, listOwnedConversations, ownedConversation, recordAssistantFeedback, removeOwnedConversation,
+} from "../../services/ai/ownedConversations.js";
 import { respond } from "./respond.js";
 
 export const capabilities = respond(assistantCapabilitiesResponse, req =>
@@ -20,15 +22,29 @@ export const list = respond(assistantListResponse, async req => {
   }));
 });
 
+const noConversation = () => Object.assign(new Error(), { status: 404, code: "AI_CONVERSATION_NOT_FOUND" });
+
 export const detail = respond(assistantConversationResponse, async req => {
   const item = await ownedConversation(req.user.id, req.params.id)
     .select("title messages._id messages.role messages.content messages.uiCard messages.feedback").lean();
-  if (!item) throw Object.assign(new Error(), { status: 404, code: "AI_CONVERSATION_NOT_FOUND" });
+  if (!item) throw noConversation();
   return {
     id: String(item._id), title: conversationTitle(item.title),
     messages: appChatMessages(item.messages, { withFeedback: req.get("X-App-Answer-Feedback") === "1" }),
   };
 });
+
+const removed = result => {
+  if (result === "missing") throw noConversation();
+  if (result === "busy") throw Object.assign(new Error(), { status: 409, code: "AI_CHAT_BUSY" });
+  return { removed: true };
+};
+
+export const remove = respond(assistantRemovedResponse, async req =>
+  removed(await removeOwnedConversation(req.user.id, req.params.id)));
+
+export const clear = respond(assistantRemovedResponse, async req =>
+  removed(await clearOwnedConversations(req.user.id)));
 
 const notFound = () => Object.assign(new Error(), { status: 404, code: "AI_MESSAGE_NOT_FOUND" });
 

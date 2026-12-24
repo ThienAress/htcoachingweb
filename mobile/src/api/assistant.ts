@@ -1,6 +1,6 @@
 import {
   aiMemoryConsentRequest, aiMemoryParams, aiMemoryRequest, aiMemoryResponse, assistantCapabilitiesResponse, assistantConversationParams, assistantConversationResponse,
-  assistantEvent, assistantFeedbackRequest, assistantFeedbackResponse, assistantListResponse,
+  assistantEvent, assistantFeedbackRequest, assistantFeedbackResponse, assistantListResponse, assistantRemovedResponse,
   assistantRequest, type AiMemoryKind, type AiMemoryValue, type AssistantEvent, type AssistantFeedback, type AssistantRequest,
 } from "@htcoaching/contracts";
 import { ApiError, check, type Client } from "./client";
@@ -92,6 +92,11 @@ export function createAssistantApi(request: Client) {
       check(assistantConversationParams.safeParse({ id }));
       return request("/ai-conversations/" + id, assistantConversationResponse);
     },
+    async remove(id: string) {
+      check(assistantConversationParams.safeParse({ id }));
+      return request("/ai-conversations/" + id, assistantRemovedResponse, { method: "DELETE" });
+    },
+    clear: () => request("/ai-conversations", assistantRemovedResponse, { method: "DELETE" }),
     async rate(id: string, messageId: string, feedback: AssistantFeedback) {
       check(assistantConversationParams.safeParse({ id }));
       const body = check(assistantFeedbackRequest.safeParse({ messageId, feedback }));

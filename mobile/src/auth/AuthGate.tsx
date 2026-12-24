@@ -18,6 +18,7 @@ import { Action, Loading, Notice, Page } from "../ui/controls";
 import { LoginScreen } from "./LoginScreen";
 import { MemberContext, type SignedIn } from "./member";
 import type { Session } from "./session";
+import { UpdateScreen } from "./UpdateScreen";
 import { Text } from "../ui/Text";
 
 export { useMember } from "./member";
@@ -35,10 +36,10 @@ function Workspace({ children, profile, session }: SignedIn & { children: ReactN
   );
 }
 
-function Logout({ session }: { session: Session }) {
+function Logout({ session, big }: { session: Session; big?: boolean }) {
   const [busy, setBusy] = useState(false);
   return (
-    <Action label="Đăng xuất" busy={busy} onPress={() => {
+    <Action big={big} label="Đăng xuất" busy={busy} onPress={() => {
       setBusy(true);
       void session.logout();
     }} />
@@ -64,6 +65,7 @@ export function AuthGate({ children, session }: Props) {
       </Page>
     );
   }
+  if (state.phase === "outdated") return <UpdateScreen>{state.signedIn && <Logout big session={session} />}</UpdateScreen>;
   if (state.phase === "unavailable") {
     return (
       <Page>

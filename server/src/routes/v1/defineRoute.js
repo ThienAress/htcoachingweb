@@ -4,6 +4,7 @@ import {
 } from "../../middlewares/bearerAuth.js";
 import { csrfProtection, ensureCsrfCookie } from "../../middlewares/csrf.js";
 import { v1IpLimiter } from "../../middlewares/rateLimit.js";
+import { requireSupportedApp } from "../../middlewares/requireSupportedApp.js";
 
 const policies = new Set(["public", "cookie", "bearer", "cookie|bearer"]);
 const methods = new Set(["get", "post", "patch", "put", "delete"]);
@@ -70,7 +71,7 @@ export const defineRoute = (router, {
   if (limiter === v1IpLimiter) beforeAuth.unshift(limiter);
   else if (limiter) beforeAuth.push(limiter);
   const chain = [
-    contextFor(policy), ...beforeAuth, ...authentication(policy), ...userLimiters,
+    contextFor(policy), ...beforeAuth, requireSupportedApp, ...authentication(policy), ...userLimiters,
     validate, ...afterValidate, handler,
   ];
   router[verb](path, ...chain);

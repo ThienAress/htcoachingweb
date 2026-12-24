@@ -8,7 +8,7 @@ Khi làm xong một dòng thì sửa trạng thái tại đây. Cách làm theo 
 
 | Tính năng web | Hiện trạng app | Trạng thái |
 | --- | --- | --- |
-| HT Assistant: xóa một cuộc trò chuyện, xóa toàn bộ (`DELETE /api/ai/conversations/:id`, `DELETE /api/ai/history`) | Chỉ xem lại, cuộc trò chuyện tự xóa sau 30 ngày | Đã vẽ, chờ duyệt |
+| HT Assistant: xóa một cuộc trò chuyện, xóa toàn bộ (`DELETE /api/ai/conversations/:id`, `DELETE /api/ai/history`) | Nút xóa ở màn Lịch sử, dùng chung logic với web | Đã có |
 | HT Assistant: tải Trí nhớ AI (`GET /api/ai/memory/export`) | Xem, sửa, xóa được, chưa tải được | Chưa làm |
 | Tài khoản: danh sách gói tập, HT Fitness+ và gói HLV kèm hạn dùng | Chỉ có số buổi của gói tập; HT Fitness+ hiện ở màn xóa tài khoản | Chưa làm, chỉ hiện trạng thái, không mua trong app |
 | HLV tải video mẫu cho bài tập trực tuyến (`POST /api/coaching/trainer/upload-demo`) | Chỉ dán được liên kết | Chưa làm |

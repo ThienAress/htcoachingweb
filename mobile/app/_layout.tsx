@@ -10,7 +10,7 @@ import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { createRef, useEffect, useState, type ComponentRef, type ReactNode } from "react";
-import { AppState, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { createClient } from "../src/api/client";
 import { AuthGate, useMember } from "../src/auth/AuthGate";
 import { Session } from "../src/auth/session";
@@ -32,6 +32,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 const client = createClient({
   baseUrl: Constants.expoConfig?.extra?.apiUrl ?? "",
   version: Constants.expoConfig?.version ?? "0.1.0",
+  platform: Platform.OS,
   development: __DEV__,
 });
 const session = new Session(client, tokenStore, () =>

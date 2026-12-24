@@ -16,7 +16,7 @@ it("GET v1 chỉ dùng Bearer, không cookie, giữ phiên bản và parse DTO",
   expect(fetchImpl).toHaveBeenCalledWith(settings.baseUrl + "/api/v1/me", expect.objectContaining({
     method: "GET",
     credentials: "omit",
-    headers: expect.objectContaining({ Authorization: "Bearer " + accessToken, "x-app-version": settings.version }),
+    headers: expect.objectContaining({ Authorization: "Bearer " + accessToken, "x-app-version": settings.version, "x-app-platform": "ios" }),
   }));
   expect(fetchImpl.mock.calls[0]?.[1]?.headers).not.toHaveProperty("Cookie");
 });

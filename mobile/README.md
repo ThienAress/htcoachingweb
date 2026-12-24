@@ -31,6 +31,7 @@ Chỉ dùng định danh OAuth công khai. Giữ khóa riêng và client secret 
 | `EXPO_PUBLIC_API_URL` | Origin HTTPS của API, ví dụ `https://api.example.invalid`. App tự thêm `/api/v1`. Trong development, HTTP chỉ dùng với `localhost`, `127.0.0.1` hoặc `10.0.2.2` kèm cổng tùy chọn. |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Web OAuth client ID được server chấp nhận, dùng làm `webClientId` trên Android và iOS. |
 | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | OAuth client ID iOS ứng với bundle ID. Config plugin tự đảo các phần của ID thành URL scheme. |
+| `EXPO_PUBLIC_IOS_APP_ID` | Mã số của app trong App Store Connect, để màn cập nhật mở đúng trang. Bỏ trống thì app chỉ hướng dẫn tự tìm. |
 | `EXPO_PUBLIC_IOS_BUNDLE_ID` | Bundle ID đã bật Sign in with Apple, mặc định giả `com.example.htcoaching`. |
 | `EXPO_PUBLIC_ANDROID_PACKAGE` | Package Android, mặc định giả `com.example.htcoaching`. |
 

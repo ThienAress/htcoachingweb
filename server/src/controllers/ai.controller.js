@@ -1,7 +1,9 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
 import ChatConversation from "../models/ChatConversation.js";
-import { listOwnedConversations, ownedConversation, recordAssistantFeedback } from "../services/ai/ownedConversations.js";
+import {
+  clearOwnedConversations, listOwnedConversations, ownedConversation, recordAssistantFeedback, removeOwnedConversation, STREAM_STALE_MS,
+} from "../services/ai/ownedConversations.js";
 import KnowledgeEntry from "../models/KnowledgeEntry.js";
 import User from "../models/User.js";
 import { llmStream } from "../services/ai/providers/index.js";
@@ -130,7 +132,6 @@ import {
 
 const MAX_ITERATIONS = AI_RUNTIME_POLICY.maxAgentIterations;
 const MAX_HISTORY_MESSAGES = AI_RUNTIME_POLICY.maxHistoryMessages;
-const STREAM_STALE_MS = 10 * 60 * 1000;
 const CONVERSATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const GUEST_CONVERSATION_TTL_MS = 24 * 60 * 60 * 1000;
 const CHAT_DEADLINE_MS = AI_RUNTIME_POLICY.chatDeadlineMs;
@@ -2952,23 +2953,14 @@ export const deleteConversation = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Mã cuộc trò chuyện không hợp lệ" });
     }
-    const result = await ChatConversation.deleteOne({
-      _id: req.params.id,
-      userId: req.user.id,
-      $or: [{ activeStreamId: null }, { activeStreamId: { $exists: false } }],
-    });
-
-    if (result.deletedCount === 0) {
-      const exists = await ChatConversation.exists({
-        _id: req.params.id,
-        userId: req.user.id,
+    const result = await removeOwnedConversation(req.user.id, req.params.id);
+    if (result === "busy") {
+      return res.status(409).json({
+        success: false,
+        message: "Hãy dừng phản hồi AI trước khi xóa cuộc trò chuyện",
       });
-      if (exists) {
-        return res.status(409).json({
-          success: false,
-          message: "Hãy dừng phản hồi AI trước khi xóa cuộc trò chuyện",
-        });
-      }
+    }
+    if (result === "missing") {
       return res.status(404).json({ success: false, message: "Không tìm thấy cuộc trò chuyện" });
     }
 
@@ -3090,17 +3082,12 @@ export const getHistory = async (req, res) => {
 // DELETE /api/ai/history — Xóa tất cả conversations
 export const clearHistory = async (req, res) => {
   try {
-    const active = await ChatConversation.exists({
-      userId: req.user.id,
-      activeStreamId: { $ne: null },
-    });
-    if (active) {
+    if (await clearOwnedConversations(req.user.id) === "busy") {
       return res.status(409).json({
         success: false,
         message: "Hãy dừng phản hồi AI trước khi xóa lịch sử",
       });
     }
-    await ChatConversation.deleteMany({ userId: req.user.id });
     res.json({ success: true, message: "Đã xóa lịch sử chat" });
   } catch (err) {
     safeLog.error("ai.history_clear_failed", err);

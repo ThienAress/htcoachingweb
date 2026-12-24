@@ -44,6 +44,7 @@ const messages = {
   F1_ASSESSMENT_INCOMPLETE: "Mỗi mục cần ít nhất một bài test có kết quả.",
   F1_CONSENT_REQUIRED: "Khách cần đồng ý lưu dữ liệu sức khỏe thì mới hoàn tất khảo sát được.",
   AI_CONVERSATION_NOT_FOUND: "Không tìm thấy cuộc trò chuyện.",
+  AI_CHAT_BUSY: "Trợ lý đang trả lời. Hãy đợi trả lời xong rồi xóa.",
   AI_MEMORY_DISABLED: "Trí nhớ AI đang tắt. Hãy bật lại rồi chọn.",
   AI_MEMORY_CONFLICT: "Trí nhớ AI vừa được cập nhật ở nơi khác. Hãy thử lại.",
   AI_MEMORY_INVALID: "Lựa chọn này chưa hợp lệ. Hãy tải lại rồi chọn lại.",

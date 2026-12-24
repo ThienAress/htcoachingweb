@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 181 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 183 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -17,7 +17,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Bữa ăn khách trong chế độ HLV](app-coach-meal-feed.md) | 6 | `Session.coachMeals` gọi `feed`, `detail`, `link`, `comments`, `comment`, `markRead` |
 | [Giáo án, lịch tập và thư viện bài tập](app-workout-plans.md) | 9 | `Session.workouts` mở từ Tập luyện và Hôm nay |
 | [Thực đơn, TDEE và công thức](app-nutrition-tools.md) | 11 | Bữa ăn, điều kiện ăn, tạo, lưu, sửa và bỏ lưu, danh mục công thức |
-| [HT Assistant](app-ai-assistant.md) | 10 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, phản hồi SSE, báo cáo nội dung và Trí nhớ AI |
+| [HT Assistant](app-ai-assistant.md) | 13 | Hôm nay → Trò chuyện với HT Assistant, lịch sử, xóa cuộc trò chuyện, phản hồi SSE, đánh giá, báo cáo nội dung và Trí nhớ AI |
 | [Trung tâm thực hành](app-coach-practice-center.md) | 2 | HLV: Tài khoản → Thực hành, gửi thử email cho chính mình |
 | [Khách của tôi và lịch dạy](app-coach-clients.md) | 8 | `Session.coachClients` đọc danh sách, hồ sơ, mục cần chú ý, ảnh, giáo án, số đo và lịch của HLV |
 | [HLV soạn và đánh giá giáo án](app-coach-workout-plans.md) | 9 | `Session.coachPlans` mở từ Khách của tôi và hồ sơ khách |
@@ -77,9 +77,20 @@ mỗi tài khoản có 120 lượt đọc và 50 lượt ghi với hai bộ đ�
 và `/api/check-ins` dùng chung 50 lượt mỗi IP. Trên production, `globalLimiter` vẫn đặt trần
 300 yêu cầu mỗi IP trong 15 phút cho cả mạng dùng chung web và app.
 
-Ứng dụng gửi `credentials: "omit"` và `x-app-version`, thêm Bearer cho thao tác cần phiên.
+Ứng dụng gửi `credentials: "omit"`, `x-app-version` và `x-app-platform`, thêm Bearer cho thao tác cần phiên.
 Client kiểm cả envelope thành công lẫn lỗi. Lỗi máy chủ dùng thông báo tiếng Việt từ v1. Dữ liệu sai
 hợp đồng trả thông báo chung. Các thao tác dùng cookie trên web vẫn qua kiểm tra CSRF khi ghi.
+
+### Phiên bản app tối thiểu
+
+`requireSupportedApp` nằm trong `defineRoute`, nên mọi route v1 đều đối chiếu `x-app-platform` và `x-app-version` với
+`APP_MINIMUM_VERSION_IOS`, `APP_MINIMUM_VERSION_ANDROID` (dạng `1.2.0`). Bản thấp hơn nhận 426 `APP_UPDATE_REQUIRED` trước khi
+đọc phiên hay dữ liệu. Biến để trống hoặc sai dạng, và yêu cầu không nói rõ nền tảng (web, bản dựng cũ hơn thay đổi này) thì được
+cho qua: đây là cổng tương thích, không phải lớp bảo mật. `auth.refresh` và `auth.logout` luôn mở để bản cũ vẫn thu hồi được phiên.
+
+App nhận mã này ở bất kỳ yêu cầu nào thì `Session` chuyển sang trạng thái `outdated`, dừng gửi nền, giữ nguyên bữa đang chờ và hiện
+`UpdateScreen`. Theo [ADR 0007](../architecture/adr/0007-api-v1-namespace-for-shared-web-and-app-contract.md), chỉ nâng mức tối thiểu khi
+bản mới đã có trên cửa hàng. Đường cấu hình công khai và lời mời cập nhật không bắt buộc trong ADR chưa làm vì chưa màn nào dùng.
 
 Access token ở bộ nhớ, refresh token trong SecureStore với `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 Khi khôi phục phiên hoặc sau đăng nhập, app lấy hồ sơ từ `GET /api/v1/me` và quyền từ
