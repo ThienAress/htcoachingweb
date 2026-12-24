@@ -3,6 +3,7 @@ import { randomUUID } from "expo-crypto";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
+import { readChoice, saveChoice } from "./choices";
 
 type Messages = AssistantConversation["messages"];
 type Retry = { input: AssistantRequest; previous: Messages };
@@ -17,13 +18,13 @@ function appendText(messages: Messages, text: string): Messages {
 }
 
 export function useAssistant(initial?: AssistantConversation) {
-  const { session } = useMember();
+  const { session, profile } = useMember();
   const [messages, setMessages] = useState<Messages>(initial?.messages ?? []);
   const [conversationId, setConversationId] = useState(initial?.id);
   const [remaining, setRemaining] = useState<number>();
   const [draft, setDraft] = useState("");
-  const [search, setSearch] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [search, setSearch] = useState(() => !readChoice("searchOff", profile.id));
+  const [consent, setConsent] = useState(() => readChoice("agreed", profile.id));
   const [busy, setBusy] = useState(false);
   const [tool, setTool] = useState(false);
   const [error, setError] = useState("");
@@ -131,6 +132,16 @@ export function useAssistant(initial?: AssistantConversation) {
     }
   }
 
+  function agree() {
+    saveChoice("agreed", profile.id, true);
+    setConsent(true);
+  }
+
+  function changeSearch(on: boolean) {
+    saveChoice("searchOff", profile.id, !on);
+    setSearch(on);
+  }
+
   function changeDraft(value: string) {
     setDraft(value);
     setError("");
@@ -139,7 +150,7 @@ export function useAssistant(initial?: AssistantConversation) {
   }
 
   return {
-    messages, remaining, draft, changeDraft, consent, setConsent, search, setSearch,
+    messages, remaining, draft, changeDraft, consent, agree, search, changeSearch,
     busy, tool, error, retry, stopped, send, stop, report, reporting, reportError,
   };
 }
