@@ -6,6 +6,7 @@ như trang Lịch tập khách hàng của web (xem mục "Đặt, đổi và h�
 [giáo án](app-coach-workout-plans.md), đặt [mục tiêu, thói quen](app-coach-goals.md), nhập
 [số đo cơ thể](app-coach-body-assessments.md), và soạn [bài tập trực tuyến theo ngày](app-coach-online-workouts.md) ngay trong hồ sơ khách.
 Các phần khác của hồ sơ chỉ đọc. Gói có khu F1 thì màn này có thêm lối vào [Khách F1](app-f1-customers.md).
+HLV thêm khách mới và quản lý [gói tập](app-coach-packages.md) cũng từ màn này.
 
 ## Bật thử và thu hồi quyền
 

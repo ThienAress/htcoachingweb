@@ -10,7 +10,7 @@ import { coachingFeedbackUploadLimiter } from "../../../middlewares/coachingUplo
 import { csrfProtection } from "../../../middlewares/csrf.js";
 import { coachingHabitMutationLimiter, progressReadLimiter, weeklyCheckinMutationLimiter } from "../../../middlewares/rateLimit.js";
 import { avatarUploadLimiter, pushDeviceMutationLimiter, dailyJournalMutationLimiter, coachingCommentMutationLimiter, mealPhotoUploadLimiter } from "../../../middlewares/rateLimit.js";
-import { savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
+import { orderMutationLimiter, savedMealPlanMutationLimiter, scheduleMutationLimiter } from "../../../middlewares/rateLimit.js";
 import {
   exerciseReviewMutationLimiter, exerciseSuggestionLimiter, recipeReviewMutationLimiter,
 } from "../../../middlewares/rateLimit.js";
@@ -57,6 +57,10 @@ const expected = {
   "GET /coach-workout-plans/:id/comments": "bearer",
   "POST /coach-workout-plans/:id/comments": "bearer",
   "POST /coach-demo-videos": "bearer",
+  "GET /coach-packages": "bearer",
+  "POST /coach-packages": "bearer",
+  "GET /coach-packages/:id": "bearer",
+  "PUT /coach-packages/:id": "bearer",
   "GET /coach-online-workouts": "bearer",
   "GET /coach-online-workouts/:clientId/:dateKey": "bearer",
   "PUT /coach-online-workouts/:clientId/:dateKey": "bearer",
@@ -382,6 +386,10 @@ describe("chính sách route v1", () => {
       }
       if (route.path.startsWith("/today/")) expect(handlers).toContain(todayDashboardReadLimiter);
       if (["/me/training", "/me/packages"].includes(route.path)) expect(handlers).toContain(v1IpLimiter);
+      if (route.path.startsWith("/coach-packages")) {
+        expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
+        if (method !== "GET") expect(handlers.indexOf(orderMutationLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));
+      }
       if (route.path === "/coach-demo-videos") {
         expect(handlers.indexOf(v1IpLimiter)).toBeLessThan(handlers.indexOf(protectBearer));
         expect(handlers.indexOf(coachingFeedbackUploadLimiter)).toBeGreaterThan(handlers.indexOf(v1WriteLimiter));

@@ -4,19 +4,18 @@ import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ClipboardList from "lucide-react-native/icons/clipboard-list";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
-import Search from "lucide-react-native/icons/search";
+import Ticket from "lucide-react-native/icons/ticket";
 import UserPlus from "lucide-react-native/icons/user-round-plus";
-import X from "lucide-react-native/icons/x";
 import { useState } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMember } from "../auth/AuthGate";
 import { size, type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Action, Notice, Page } from "../ui/controls";
-import { Input } from "../ui/Inputs";
 import { useContentBottom } from "../ui/insets";
 import { Pager, QueryContent } from "../ui/QueryContent";
+import { SearchBox } from "../ui/SearchBox";
 import { Header, IconButton, ListRow, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
@@ -24,6 +23,7 @@ import { useVietnamToday } from "../ui/useVietnamToday";
 import { displayDay, exerciseType } from "../workouts/labels";
 import { ClientProfile, type SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
+import { CoachPackages } from "./CoachPackages";
 import { CoachPlans } from "./CoachPlans";
 import { KeptForm, useClientForm, useKeptForm } from "./formWork";
 import { LessonForm } from "./LessonForm";
@@ -119,11 +119,15 @@ function ClientRow({ item, index, last, disabled, open }: {
   );
 }
 
-type DirectoryProps = { search: string; setSearch: (text: string) => void; open: OpenClient; schedule: () => void; plans: () => void };
+type DirectoryProps = {
+  search: string; setSearch: (text: string) => void; open: OpenClient; schedule: () => void; plans: () => void;
+  packages: () => void; add: () => void;
+};
 
-function Directory({ search, setSearch, open, schedule, plans }: DirectoryProps) {
+function Directory({ search, setSearch, open, schedule, plans, packages, add }: DirectoryProps) {
   const { session, f1Enabled } = useMember();
   const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   const query = useClientRead(["list"], session.coachClients.list);
   const paddingBottom = useContentBottom();
   const key = searchKey(search);
@@ -135,7 +139,11 @@ function Directory({ search, setSearch, open, schedule, plans }: DirectoryProps)
         refreshing={query.isRefetching} onRefresh={() => query.refetch({ cancelRefetch: false })}
         ListHeaderComponent={(
           <View>
-            <Header title="Khách của tôi" back={false} style={styles.header} />
+            <Header title="Khách của tôi" back={false} style={styles.header} actions={width / fontScale < 320 ? (
+              <IconButton label="Thêm khách" onPress={add} style={{ backgroundColor: c.primary }}><Plus size={24} color={c.onPrimary} /></IconButton>
+            ) : (
+              <Action small tone="primary" label="Thêm khách" icon={<Plus size={18} color={c.onPrimary} />} onPress={add} />
+            )} />
             <View style={styles.shortcuts}>
               <Action label="Lịch dạy" style={[styles.shortcut, { backgroundColor: c.surface }]}
                 icon={<CalendarDays size={20} color={c.text} />} onPress={schedule} />
@@ -143,15 +151,11 @@ function Directory({ search, setSearch, open, schedule, plans }: DirectoryProps)
                 icon={<ClipboardList size={20} color={c.text} />} onPress={plans} />
               {f1Enabled && <Action label="Khách F1" style={[styles.shortcut, { backgroundColor: c.surface }]}
                 icon={<UserPlus size={20} color={c.text} />} onPress={() => router.push("/f1-customers")} />}
+              <Action label="Gói tập" style={[styles.shortcut, { backgroundColor: c.surface }]}
+                icon={<Ticket size={20} color={c.text} />} onPress={packages} />
             </View>
             <View style={styles.search}>
-              <Input label="Tìm khách theo tên" hideLabel placeholder="Tìm khách theo tên" value={search} maxLength={100}
-                onChangeText={setSearch} returnKeyType="search" autoCorrect={false} boxStyle={!!search && { paddingRight: 2 }}
-                leading={<Search size={20} color={c.secondary} />} trailing={!!search && (
-                  <IconButton label="Xóa ô tìm" onPress={() => setSearch("")} style={{ backgroundColor: "transparent" }}>
-                    <X size={20} color={c.secondary} />
-                  </IconButton>
-                )} />
+              <SearchBox label="Tìm khách theo tên" value={search} onChange={setSearch} />
               <QueryContent query={query} loading="Đang tải danh sách khách…">
                 {() => (key || !results.length) && (
                   <Text style={[type.small, styles.edge]} accessibilityLiveRegion="polite">
@@ -180,6 +184,8 @@ export function CoachClients() {
   const lesson = useKeptForm("lesson");
   const { form } = useClientForm();
   const [page, setPage] = useState(lesson.opened?.page ?? 0);
+  const packageForm = useKeptForm("package");
+  const [packages, showPackages] = useState(packageForm.opened?.screen);
   const [client, select] = useState((measuring ?? composing ?? (work ? undefined : form))?.client);
   const [message, setMessage] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -193,6 +199,8 @@ export function CoachClients() {
       }} />
     </KeptForm>
   );
+  // Khu gói tập tự báo khi mất mạng và giữ biểu mẫu đang nhập.
+  if (packageForm.opened || (packages && !client)) return <CoachPackages screen={packages} show={showPackages} openClient={select} />;
   // Giáo án đang soạn cũng vậy. Danh sách giáo án thì cần mạng như các màn khác.
   if (plans.open && (work || !offline)) return (
     <CoachPlans client={plans.client} close={() => setPlans({ ...plans, open: false })}
@@ -206,7 +214,7 @@ export function CoachClients() {
     </Page>
   );
   if (client) return (
-    <ClientProfile client={client} backLabel={page ? "Lịch dạy" : "Danh sách khách"} initial={plans.client ? "coaching" : undefined}
+    <ClientProfile client={client} backLabel={packages ? "Quay lại gói tập" : page ? "Lịch dạy" : "Danh sách khách"} initial={plans.client ? "coaching" : undefined}
       onEdit={setEditing} openPlans={() => setPlans({ open: true, client })} close={() => { setPlans({ open: false }); select(undefined); }} />
   );
   function leave(next: number) {
@@ -221,7 +229,7 @@ export function CoachClients() {
       }} />
   );
   return <Directory search={search} setSearch={setSearch} open={select} schedule={() => setPage(1)}
-    plans={() => setPlans({ open: true })} />;
+    plans={() => setPlans({ open: true })} packages={() => showPackages({})} add={() => packageForm.open({})} />;
 }
 
 const styles = StyleSheet.create({

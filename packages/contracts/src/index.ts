@@ -15,6 +15,7 @@ export * from "./coachGoals.js";
 export * from "./practiceCenter.js";
 export * from "./coachBodyAssessments.js";
 export * from "./coachOnlineWorkouts.js";
+export * from "./coachPackages.js";
 export * from "./f1Assessments.js";
 export * from "./f1Customers.js";
 export * from "./f1PhaseReviews.js";

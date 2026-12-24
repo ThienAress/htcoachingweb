@@ -8,6 +8,10 @@ const remap = {
 };
 
 const messages = {
+  COACH_PACKAGE_NOT_FOUND: "Không tìm thấy gói tập này trong danh sách của bạn. Hãy tải lại danh sách.",
+  ORDER_NOT_EDITABLE: "Gói này đã kết thúc nên không sửa được nữa.",
+  ORDER_STATE_CONFLICT: "Gói này vừa thay đổi ở nơi khác. Hãy quay lại để xem bản mới rồi sửa tiếp.",
+  TARGET_TRAINER_INACTIVE: "Tài khoản này chưa nhận khách trực tiếp được. Hãy thêm khách trên trang quản trị.",
   COACH_CLIENT_UNAVAILABLE: "Khách hàng không còn trong danh sách bạn phụ trách. Hãy tải lại danh sách.",
   F1_CUSTOMER_NOT_FOUND: "Không tìm thấy khách F1 này trong danh sách của bạn. Hãy tải lại danh sách.",
   F1_CUSTOMER_SOFT_DELETED: "Khách này đang ở mục Khách đã xóa. Hãy khôi phục trước khi tiếp tục.",
@@ -175,7 +179,8 @@ export const respond = (schema, load) => async (req, res) => {
     if (code === "COMMENT_TARGET_NOT_FOUND") status = 404;
     if (status === 503 || (status >= 400 && status < 500)) {
       return sendApiError(res, { status, code }, req.v1Operation, {
-        fallbackMessage: Object.hasOwn(messages, code) ? messages[code] : undefined,
+        // `userMessage` là câu có số liệu do dịch vụ tự viết cho người dùng.
+        fallbackMessage: error.userMessage ?? (Object.hasOwn(messages, code) ? messages[code] : undefined),
       });
     }
     // Không chuyển lỗi Zod/driver có thể chứa giá trị dữ liệu vào log.

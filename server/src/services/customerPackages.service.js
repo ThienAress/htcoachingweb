@@ -7,13 +7,17 @@ const newest = { createdAt: -1, _id: -1 };
 const limit = 50;
 const iso = date => date?.toISOString() ?? null;
 
-function trainingPackage({ _id, package: name, trainerId, status = "pending", sessions, totalSessions, ...order }) {
+export function trainingState({ status = "pending", sessions, sessionsExhaustedAt, completedAt, cancelledAt }) {
   const used = status === "approved" && sessions === 0;
   const state = used || status === "completed" ? "finished" : status === "approved" ? "active" : status;
-  const endAt = state === "finished" ? order.sessionsExhaustedAt ?? order.completedAt : state === "cancelled" ? order.cancelledAt : null;
+  return { state, endAt: iso(state === "finished" ? sessionsExhaustedAt ?? completedAt : state === "cancelled" ? cancelledAt : null) };
+}
+
+function trainingPackage(order) {
+  const { _id, package: name, trainerId, sessions, totalSessions, createdAt } = order;
   return {
-    id: String(_id), name: name ?? "", coachName: trainerId?.name ?? null, state,
-    sessions: sessions ?? null, totalSessions: totalSessions ?? null, createdAt: order.createdAt.toISOString(), endAt: iso(endAt),
+    id: String(_id), name: name ?? "", coachName: trainerId?.name ?? null, ...trainingState(order),
+    sessions: sessions ?? null, totalSessions: totalSessions ?? null, createdAt: createdAt.toISOString(),
   };
 }
 
