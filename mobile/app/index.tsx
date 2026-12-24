@@ -8,6 +8,7 @@ import Target from "lucide-react-native/icons/target";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useMember } from "../src/auth/AuthGate";
+import { useMyContracts, WaitingContracts } from "../src/contracts/myContracts";
 import { NotificationBell } from "../src/notifications/NotificationBell";
 import { type, useTheme } from "../src/theme";
 import { Barbell, TaskDisc, tasks } from "../src/today/Barbell";
@@ -73,6 +74,7 @@ export default function TodayScreen() {
     queryFn: () => session.customer.today(key),
   });
   const day = readable(query);
+  const contracts = useMyContracts();
   const counts = useWeekCounts(profile.id);
   const dates = { dateKey: key, today, onChange: (next: string) => setSelection(next === today ? undefined : next) };
   const locked = day && !day.capabilities.canViewSources;
@@ -85,7 +87,10 @@ export default function TodayScreen() {
   const welcome = status === "never_coached" ? "Bắt đầu với phần miễn phí"
     : status === "assignment_required" ? "Đang phân công HLV" : "Gói đang được xác nhận";
   return (
-    <Page tab edge refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }} hero={(
+    <Page tab edge refreshing={query.isRefetching} onRefresh={() => {
+      void query.refetch();
+      void contracts.refetch();
+    }} hero={(
       <View style={styles.hero}>
         <View style={[styles.greeting, locked && { paddingBottom: 2 }]}>
           <View style={{ flex: 1 }}>
@@ -125,6 +130,7 @@ export default function TodayScreen() {
       </View>
     )}>
       <View style={styles.body}>
+        <WaitingContracts />
         <ReadStatus part query={query} loading="Đang tải kế hoạch trong ngày…" />
         {day ? locked ? <Onboarding status={day.eligibility.status} /> : <Overview day={day} /> : <Shortcuts />}
         <ScanShortcut />

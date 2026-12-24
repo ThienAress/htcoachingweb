@@ -83,18 +83,25 @@ const mobileRoute = ({ type, deepLink }, mealDateKey) => {
   return "/notifications";
 };
 
-export const dispatchPush = async (notification, mealDateKey) => {
+const sendTo = async (recipientId, message) => {
   if (process.env.NODE_ENV === "test" && !testFetch) return;
   try {
-    const { _id, recipientId } = notification;
     const activeIds = await AuthSession.distinct("_id", activeSessions(recipientId));
     if (!activeIds.length) return;
     const devices = await PushDevice.find({
       userId: recipientId, enabled: true, authSessionId: { $in: activeIds },
     }).select("+expoPushToken").lean();
-    const route = mobileRoute(notification, mealDateKey);
-    await sendExpoBatches(devices, { notificationId: String(_id), route });
+    await sendExpoBatches(devices, message);
   } catch {
     logFailure(1);
   }
 };
+
+export const dispatchPush = (notification, mealDateKey) => sendTo(notification.recipientId, {
+  notificationId: String(notification._id), route: mobileRoute(notification, mealDateKey),
+});
+
+/** Hợp đồng chưa có loại thông báo riêng trong app, nên chỉ đẩy tới máy và mở thẳng hợp đồng. */
+export const dispatchContractPush = ({ _id, clientId }) => sendTo(clientId, {
+  notificationId: String(_id), route: "/contracts?id=" + _id,
+});

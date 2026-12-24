@@ -14,11 +14,11 @@ Khi làm xong một dòng thì sửa trạng thái tại đây. Cách làm theo 
 | HLV tải video mẫu cho bài tập trực tuyến (`POST /api/coaching/trainer/upload-demo`) | Quay hoặc chọn video trong máy, hoặc dán liên kết | Đã có |
 | HLV thêm khách, xem và sửa gói tập (`/trainer/orders`) | Khách của tôi, Thêm khách và Gói tập, xem [chi tiết](app-coach-packages.md) | Đã có |
 | Trang Quyền riêng tư và Xóa tài khoản (`/quyen-rieng-tu/`, `/xoa-tai-khoan/`) | Liên kết ở màn đăng nhập, Tài khoản và phần xin đồng ý của HT Assistant; HLV có màn gửi yêu cầu xóa | Đã có |
+| Hợp đồng: HLV soạn, gửi, hủy, tải; khách đọc, ký, tải (`/contracts/:id`) | Khách của tôi, Hợp đồng và thẻ chờ ký ở Hôm nay, xem [chi tiết](app-contracts.md) | Đã có |
 | HT Assistant: tách nhánh cuộc trò chuyện | Không có | Ưu tiên thấp |
 
 ## Cần chủ dự án quyết trước khi web chỉ còn trang giới thiệu
 
-- Hợp đồng (HLV soạn, khách xem, ký, tải) hiện chỉ có trên web.
 - Khách F1 do quản trị viên tạo trên web chưa gắn HLV nào (`assignedTrainerId: null`) nên không hiện trong app.
 
 ## Ở lại web

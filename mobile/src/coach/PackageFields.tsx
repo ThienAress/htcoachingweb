@@ -16,7 +16,7 @@ const common = ["8", "12", "24", "36"];
 const most = 10000;
 
 /** Bấm số thường dùng, cộng trừ từng buổi hoặc gõ thẳng vào con số. */
-export function SessionCount({ value, onChange, disabled, problem }: Field) {
+export function SessionCount({ value, onChange, disabled, problem, plain }: Field & { plain?: boolean }) {
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
   const count = /^\d+$/.test(value) ? Number(value) : 0;
@@ -37,12 +37,12 @@ export function SessionCount({ value, onChange, disabled, problem }: Field) {
           </IconButton>
         </View>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Số buổi thường dùng" style={styles.chips}>
+      {!plain && <View accessibilityRole="radiogroup" accessibilityLabel="Số buổi thường dùng" style={styles.chips}>
         {common.map(item => (
           <Chip key={item} soft label={item} accessibilityLabel={item + " buổi"} selected={value === item} disabled={disabled}
             style={{ minWidth: 52 }} onPress={() => onChange(item)} />
         ))}
-      </View>
+      </View>}
       <Problem>{problem}</Problem>
     </View>
   );

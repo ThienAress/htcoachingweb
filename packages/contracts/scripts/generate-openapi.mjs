@@ -540,6 +540,40 @@ paths["/coach-packages/{id}"] = {
   get: operation("coach_package.read", bearer, "coachPackageResponse", null, contracts.workoutParams),
   put: operation("coach_package.update", bearer, "coachPackageResponse", "coachPackageEditRequest", contracts.workoutParams),
 };
+paths["/coach-contracts"] = {
+  get: operation("coach_contract.list", bearer, "coachContractsResponse"),
+  post: operation("coach_contract.create", bearer, "coachContractResponse", "coachContractRequest"),
+};
+paths["/coach-contracts"].post.responses[201] = { description: "Đã tạo", content: content("coachContractResponse") };
+paths["/coach-contracts/available-packages"] = {
+  get: operation("coach_contract.available_packages", bearer, "coachContractOrdersResponse"),
+};
+paths["/coach-contracts/{id}"] = {
+  get: operation("coach_contract.read", bearer, "coachContractResponse", null, contracts.workoutParams),
+  put: operation("coach_contract.update", bearer, "coachContractResponse", "coachContractEditRequest", contracts.workoutParams),
+};
+paths["/coach-contracts/{id}/send"] = {
+  post: operation("coach_contract.send", bearer, "coachContractResponse", "coachContractSendRequest", contracts.workoutParams),
+};
+paths["/coach-contracts/{id}/cancel"] = {
+  post: operation("coach_contract.cancel", bearer, "coachContractResponse", null, contracts.workoutParams),
+};
+paths["/coach-contracts/{id}/pdf"] = {
+  get: operation("coach_contract.pdf", bearer, "contractPdfResponse", null, contracts.workoutParams),
+};
+paths["/me/contracts"] = { get: operation("contract.me", bearer, "myContractsResponse") };
+paths["/me/contracts/{id}"] = {
+  get: operation("contract.me_read", bearer, "myContractResponse", null, contracts.workoutParams),
+};
+paths["/me/contracts/{id}/view"] = {
+  post: operation("contract.me_view", bearer, "myContractResponse", null, contracts.workoutParams),
+};
+paths["/me/contracts/{id}/sign"] = {
+  post: operation("contract.me_sign", bearer, "myContractResponse", "contractSignRequest", contracts.workoutParams),
+};
+paths["/me/contracts/{id}/download"] = {
+  post: operation("contract.me_download", bearer, "contractPdfResponse", null, contracts.workoutParams),
+};
 paths["/coach-demo-videos"] = {
   post: operation("coach_demo_video.create", bearer, "coachDemoVideoResponse"),
 };

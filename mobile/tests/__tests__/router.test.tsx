@@ -13,6 +13,8 @@ jest.mock("../../src/api/customer", () => {
   const { createCustomerApi } = jest.requireActual("../../src/api/customer");
   return { createCustomerApi: (request: never) => ({ ...createCustomerApi(request), packages: mockPackages }) };
 });
+const mockContracts = jest.fn(async () => []);
+jest.mock("../../src/api/contracts", () => ({ createCoachContractsApi: () => ({}), createMyContractsApi: () => ({ list: mockContracts }) }));
 jest.mock("../../src/api/meals", () => ({ createMealsApi: () => ({ day: mockMealDay }) }));
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
@@ -97,6 +99,7 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
     expect(send).toHaveBeenCalledTimes(4);
     expect(mockCapabilities).toHaveBeenCalledTimes(1);
     expect(mockPackages).toHaveBeenCalledTimes(1);
+    expect(mockContracts).toHaveBeenCalledTimes(1);
     expect(reads).toHaveBeenCalledTimes(3);
     expect(transport).toHaveBeenCalledTimes(7);
   } finally {

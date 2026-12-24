@@ -1,8 +1,9 @@
-import type { CoachLesson, CoachPackage, DailyHabit } from "@htcoaching/contracts";
+import type { CoachContract, CoachLesson, CoachPackage, DailyHabit } from "@htcoaching/contracts";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type SetStateAction } from "react";
 import type { PlanEntry } from "../workouts/planner";
 import type { SelectedClient } from "./ClientProfile";
 import type { PackageScreen } from "./CoachPackages";
+import type { ContractFormPart } from "./contracts/drafts";
 import type { OnlineExercise } from "./onlineWork";
 
 /** Các bảng nhập của HLV và thông tin cần có để mở lại đúng bảng đó. */
@@ -15,6 +16,8 @@ type Forms = {
   planExercise: { entry: PlanEntry };
   /** `screen` là màn quay về khi thoát, bỏ trống khi mở từ Khách của tôi. */
   package: { item?: CoachPackage; again?: boolean; screen?: PackageScreen };
+  /** `index` là mục nội quy đang sửa, bỏ trống khi thêm mục. */
+  contract: { contract: CoachContract; part: ContractFormPart; index?: number };
 };
 type Name = keyof Forms;
 type Kept<N extends Name = Name> = {

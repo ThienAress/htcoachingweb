@@ -27,6 +27,7 @@ export function DeviceEvents() {
       return;
     }
     if (path.startsWith("/journal?")) void client.invalidateQueries({ queryKey: ["weekly", profile.id] });
+    if (path.startsWith("/contracts?")) void client.invalidateQueries({ predicate: ({ queryKey: [name] }) => name === "contracts" || name === "contract" });
     if (path.startsWith("/progress?")) void client.invalidateQueries({ queryKey: ["progress", profile.id] });
     router.navigate(path);
   }), [client, profile.id]);

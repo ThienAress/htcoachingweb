@@ -1,4 +1,4 @@
-import { todayParams } from "@htcoaching/contracts";
+import { todayParams, workoutParams } from "@htcoaching/contracts";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -117,11 +117,13 @@ export class PushRegistration {
 }
 
 type Destination = "/notifications" | "/progress?section=composition"
-  | `/meals?dateKey=${string}` | `/journal?dateKey=${string}&section=weekly`;
+  | `/meals?dateKey=${string}` | `/journal?dateKey=${string}&section=weekly` | `/contracts?id=${string}`;
 
 function destination(route: unknown): Destination {
   if (route === "/progress?section=composition") return route;
   if (typeof route !== "string") return "/notifications";
+  const contract = workoutParams.safeParse({ id: /^\/contracts\?id=(\w+)$/.exec(route)?.[1] });
+  if (contract.success) return `/contracts?id=${contract.data.id}`;
   const weekly = /^\/journal\?dateKey=(\d{4}-\d{2}-\d{2})&section=weekly$/.exec(route)?.[1];
   const dateKey = weekly ?? /^\/meals\?dateKey=(\d{4}-\d{2}-\d{2})$/.exec(route)?.[1];
   if (!dateKey || !todayParams.safeParse({ dateKey }).success) return "/notifications";

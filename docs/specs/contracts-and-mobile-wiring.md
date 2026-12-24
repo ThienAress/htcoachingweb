@@ -1,6 +1,6 @@
 # Hợp đồng API v1 và ứng dụng HT Coaching
 
-Gói `@htcoaching/contracts` cung cấp schema cho 200 thao tác v1. Tên thao tác, tham số, xác thực
+Gói `@htcoaching/contracts` cung cấp schema cho 213 thao tác v1. Tên thao tác, tham số, xác thực
 và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 
 | Nhóm thao tác v1 | Số thao tác | Điểm gọi trên app |
@@ -21,6 +21,7 @@ và schema có trong [OpenAPI v1](../../packages/contracts/openapi/v1.json).
 | [Trung tâm thực hành](app-coach-practice-center.md) | 2 | HLV: Tài khoản → Thực hành, gửi thử email cho chính mình |
 | [Khách của tôi và lịch dạy](app-coach-clients.md) | 8 | `Session.coachClients` đọc danh sách, hồ sơ, mục cần chú ý, ảnh, giáo án, số đo và lịch của HLV |
 | [HLV thêm khách và quản lý gói tập](app-coach-packages.md) | 4 | `Session.coachPackages` mở từ Khách của tôi |
+| [Hợp đồng của HLV và khách](app-contracts.md) | 13 | `Session.coachContracts` mở từ Khách của tôi, `Session.contracts` mở từ Hôm nay và Gói của tôi |
 | [HLV soạn và đánh giá giáo án](app-coach-workout-plans.md) | 9 | `Session.coachPlans` mở từ Khách của tôi và hồ sơ khách |
 | [HLV đặt mục tiêu và giao thói quen](app-coach-goals.md) | 6 | `Session.coachGoals` mở từ mục Nhật ký và Thói quen của hồ sơ khách |
 | [HLV nhập số đo cơ thể](app-coach-body-assessments.md) | 3 | `Session.coachAssessments` mở từ Tiến trình của hồ sơ khách |

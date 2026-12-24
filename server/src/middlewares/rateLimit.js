@@ -125,6 +125,11 @@ export const orderMutationLimiter = createV1UserLimiter(
   30, 60 * 60 * 1000, "Bạn đã thêm hoặc sửa gói tập nhiều lần. Vui lòng thử lại sau một giờ.",
 );
 
+/** Soạn xong một hợp đồng cần khoảng 6 lần gửi, nên 60 lần đủ cho cả buổi làm việc. */
+export const contractMutationLimiter = createV1UserLimiter(
+  60, 60 * 60 * 1000, "Bạn đã thao tác hợp đồng nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
 export const deletionPreviewLimiter = createV1UserLimiter(
   20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
 );

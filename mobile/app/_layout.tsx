@@ -86,6 +86,7 @@ function MemberTabs() {
           {tab("training")}
           <Tabs.Screen name="notifications" options={{ title: "Thông báo", href: null }} />
           <Tabs.Screen name="journal" options={{ title: "Nhật ký & thói quen", href: null }} />
+          <Tabs.Screen name="contracts" options={{ title: "Hợp đồng", href: null }} />
           <Tabs.Screen name="workout-plans" options={{ title: "Giáo án", href: null }} />
           <Tabs.Screen name="workout-plan" options={{ title: "Chi tiết giáo án", href: null }} />
           <Tabs.Screen name="online-workouts" options={{ title: "Bài tập trực tuyến", href: null }} />

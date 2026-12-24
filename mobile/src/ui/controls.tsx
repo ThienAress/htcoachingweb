@@ -70,11 +70,13 @@ type PageProps = {
   onScroll?: ScrollViewProps["onScroll"];
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Trang đứng yên, dùng lúc đang kéo nét chữ ký. */
+  still?: boolean;
 };
 
 export function Page({
   children, tab = false, refreshing = false, onRefresh, keyboardAvoided = false,
-  edge, hero, heroColor, scrollRef, onScroll, contentStyle,
+  edge, hero, heroColor, scrollRef, onScroll, contentStyle, still,
 }: PageProps) {
   const c = useTheme();
   const bottom = useContentBottom();
@@ -83,7 +85,7 @@ export function Page({
     <SafeAreaView style={{ flex: 1, backgroundColor: hero ? heroColor ?? c.ink : c.bg }}
       edges={tab ? ["left", "right", "top"] : undefined}>
       {!!hero && focused && <StatusBar style="light" />}
-      <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={onScroll ? 64 : undefined}
+      <ScrollView ref={scrollRef} scrollEnabled={!still} onScroll={onScroll} scrollEventThrottle={onScroll ? 64 : undefined}
         style={{ backgroundColor: c.bg }} contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={!keyboardAvoided}
         refreshControl={onRefresh ? (
