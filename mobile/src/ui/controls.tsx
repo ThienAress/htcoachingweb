@@ -30,7 +30,7 @@ export function Action({
   const [backgroundColor, foreground] = {
     primary: [c.primary, c.onPrimary], secondary: [c.muted, c.text], danger: [c.dangerBg, c.danger],
     ink: [c.picked, c.onPicked], tint: [c.tint, c.onTint], link: ["transparent", c.primary], white: [c.white, c.ink],
-    dark: [c.ink3, c.white],
+    dark: [c.stair, c.white],
   }[tone];
   return (
     <Pressable

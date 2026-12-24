@@ -2,7 +2,7 @@ import type { CheckinOption, CoachCheckin } from "@htcoaching/contracts";
 import Search from "lucide-react-native/icons/search";
 import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { Loading, Page } from "../ui/controls";
@@ -52,6 +52,7 @@ export function CheckinOrders() {
   const { session: { checkins } } = useMember();
   const today = useVietnamToday();
   const bottom = useContentBottom();
+  const { width, fontScale } = useWindowDimensions();
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [target, setTarget] = useState<CheckinOption | CoachCheckin>();
@@ -70,7 +71,8 @@ export function CheckinOrders() {
         <Header title="Check-in" back={false} style={styles.header} />
         <Text style={[type.small, styles.date]}>{dayTitle.format(new Date(today + "T12:00:00+07:00"))}</Text>
         <View style={styles.body}>
-          <Input hideLabel label="Tìm khách theo tên hoặc email" placeholder="Tìm khách theo tên, email" value={input}
+          <Input hideLabel label="Tìm khách theo tên hoặc email" value={input}
+            placeholder={width / fontScale < 300 ? "Tên hoặc email" : "Tìm khách theo tên, email"}
             maxLength={50} autoCorrect={false} autoCapitalize="none" returnKeyType="search" onChangeText={setInput}
             onSubmitEditing={() => setSearch(input.trim())} leading={<Search size={20} color={c.secondary} />}
             boxStyle={input ? { paddingRight: 4 } : undefined}
