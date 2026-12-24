@@ -14,7 +14,10 @@ Các phần khác của hồ sơ chỉ đọc. Gói có khu F1 thì màn này c�
   cho toàn bộ HLV đủ quyền. Mặc định đóng. Danh sách trống, một mã sai hoặc trộn dấu sao
   với mã đều chặn truy cập. Tắt cờ để thu hồi.
 - Cổng Hôm nay phải mở, gồm phê duyệt riêng ở production. Quyền đến từ vai trò HLV
-  hoặc quyền HLV qua gói còn hạn trong DB. Chặn quản trị viên ở cả cổng và từng API.
+  hoặc quyền HLV qua gói còn hạn trong DB.
+- Quản trị viên vào khu này như một HLV (chủ dự án duyệt 24/12/2026): cổng luôn chuyển vai trò `trainer` cho dịch vụ
+  phía sau, nên chỉ thấy khách, lịch, giáo án và khách F1 được giao cho chính tài khoản đó, dù web cho quản trị viên xem
+  tất cả. Nhật ký kiểm toán ghi vai trò HLV kèm mã tài khoản. `coachAdminAccess.integration.test.js` giữ ranh giới này.
 - App gửi `X-App-Coach-Clients: 1` trên `GET /api/v1/coach-capabilities` để nhận
   `clientsEnabled`. Trường vắng hoặc sai thì ẩn tab. Cờ check-in và bảng tin bữa ăn
   độc lập. Khi cả năm tab cùng hiện, dùng nhãn ngắn Khách và Bữa ăn, với tên đầy đủ
@@ -89,7 +92,7 @@ và mở hồ sơ bằng tài khoản vừa bị thu quyền.
 ## Cần chủ dự án quyết
 
 - Chốt danh sách HLV pilot. Hiện mặc định tắt, phụ thuộc cổng Hôm nay, giới hạn ở HLV
-  được cấp quyền và loại quản trị viên theo phạm vi đã giao.
+  được cấp quyền. Bật cờ thì quản trị viên vào được, không cần có trong danh sách.
 - Có cần báo cho khách khi HLV đặt, đổi hoặc hủy buổi hay không. Hiện app nhắc HLV tự nhắn.
 - Chốt nhu cầu mở rộng lịch quá khứ hoặc xem video phản hồi. Hiện app hiển thị lịch
   sắp dạy như web, phần huấn luyện theo ngày dùng chữ và các chỉ số. Ảnh bữa ăn

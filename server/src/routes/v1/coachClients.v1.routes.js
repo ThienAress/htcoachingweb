@@ -30,6 +30,7 @@ export function coachInput(schemas) {
         fallbackMessage: "Danh sách khách chưa bật cho tài khoản của bạn.",
       });
     }
+    // Không chuyển vai trò quản trị: nhiều dịch vụ dùng chung với web bỏ qua bước kiểm người phụ trách khi actor là admin.
     req.coach = { id: req.user.id, role: "trainer" };
     return validate(req, res, next);
   };

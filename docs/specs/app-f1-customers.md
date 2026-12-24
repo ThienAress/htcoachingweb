@@ -36,7 +36,8 @@ dự đoán kết quả do hệ thống dựng và đánh giá cuối giai đo�
 | POST `/f1-customers/:id/report` | `f1ReportRequest` | `f1ReportResponse` |
 
 - Cổng: cờ Khách của tôi (`APP_COACH_CLIENTS_ENABLED`, danh sách HLV), rồi gói còn hạn có quyền `f1CrmAi`. Kiểm lại ở từng lần gọi. Thiếu gói trả 403
-  `TRAINER_ENTITLEMENT_REQUIRED`, không kèm lời mời mua gói. Quản trị viên dùng web.
+  `TRAINER_ENTITLEMENT_REQUIRED`, không kèm lời mời mua gói. Quản trị viên không cần gói và không bị
+  tính hạn mức số khách, như trên web, nhưng trên app chỉ thấy khách F1 được giao cho chính tài khoản đó.
 - App gửi `X-App-F1-Customers: 1` trên `GET /coach-capabilities` để nhận `f1Enabled`. Thiếu hoặc sai thì ẩn lối vào.
 - Chỉ đọc và ghi khách do chính HLV phụ trách. Khách của HLV khác và khách không tồn tại cùng trả 404 `F1_CUSTOMER_NOT_FOUND`.
 - Danh sách không nhận từ khóa tìm, để tên và số điện thoại không nằm trên đường dẫn. App tự lọc, không phân biệt dấu.
