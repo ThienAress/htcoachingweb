@@ -98,7 +98,7 @@ export function PlanEditor({ work, notice, done }: { work: EditWork; notice?: st
           {conflict && panel !== "send" && (
             <Action label="Bỏ bản đang sửa, mở bản mới" onPress={() => done(undefined, { open: plan.id })} />
           )}
-          {offline && <Notice>Đang mất mạng. Bạn cứ soạn tiếp, có mạng lại thì lưu.</Notice>}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ soạn tiếp, có mạng lại thì lưu.</Notice>}
           {!!problem && <TimeWarning>{problem}</TimeWarning>}
           <Action big tone="primary" label="Gửi cho khách" disabled={offline || saving}
             onPress={() => { if (ready("published")) setPanel("send"); }} />

@@ -76,7 +76,7 @@ export function Photos({ id, close }: { id: string; close: () => void }) {
                 {consented
                   ? <Text style={type.body}>Chụp toàn thân, đứng thẳng tự nhiên trước nền trống. Mỗi lần chụp nên giữ cùng khoảng cách.</Text>
                   : <TimeWarning>Khách chưa đồng ý lưu ảnh. Hỏi khách rồi bật ở bước Đồng ý của khảo sát.</TimeWarning>}
-                {offline && <Notice>Đang mất mạng. Hãy kết nối lại để thêm hoặc xóa ảnh.</Notice>}
+                {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để thêm hoặc xóa ảnh.</Notice>}
                 {!!done && <Notice success>{done}</Notice>}
                 {change.error && !deleting && <Notice>{userMessage(change.error, "Không đọc được ảnh. Hãy chọn lại ảnh khác.")}</Notice>}
                 {views.map(([view, name]) => {

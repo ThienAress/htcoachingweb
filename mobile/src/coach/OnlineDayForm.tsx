@@ -119,7 +119,7 @@ function DayForm({ client, dateKey, saved, reload, done, lost }: FormProps) {
         change={exercises => change({ exercises })} />
       <View style={{ gap: 12 }}>
         {write.error && <SaveFailure error={write.error} retry={() => start(write.variables!)} reload={reload} />}
-        {offline && <Notice>Đang mất mạng. Bạn cứ soạn tiếp, có mạng lại thì gửi.</Notice>}
+        {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ soạn tiếp, có mạng lại thì gửi.</Notice>}
         {!!problem && <TimeWarning>{problem}</TimeWarning>}
         <Action big tone="primary" label={saved ? "Lưu và cập nhật cho khách" : "Gửi cho khách"} busy={saving && write.variables === "save"}
           disabled={offline || saving || !changed} onPress={send} />

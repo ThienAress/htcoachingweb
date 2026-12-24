@@ -3,11 +3,11 @@ import Plus from "lucide-react-native/icons/plus";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { userMessage } from "../api/client";
 import { ConfirmSheet } from "../coach/ConfirmSheet";
 import { type, useTheme } from "../theme";
 import { Action } from "../ui/controls";
 import { Input } from "../ui/Inputs";
+import { LoadFailure } from "../ui/LoadFailure";
 import { IconButton } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { contentParts, same, systemContent } from "./designForm";
@@ -57,14 +57,16 @@ export function ContentStep({ work: { values, filled }, disabled, suggestion, ch
   }
   return (
     <>
-      <View style={[styles.hint, { backgroundColor: c.muted }]}>
-        <Text style={[type.body, { flexGrow: 1, flexShrink: 1, flexBasis: 150, color: c.text }]} accessibilityLiveRegion="polite">
-          {using ? "Đã điền sẵn gợi ý của hệ thống, sửa thoải mái." : system ? "Hệ thống có sẵn gợi ý cho giai đoạn này."
-            : error ? userMessage(error) : "Đang tải gợi ý của hệ thống…"}
-        </Text>
-        {system && !using && <Action small label="Dùng gợi ý" disabled={disabled} style={[styles.use, { backgroundColor: c.surface }]} onPress={() => typed ? setAsking(true) : use()} />}
-        {!system && error && <Action small label="Thử lại" busy={isFetching} style={[styles.use, { backgroundColor: c.surface }]} onPress={() => { void refetch(); }} />}
-      </View>
+      {!system && error ? (
+        <LoadFailure part error={error} title="Chưa tải được gợi ý của hệ thống" busy={isFetching} retry={() => { void refetch(); }} />
+      ) : (
+        <View style={[styles.hint, { backgroundColor: c.muted }]}>
+          <Text style={[type.body, { flexGrow: 1, flexShrink: 1, flexBasis: 150, color: c.text }]} accessibilityLiveRegion="polite">
+            {using ? "Đã điền sẵn gợi ý của hệ thống, sửa thoải mái." : system ? "Hệ thống có sẵn gợi ý cho giai đoạn này." : "Đang tải gợi ý của hệ thống…"}
+          </Text>
+          {system && !using && <Action small label="Dùng gợi ý" disabled={disabled} style={[styles.use, { backgroundColor: c.surface }]} onPress={() => typed ? setAsking(true) : use()} />}
+        </View>
+      )}
       <LineList title="Trọng tâm chính" items={values.focus} disabled={disabled} change={focus => change({ focus })} />
       <LineList title="Thay đổi có thể thấy" items={values.changes} disabled={disabled} change={changes => change({ changes })} />
       <LineList title="Khi nào nên chuyển tiếp" items={values.exit} disabled={disabled} change={exit => change({ exit })} />

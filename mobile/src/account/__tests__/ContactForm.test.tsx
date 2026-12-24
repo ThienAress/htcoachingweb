@@ -71,12 +71,12 @@ it.each(screenWidths)("báo đúng ô sai trước khi gửi và cuộn được
 it("lưu lỗi thì giữ chữ đang gõ, mất mạng thì khóa nút, tải lỗi thì có nút thử lại", async () => {
   let down = true;
   const { sent } = await open(() => fail(503, "TEMPORARY", "Vui lòng thử lại."), () => down ? fail(503, "TEMPORARY", "Vui lòng thử lại.") : ok(saved));
-  expect(await screen.findByText("Vui lòng thử lại.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được thông tin")).toBeVisible();
   down = false;
   await fireEvent.press(await screen.findByLabelText("Thử lại"));
   await type("Địa chỉ", "Huế");
   await save();
-  expect(await screen.findByText("Vui lòng thử lại.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\. Những gì bạn nhập vẫn còn\./)).toBeVisible();
   expect(await field("Địa chỉ")).toHaveDisplayValue("Huế");
   mockOffline.mockReturnValue(true);
   await type("Địa chỉ", "Huế, Việt Nam");

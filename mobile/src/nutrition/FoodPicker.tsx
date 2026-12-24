@@ -44,7 +44,7 @@ export function FoodPicker({ reviewedAt, selected, disabled, multiple, onPick }:
             <Search size={20} color={c.secondary} />
           </IconButton>
         } />
-      <ReadStatus query={query} loading="Đang tải thực phẩm…" />
+      <ReadStatus part query={query} loading="Đang tải thực phẩm…" />
       {list && (
         <>
           <Text style={type.small}>{list.items.length ? "Giá trị dinh dưỡng trên 100 g" : "Chưa có thực phẩm phù hợp."}</Text>

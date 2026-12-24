@@ -173,7 +173,7 @@ export function useLatestAssessment() {
 export function AssessmentReport() {
   const query = useAssessments();
   return (
-    <TrackingResult query={query} loading="Đang tải kết quả đo…">
+    <TrackingResult part query={query} loading="Đang tải kết quả đo…">
       {data => (
         <>
           <Published items={newestFirst(data)} more={query.hasNextPage} />

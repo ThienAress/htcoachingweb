@@ -185,7 +185,8 @@ it.each([320, 390])("khảo sát sáu bước: chặn thiếu, lưu nháp từng
   await step("Bước 1 trên 6: Thông tin");
   await type("Tuổi", "9");
   await tap("Tiếp tục");
-  expect(await screen.findAllByText("Tuổi cần từ 10 đến 100.")).toHaveLength(2);
+  expect(await screen.findByText("Tuổi cần từ 10 đến 100.")).toBeVisible();
+  expect(screen.getByText("Còn 1 mục cần xem lại, đang báo đỏ ở trên.")).toBeVisible();
   await type("Tuổi", "31");
   await tap("Tiếp tục");
 
@@ -199,7 +200,7 @@ it.each([320, 390])("khảo sát sáu bước: chặn thiếu, lưu nháp từng
   await step("Bước 3 trên 6: Lối sống");
   await type("Số bữa mỗi ngày (bữa)", "30");
   await tap("Tiếp tục");
-  expect(await screen.findAllByText("Số bữa mỗi ngày cần từ 1 đến 10.")).toHaveLength(2);
+  expect(await screen.findByText("Số bữa mỗi ngày cần từ 1 đến 10.")).toBeVisible();
   await type("Số bữa mỗi ngày (bữa)", "3");
   await tap("Vừa");
   await tap("Tiếp tục");
@@ -216,7 +217,7 @@ it.each([320, 390])("khảo sát sáu bước: chặn thiếu, lưu nháp từng
   await tap("Mới");
   await tap("Giảm mỡ");
   await tap("Tiếp tục");
-  expect(await screen.findAllByText("Vui lòng nhập khách đã nghỉ tập bao lâu.")).toHaveLength(2);
+  expect(await screen.findByText("Vui lòng nhập khách đã nghỉ tập bao lâu.")).toBeVisible();
   await type("Đã nghỉ tập bao lâu", "6 tháng");
   await type("Các môn đã từng tập", "Gym, boxing");
   await tap("Tiếp tục");

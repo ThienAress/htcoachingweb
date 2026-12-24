@@ -2,9 +2,10 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { ApiError, userMessage } from "../api/client";
+import { ApiError } from "../api/client";
 import { space, type, useTheme } from "../theme";
-import { Action, Loading, Notice } from "./controls";
+import { Action, Loading } from "./controls";
+import { LoadFailure } from "./LoadFailure";
 import { layout } from "./QueryContent";
 import { Text } from "./Text";
 
@@ -20,25 +21,25 @@ export function TrackingHeader({ title }: { title: string }) {
 type ResultProps<T> = {
   query: UseQueryResult<T>;
   loading: string;
+  /** Phần còn lại của màn vẫn dùng được khi phần này chưa tải xong. */
+  part?: boolean;
   children: (value: T) => ReactNode;
 };
 
-export function TrackingResult<T>({ query, loading, children }: ResultProps<T>) {
+export function TrackingResult<T>({ query, loading, part, children }: ResultProps<T>) {
   if (query.isPending) return <Loading label={loading} />;
   const error = query.error instanceof ApiError ? query.error : null;
   const denied = error?.status === 401 || error?.status === 403;
   const needsPlan = error?.status === 403 && error.code.endsWith("_ENTITLEMENT_REQUIRED");
+  const shown = !denied && query.data !== undefined;
   // Khi làm mới gặp lỗi kết nối, giữ biểu mẫu đang nhập. Thu hồi quyền thì ẩn cả bản đã lưu trong bộ nhớ.
   return (
     <>
       {query.isError && (
-        <View style={layout.stack}>
-          {needsPlan && <Text style={type.heading} accessibilityRole="header">Chưa có gói huấn luyện</Text>}
-          <Notice>{userMessage(query.error)}</Notice>
-          <Action label="Thử lại" busy={query.isFetching} onPress={() => { void query.refetch(); }} />
-        </View>
+        <LoadFailure error={query.error} loading={loading} title={needsPlan ? "Chưa có gói huấn luyện" : undefined} part={part}
+          loadedAt={shown ? query.dataUpdatedAt : undefined} busy={query.isFetching} retry={() => { void query.refetch(); }} />
       )}
-      {!denied && query.data !== undefined && children(query.data)}
+      {shown && children(query.data!)}
     </>
   );
 }

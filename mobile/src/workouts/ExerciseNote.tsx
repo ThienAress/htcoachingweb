@@ -35,7 +35,7 @@ export function ExerciseNote({ day, item }: { day: OnlineDay; item: OnlineExerci
       {write.error && <Notice>{userMessage(write.error)}</Notice>}
       {changed ? (
         <>
-          {offline && <Notice>Đang mất mạng. Có mạng lại bạn bấm lưu nhé.</Notice>}
+          {offline && <Notice tone="offline">Đang mất mạng. Có mạng lại bạn bấm lưu nhé.</Notice>}
           <Action small label="Lưu cảm nhận" accessibilityLabel={"Lưu cảm nhận bài " + item.name} busy={write.isPending} disabled={offline}
             style={{ alignSelf: "flex-start" }} onPress={save} />
         </>

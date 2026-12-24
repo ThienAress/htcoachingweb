@@ -121,7 +121,7 @@ it("mất mạng thì khóa nút gửi, lỗi tải thì thử lại được", 
   mockOffline.mockReturnValue(true);
   const reads = [() => fail(503, "SERVICE_UNAVAILABLE", "Hệ thống đang bận."), () => ok(center())];
   await open(() => reads.shift()!());
-  expect(await screen.findByText("Hệ thống đang bận.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được Trung tâm thực hành")).toBeVisible();
   await press("Thử lại");
   expect(await screen.findByText("Đang mất mạng. Hãy kết nối lại để gửi email.")).toBeVisible();
   expect(screen.getByLabelText("Gửi email thử")).toBeDisabled();

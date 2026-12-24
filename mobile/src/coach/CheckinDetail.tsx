@@ -72,7 +72,7 @@ export function CheckinDetail({ item, close, onSaved }: Props) {
       </View>
       {canDelete && confirm ? (
         <>
-          <Notice>Xóa check-in sẽ hoàn 1 buổi cho khách. Bạn không thể hoàn tác.</Notice>
+          <Notice tone="warning">Xóa check-in sẽ hoàn 1 buổi cho khách. Bạn không thể hoàn tác.</Notice>
           {reauth ? (
             <>
               <Text style={type.heading}>Đăng nhập lại để xóa</Text>

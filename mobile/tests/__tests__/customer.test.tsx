@@ -30,7 +30,7 @@ it("Hôm nay tải lại sau lỗi, đúng thứ tự, xem ngày kế và ngày 
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
   expect(await screen.findByText(/Đang tải kế hoạch/)).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa mở được ngày này."));
-  expect(await screen.findByText("Chưa mở được ngày này.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được kế hoạch trong ngày.")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Deadlift")).toBeVisible();
   expect(screen.getByText(/09:00 đến 10:00, Tại phòng tập/)).toBeVisible();
@@ -61,7 +61,7 @@ it("Tập luyện chờ, lỗi, tải lại, xem đúng số buổi và lịch s
   await render(<AuthGate session={session}><TrainingScreen /></AuthGate>);
   expect(await screen.findByText(/Đang tải lịch sử/)).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa xem được lịch sử."));
-  expect(await screen.findByText("Chưa xem được lịch sử.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được lịch tập")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Gói tập của tôi")).toBeVisible();
   expect(screen.getByText(/Tổng buổi: 12/)).toBeVisible();
@@ -92,7 +92,7 @@ it("Thông báo tải lại sau lỗi, phân trang và lọc chưa đọc", asyn
   await render(<AuthGate session={session}><Notifications /></AuthGate>);
   expect(await screen.findByText(/Đang tải thông báo/)).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa có kết nối."));
-  expect(await screen.findByText("Chưa có kết nối.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được thông báo")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Nhật ký ngày")).toBeVisible();
   expect(screen.getByText("Chưa nhập: Căng thẳng")).toBeVisible();

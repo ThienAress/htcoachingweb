@@ -68,8 +68,8 @@ export function StepForm<S extends number>({
         {children({ problems, disabled: busy, touch: save.reset })}
         <View style={{ gap: 12 }}>
           {save.error && <SaveFailure error={save.error} retry={submit} reload={close} />}
-          {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
-          {messages.length > 0 && <TimeWarning>{messages.length === 1 ? messages[0]! : "Còn " + messages.length + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
+          {messages.length > 0 && <TimeWarning>{"Còn " + messages.length + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
           <Action big tone="primary" label={last ? saveLabel : "Tiếp tục"} busy={busy} disabled={offline && last} onPress={last ? submit : next} />
           {stepBack && step > 1 ? <Action big label="Quay lại" disabled={busy} onPress={() => move(step - 1)} />
             : <Action big label="Thoát" disabled={busy} onPress={leave} />}

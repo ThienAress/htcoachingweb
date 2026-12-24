@@ -90,7 +90,7 @@ export function HabitList({ day, reload }: { day: JournalDay; reload: () => void
           {planned.filter(item => item.completion === "completed").length} trên {planned.length}
         </Text>}
       </View>
-      <TrackingResult query={query} loading="Đang tải thói quen…">
+      <TrackingResult part query={query} loading="Đang tải thói quen…">
         {() => (
           <>
             {!items.length && <Text style={type.small}>Chưa có thói quen trong ngày.</Text>}

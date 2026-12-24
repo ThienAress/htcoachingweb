@@ -66,7 +66,7 @@ it("làm mới lỗi mạng giữ bản nháp, thu hồi quyền thì ẩn dữ 
   // Bộ giả lập React Native cung cấp điều khiển kéo để làm mới qua latestRef.
   const refresh = RefreshControl as typeof RefreshControl & { latestRef: RefreshControl };
   await act(async () => { await refresh.latestRef.props.onRefresh?.(); });
-  expect(await screen.findByText("Chưa tải được nhật ký.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa tải được bản mới\. Đây là nhật ký ngày tải lúc /)).toBeVisible();
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
   await fireEvent.press(screen.getByLabelText("Thử lại"));
   await waitFor(() => expect(screen.getByText("Cần gói tập để xem nhật ký.")).toBeVisible());

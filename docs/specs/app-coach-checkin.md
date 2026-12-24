@@ -168,7 +168,8 @@ và quản trị viên phải đăng nhập lại. Phiên mới mồ côi chiế
   App kiểm tra lại quyền HLV khi trở về từ nền và tải lại hồ sơ khi máy chủ báo mất quyền hay tắt cờ.
   Mất mạng, 429 hoặc 5xx không phải mất quyền: app giữ các mục đang có và hỏi lại sau 15 giây. Máy chủ trả ít quyền
   hơn hoặc từ chối thì ẩn ngay. Rời app từ một phút, hỏi được quyền xong app tải mới dữ liệu đang mở
-  (`mobile/src/auth/useCapabilities.ts`), trừ cuộc trò chuyện với HT Assistant.
+  (`mobile/src/auth/useCapabilities.ts`), trừ cuộc trò chuyện với HT Assistant. Vừa có mạng lại, hoặc hỏi được quyền sau
+  một lần lỗi tạm thời, app cũng tải như vậy: phần báo “Chưa tải được…” tự hiện dữ liệu mà không cần bấm Thử lại.
 - Một màn lỗi lúc dựng thì hiện “Màn này vừa gặp lỗi” kèm nút Mở lại, các màn khác vẫn dùng được
   (`mobile/src/ui/ScreenGuard.tsx`).
 - **H01–H03** tìm gói, chọn khách, xem số buổi, đổi ngày giờ Việt Nam nếu cần. Mặc định là thời điểm

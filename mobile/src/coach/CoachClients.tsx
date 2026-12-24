@@ -13,6 +13,7 @@ import { useMember } from "../auth/AuthGate";
 import { size, type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Action, Notice, Page } from "../ui/controls";
+import { OfflineBlock } from "../ui/LoadFailure";
 import { useContentBottom } from "../ui/insets";
 import { Pager, QueryContent } from "../ui/QueryContent";
 import { SearchBox } from "../ui/SearchBox";
@@ -210,7 +211,7 @@ export function CoachClients() {
   if (offline && !editing && !measuring && !composing && !form) return (
     <Page tab edge>
       <Header title="Khách của tôi" back={false} />
-      <View style={styles.body}><Notice>Đang mất mạng. Hãy kết nối lại để xem thông tin khách.</Notice></View>
+      <OfflineBlock title={client ? "Chưa tải được thông tin khách" : page ? "Chưa tải được lịch dạy" : "Chưa tải được danh sách khách"} />
     </Page>
   );
   if (client) return (

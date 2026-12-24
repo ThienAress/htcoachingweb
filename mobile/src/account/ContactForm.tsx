@@ -2,7 +2,7 @@ import { contactRequest, type Contact, type ContactRequest } from "@htcoaching/c
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { StyleSheet, View, type TextInputProps } from "react-native";
-import { userMessage } from "../api/client";
+import { keptMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type } from "../theme";
 import { readable, ReadStatus, sessionRead } from "../ui/Catalog";
@@ -10,6 +10,7 @@ import { Action, Notice } from "../ui/controls";
 import { Input } from "../ui/Inputs";
 import { Text } from "../ui/Text";
 import { useOffline } from "../ui/useOffline";
+import { Problem } from "../ui/Notice";
 
 const fields: { key: keyof Contact; label: string; error: string; input: TextInputProps }[] = [
   { key: "name", label: "Họ và tên", error: "Nhập tên từ 1 đến 80 ký tự.", input: { maxLength: 80, autoComplete: "name", textContentType: "name" } },
@@ -47,15 +48,18 @@ function Fields({ saved }: { saved: Contact }) {
   }
   return (
     <>
-      {fields.map(({ key, label, error, input }) => (
-        <View key={key} style={{ gap: 8 }}>
-          <Input {...input} label={label} value={form[key]} editable={!save.isPending} onChangeText={text => {
-            setForm({ ...form, [key]: text });
-            if (!save.isIdle) save.reset();
-          }} />
-          {checked && invalid.some(item => item.key === key) && <Notice>{error}</Notice>}
-        </View>
-      ))}
+      {fields.map(({ key, label, error, input }) => {
+        const wrong = checked && invalid.some(item => item.key === key);
+        return (
+          <View key={key} style={{ gap: 4 }}>
+            <Input {...input} label={label} value={form[key]} wrong={wrong} editable={!save.isPending} onChangeText={text => {
+              setForm({ ...form, [key]: text });
+              if (!save.isIdle) save.reset();
+            }} />
+            <Problem>{wrong && error}</Problem>
+          </View>
+        );
+      })}
       {!!profile.email && (
         <View style={{ gap: 4 }}>
           <Text style={type.label}>Email đăng nhập</Text>
@@ -63,8 +67,8 @@ function Fields({ saved }: { saved: Contact }) {
           <Text style={type.small}>Email gắn với tài khoản đăng nhập nên không đổi được ở đây.</Text>
         </View>
       )}
-      {offline && <Notice>Đang mất mạng. Hãy kết nối lại để lưu.</Notice>}
-      {save.error && <Notice>{userMessage(save.error)}</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để lưu.</Notice>}
+      {save.error && <Notice>{keptMessage(save.error, "lưu")}</Notice>}
       {save.isSuccess && <Notice success>Đã lưu thông tin.</Notice>}
       <Action big tone="primary" label="Lưu thông tin" busy={save.isPending} disabled={offline || !Object.keys(changes).length} onPress={send} />
     </>

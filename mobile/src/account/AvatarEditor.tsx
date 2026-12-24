@@ -43,7 +43,7 @@ export function AvatarEditor({ name }: { name: string }) {
   return (
     <View style={styles.body}>
       <View style={styles.photo}><Avatar name={name} uri={profile.avatar} size={144} /></View>
-      {offline && <Notice>Đang mất mạng. Hãy kết nối lại để đổi ảnh.</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để đổi ảnh.</Notice>}
       {notice && <Notice success={notice.success}>{notice.text}</Notice>}
       <Action label="Chọn từ thư viện" tone="primary" busy={busy === "library"} disabled={offline || !!busy}
         icon={<ImageIcon size={20} color={c.onPrimary} />} onPress={() => { void change("library"); }} />

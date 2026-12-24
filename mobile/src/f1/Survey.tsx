@@ -97,8 +97,8 @@ export function Survey({ work, close }: { work: SurveyWork; close: (message?: st
         <StepView form={form} />
         <View style={{ gap: 12 }}>
           {write.error && <SaveFailure error={write.error} retry={() => run(write.variables!)} reload={() => close()} />}
-          {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
-          {count > 0 && <TimeWarning>{count === 1 ? Object.values(problems)[0]! : "Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
+          {count > 0 && <TimeWarning>{"Còn " + count + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
           {last && submitted && <TimeWarning>Hoàn tất lại sẽ thay kết quả khảo sát cũ. Quyết định trước đây của bạn về đánh giá cũng được tính lại.</TimeWarning>}
           <Action big tone="primary" label={last ? "Hoàn tất khảo sát" : "Tiếp tục"} busy={busy} disabled={offline && (last || !submitted)}
             onPress={() => run(last ? "finish" : "next")} />

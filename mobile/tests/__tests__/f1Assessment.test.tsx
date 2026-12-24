@@ -204,7 +204,7 @@ it("khóa máy và mất mạng vẫn giữ phần đang nhập, bỏ thì phả
   await tap("Ở lại");
   await tap("Thoát");
   await tap("Xác nhận: Bỏ");
-  expect(await screen.findByText("Đang mất mạng. Hãy kết nối lại để xem khách F1.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được khách F1")).toBeVisible();
   expect(writes).toEqual([]);
 }, 20_000);
 

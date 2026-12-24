@@ -124,7 +124,7 @@ it("sửa mục tiêu dùng phiên bản đang xem, bản cũ thì mời tải l
   await tap("Đóng");
   expect(screen.getByLabelText("Nước uống (lít)").props.value).toBe("2,75");
   await tap("Cập nhật mục tiêu");
-  expect(await screen.findByText("Máy chủ đang bận.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\. Những gì bạn nhập vẫn còn\./)).toBeVisible();
   await tap("Thử lưu lại");
   expect(await screen.findByText("Mục tiêu vừa được cập nhật ở nơi khác.")).toBeVisible();
   expect(calls[1]!.body).toEqual(calls[0]!.body);
@@ -214,7 +214,7 @@ it("mất mạng giữa chừng vẫn giữ phần đang nhập, chỉ khóa nú
   await connect(false);
   expect(screen.getByLabelText("Số bước").props.value).toBe("7.000");
   await tap("Đóng mục tiêu");
-  expect(await screen.findByText("Đang mất mạng. Hãy kết nối lại để xem thông tin khách.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được thông tin khách")).toBeVisible();
 });
 
 it("khách vừa đổi HLV thì đóng hồ sơ thay vì cho sửa tiếp", async () => {
@@ -246,7 +246,7 @@ it("khóa máy giữa chừng vẫn còn mục tiêu và thói quen đang nhập
   await tap("CN");
   await tap("Tuần sau");
   await tap("Lưu thay đổi");
-  expect(await screen.findByText("Chưa lưu được.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
   await show(false);
   await show(true);
   expect((await screen.findByLabelText("Tên thói quen")).props.value).toBe("Đi bộ 30 phút");

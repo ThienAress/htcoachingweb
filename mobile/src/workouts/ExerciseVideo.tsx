@@ -86,7 +86,7 @@ export function ExerciseVideo({ day, item, onStart }: { day: OnlineDay; item: On
           {done && !replacing ? "HLV đã nhận được và sẽ xem kỹ thuật của bạn." : "Quay từ 15 đến 20 giây, thấy rõ cả người để HLV xem kỹ thuật."}
         </Text>
       </View>
-      {offline && <Notice>Đang mất mạng. Có mạng lại thì gửi được video.</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Có mạng lại thì gửi được video.</Notice>}
       {!!problem && <Notice>{problem}</Notice>}
       {upload.error && !source && (
         <>

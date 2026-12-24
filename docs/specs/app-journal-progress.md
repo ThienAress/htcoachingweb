@@ -86,7 +86,7 @@ Tạo thói quen lần đầu trả 201, gửi lại thành công trả 200. S�
   ngày áp dụng, phiên bản mới nhất và giới hạn 20 thói quen trên cả ngày. Khi đổi tên từ app,
   dịch vụ giữ mục tiêu và đơn vị đã lưu trên web dù biểu mẫu chỉ cần tên, mô tả, nhóm, ngày và chia sẻ.
 - Gửi báo cáo tuần gồm hai lệnh với hai mã khác nhau. Sau khi lưu nháp, app dùng phiên bản
-  trả về để nộp. Nếu bước nộp lỗi, **Thử lưu lại** chỉ lặp bước nộp với cùng mã. Khi sửa số đo,
+  trả về để nộp. Nếu bước nộp lỗi, app báo **Chưa gửi được** và nút **Thử gửi lại** chỉ lặp bước nộp với cùng mã. Khi sửa số đo,
   bản nháp đã lưu là cơ sở cho lệnh mới.
 
 ## Màn hình và trạng thái

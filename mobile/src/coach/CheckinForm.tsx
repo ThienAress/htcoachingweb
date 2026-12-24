@@ -15,6 +15,7 @@ import { useCheckinMutation, useReceipt } from "./queries";
 import { SheetTitle } from "./SheetTitle";
 import { checkinTime, dayName, maskTime, parseTime } from "./time";
 import { Text } from "../ui/Text";
+import { Problem } from "../ui/Notice";
 
 const groups = ["Ngực", "Lưng", "Chân", "Vai", "Tay", "Bụng", "Cardio", "Boxing"];
 
@@ -90,9 +91,9 @@ export function CheckinForm({ target, onCancel, onSaved }: Props) {
       <SheetTitle title={target.name} leading={<Avatar name={target.name} />} closeLabel="Đóng phiếu check-in" disabled={busy}
         hint={(editing ? "Sửa check-in, " : "") + target.package + ", còn " + remaining + " buổi" + (editing ? " sau buổi này" : "")}
         onClose={onCancel} />
-      {last && <Notice>Đây là buổi cuối của gói. Sau buổi này gói kết thúc, khách chỉ còn xem lại dữ liệu cũ.</Notice>}
+      {last && <Notice tone="warning">Đây là buổi cuối của gói. Sau buổi này gói kết thúc, khách chỉ còn xem lại dữ liệu cũ.</Notice>}
       {repeat && previous ? (
-        <Notice>{target.name + " đã check-in lúc " + checkinTime(previous).hour +
+        <Notice tone="warning">{target.name + " đã check-in lúc " + checkinTime(previous).hour +
           " hôm nay. Chỉ check-in thêm nếu khách tập buổi thứ hai."}</Notice>
       ) : null}
       {rejected ? (
@@ -117,7 +118,7 @@ export function CheckinForm({ target, onCancel, onSaved }: Props) {
                     containerStyle={styles.time} value={day} onChangeText={value => setDay(maskTime(value, "/"))} editable={!busy} />
                   <Input label="Giờ" accessibilityLabel="Giờ (giờ:phút)" keyboardType="number-pad" placeholder="Ví dụ 07:30"
                     containerStyle={styles.time} value={hour} onChangeText={value => setHour(maskTime(value, ":"))} editable={!busy} />
-                  {!time && <Notice>Hãy nhập ngày từ đầu năm nay và giờ hợp lệ theo giờ Việt Nam.</Notice>}
+                  <Problem>{!time && "Hãy nhập ngày từ đầu năm nay và giờ hợp lệ theo giờ Việt Nam."}</Problem>
                 </View>
               ) : (
                 <Pressable accessibilityRole="button" accessibilityLabel="Đổi thời gian" accessibilityHint={hour + ", " + dayName(day)}

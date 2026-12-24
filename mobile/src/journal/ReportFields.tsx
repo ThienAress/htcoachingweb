@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { ApiError, userMessage } from "../api/client";
+import { ApiError, keptMessage } from "../api/client";
 import { ConfirmBox } from "../nutrition/ConfirmBox";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
@@ -17,19 +17,20 @@ export function ConfirmMissing({ labels, send, cancel }: {
   );
 }
 
-export function SaveFailure({ error, retry, reload }: {
-  error: Error; retry: () => void; reload: () => void;
+/** verb "gửi" dành cho việc gửi tới HLV, để khách biết HLV chưa nhận được. */
+export function SaveFailure({ error, retry, reload, verb = "lưu" }: {
+  error: Error; retry: () => void; reload: () => void; verb?: "gửi" | "lưu";
 }) {
   const conflict = error instanceof ApiError && error.status === 409;
   return (
     <View style={layout.stack}>
-      <Notice>{userMessage(error)}</Notice>
+      <Notice>{keptMessage(error, verb)}</Notice>
       {conflict ? (
         <>
           <Text style={type.small}>Tải bản mới sẽ thay thế phần bạn đang nhập.</Text>
           <Action label="Tải bản mới" onPress={reload} />
         </>
-      ) : <Action label="Thử lưu lại" onPress={retry} />}
+      ) : <Action label={`Thử ${verb} lại`} onPress={retry} />}
     </View>
   );
 }

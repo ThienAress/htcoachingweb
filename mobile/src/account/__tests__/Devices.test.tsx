@@ -83,7 +83,7 @@ it("tải, lỗi, thử lại và danh sách trống", async () => {
   const request = pending<never[]>();
   listDevices.mockRejectedValueOnce(new Error()).mockReturnValueOnce(request.promise);
   await show();
-  expect(await screen.findByText("Không tải được danh sách thiết bị. Vui lòng thử lại.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được danh sách thiết bị")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Đang tải danh sách thiết bị")).toBeVisible();
   await act(async () => request.resolve([]));

@@ -73,7 +73,7 @@ export function Assessment({ work, close }: { work: AssessmentWork; close: (mess
         }} />
         <View style={{ gap: 12 }}>
           {save.error && <SaveFailure error={save.error} retry={submit} reload={() => close()} />}
-          {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
+          {offline && <Notice tone="offline">Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
           {invalid && <TimeWarning>Có số chưa đúng, đang báo đỏ ở trên.</TimeWarning>}
           {last && checked && (missingParts(work).length > 0 || !values.notes.trim()) && <TimeWarning>Hãy điền đủ các mục còn thiếu ở trên rồi lưu lại.</TimeWarning>}
           {last ? <Action big tone="primary" label={sheet.saved ? "Cập nhật đánh giá" : "Lưu đánh giá"} busy={busy} disabled={offline} onPress={submit} />

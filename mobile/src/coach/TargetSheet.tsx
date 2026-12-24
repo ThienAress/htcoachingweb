@@ -60,7 +60,7 @@ function TargetForm({ target, pending, offline, save, change }: {
       <Input label="Ghi chú cho khách" value={values.note} maxLength={500} multiline editable={!pending}
         placeholder="Ví dụ: uống nước đều trong ngày" onChangeText={note => set({ note })} />
       {missing && <Text style={type.small}>Nhập đủ giấc ngủ, nước uống và số bước để lưu.</Text>}
-      {offline && <Notice>Đang mất mạng. Hãy kết nối lại để lưu mục tiêu.</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để lưu mục tiêu.</Notice>}
       <Action big tone="primary" label={target ? "Cập nhật mục tiêu" : "Lưu mục tiêu"} busy={pending}
         disabled={offline || missing || wrong || same} onPress={() => save(values)} />
     </>

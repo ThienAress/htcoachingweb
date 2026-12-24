@@ -1,7 +1,7 @@
 import type { F1Customer } from "@htcoaching/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { userMessage } from "../api/client";
+import { keptMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { useMealAccessError } from "../coach/mealAccess";
 import { SheetTitle } from "../coach/SheetTitle";
@@ -43,8 +43,8 @@ export function ReviewSheet({ id, review, saved }: { id: string; review: Review;
         problem={missing ? "Hãy chọn một quyết định." : undefined} onChange={next => change({ decision: next })} />
       <Input label="Ghi chú của HLV" placeholder="Không bắt buộc" value={note} multiline maxLength={1000} editable={!busy}
         onChangeText={text => change({ note: text })} />
-      {save.error && <Notice>{userMessage(save.error)}</Notice>}
-      {offline && <Notice>Đang mất mạng. Hãy kết nối lại để lưu.</Notice>}
+      {save.error && <Notice>{keptMessage(save.error, "lưu")}</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại để lưu.</Notice>}
       <Action big tone="primary" label="Lưu quyết định" busy={busy} disabled={offline} onPress={() => {
         if (active.current) return;
         if (!decision) return setMissing(true);

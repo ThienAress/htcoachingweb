@@ -134,7 +134,7 @@ export function PlanReview({ work, notice, done }: { work: ReviewWork; notice?: 
           <View style={{ gap: 12 }}>
             {!!error && !panel && <Notice>{error}</Notice>}
             {conflict && !panel && <Action label="Bỏ bản đang sửa, mở bản mới" onPress={() => done(undefined, { open: plan.id })} />}
-            {offline && <Notice>Đang mất mạng. Phần đã chấm vẫn giữ, có mạng lại thì lưu.</Notice>}
+            {offline && <Notice tone="offline">Đang mất mạng. Phần đã chấm vẫn giữ, có mạng lại thì lưu.</Notice>}
             {!!problem && <TimeWarning>{problem}</TimeWarning>}
             <Action big tone="primary" label="Hoàn thành giáo án" disabled={offline || saving} onPress={finish} />
             <Action big label="Lưu đánh giá" disabled={offline || saving || !changed} busy={saving && !panel} onPress={() => submit("published")} />

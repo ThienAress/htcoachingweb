@@ -147,7 +147,7 @@ it("kéo để tải lại cả chỉ mục khi danh sách thay đổi và thử
   request.mockRejectedValueOnce(new TypeError("offline"));
   const refresh = RefreshControl as typeof RefreshControl & { latestRef: RefreshControl };
   await act(async () => { await refresh.latestRef.props.onRefresh?.(); });
-  expect(await screen.findByText("Đang mất mạng. Bạn đang xem dữ liệu đã tải.")).toBeVisible();
+  expect(await screen.findByText(/^Đang mất mạng\. Đây là .+ tải lúc /)).toBeVisible();
   request.mockResolvedValueOnce(page([{ ...exercise, name: "Dumbbell Row" }]));
   await press("Thử lại");
   await waitFor(() => expect(screen.getByText("Dumbbell Row")).toBeVisible());

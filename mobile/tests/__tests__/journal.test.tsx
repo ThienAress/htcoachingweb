@@ -52,7 +52,7 @@ it("đang tải, lỗi và thử lại, mục tiêu trống, thói quen trống,
   await renderTracking(<Journal />, path => path === root ? read() : undefined);
   expect(await screen.findByText("Đang tải nhật ký ngày…")).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa tải được nhật ký."));
-  expect(await screen.findByText("Chưa tải được nhật ký.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được nhật ký ngày")).toBeVisible();
   await tap("Thử lại");
   expect(await screen.findByText("HLV chưa đặt mục tiêu cho ngày này.")).toBeVisible();
   expect(await screen.findByText("Chưa có thói quen trong ngày.")).toBeVisible();
@@ -93,9 +93,9 @@ it("nhập theo mục tiêu, cảnh báo, xác nhận thiếu, lỗi giữ nháp
   expect(screen.getByText(/năng lượng, cảm giác đói, căng thẳng, đau mỏi/)).toBeVisible();
   expect(write).not.toHaveBeenCalled();
   await tap("Vẫn gửi");
-  expect(await screen.findByText("Chưa lưu được.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa gửi được\./)).toBeVisible();
   expect(screen.getByLabelText("Giấc ngủ (giờ)")).toHaveDisplayValue("7,5");
-  await tap("Thử lưu lại");
+  await tap("Thử gửi lại");
   await waitFor(() => expect(screen.getByLabelText("Gửi nhật ký ngày")).toBeDisabled());
   expect(write).toHaveBeenCalledTimes(2);
   expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
@@ -148,6 +148,17 @@ it("tự theo dõi chỉ lưu cá nhân, cập nhật nhiều lần, hủy khôi
   expect(screen.queryByLabelText("Ghi chú cho HLV")).toBeNull();
   expect(screen.queryByLabelText("Gửi nhật ký ngày")).toBeNull();
   expect(reads.some(path => /timeline|wellness-targets|comments/.test(path))).toBe(false);
+});
+
+it("tự theo dõi lưu nhật ký hỏng thì vẫn báo chưa lưu được", async () => {
+  await renderTracking(<Journal />, (path, method) => {
+    if (method === "PUT") return fail(503, "UNAVAILABLE", "Chưa thể lưu.");
+    if (path === root) return ok(self);
+  });
+  await fill("Giấc ngủ (giờ)", "8");
+  await tap("Lưu nhật ký");
+  expect(await screen.findByText(/^Chưa lưu được\./)).toBeVisible();
+  expect(screen.getByText("Thử lưu lại")).toBeVisible();
 });
 
 it("giá trị sức khỏe bằng 0 vẫn là dữ liệu đã lưu, bản đang sửa thì chưa", async () => {

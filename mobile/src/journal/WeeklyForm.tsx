@@ -164,7 +164,8 @@ export function WeeklyForm({ week, future, onDirty, reload }: Props) {
         </View>
       )}
       <View style={layout.stack}>
-        {write.error && <SaveFailure error={write.error} retry={write.retry} reload={() => { cancel(); reload(); }} />}
+        {write.error && <SaveFailure error={write.error} verb={sending === "save" ? "lưu" : "gửi"} retry={write.retry}
+          reload={() => { cancel(); reload(); }} />}
         {write.success && <Notice success>{savedText}</Notice>}
         {confirm && !disabled && (
           <ConfirmMissing labels={missing} send={() => send(submitted ? "correct" : "submit")}

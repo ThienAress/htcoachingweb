@@ -32,7 +32,7 @@ function Activity({ dateKey }: { dateKey: string }) {
   return (
     <View style={layout.stack}>
       <Text style={type.heading} accessibilityRole="header">Hoạt động trong ngày</Text>
-      <TrackingResult query={query} loading="Đang tải hoạt động…">
+      <TrackingResult part query={query} loading="Đang tải hoạt động…">
         {items => items.map(event => (
             <View key={event.id}>
               <Text style={type.label}>{event.label}</Text>

@@ -52,7 +52,7 @@ export function CatalogPicker({ kind, onSelect, disabled }: Props) {
           <Action label="Tìm" onPress={run} disabled={disabled} />
         </>
       )}
-      <QueryContent query={query} loading="Đang tải danh sách…">
+      <QueryContent part query={query} loading="Đang tải danh sách…">
         {data => (
           <>
             {!data.items.length && <Text style={type.small}>

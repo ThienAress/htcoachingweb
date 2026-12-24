@@ -19,6 +19,7 @@ import { useOffline } from "../ui/useOffline";
 import { preparePhoto } from "./preparePhoto";
 import { ScanResult } from "./ScanResult";
 import { Text } from "../ui/Text";
+import { LoadFailure } from "../ui/LoadFailure";
 
 type Analysis = { result: MealScanResult; preview?: string };
 type Row = { id: string; name: string; grams: string };
@@ -164,7 +165,7 @@ function Capture({ quota, refresh, onResult, onFailure }: {
         {!!photo?.warnings.length && <Text style={type.small}>{photo.warnings.join(" ")} Bạn có thể chụp lại.</Text>}
       </View>
       {error && <Notice>{error}</Notice>}
-      {offline && <Notice>Đang mất mạng. Hãy kết nối lại trước khi quét.</Notice>}
+      {offline && <Notice tone="offline">Đang mất mạng. Hãy kết nối lại trước khi quét.</Notice>}
       {photo && (
         <>
           <View style={[layout.card, { backgroundColor: c.surface }]}>
@@ -233,10 +234,7 @@ export function MealScanScreen() {
           <ScanResult result={analysis.result} repeat={() => setAnalysis(undefined)} canScan={data.remainingScans > 0}
             record={description => launch?.start({ kind: "text", draft: { description } }, dateKey)} />
           <Quota quota={data} />
-          {!!error && <>
-            <Notice>{userMessage(error)}</Notice>
-            <Action label="Thử lại" busy={query.isFetching} onPress={() => { void refetch(); }} />
-          </>}
+          {!!error && <LoadFailure part error={error} title="Chưa kiểm tra được hạn mức" busy={query.isFetching} retry={() => { void refetch(); }} />}
         </Sheet>
       </Page>
     );
@@ -246,13 +244,11 @@ export function MealScanScreen() {
     <Page tab edge key="scan">
       <Header title="Quét món ăn" />
       <Sheet one flat style={{ gap: 20 }}>
-        {!mealScanEnabled && <Notice>Quét món ăn chưa bật cho tài khoản của bạn.</Notice>}
+        {!mealScanEnabled && <Notice tone="warning">Quét món ăn chưa bật cho tài khoản của bạn.</Notice>}
         {mealScanEnabled && query.isPending && <Loading label="Đang kiểm tra hạn mức…" />}
         {!!error && (
-          <View style={layout.stack}>
-            <Notice>{userMessage(error)}</Notice>
-            {allowed && <Action label="Thử lại" busy={query.isFetching} onPress={() => { void refetch(); }} />}
-          </View>
+          allowed ? <LoadFailure part={!!data} error={error} title="Chưa kiểm tra được hạn mức" busy={query.isFetching} retry={() => { void refetch(); }} />
+            : <Notice tone="warning">{userMessage(error)}</Notice>
         )}
         {allowed && data && (
           <>
@@ -260,7 +256,7 @@ export function MealScanScreen() {
             {!!failure && <Notice>{failure}</Notice>}
             {data.remainingScans === 0 ? (
               <>
-                <Notice>{data.trial?.remaining === 0 ? "Bạn đã dùng hết lượt quét thử."
+                <Notice tone="warning">{data.trial?.remaining === 0 ? "Bạn đã dùng hết lượt quét thử."
                   : "Bạn chưa đủ credit AI. Hãy thử lại khi hạn mức được làm mới."}</Notice>
                 <Action label="Kiểm tra lại hạn mức" busy={query.isFetching} onPress={() => {
                   setFailure("");

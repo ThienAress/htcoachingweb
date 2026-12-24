@@ -92,12 +92,12 @@ export function CatalogReviews({ target, id, children }: Props) {
             : "Chưa có đánh giá nào."}
         </Text>}
       </View>
-      <ReadStatus query={query} loading="Đang tải đánh giá…" />
+      <ReadStatus part query={query} loading="Đang tải đánh giá…" />
       {!!notice && <Notice success>{notice}</Notice>}
       {data && (
         <>
           <Text style={type.label}>Đánh giá của bạn</Text>
-          {offline && <Notice>Kết nối mạng để gửi hoặc gỡ đánh giá.</Notice>}
+          {offline && <Notice tone="offline">Kết nối mạng để gửi hoặc gỡ đánh giá.</Notice>}
           <View style={styles.stars}>
             {[1, 2, 3, 4, 5].map(n => (
               <Pressable key={n} accessibilityRole="radio" accessibilityLabel={n + " sao"}

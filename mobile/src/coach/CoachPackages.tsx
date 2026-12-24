@@ -5,6 +5,7 @@ import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Notice, Page } from "../ui/controls";
+import { OfflineBlock } from "../ui/LoadFailure";
 import { QueryContent } from "../ui/QueryContent";
 import { SearchBox } from "../ui/SearchBox";
 import { Header, IconButton, ListRow, Sheet } from "../ui/Surfaces";
@@ -98,7 +99,7 @@ export function CoachPackages({ screen, show, openClient }: {
   if (offline) return (
     <Page tab edge>
       <Header title="Gói tập của khách" backLabel={screen?.id ? "Gói tập của khách" : "Danh sách khách"} onBack={close} />
-      <View style={styles.body}><Notice>Đang mất mạng. Hãy kết nối lại để xem gói tập của khách.</Notice></View>
+      <OfflineBlock title="Chưa tải được gói tập của khách" />
     </Page>
   );
   if (screen?.id) return (

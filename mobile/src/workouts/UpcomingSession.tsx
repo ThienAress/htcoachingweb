@@ -45,8 +45,8 @@ export function UpcomingSession() {
   if (week.isPending || (data && !current && nextWeek.isPending)) return <Skeleton height={300} radius={26} />;
   return (
     <View style={{ gap: 12 }}>
-      <ReadStatus query={week} loading="Đang tải lịch tập…" errorTitle="Chưa tải được lịch tập" />
-      {data && !current && <ReadStatus query={nextWeek} loading="Đang tải lịch tập tuần sau…" errorTitle="Chưa tải được lịch tập tuần sau" />}
+      <ReadStatus part query={week} loading="Đang tải lịch tập…" errorTitle="Chưa tải được lịch tập" />
+      {data && !current && <ReadStatus part query={nextWeek} loading="Đang tải lịch tập tuần sau…" errorTitle="Chưa tải được lịch tập tuần sau" />}
       {(current || (data && next)) && <SessionCard booking={booking} />}
     </View>
   );
@@ -98,7 +98,7 @@ function SessionCard({ booking }: { booking?: TrainingBooking }) {
           <Text style={[type.label, { fontFamily: font.bold, textAlign: "center", color: c.ink }]}>{action}</Text>
         </View>
       </Pressable>
-      {booking && <ReadStatus query={query} loading="Đang tải giáo án…" />}
+      {booking && <ReadStatus part query={query} loading="Đang tải giáo án…" />}
     </>
   );
 }

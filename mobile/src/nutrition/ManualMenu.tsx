@@ -6,7 +6,7 @@ import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { type, useTheme } from "../theme";
-import { Action, Notice } from "../ui/controls";
+import { Action } from "../ui/controls";
 import { Chip, GramStepper, Input } from "../ui/Inputs";
 import { amount, EnergyCard } from "../ui/Nutrition";
 import { IconButton } from "../ui/Surfaces";
@@ -14,6 +14,7 @@ import { FoodPicker } from "./FoodPicker";
 import { SaveDraft } from "./SaveDraft";
 import { decimal, macroText } from "./targets";
 import { Text } from "../ui/Text";
+import { Problem } from "../ui/Notice";
 
 type Portion = { id: string; label: string; nutrients: Omit<MealTotals, "calories">; grams: string };
 type DraftMeal = { name: string; foods: Portion[]; type: SavedPlanRequest["meals"][number]["type"] };
@@ -71,7 +72,7 @@ function FoodRow({ food, locked, divider, change, remove }: {
         <GramStepper label={food.label} inputLabel={food.label + " (g)"} max={1000} maxLength={6} disabled={locked}
           value={food.grams} onChange={change} />
       </View>
-      {!valid && <Notice>Khối lượng từ 1 đến 1.000 g.</Notice>}
+      <Problem>{!valid && "Khối lượng từ 1 đến 1.000 g."}</Problem>
     </View>
   );
 }

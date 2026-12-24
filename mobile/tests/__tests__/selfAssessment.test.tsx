@@ -63,7 +63,8 @@ it.each(screenWidths)("đi hết ba bước rồi xem kết quả, ở %i px", a
   await tap("Bắt đầu đánh giá");
   expect(screen.getByText("Bước 1 trên 3: Sàng lọc sức khỏe")).toBeVisible();
   await tap("Tiếp tục");
-  expect(screen.getAllByText("Bạn cần đồng ý lưu thông tin sức khỏe để tiếp tục.")).toHaveLength(2);
+  expect(screen.getByText("Bạn cần đồng ý lưu thông tin sức khỏe để tiếp tục.")).toBeVisible();
+  expect(screen.getByText("Còn 1 mục cần xem lại, đang báo đỏ ở trên.")).toBeVisible();
   expect(calls).toEqual([]);
   await fireEvent(screen.getByLabelText("Cho phép lưu thông tin sức khỏe"), "valueChange", true);
   expect(screen.queryByLabelText("Đầu gối")).toBeNull();
@@ -83,7 +84,7 @@ it.each(screenWidths)("đi hết ba bước rồi xem kết quả, ở %i px", a
   await tap("6 tháng đến 2 năm");
   await tap("Tăng cơ");
   await tap("Tiếp tục");
-  expect(screen.getAllByText(/^Tuổi cần từ \d+ đến \d+\.$/)).toHaveLength(2);
+  expect(screen.getByText(/^Tuổi cần từ \d+ đến \d+\.$/)).toBeVisible();
   await type("Tuổi (tuổi)", "30");
   await tap("Tiếp tục");
 
@@ -166,7 +167,7 @@ it("cần thận trọng thì chỉ còn cách làm nhẹ, cách chuẩn đã ch
   expect(screen.queryByLabelText("Chuẩn")).toBeNull();
   expect(screen.queryByLabelText("Plank đầy đủ")).toBeNull();
   await tap("Xem kết quả");
-  expect(screen.getAllByText("Vui lòng chọn cách hít đất bạn đã làm.")).toHaveLength(2);
+  expect(screen.getByText("Vui lòng chọn cách hít đất bạn đã làm.")).toBeVisible();
 });
 
 it("đang lưu thì khóa nút, lỗi mạng giữ nguyên phần đã nhập và lưu lại được", async () => {
@@ -179,7 +180,7 @@ it("đang lưu thì khóa nút, lỗi mạng giữ nguyên phần đã nhập v�
   await tap("Quay lại bước trước");
   expect(screen.getByText("Bước 3 trên 3: Tự kiểm tra thể lực")).toBeVisible();
   await act(async () => first.resolve(fail(503, "TEMPORARY", "Máy chủ đang bận. Vui lòng thử lại.")));
-  expect(await screen.findByText("Máy chủ đang bận. Vui lòng thử lại.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\. Những gì bạn nhập vẫn còn\./)).toBeVisible();
   expect(screen.getByLabelText("Số lần đứng lên (lần)")).toHaveDisplayValue("18");
   await tap("Thử lưu lại");
   expect(await screen.findByText("Kết quả ngày 23/12/2026")).toBeVisible();

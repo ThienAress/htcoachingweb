@@ -31,7 +31,7 @@ it("tiến trình tải, lỗi, thử lại, trống chỉ số và trống kế
     ? get() : ok({ ...assessments, items: [], total: 0 }));
   expect(await screen.findByText("Đang tải tiến trình…")).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa tải được tiến trình."));
-  expect(await screen.findByText("Chưa tải được tiến trình.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được tiến trình")).toBeVisible();
   await tap("Thử lại");
   expect(await screen.findByText("Chưa có dữ liệu tiến trình trong khoảng này.")).toBeVisible();
   await tap("Số đo cơ thể");

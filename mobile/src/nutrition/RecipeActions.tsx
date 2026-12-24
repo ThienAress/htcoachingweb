@@ -47,7 +47,7 @@ export function RecipeBookmark({ item, slug }: { item: RecipeDetail; slug: strin
         {saving || bookmark.isPending ? <ActivityIndicator color={c.primary} /> :
           <Heart size={22} color={item.saved ? c.primary : c.text} fill={item.saved ? c.primary : "none"} />}
       </IconButton>
-      {offline && <Notice>Kết nối mạng để thay đổi danh sách đã lưu.</Notice>}
+      {offline && <Notice tone="offline">Kết nối mạng để thay đổi danh sách đã lưu.</Notice>}
       {bookmark.error && <Notice>{userMessage(bookmark.error)}</Notice>}
     </View>
   );

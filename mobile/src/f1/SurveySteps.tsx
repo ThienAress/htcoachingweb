@@ -18,7 +18,7 @@ function Field({ form: { values, problems, disabled, change }, name, label, plac
   return (
     <View style={{ gap: 4 }}>
       <Input label={label} placeholder={placeholder} value={values[name]} maxLength={max} multiline={lines} editable={!disabled}
-        keyboardType={keyboard} autoCapitalize={keyboard ? "none" : undefined} autoCorrect={!keyboard}
+        wrong={!!problems[name]} keyboardType={keyboard} autoCapitalize={keyboard ? "none" : undefined} autoCorrect={!keyboard}
         style={lines && { minHeight: 68 }} onChangeText={text => change({ [name]: text })} />
       <Problem>{problems[name]}</Problem>
     </View>

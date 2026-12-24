@@ -36,7 +36,7 @@ export function ExerciseSuggestion() {
       <Input label="Tên bài muốn bổ sung" value={name} maxLength={160} editable={!suggestion.isPending}
         onChangeText={text => { setName(text); suggestion.reset(); }} />
       {name.length > 0 && name.trim().length < 2 && <Text style={type.small}>Nhập tên bài từ 2 ký tự.</Text>}
-      {offline && <Notice>Kết nối mạng để gửi góp ý.</Notice>}
+      {offline && <Notice tone="offline">Kết nối mạng để gửi góp ý.</Notice>}
       {suggestion.error && <Notice>{userMessage(suggestion.error)}</Notice>}
       {suggestion.isSuccess && <Notice success>Đã gửi góp ý. Cảm ơn bạn!</Notice>}
       <View style={layout.row}>

@@ -8,6 +8,8 @@ import { font, radius, size, space, type, useTheme } from "../theme";
 import { PageBottom, ScreenFocus, useContentBottom } from "./insets";
 import { Text } from "./Text";
 
+export { Notice } from "./Notice";
+
 type ActionProps = {
   label: string;
   accessibilityLabel?: string;
@@ -98,16 +100,6 @@ export function Page({
   );
 }
 
-export function Notice({ children, success = false }: { children: string; success?: boolean }) {
-  const c = useTheme();
-  return (
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[type.small, styles.notice,
-      { color: success ? c.success : c.danger, backgroundColor: success ? c.successBg : c.dangerBg }]}>
-      {children}
-    </Text>
-  );
-}
-
 export function Skeleton({ height, width = "100%", radius = 14 }: {
   height: number; width?: ViewStyle["width"]; radius?: number;
 }) {
@@ -141,6 +133,5 @@ const styles = StyleSheet.create({
   small: { minHeight: size.touch, paddingHorizontal: space.lg, borderRadius: radius.md },
   big: { minHeight: 56, borderRadius: 18, width: "100%" },
   buttonLabel: { fontFamily: font.bold, flexShrink: 1, textAlign: "center" },
-  notice: { padding: space.lg, borderRadius: radius.md },
   loading: { gap: space.md, padding: space.xl, borderRadius: 20 },
 });

@@ -5,6 +5,7 @@ import { goals } from "../journal/wellness";
 import { numberLabel } from "../progress/chart";
 import { type, useTheme } from "../theme";
 import { Action, Notice } from "../ui/controls";
+import { LoadFailure } from "../ui/LoadFailure";
 import { Text } from "../ui/Text";
 import type { SelectedClient } from "./ClientProfile";
 import { useClientRead } from "./clientQueries";
@@ -21,7 +22,7 @@ export function PlanTarget({ client, disabled, card }: { client: SelectedClient;
   const form = useKeptForm("target");
   const [message, setMessage] = useState<string>();
   const query = useClientRead([client.id, "target"], () => coachGoals.target(client.id));
-  const { data: target, isSuccess, isError, isFetching, refetch } = query;
+  const { data: target, isSuccess, isFetching, refetch } = query;
   // Khách đã chuyển HLV thì giáo án vẫn xem được, chỉ không còn mục tiêu.
   if (lostAccess(query.error)) return null;
   return (
@@ -33,10 +34,6 @@ export function PlanTarget({ client, disabled, card }: { client: SelectedClient;
             accessibilityLabel={(target ? "Sửa" : "Đặt") + " mục tiêu mỗi ngày của " + client.name}
             onPress={() => { setMessage(undefined); form.open({ client }); }} />
         )}
-        {isError && (
-          <Action small tone="link" label="Tải lại" accessibilityLabel="Tải lại mục tiêu của khách" busy={isFetching}
-            onPress={() => { void refetch(); }} />
-        )}
       </View>
       {target ? (
         <View style={styles.goals}>
@@ -47,9 +44,12 @@ export function PlanTarget({ client, disabled, card }: { client: SelectedClient;
             </View>
           ))}
         </View>
+      ) : query.error ? (
+        <LoadFailure part error={query.error} title="Chưa tải được mục tiêu của khách" spoken="Tải lại mục tiêu của khách" busy={isFetching}
+          retry={() => { void refetch(); }} />
       ) : (
         <Text style={type.small}>
-          {isError ? "Chưa tải được mục tiêu của khách." : isSuccess ? "Khách chưa có mục tiêu giấc ngủ, nước uống và số bước." : "Đang tải mục tiêu…"}
+          {isSuccess ? "Khách chưa có mục tiêu giấc ngủ, nước uống và số bước." : "Đang tải mục tiêu…"}
         </Text>
       )}
       {!!message && <Notice success>{message}</Notice>}

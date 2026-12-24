@@ -6,7 +6,7 @@ import {
   sessionParams, sessionsResponse,
   type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type ContactRequest, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
-import { ApiError, check, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
+import { ApiError, causeOf, check, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
 import { createMealScansApi } from "../api/mealScans";
 import { createCheckinsApi } from "../api/checkins";
@@ -41,7 +41,7 @@ const loginRequests = { google: googleLoginRequest, apple: appleLoginRequest, br
 type State =
   | { phase: "loading" }
   | { phase: "guest" | "clearFailed"; accountDeleted?: boolean }
-  | { phase: "unavailable"; message: string }
+  | { phase: "unavailable"; message: string; offline?: boolean }
   | { phase: "outdated"; signedIn: boolean }
   | { phase: "active"; profile: Me };
 
@@ -348,7 +348,7 @@ export class Session {
         await this.clear(epoch);
         return;
       }
-      if (!outdated(error)) this.update({ phase: "unavailable", message: userMessage(error) });
+      if (!outdated(error)) this.update({ phase: "unavailable", message: userMessage(error), ...causeOf(error) === "offline" && { offline: true } });
     }
   }
 

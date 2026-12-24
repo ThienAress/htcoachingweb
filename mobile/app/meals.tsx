@@ -126,7 +126,7 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
         <View style={[styles.body, empty && { paddingTop: 24 }, offline && { paddingTop: 20 }]}>
           {queue.error ? <Notice>{queue.error}</Notice> : null}
           {refused && !dateError && (!editable || full) && (
-            <Notice>{full ? "Ngày này đã đủ 10 bữa nên chưa ghi thêm được."
+            <Notice tone="warning">{full ? "Ngày này đã đủ 10 bữa nên chưa ghi thêm được."
               : submitting || day?.submittedAt ? "Ngày này đã nộp cho huấn luyện viên nên không ghi thêm được."
                 : "Bạn chỉ có thể xem bữa ăn ngày này nên không ghi thêm được."}</Notice>
           )}

@@ -2,7 +2,6 @@ import type { F1PhaseReviews } from "@htcoaching/contracts";
 import ImageIcon from "lucide-react-native/icons/image";
 import { useState } from "react";
 import { View } from "react-native";
-import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
@@ -13,6 +12,7 @@ import { QueryContent } from "../ui/QueryContent";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { TimeWarning } from "../workouts/TimeWarning";
+import { LoadFailure } from "../ui/LoadFailure";
 import { openDesign } from "./designForm";
 import { useF1Read } from "./queries";
 import { RemoveStage } from "./RemoveStage";
@@ -83,10 +83,8 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
                   </>
                 )}
                 {designing && design.isError && (
-                  <>
-                    <Notice>{userMessage(design.error)}</Notice>
-                    <Action label="Thử tải lại phần thiết kế" busy={design.isFetching} onPress={() => { void design.refetch(); }} />
-                  </>
+                  <LoadFailure part error={design.error} title="Chưa tải được phần thiết kế" spoken="Thử tải lại phần thiết kế" busy={design.isFetching}
+                    retry={() => { void design.refetch(); }} />
                 )}
                 {designOnWeb && !design.isError && (
                   <>

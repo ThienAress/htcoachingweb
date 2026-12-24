@@ -65,7 +65,7 @@ export function BrowserSignIn({ onLogin, onBusyChange, adminSession, onDark }: S
     return () => listener.remove();
   }, [adminSession]);
 
-  if (adminSession) return <Notice>Bản thử chưa xác nhận được quản trị viên. Hãy xóa check-in này trên web.</Notice>;
+  if (adminSession) return <Notice tone="warning">Bản thử chưa xác nhận được quản trị viên. Hãy xóa check-in này trên web.</Notice>;
   return (
     <View style={{ gap: 12 }}>
       {message ? <Notice>{message}</Notice> : null}

@@ -1,9 +1,9 @@
 import { roleLabels } from "@htcoaching/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Monitor from "lucide-react-native/icons/monitor";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { userMessage } from "../api/client";
+import { ApiError } from "../api/client";
 import { FormWorkProvider } from "../coach/formWork";
 import { MeasureWorkProvider } from "../coach/measureWork";
 import { OnlineWorkProvider } from "../coach/onlineWork";
@@ -15,6 +15,8 @@ import { AssessWorkProvider } from "../selfAssessment/work";
 import { size, space, type, useTheme } from "../theme";
 import { CatalogContext } from "../ui/CatalogAccess";
 import { Action, Loading, Notice, Page } from "../ui/controls";
+import { LoadFailure } from "../ui/LoadFailure";
+import { useReconnect } from "../ui/useReconnect";
 import { LoginScreen } from "./LoginScreen";
 import { MemberContext, type SignedIn } from "./member";
 import type { Session } from "./session";
@@ -47,6 +49,17 @@ function Logout({ session, big }: { session: Session; big?: boolean }) {
   );
 }
 
+/** Mở app lúc mất mạng: có mạng lại thì tự kiểm tra phiên, không cần bấm. */
+function Unavailable({ session, message, offline }: { session: Session; message: string; offline?: boolean }) {
+  useReconnect(useCallback(() => { void session.restore(); }, [session]));
+  return (
+    <Page>
+      <LoadFailure error={new ApiError(message, offline ? 0 : 400)} title="Chưa mở được HT Coaching" retry={() => { void session.restore(); }} />
+      <Logout session={session} />
+    </Page>
+  );
+}
+
 type Props = { children: ReactNode; session: Session };
 
 export function AuthGate({ children, session }: Props) {
@@ -67,15 +80,7 @@ export function AuthGate({ children, session }: Props) {
     );
   }
   if (state.phase === "outdated") return <UpdateScreen>{state.signedIn && <Logout big session={session} />}</UpdateScreen>;
-  if (state.phase === "unavailable") {
-    return (
-      <Page>
-        <Notice>{state.message}</Notice>
-        <Action label="Thử lại" tone="primary" onPress={() => session.restore()} />
-        <Logout session={session} />
-      </Page>
-    );
-  }
+  if (state.phase === "unavailable") return <Unavailable session={session} message={state.message} offline={state.offline} />;
   if (state.phase !== "active") return <Page><Loading label="Đang kiểm tra phiên đăng nhập…" /></Page>;
   return <Workspace key={state.profile.id} session={session} profile={state.profile}>{children}</Workspace>;
 }
@@ -89,8 +94,7 @@ function Capabilities({ children, profile, session }: SignedIn & { children: Rea
     if (!error) return <Page><Loading label="Đang kiểm tra quyền truy cập…" /></Page>;
     return (
       <Page>
-        <Notice>{userMessage(error)}</Notice>
-        <Action label="Thử lại" tone="primary" busy={isFetching} onPress={() => refetch()} />
+        <LoadFailure error={error} title="Chưa mở được HT Coaching" busy={isFetching} retry={() => { void refetch(); }} />
         <Logout session={session} />
       </Page>
     );

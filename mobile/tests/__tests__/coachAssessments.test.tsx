@@ -151,7 +151,7 @@ it("sửa kết quả đã gửi cần lý do, gửi lỗi giữa chừng thì c
   expect(await screen.findByText("Hãy ghi lý do cập nhật, vì khách đã nhận kết quả của kỳ này.")).toBeVisible();
   await type("Lý do cập nhật", "Nhập nhầm");
   await tap("Gửi cho khách");
-  expect(await screen.findByText("Máy chủ đang bận.")).toBeVisible();
+  expect(await screen.findByText(/^Chưa lưu được\. Những gì bạn nhập vẫn còn\./)).toBeVisible();
   expect(screen.getByText("Khách đang xem kết quả đo ngày 18/12/2026.")).toBeVisible();
   await tap("Thử lưu lại");
   expect(await screen.findByText("Đã gửi kết quả đo cho Đặng Bảo Anh.")).toBeVisible();

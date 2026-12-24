@@ -114,7 +114,7 @@ function Comments({ targetId, dateKey, weekly = false, workout: plan = false, on
       <Text style={workout ? type.title : type.heading} accessibilityRole="header">
         {workout ? coach ? "Trao đổi với khách" : "Trao đổi với HLV" : coach ? "Trao đổi trong ngày" : weekly ? "Trao đổi về báo cáo tuần" : "Nhận xét của huấn luyện viên"}
       </Text>
-      <QueryContent query={query} loading="Đang tải nhận xét…">
+      <QueryContent part query={query} loading="Đang tải nhận xét…">
         {thread => (
           <>
             {!thread.items.length && <Text style={type.small}>

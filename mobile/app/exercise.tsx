@@ -39,7 +39,7 @@ function Video({ url }: { url: string }) {
   }
   return (
     <View style={{ gap: 8 }}>
-      {offline && <Notice>Kết nối mạng để xem video hướng dẫn.</Notice>}
+      {offline && <Notice tone="offline">Kết nối mạng để xem video hướng dẫn.</Notice>}
       {error && !offline && <Notice>Không mở được video. Vui lòng thử lại.</Notice>}
       <Action label={error ? "Thử lại video" : "Xem video hướng dẫn"} busy={busy} disabled={offline}
         onPress={play} tone="primary" />
