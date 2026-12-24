@@ -6,7 +6,8 @@ export const light = {
   panel: "#111111", picked: "#111111", onPicked: "#ffffff",
   // Bậc tập trên nền đen: bậc chưa tới và bậc đã qua.
   stair: "#2b2d31", trail: "#5a2a10", onTrail: "#ffb48a",
-  primary: "#c94300", pressed: "#a63700", tint: "#fff1e8", onTint: "#8f3000",
+  // Đạt tương phản 4,5 cho cả chữ cam nằm trên nền xám và nền cam nhạt.
+  primary: "#c74200", pressed: "#a63700", tint: "#fff1e8", onTint: "#8f3000",
   skeleton: "#e3e6ea", bg: "#f3f4f6", surface: "#ffffff", muted: "#eceef1", border: "#e1e4e8", strongBorder: "#7c858e", unlit: "#c9ced3",
   text: "#17191c", secondary: "#565d64", carb: "#2b62c4", fat: "#e8ad00",
   success: "#047857", successBg: "#e3f4ec", warning: "#8a5a00", warningBg: "#fdf4e3",

@@ -121,6 +121,15 @@ it("cảnh báo buổi cuối và lần thứ hai, gói hết buổi thì tải 
   expect(await screen.findByText("Chưa có khách để check-in")).toBeVisible();
 });
 
+it.each([[390, 1, "Tìm khách theo tên, email"], [320, 1.3, "Tên hoặc email"]] as const)("chữ gợi ý ô tìm vừa khung ở %i px, cỡ chữ %f",
+  async (width, fontScale, hint) => {
+    setViewport(width, fontScale);
+    const { session, fetchImpl } = coachMember();
+    fetchImpl.mockResolvedValueOnce(ok([]));
+    await render(<AuthGate session={session}><Coach /></AuthGate>);
+    expect(await screen.findByPlaceholderText(hint)).toBeVisible();
+  });
+
 it("tìm gói, xử lý kết quả rỗng, lỗi và chuyển về màn hướng dẫn ngay khi tắt cờ", async () => {
   const { session, fetchImpl, capabilities } = coachMember();
   fetchImpl.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(ok([]))

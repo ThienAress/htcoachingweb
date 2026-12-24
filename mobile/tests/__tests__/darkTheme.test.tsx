@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { dark, light, type } from "../../src/theme";
+import { Avatar } from "../../src/ui/Avatar";
+import { Sheet } from "../../src/ui/Surfaces";
 import { Text } from "../../src/ui/Text";
 import { Action } from "../../src/ui/controls";
 import { Chip } from "../../src/ui/Inputs";
@@ -43,12 +45,24 @@ it("mục đang chọn vẫn tách khỏi nền tối", async () => {
   expect(screen.getByText("Tất cả")).toHaveStyle({ color: dark.onPicked });
   expect(screen.getByText("23")).toHaveStyle({ color: dark.onPicked });
   expect(screen.getByText("Tính TDEE")).toHaveStyle({ color: dark.white });
+  expect(screen.getByRole("button", { name: "Tính TDEE" })).toHaveStyle({ backgroundColor: dark.stair });
+});
+
+it("nút và ảnh chữ đặt trên thẻ đen không trùng màu thẻ khi máy ở nền tối", async () => {
+  mockScheme.mockReturnValue("dark");
+  await render(<Sheet ink>
+    <Action label="Tính TDEE" tone="dark" onPress={jest.fn()} /><Avatar name="Trần Minh Quân" onInk />
+  </Sheet>);
+  const panel = dark.panel;
+  expect(screen.getByRole("button", { name: "Tính TDEE" }).parent).toHaveStyle({ backgroundColor: panel });
+  expect(screen.getByRole("button", { name: "Tính TDEE" })).not.toHaveStyle({ backgroundColor: panel });
+  expect(screen.getByText("MQ", { includeHiddenElements: true }).parent).not.toHaveStyle({ backgroundColor: panel });
 });
 
 it.each([["sáng", light], ["tối", dark]] as const)("màu chữ đủ tương phản trên nền %s", (_, c) => {
   const pairs: [string, string][] = [
     [c.text, c.bg], [c.text, c.surface], [c.text, c.muted], [c.secondary, c.bg], [c.secondary, c.surface], [c.secondary, c.muted],
-    [c.onPrimary, c.primary], [c.primary, c.surface], [c.pressed, c.surface], [c.pressed, c.bg], [c.onTint, c.tint], [c.onPicked, c.picked], [c.white, c.panel], [c.onInk, c.panel],
+    [c.onPrimary, c.primary], [c.primary, c.surface], [c.primary, c.bg], [c.primary, c.tint], [c.white, c.stair], [c.pressed, c.surface], [c.pressed, c.bg], [c.onTint, c.tint], [c.onPicked, c.picked], [c.white, c.panel], [c.onInk, c.panel],
     [c.danger, c.surface], [c.danger, c.dangerBg], [c.success, c.successBg], [c.warning, c.warningBg],
   ];
   for (const [text, back] of pairs) expect(contrast(text, back)).toBeGreaterThanOrEqual(4.5);
