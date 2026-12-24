@@ -97,7 +97,7 @@ it("dùng chung hạn mức theo tài khoản giữa web và app, tách hai bư�
   const limitedDelete = await withRefreshCsrf(request(app).delete(me), cookies()).send(confirm);
   expect(limitedDelete.status).toBe(429);
   expect(limitedDelete.body).toMatchObject({
-    success: false, code: "RATE_LIMITED", message: expect.stringMatching(/xoá tài khoản/),
+    success: false, code: "RATE_LIMITED", message: expect.stringMatching(/xóa tài khoản/),
   });
   expect((await remove({}, otherPhone.accessToken)).status).toBe(400);
   expect(await User.countDocuments()).toBe(2);

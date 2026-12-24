@@ -52,7 +52,7 @@ export async function preparePhoto(source: string) {
         const quality = assess(image.width, image.height, metrics);
         if (quality.blocked) throw new ApiError(quality.blocked);
         const uri = await compress(image, source);
-        // Chỉ giữ ảnh thu nhỏ trong bộ nhớ khi xem kết quả, tệp tạm vẫn được xoá ngay sau khi quét.
+        // Chỉ giữ ảnh thu nhỏ trong bộ nhớ khi xem kết quả, tệp tạm vẫn được xóa ngay sau khi quét.
         let preview: string | undefined;
         try {
           preview = "data:image/jpeg;base64," + await new File(uri).base64();

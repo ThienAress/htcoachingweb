@@ -272,7 +272,7 @@ export class Session {
       await this.endSession(data.accessToken);
       this.check(epoch);
       if (admin) throw new ApiError("Hãy đăng nhập lại bằng đúng tài khoản quản trị.");
-      throw new ApiError("Vui lòng đăng nhập lại bằng đúng tài khoản bạn muốn xoá.");
+      throw new ApiError("Vui lòng đăng nhập lại bằng đúng tài khoản bạn muốn xóa.");
     }
 
     // Lượt làm mới cũ không được ghi đè phiên tương tác, kể cả khi phản hồi về muộn.

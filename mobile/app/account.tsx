@@ -151,7 +151,7 @@ export default function Account() {
           <ListRow title="Đăng xuất trên thiết bị này" busy={busy === "logout"} disabled={!!busy} trailing={<View />}
             leading={<LogOut size={24} color={c.text} />} onPress={logout} />
           {profile.role === "user" && (
-            <ListRow title="Xoá tài khoản" danger divider disabled={!!busy} trailing={<View />}
+            <ListRow title="Xóa tài khoản" danger divider disabled={!!busy} trailing={<View />}
               leading={<Trash2 size={24} color={c.danger} />} onPress={() => setView("delete")} />
           )}
         </Sheet>

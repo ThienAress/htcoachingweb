@@ -35,7 +35,7 @@ function Consequences({ preview }: { preview: DeletionPreview }) {
         fitnessPlus ? "HT Fitness+: " + fitnessPlus.planTitle + ", hết hạn " + shortDate.format(new Date(fitnessPlus.endDate))
           : "Không có gói HT Fitness+ còn hạn.",
       ]} />
-      <Group title="Dữ liệu bị xoá" items={deletedGroups} />
+      <Group title="Dữ liệu bị xóa" items={deletedGroups} />
       <Group title="Dữ liệu được giữ theo quy định" items={retainedGroups} />
     </>
   );
@@ -79,7 +79,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   const busy = signingIn || deletion.isPending;
   return (
     <Page tab edge>
-      <Header title="Xoá tài khoản" onBack={() => { if (!busy) onCancel(); }} />
+      <Header title="Xóa tài khoản" onBack={() => { if (!busy) onCancel(); }} />
       <View style={styles.body}>
         <Text style={type.label}>{profile.name}</Text>
         <QueryContent query={query} loading="Đang kiểm tra quyền lợi…">
@@ -93,7 +93,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
                 {reauth || preview.requiresRecentLogin ? (
                   <>
                     <Text style={type.body} accessibilityLiveRegion="polite">
-                      Để bảo vệ tài khoản, hãy đăng nhập lại bằng đúng tài khoản này rồi xem lại quyền lợi trước khi xoá.
+                      Để bảo vệ tài khoản, hãy đăng nhập lại bằng đúng tài khoản này rồi xem lại quyền lợi trước khi xóa.
                     </Text>
                     <SignInActions onLogin={reauthenticate} onBusyChange={setSigningIn} />
                   </>
@@ -102,8 +102,8 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
                     onPress={() => setAccepted(preview)} />
                 ) : (
                   <>
-                    <Text style={type.label} accessibilityLiveRegion="polite">Bạn chắc chắn muốn xoá tài khoản này?</Text>
-                    <Action big label="Xoá vĩnh viễn" tone="danger" busy={deletion.isPending} disabled={blocked}
+                    <Text style={type.label} accessibilityLiveRegion="polite">Bạn chắc chắn muốn xóa tài khoản này?</Text>
+                    <Action big label="Xóa vĩnh viễn" tone="danger" busy={deletion.isPending} disabled={blocked}
                       onPress={() => {
                         if (sending.current || blocked) return;
                         sending.current = true;
@@ -115,7 +115,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
             );
           }}
         </QueryContent>
-        <Action label="Huỷ" disabled={busy} onPress={onCancel} />
+        <Action label="Hủy" disabled={busy} onPress={onCancel} />
       </View>
     </Page>
   );

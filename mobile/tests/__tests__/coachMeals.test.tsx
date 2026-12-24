@@ -100,7 +100,7 @@ it("chờ tải, thử lại, trang trống, kéo làm mới và lọc theo ngà
   await fireEvent.changeText(input, "18122026");
   await fireEvent.press(screen.getByLabelText("Lọc theo ngày"));
   await waitFor(() => expect(list).toHaveBeenCalledWith(expect.stringContaining("dateKey=2026-12-18")));
-  await fireEvent.press(screen.getByLabelText("Xoá bộ lọc"));
+  await fireEvent.press(screen.getByLabelText("Xóa bộ lọc"));
   await waitFor(() => expect(list).toHaveBeenLastCalledWith("/coach-meals?page=1&limit=20"));
   await fireEvent.press(await screen.findByLabelText("Chưa xem, 1"));
   await waitFor(() => expect(list).toHaveBeenLastCalledWith("/coach-meals?page=1&limit=20&unread=1"));

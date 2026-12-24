@@ -69,7 +69,7 @@ export function MealPlan({ day, pending }: Pick<Props, "day"> & { pending: boole
             <>
               <Text style={type.body}>Gỡ thực đơn khỏi ngày này?</Text>
               <View style={layout.row}>
-                <Action label="Huỷ" disabled={disabled} onPress={() => setSelecting(false)} />
+                <Action label="Hủy" disabled={disabled} onPress={() => setSelecting(false)} />
                 <Action label="Gỡ" tone="danger" busy={assignment.isPending} disabled={pending}
                   onPress={() => assignment.mutate(null)} />
               </View>
