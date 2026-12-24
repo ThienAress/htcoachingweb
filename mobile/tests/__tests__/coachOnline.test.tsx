@@ -12,6 +12,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { fail, ok } from "../fixtures";
 import { emptyProgress } from "../journalFixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => { restoreViewport(); jest.restoreAllMocks(); });
@@ -91,7 +92,6 @@ async function mount({ days = {}, write, lost = () => false, open = true }: {
   return { calls, reads, store, show: (shown: boolean) => rerender(view(shown)) };
 }
 
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 const openDay = () => tap("Mở bài ngày " + displayDay(today) + ", Thân dưới, chưa xong");
 function network() {

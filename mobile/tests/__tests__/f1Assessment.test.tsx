@@ -9,6 +9,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { emptyAssessment, heldCustomer, readyCustomer, savedAssessment } from "../f1Fixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(() => { restoreViewport(); jest.restoreAllMocks(); });
@@ -36,7 +37,6 @@ async function mount({ customer = readyCustomer, sheet = emptyAssessment, answer
   const { rerender } = await render(view(true));
   return { ...context, writes, show: (shown: boolean) => rerender(view(shown)) };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
 const step = (text: string) => screen.findByText(text);
 const open = async (button = "Đánh giá thể chất") => {

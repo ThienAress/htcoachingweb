@@ -10,6 +10,7 @@ import { f1Prediction, readyCustomer } from "../f1Fixtures";
 import { openedStages } from "../f1StageFixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -54,7 +55,6 @@ async function mount({ stage = "prediction", state = designState, prediction = n
   await tap(reviews ? "Mở đánh giá cuối giai đoạn" : stage === "done" ? "Xem dự đoán kết quả" : "Dự đoán kết quả");
   return { ...context, writes, asked };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 const value = (label: string) => screen.getByLabelText(label).props.value;
 async function start() {

@@ -11,6 +11,7 @@ import { removeTemporary } from "../../src/meals/pickPhoto";
 import { preparePhoto } from "../../src/mealScan/preparePhoto";
 import { inbox, member, today } from "../customerFixtures";
 import { fail, ok, pending } from "../fixtures";
+import { tap } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -45,7 +46,6 @@ function setup(enabled = true) {
   return { fetchImpl, show, session };
 }
 
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const consent = "Đồng ý xử lý ảnh và thành phần";
 const analyze = "Phân tích ảnh";
 

@@ -5,6 +5,7 @@ import { appRoutes } from "../appRoutes";
 import { coachMember, customer } from "../coachFixtures";
 import { inbox, today } from "../customerFixtures";
 import { fail, ok } from "../fixtures";
+import { tap as press } from "../tap";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock("expo-constants", () => ({
@@ -41,7 +42,6 @@ const settings = {
 type Call = { method: string; path: string; body: Record<string, unknown> };
 type Answer = (call: Call, next: () => Response) => Response | Promise<Response>;
 
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const fill = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 
 /** Máy chủ giả giữ một thực đơn. Mỗi lần sửa cấp mã mới như máy chủ thật. */

@@ -7,6 +7,7 @@ import { clockTime, dayLabel, otherTimes, timeError } from "../../src/workouts/b
 import { fail, ok, pending } from "../fixtures";
 import { renderTracking } from "../tracking";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap as press } from "../tap";
 
 jest.mock("expo-router", () => ({
   useIsFocused: () => true,
@@ -65,7 +66,6 @@ it("chỉ loại chính buổi đang đổi trong ngày đó, giữ các buổi 
   expect(otherTimes([busy], shiftDateKey(day, 1), booking)).toEqual([busy]);
 });
 
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const review = () => screen.getByLabelText("Kiểm tra lịch");
 const submit = () => screen.getByLabelText("Xác nhận đặt lịch");
 

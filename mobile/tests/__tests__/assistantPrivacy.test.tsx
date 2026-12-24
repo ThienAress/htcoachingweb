@@ -1,10 +1,11 @@
 import "../mealDevice";
-import { fireEvent, screen } from "@testing-library/react-native";
+import { screen } from "@testing-library/react-native";
 import { BackHandler } from "react-native";
 import { act } from "react";
 import { AssistantScreen } from "../../src/assistant/AssistantScreen";
 import { ok } from "../fixtures";
 import { renderTracking } from "../tracking";
+import { tap as press } from "../tap";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -27,7 +28,6 @@ jest.mock("expo-file-system", () => ({
 
 const consent = "Đồng ý xử lý dữ liệu và trò chuyện";
 const message = "Tin nhắn cho trợ lý";
-const press = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 async function open() {
   const paths: string[] = [];
   await renderTracking(<AssistantScreen />, (path, method) => {

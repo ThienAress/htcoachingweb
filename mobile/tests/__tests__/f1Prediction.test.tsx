@@ -7,6 +7,7 @@ import { coachMember, trainer } from "../coachFixtures";
 import { f1Prediction, f1Report, readyCustomer } from "../f1Fixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -39,7 +40,6 @@ async function mount({ stage = "prediction", state = none, answer }: Options = {
   await tap(stage === "done" ? "Xem dự đoán kết quả" : "Dự đoán kết quả");
   return { ...context, writes };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 
 it.each(screenWidths)("tạo dự đoán rồi đọc từng giai đoạn, ở %i px", async width => {
   setViewport(width, 1.3);

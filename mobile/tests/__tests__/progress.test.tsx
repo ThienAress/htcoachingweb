@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import Progress from "../../app/progress";
 import { fail, ok, pending } from "../fixtures";
 import { assessment, assessments, emptyProgress, progress } from "../journalFixtures";
 import { renderTracking } from "../tracking";
+import { tap } from "../tap";
 
 const mockParams: { section?: string } = {};
 jest.mock("expo-router", () => jest.requireActual("../trackingParams").trackingParams(() => mockParams));
@@ -13,7 +14,6 @@ afterEach(() => {
   delete mockParams.section;
 });
 
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const self = {
   ...progress, accessMode: "self_managed",
   compliance: { mealCompliance: progress.compliance.mealCompliance, habitCompliance: progress.compliance.habitCompliance },

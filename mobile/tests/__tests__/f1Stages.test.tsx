@@ -9,6 +9,7 @@ import { readyCustomer } from "../f1Fixtures";
 import { noStages, openedStages, reviewedStages } from "../f1StageFixtures";
 import { fail, ok } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -37,7 +38,6 @@ async function mount(state: F1PhaseReviews, answer?: (write: Write, times: numbe
   await tap("Mở đánh giá cuối giai đoạn");
   return { ...context, writes };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const type = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 const pick = async (group: string, option: string) =>
   fireEvent.press(within(await screen.findByLabelText(group)).getByLabelText(option));

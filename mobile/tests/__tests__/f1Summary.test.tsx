@@ -10,6 +10,7 @@ import { readyCustomer } from "../f1Fixtures";
 import { f1Summary, firstStage, secondStage } from "../f1SummaryFixtures";
 import { fail, ok, profile } from "../fixtures";
 import { restoreViewport, screenWidths, setViewport } from "../viewports";
+import { tap } from "../tap";
 
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
 afterEach(restoreViewport);
@@ -30,7 +31,6 @@ async function mount(summary: F1Summary | Response = f1Summary) {
   await tap("Mở báo cáo tổng quát");
   return { calls, answer };
 }
-const tap = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 const expanded = (title: string) => screen.getByLabelText(title).props.accessibilityState.expanded;
 
 it.each(screenWidths)("đọc hồ sơ từng giai đoạn trên một màn, ở %i px", async width => {

@@ -4,7 +4,7 @@
     "agentGovernance": "working_tree_candidates",
     "productSurfaces": "git_index"
   },
-  "skills": 16,
+  "skills": 17,
   "evalCorpora": 9,
   "evalScenarios": 49,
   "testFiles": {

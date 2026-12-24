@@ -5,6 +5,7 @@ import { fail, ok, pending, profile } from "../fixtures";
 import { dailyHabit, day, habit, target, timeline } from "../journalFixtures";
 import { comment } from "../mealFixtures";
 import { renderTracking } from "../tracking";
+import { tap } from "../tap";
 
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({ dateKey: "2026-12-18" }) }));
 jest.mock("../../src/auth/LoginScreen", () => ({ LoginScreen: () => null }));
@@ -14,7 +15,6 @@ const self = { ...day, accessMode: "self_managed", sharedNote: null };
 const saved = { ...day, revision: 1, journalId: profile.id };
 const submitted = { ...saved, status: "submitted" };
 const list = { items: [dailyHabit], dateKey: day.dateKey };
-const tap = async (name: string) => fireEvent.press(await screen.findByLabelText(name));
 const fill = async (name: string, value: string) => fireEvent.changeText(await screen.findByLabelText(name), value);
 
 // Lần dựng màn đầu tiên có thể phải biên dịch React Native khi bộ nhớ đệm Jest trống.
