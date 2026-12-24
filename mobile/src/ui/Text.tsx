@@ -10,3 +10,8 @@ export function Text({ style, ...props }: TextProps) {
     : flat?.color === light.primary ? c.primary : flat?.color;
   return <NativeText style={color === flat?.color ? style : [flat, { color }]} {...props} />;
 }
+
+/** Chữ trong hình minh hoạ có nền cố định: giữ đúng màu đã đặt và không phóng theo cỡ chữ của máy. */
+export function ArtText(props: TextProps) {
+  return <NativeText allowFontScaling={false} {...props} />;
+}
