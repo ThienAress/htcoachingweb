@@ -1,6 +1,7 @@
 import type { F1PhaseReviews } from "@htcoaching/contracts";
 import { useState } from "react";
 import { View } from "react-native";
+import { userMessage } from "../api/client";
 import { useMember } from "../auth/AuthGate";
 import { type, useTheme } from "../theme";
 import { Action, Notice, Page } from "../ui/controls";
@@ -11,6 +12,7 @@ import { QueryContent } from "../ui/QueryContent";
 import { Header, Sheet } from "../ui/Surfaces";
 import { Text } from "../ui/Text";
 import { TimeWarning } from "../workouts/TimeWarning";
+import { openDesign } from "./designForm";
 import { useF1Read } from "./queries";
 import { phaseNames } from "./reportLabels";
 import { Hero } from "./ReportView";
@@ -32,10 +34,17 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
   const query = useF1Read([id, "phase-reviews"], () => f1Customers.phaseReviews(id));
   const [chosen, choose] = useState<string>();
   const reviews = query.data?.reviews ?? [];
+  // Chỉ khách theo lộ trình HLV tự thiết kế mới cần đọc thêm phần này.
+  const designing = !!query.data?.designOnWeb || reviews.some(({ next }) => next?.designed);
+  const design = useF1Read([id, "stage-design"], () => f1Customers.stageDesign(id), designing);
+  const open = design.data?.open;
   const review = reviews.find(({ order }) => String(order) === chosen) ?? reviews.at(-1);
   const upcoming = query.data?.next;
   return (
-    <Page tab edge refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }}>
+    <Page tab edge refreshing={query.isRefetching} onRefresh={() => {
+      void query.refetch();
+      if (designing) void design.refetch();
+    }}>
       <Header title="Đánh giá cuối giai đoạn" backLabel="Hồ sơ khách F1" onBack={close} />
       {(review || upcoming) && (
         <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 18 }}>
@@ -68,10 +77,27 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
                       onPress={() => setWork({ stageGoals: openGoals(id, goals) })} />
                   </>
                 )}
-                {designOnWeb && <Notice>{"Khách này theo lộ trình bạn tự thiết kế. Hãy thiết kế giai đoạn " + (reviews.length + 1) + " trên web."}</Notice>}
+                {designing && design.isError && (
+                  <>
+                    <Notice>{userMessage(design.error)}</Notice>
+                    <Action label="Thử tải lại phần thiết kế" busy={design.isFetching} onPress={() => { void design.refetch(); }} />
+                  </>
+                )}
+                {designOnWeb && !design.isError && (
+                  <>
+                    <Text style={[type.body, { color: c.text }]}>
+                      {"Khách này theo lộ trình bạn tự thiết kế. Thiết kế giai đoạn " + (reviews.length + 1) + " để khách tập tiếp."}
+                    </Text>
+                    <Action big tone="primary" label={"Thiết kế giai đoạn " + (reviews.length + 1)} busy={design.isPending} disabled={!open}
+                      onPress={() => { if (open) setWork({ design: openDesign(id, open) }); }} />
+                  </>
+                )}
                 {next && (
                   <Action big tone="primary" label={"Đánh giá giai đoạn " + next.order}
                     onPress={() => setWork({ stageReview: openReview(id, next, vietnamDateKey()) })} />
+                )}
+                {!designOnWeb && open?.saved && (
+                  <Action big label={"Sửa thiết kế giai đoạn " + open.order} onPress={() => setWork({ design: openDesign(id, open) })} />
                 )}
                 {edit && <Action big label={"Sửa kết quả giai đoạn " + edit.order} onPress={() => setWork({ stageReview: openReview(id, edit, vietnamDateKey()) })} />}
                 {goals?.confirmed && <Action big label={"Sửa mục tiêu giai đoạn " + goals.order} onPress={() => setWork({ stageGoals: openGoals(id, goals) })} />}
@@ -80,7 +106,7 @@ export function Stages({ id, message, close }: { id: string; message?: string; c
                 <Segments label="Chọn giai đoạn đã đánh giá" value={String(review!.order)} onChange={choose}
                   options={reviews.map(({ order }) => [String(order), "Giai đoạn " + order] as const)} />
               )}
-              {review && <StageView key={review.order} review={review} />}
+              {review && <StageView key={review.order} review={review} adjusted={design.data?.adjusted} />}
             </>
           )}
         </QueryContent>

@@ -25,6 +25,7 @@ import { Detail } from "./Detail";
 import { readiness, stages } from "./labels";
 import { Photos } from "./Photos";
 import { useF1List } from "./queries";
+import { StageDesign } from "./StageDesign";
 import { Prediction } from "./Prediction";
 import { Report } from "./Report";
 import { StageGoals } from "./StageGoals";
@@ -137,6 +138,12 @@ export function F1Customers({ leave }: { leave: () => void }) {
       say(text);
     }} />
   );
+  if (work.design) return (
+    <StageDesign work={work.design} close={text => {
+      setWork({ design: undefined });
+      say(text);
+    }} />
+  );
   if (work.form) return (
     <CreateForm values={work.form} close={() => setWork({ form: undefined, sent: undefined })} created={({ id, name }, again) => {
       setWork({ form: undefined, sent: undefined, id });
@@ -157,8 +164,10 @@ export function F1Customers({ leave }: { leave: () => void }) {
     }} />
   );
   if (work.id && work.prediction) return (
-    <Prediction id={work.id} close={() => setWork({ prediction: undefined })} openReport={() => setWork({ prediction: undefined, report: true })}
-      openStages={() => setWork({ prediction: undefined, stages: true })} />
+    <Prediction id={work.id} message={message} say={say} leave={next => {
+      say();
+      setWork({ prediction: undefined, ...next });
+    }} />
   );
   if (work.id && work.report) return <Report id={work.id} close={() => setWork({ report: undefined })} />;
   if (work.id) return (

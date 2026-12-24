@@ -88,7 +88,7 @@ export const buildStageGoals = ({ chain, review, profile }) => buildNextStage({
 });
 
 const problem = (status, code, message) => Object.assign(new Error(message), { status, code, expose: true });
-const changed = () => problem(409, "F1_PHASE_REVIEW_CHANGED", "F1 phase review changed");
+export const phaseReviewChanged = () => problem(409, "F1_PHASE_REVIEW_CHANGED", "F1 phase review changed");
 
 /** Cách nhập lại đúng như lúc đánh giá ban đầu. */
 export const retestKind = item => item.resultKind === "hr_drop" ? "drop"
@@ -115,7 +115,7 @@ function enteredReview(context, { measuredOn, actual, adherence, checks, retests
   if (asked.some(text => !statuses.has(text)) || statuses.size !== asked.length || old.length !== found.size
     || new Set(old.map(item => item.view + "|" + item.key)).size !== found.size || old.some(item => !found.has(item.view + "|" + item.key))
     || new Set(retests.map(item => item.metric + "|" + item.name)).size !== retests.length
-    || retests.some(item => !known.has(item.metric + "|" + item.name))) throw changed();
+    || retests.some(item => !known.has(item.metric + "|" + item.name))) throw phaseReviewChanged();
   return normalizePhaseReviewInput({
     measuredAt: measuredOn + "T12:00:00+07:00", actual, safety,
     adherence: { plannedSessions: adherence.planned, completedSessions: adherence.completed, nutrition: adherence.nutrition, sleep: adherence.sleep },
@@ -146,7 +146,7 @@ const written = ({ measuredAt, actual, adherence, recommendationChecks, retests,
   [safety.newPain, safety.newInjury, safety.warningSigns, safety.note],
 ];
 
-async function openChain(customer) {
+export async function openPhaseChain(customer) {
   const chain = await readPhaseChain(customer);
   if (!chain.prediction) throw problem(400, "F1_PREDICTION_REQUIRED", "F1 prediction is required");
   if (!chain.intake || !chain.assessment || !chain.aiReport) throw problem(409, "F1_ROADMAP_INCOMPLETE", "F1 roadmap sources are missing");
@@ -156,49 +156,49 @@ async function openChain(customer) {
 function assertNotDesigned(review) {
   if (review?.nextPlanSource === "trainer") throw problem(409, "F1_STAGE_DESIGNED", "F1 stage was designed on the web");
 }
-async function replace(review, fields) {
+export async function replacePhaseReview(review, fields) {
   const saved = await F1PhaseReview.findOneAndUpdate({ _id: review._id, updatedAt: review.updatedAt }, { $set: fields }, { runValidators: true });
-  if (!saved) throw changed();
+  if (!saved) throw phaseReviewChanged();
 }
 
 export async function saveF1PhaseReview({ customer, actorId, stage, input: { revision, ...input } }) {
-  const chain = await openChain(customer);
+  const chain = await openPhaseChain(customer);
   const { reviews } = chain;
   const existing = reviews.find(item => item.stageOrder === stage);
   const previous = reviews.find(item => item.stageOrder === stage - 1);
   // Chỉ sửa được lần gần nhất, và phải xong mục tiêu của giai đoạn này rồi mới đánh giá.
-  if (stage < reviews.length || stage > reviews.length + 1 || (previous && !previous.profileConfirmedAt)) throw changed();
+  if (stage < reviews.length || stage > reviews.length + 1 || (previous && !previous.profileConfirmedAt)) throw phaseReviewChanged();
   const context = phaseContext(chain, stage, existing?.profile);
   if (!context) throw problem(409, "F1_ROADMAP_INCOMPLETE", "F1 stage has no plan");
   const entered = enteredReview(context, input);
   if ((existing?.updatedAt.toISOString() ?? null) !== revision) {
     if (existing && isDeepStrictEqual(written(existing), written(entered))) return;
-    throw changed();
+    throw phaseReviewChanged();
   }
   assertNotDesigned(existing);
   const fields = { ...buildPhaseReview({ chain, stageOrder: stage, input: entered }), trainerId: actorId };
-  if (existing) return replace(existing, fields);
+  if (existing) return replacePhaseReview(existing, fields);
   try {
     await F1PhaseReview.create({ ...fields, customerId: customer._id, predictionId: chain.prediction._id, stageOrder: stage });
   } catch (error) {
-    throw error?.code === 11000 ? changed() : error;
+    throw error?.code === 11000 ? phaseReviewChanged() : error;
   }
 }
 
 /** Mục tiêu, sức khỏe và lối sống cho giai đoạn sau `stage`. Lịch sử tập cũ giữ nguyên vì không hỏi lại. */
 export async function saveF1StageGoals({ customer, actorId, stage, input: { revision, ...input } }) {
-  const chain = await openChain(customer);
+  const chain = await openPhaseChain(customer);
   const review = chain.reviews.find(item => item.stageOrder === stage);
-  if (!review || stage < chain.reviews.length) throw changed();
+  if (!review || stage < chain.reviews.length) throw phaseReviewChanged();
   const { sportsHistory = [], trainingExperience = "", breakDuration = "" } = stageProfile(chain, review).trainingProfileGoal ?? {};
   const profile = normalizeProfile(input);
   Object.assign(profile.trainingProfileGoal, { sportsHistory, trainingExperience, breakDuration });
   if (review.updatedAt.toISOString() !== revision) {
     if (review.profileConfirmedAt && isDeepStrictEqual(review.profile, profile)) return;
-    throw changed();
+    throw phaseReviewChanged();
   }
   assertNotDesigned(review);
-  await replace(review, { ...buildStageGoals({ chain, review, profile }), profile, profileConfirmedAt: new Date(), trainerId: actorId });
+  await replacePhaseReview(review, { ...buildStageGoals({ chain, review, profile }), profile, profileConfirmedAt: new Date(), trainerId: actorId });
 }
 
 /** Giá trị gợi ý sẵn khi cập nhật mục tiêu: bản đã lưu, chưa có thì lấy khảo sát và các lần cập nhật trước. */

@@ -12,7 +12,7 @@ import { f1AnalysisAllowed, f1SourcesChangedAfter, readF1ReportSources } from ".
 export const PREDICTION_ENGINE = "result-prediction-v2";
 
 const problem = (status, code, message) => Object.assign(new Error(message), { status, code, expose: true });
-const startPhase = report => report?.recommendations?.recommendedStartPhase || "phase_1";
+export const startPhase = report => report?.recommendations?.recommendedStartPhase || "phase_1";
 
 function buildSystemPlan({ intake, assessment, aiReport }) {
   const recommendedStartPhase = startPhase(aiReport);
@@ -80,16 +80,26 @@ const blocked = {
 };
 const latestBefore = (customerId, type) => F1Media.findOne({ customerId, type, status: "ready" }).sort({ createdAt: -1 }).select("_id").lean();
 
-export async function createF1Prediction({ customer, actor, context, requestId, regenerate }) {
-  const { intake, assessment, report, blocker, locked } = await readF1Prediction(customer);
+export function assertF1Predictable(blocker) {
   if (blocker) throw problem(...blocked[blocker], "F1 prediction is not available yet");
-  if (locked) throw problem(409, "F1_PREDICTION_LOCKED", "F1 prediction can only be changed on the web");
+}
+export const f1PredictionLocked = () => problem(409, "F1_PREDICTION_LOCKED", "F1 prediction can no longer be replaced");
+
+export async function createF1Prediction({ customer, requestId, regenerate, ...rest }) {
+  const { blocker, locked, ...sources } = await readF1Prediction(customer);
+  assertF1Predictable(blocker);
+  if (locked) throw f1PredictionLocked();
+  await storeF1Prediction({ customer, sources, requestId, regenerate, ...rest });
+}
+
+/** Lưu một bản dự đoán mới. `custom` là giai đoạn 1 do HLV tự thiết kế. Điều kiện do nơi gọi kiểm trước. */
+export async function storeF1Prediction({ customer, sources: { intake, assessment, report }, actor, context, requestId, regenerate, custom = null }) {
   const [frontMedia, sideMedia] = await Promise.all([latestBefore(customer._id, "before_front"), latestBefore(customer._id, "before_side")]);
   await createIdempotentF1Artifact({
     Model: F1ResultPrediction, customerId: customer._id, requestId, regenerate, engineVersion: PREDICTION_ENGINE,
     sourceFields: { customerId: customer._id, intakeId: intake._id, assessmentId: assessment._id, aiReportId: report._id },
     sourceDocuments: [intake, assessment, report],
-    payload: buildPredictionPayload({ intake, assessment, aiReport: report, frontMedia, sideMedia }),
+    payload: buildPredictionPayload({ intake, assessment, aiReport: report, frontMedia, sideMedia, custom, trainerId: actor.id }),
     customerUpdate: prediction => ({ lastResultPredictionId: prediction._id }),
     audit: { ...context, actorId: actor.id, actorRole: actor.role, action: "generate_f1_prediction", targetType: "f1_result_prediction" },
   });

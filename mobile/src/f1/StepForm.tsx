@@ -14,11 +14,17 @@ import type { Problems } from "./stageForm";
 type Props<S extends number> = {
   title: string; label: string; steps: readonly string[]; step: S; go: (step: S) => void;
   dirty: boolean; check: (step: S) => Problems; send: () => Promise<void>; saveLabel: string; close: () => void;
+  /** Tên màn mà nút quay lại ở bước đầu dẫn về. */
+  firstBackLabel?: string;
+  /** Từ bước 2, nút thứ hai lùi về bước trước thay vì thoát hẳn. */
+  stepBack?: boolean;
   children: (state: { problems: Problems; disabled: boolean; touch: () => void }) => ReactNode;
 };
 
 /** Khung của phiếu nhiều bước chỉ lưu một lần ở bước cuối. Phần đang nhập do nơi gọi giữ, nên khóa máy hay mất mạng không mất. */
-export function StepForm<S extends number>({ title, label, steps, step, go, dirty, check, send, saveLabel, close, children }: Props<S>) {
+export function StepForm<S extends number>({
+  title, label, steps, step, go, dirty, check, send, saveLabel, close, firstBackLabel = "Đánh giá cuối giai đoạn", stepBack, children,
+}: Props<S>) {
   const offline = useOffline();
   const [checked, setChecked] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -52,7 +58,7 @@ export function StepForm<S extends number>({ title, label, steps, step, go, dirt
   }
   return (
     <Page tab edge key={step}>
-      <Header title={title} backLabel={step > 1 ? "Quay lại bước trước" : "Đánh giá cuối giai đoạn"} onBack={() => {
+      <Header title={title} backLabel={step > 1 ? "Quay lại bước trước" : firstBackLabel} onBack={() => {
         if (busy) return;
         if (step > 1) move(step - 1);
         else leave();
@@ -65,7 +71,8 @@ export function StepForm<S extends number>({ title, label, steps, step, go, dirt
           {offline && <Notice>Đang mất mạng. Bạn cứ nhập tiếp, có mạng lại thì lưu.</Notice>}
           {messages.length > 0 && <TimeWarning>{messages.length === 1 ? messages[0]! : "Còn " + messages.length + " mục cần xem lại, đang báo đỏ ở trên."}</TimeWarning>}
           <Action big tone="primary" label={last ? saveLabel : "Tiếp tục"} busy={busy} disabled={offline && last} onPress={last ? submit : next} />
-          <Action big label="Thoát" disabled={busy} onPress={leave} />
+          {stepBack && step > 1 ? <Action big label="Quay lại" disabled={busy} onPress={() => move(step - 1)} />
+            : <Action big label="Thoát" disabled={busy} onPress={leave} />}
         </View>
       </Sheet>
       {asking && (

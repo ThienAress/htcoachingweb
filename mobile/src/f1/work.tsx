@@ -1,6 +1,7 @@
 import type { F1CustomerRequest, F1TestPermissionRequest } from "@htcoaching/contracts";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { AssessmentWork } from "./assessmentForm";
+import type { DesignWork } from "./designForm";
 import type { ReviewWork } from "./stageForm";
 import type { GoalsWork } from "./StageGoals";
 import type { SurveyWork } from "./surveyForm";
@@ -22,6 +23,8 @@ type Work = {
   stages?: boolean;
   /** Phiếu đánh giá cuối giai đoạn và phiếu mục tiêu đang nhập dở. */
   stageReview?: ReviewWork; stageGoals?: GoalsWork;
+  /** Giai đoạn HLV đang tự thiết kế. */
+  design?: DesignWork;
   /** Đang xem ảnh tư thế của khách đang mở. */
   photos?: boolean;
 };
