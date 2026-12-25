@@ -26,9 +26,11 @@ export async function removeOwnedConversation(userId, id) {
 }
 
 export async function clearOwnedConversations(userId) {
-  if (await ChatConversation.exists({ userId, $nor: [notAnswering()] })) return "busy";
-  await ChatConversation.deleteMany({ userId });
-  return "removed";
+  // Chốt danh sách trước rồi mới kiểm, để cuộc trò chuyện vừa bắt đầu ở máy khác không bị xóa theo.
+  const ids = await ChatConversation.distinct("_id", { userId });
+  if (await ChatConversation.exists({ _id: { $in: ids }, $nor: [notAnswering()] })) return "busy";
+  const { deletedCount } = await ChatConversation.deleteMany({ _id: { $in: ids }, userId, ...notAnswering() });
+  return deletedCount < ids.length && await ChatConversation.exists({ _id: { $in: ids } }) ? "busy" : "removed";
 }
 
 // Báo cáo trên app đi vào cùng hàng đợi kiểm duyệt với phản hồi tiêu cực trên web.

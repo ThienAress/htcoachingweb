@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { isTodayPlatformEnabled } from "../config/todayPlatform.js";
 import Checkin from "../models/Checkin.js";
 import Order from "../models/Order.js";
+import User from "../models/User.js";
 import { incrementMetric } from "../observability/metrics.js";
 import { safeLog } from "../utils/safeLogger.js";
 import { sendCheckinMail } from "../utils/sendMail.js";
@@ -52,6 +53,8 @@ const record = async (actor, key, fields, session) => {
     }
     throw unavailable();
   }
+  // Khách đã xóa tài khoản: gói chỉ còn giữ làm chứng từ, không trừ buổi nữa.
+  if (order.userId && !await User.exists({ _id: order.userId }).session(session)) throw unavailable();
   if (order.sessions === 0 && isTodayPlatformEnabled()) {
     order.sessionsExhaustedAt = new Date();
     await order.save({ session });
@@ -112,14 +115,15 @@ export const editCheckin = async (actor, id, { time, muscle, note }) => {
 
 export const removeCheckin = async (actor, id, { platform = "web", requireRefund = false } = {}) => {
   if (actor.role !== "admin") throw failure(403, "FORBIDDEN", "Chỉ quản trị viên được xóa check-in.");
-  const { checkinId, orderId } = await mongoose.connection.transaction(async session => {
+  const { checkinId, orderId, refunded } = await mongoose.connection.transaction(async session => {
     const checkin = await Checkin.findOneAndDelete({ _id: id }).select("orderId").session(session);
     if (!checkin) throw missing();
 
     const update = { $inc: { sessions: 1 } };
     if (isTodayPlatformEnabled()) update.$set = { sessionsExhaustedAt: null };
     const restored = await Order.findOneAndUpdate(
-      { _id: checkin.orderId, $expr: { $lt: ["$sessions", "$totalSessions"] } },
+      // Gói cũ chưa ghi tổng số buổi thì vẫn cộng trả, vì lúc check-in đã trừ thật.
+      { _id: checkin.orderId, $or: [{ totalSessions: null }, { $expr: { $lt: ["$sessions", "$totalSessions"] } }] },
       update, { session, returnDocument: "after" },
     );
     if (!restored && requireRefund) {
@@ -128,8 +132,9 @@ export const removeCheckin = async (actor, id, { platform = "web", requireRefund
     if (restored && isTodayPlatformEnabled()) {
       await syncDailyJournalRetentionForClient({ clientId: restored.userId, session });
     }
-    return { checkinId: checkin.id, orderId: String(checkin.orderId) };
+    return { checkinId: checkin.id, orderId: String(checkin.orderId), refunded: Boolean(restored) };
   });
   safeLog.security("checkin.deleted", { actorId: String(actor.id), checkinId, orderId, platform });
   incrementMetric("checkin.deleted");
+  return { refunded };
 };

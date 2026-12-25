@@ -91,16 +91,31 @@ export const createOrder = async (req, res) => {
       });
 
       const user = await reserveOrderClient({ name, email: normalizedEmail, trainerId, session });
+      const details = {
+        name: req.body.name,
+        email: normalizedEmail,
+        phone: req.body.phone || "",
+        package: req.body.package,
+        gym: req.body.gym,
+        schedule: req.body.schedule,
+        note: req.body.note || "",
+      };
+
+      // Lần gửi trước đã lưu nhưng màn hình chưa nhận được trả lời: trả lại đơn đang chờ, không tạo thêm đơn giống hệt.
+      const waiting = await Order.find({
+        userId: user._id,
+        trainerId,
+        status: "pending",
+        sessions: Number(req.body.sessions),
+      }).session(session);
+      order = waiting.find((item) =>
+        Object.entries(details).every(([key, value]) => String(item[key] ?? "").trim() === String(value).trim()),
+      );
+      if (order) return;
 
       [order] = await Order.create(
         [{
-          name: req.body.name,
-          email: normalizedEmail,
-          phone: req.body.phone || "",
-          package: req.body.package,
-          gym: req.body.gym,
-          schedule: req.body.schedule,
-          note: req.body.note || "",
+          ...details,
           userId: user._id,
           trainerId,
           sessions: Number(req.body.sessions),
@@ -298,6 +313,18 @@ export const updateOrder = async (req, res) => {
         success: false,
         code: "ORDER_NOT_EDITABLE",
         message: "Chỉ có thể sửa đơn đang chờ xác nhận hoặc đang hoạt động",
+      });
+    }
+    // Form mở từ trước có thể giữ số buổi cũ, trong lúc đó khách đã check-in thêm.
+    if (
+      req.body.sessions !== undefined &&
+      req.body.expectedSessions !== undefined &&
+      req.body.expectedSessions !== order.sessions
+    ) {
+      return res.status(409).json({
+        success: false,
+        code: "ORDER_STATE_CONFLICT",
+        message: "Số buổi của gói vừa thay đổi. Vui lòng tải lại rồi sửa.",
       });
     }
     const trainerAssignmentChanged =

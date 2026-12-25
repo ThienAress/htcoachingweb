@@ -3,6 +3,7 @@ import { incrementMetric } from "../observability/metrics.js";
 import { buildTrainerPlanUpdate, hasClientProgress } from "../utils/coachingPlan.js";
 import { readAssignedClient } from "./coachClients.service.js";
 import { removeCoachingDay } from "./coachingDay.service.js";
+import { updateClientStatus } from "./coachingFeedbackVideo.service.js";
 import { serializeCoachingPlanMedia } from "./coachingPrivateMedia.service.js";
 import { onlineExercise, onlineWorkoutPage, restOf } from "./onlineWorkoutDay.service.js";
 
@@ -72,7 +73,8 @@ export const saveOnlineWorkout = (actor, params, { revision, ...input }) => forC
   }
   const update = trainerUpdate(params.dateKey, input, day?.exercises);
   try {
-    const saved = day ? await day.set(update).save()
+    if (day) updateClientStatus(day.set(update));
+    const saved = day ? await day.save()
       : await CoachingDay.create({ ...update, userId: params.clientId, trainerId: actor.id });
     return { data: await detail(saved), created: !day };
   } catch (error) {

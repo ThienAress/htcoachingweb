@@ -23,6 +23,7 @@ export const createDeleteAccount = options => async (req, res) => {
   try {
     const data = await deleteOwnAccount({
       user: req.user, sessionId: req.authSessionId, acknowledgedLosses: req.body.acknowledgedLosses,
+      seenLosses: req.body.seenLosses,
     }, options);
     if (req.authKind === "cookie") {
       res.removeHeader("X-CSRF-Token");

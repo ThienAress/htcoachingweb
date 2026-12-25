@@ -2,7 +2,7 @@
 
 Ngày lập: 25/12/2026
 Phạm vi: từ `e0f581b2` (`main`, 19/12) tới `staging` sau PR #448, 269 commit
-Trạng thái: mã đã rà và tập dượt xong. **Chưa được triển khai** cho tới khi xong mục 2
+Trạng thái: mã đã rà, đã sửa theo lượt soát độc lập và tập dượt lại. **Chưa được triển khai** cho tới khi xong mục 2
 
 ## 1. Production hiện nay
 
@@ -19,6 +19,8 @@ Các bản dựng `main` trước đây báo lỗi đều là lượt không đ�
 - [ ] Sao lưu production mới. Bản xác minh gần nhất là ngày 22/10, chính sách yêu cầu không quá 24 giờ.
 - [ ] Chủ dự án chọn: chạy [cổng phát hành đầy đủ](../runbooks/release-promotion.md) cho đúng SHA, hoặc quyết định bỏ qua
       cho lần này. Thiếu bằng chứng của cổng thì kết luận theo luật repo là `NO-GO FOR PRODUCTION`.
+      Bằng chứng và phê duyệt gắn với đúng một SHA. Commit gộp vào `main` có SHA khác staging, nên cổng phải chạy trên SHA sẽ triển khai,
+      nếu không sẽ báo `EXPECTED_RELEASE_SHA_MISMATCH`.
 - [ ] Chọn giờ không có khách tập, còn ít nhất một giờ để theo dõi.
 
 ## 3. Các bước triển khai
@@ -33,7 +35,8 @@ Máy chủ trước, web sau. Web mới gọi `/api/v1/me/deletion-preview`, đ�
 5. Đọc log dựng: phải có dòng `@htcoaching/contracts` chạy `tsc`. Đọc log chạy: phải có `server.started`.
    Thấy `ERR_MODULE_NOT_FOUND` thì quay lui ngay theo mục 4.
 6. Mở `https://api.htcoachingweb.io.vn/api/ops/health/live` rồi `/api/ops/health/ready`. Cả hai phải trả `success: true`.
-7. Dùng web đang chạy để đăng nhập, mở trang check-in và check-in buổi thật kế tiếp. Số buổi phải giảm đúng 1.
+7. Dùng web đang chạy để đăng nhập, mở trang check-in và check-in buổi thật kế tiếp. Ghi lại số buổi trước, số buổi sau và giờ check-in
+   để đối chiếu nếu phải quay lui. Số buổi phải giảm đúng 1.
 8. Netlify, mục Deploys: mở bản dựng `main` có đúng SHA, xem trước trang chủ và `/quyen-rieng-tu/`, rồi bấm **Publish deploy**.
    Giữ khóa tự động đăng.
 9. Mở web chính, thử lại đăng nhập, check-in, HT Assistant. Theo dõi ít nhất 30 phút.
@@ -48,13 +51,19 @@ Quay lui khi đăng nhập hoặc check-in lỗi, một trong hai địa chỉ �
 | API | Render → Deploys → bản `472f832a` → **Rollback** |
 | API, khi không còn nút Rollback | **Manual Deploy → Deploy a specific commit** → `472f832a`, giữ nguyên Build Command ở bước 3 |
 
-Đã đổi web thì lùi web trước, API sau. Không cần khôi phục cơ sở dữ liệu: không có migration, máy chủ cũ đọc và ghi tiếp được dữ liệu
-do máy chủ mới tạo. Render gói miễn phí chỉ giữ sản phẩm dựng 7 ngày nên nút Rollback của `472f832a` có thể không còn
+Đã đổi web thì lùi web trước, API sau. Không cần khôi phục cơ sở dữ liệu: không có migration, và các bước đăng nhập, check-in, gói tập,
+hợp đồng ở mục 5 chạy tiếp được trên máy chủ cũ. Ngoại lệ: máy chủ cũ không xử lý được việc xóa ảnh bữa ăn đang chờ. Việc này chỉ phát sinh
+khi đã bật tính năng app, nên không ảnh hưởng lần triển khai này. Lùi xong thì kiểm lại theo mục 6 và 7 của
+[runbook quay lui](../runbooks/production-rollback-runbook.md). Render gói miễn phí chỉ giữ sản phẩm dựng 7 ngày nên nút Rollback của `472f832a` có thể không còn
 ([runbook](../runbooks/render-native-runtime.md)).
 
 ## 5. Đã tập dượt gì
 
-Chạy trên máy phát triển ngày 25/12/2026 với `NODE_ENV=production`, cơ sở dữ liệu riêng và dữ liệu giả. Không gọi API production.
+Chạy trên máy phát triển ngày 25/12/2026 với `NODE_ENV=production`, cơ sở dữ liệu riêng và dữ liệu giả. Buổi sáng chạy đủ bảng dưới. Buổi chiều, sau khi
+sửa lỗi, chạy lại 46 màn ở hai cách ghép với máy chủ mới, 32 bước ghi ở bốn cách ghép và năm ca trên trình duyệt cho các lỗi vừa sửa.
+
+Một lệnh thử `POST /api/check-ins` đi nhầm ra API production lúc khoảng 13:49 vì công cụ thử tự tra tên miền thật. Lệnh mang phiên và mã gói giả
+nên không thể ghi dữ liệu. Kịch bản đã sửa để chỉ gọi `127.0.0.1`; hai địa chỉ `live` và `ready` của production sau đó đều trả 200.
 
 | Nội dung | Kết quả |
 | --- | --- |
@@ -66,6 +75,11 @@ Chạy trên máy phát triển ngày 25/12/2026 với `NODE_ENV=production`, c�
 | Tạo gói, sửa, duyệt, hai người cùng check-in buổi cuối, soạn hợp đồng, ký, tải PDF, nhật ký, đăng xuất | 32 bước giống nhau trên hai máy chủ, kể cả đổi máy chủ giữa chừng. Khác một chỗ có chủ ý: sửa số buổi của gói đang chờ thì tổng số buổi đổi theo |
 | Tài khoản kiểu cũ thiếu trường, hơn 10 phiên đăng nhập | Web mới đọc được hết |
 | Bộ nhớ sau khi chạy thử | 251 MB bản cũ, 252 MB bản mới |
+
+### Lượt soát độc lập
+
+Codex soát phần máy chủ và web đã đổi từ 23/12, báo 28 lỗi (22 lỗi có từ trước). Đã sửa 25 lỗi kèm test. Ba lỗi chưa sửa đều cần một yêu cầu gửi trùng
+đến rất muộn mới xảy ra, trong đó một lỗi cần thêm bảng dữ liệu. Lượt soát chưa phủ phần phân quyền theo ID, ảnh riêng tư, phiên đăng nhập và giới hạn lượt gọi.
 
 ## 6. Chưa kiểm được
 

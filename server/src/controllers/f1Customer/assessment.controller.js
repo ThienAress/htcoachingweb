@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import mongoose from "mongoose";
 import F1Intake from "../../models/F1Intake.js";
 import F1Assessment from "../../models/F1Assessment.js";
@@ -12,6 +13,25 @@ const buildOverheadSquat = (source = {}) => ({
   lateralNormal: source?.lateralNormal === true,
   posteriorNormal: source?.posteriorNormal === true,
 });
+
+const assessmentContent = (assessment) => {
+  const {
+    postureAssessment,
+    movementAssessment,
+    strengthAssessment,
+    enduranceAssessment,
+    cardioAssessment,
+    assessorNotes,
+  } = assessment.toObject();
+  return JSON.parse(
+    JSON.stringify(
+      { postureAssessment, movementAssessment, strengthAssessment, enduranceAssessment, cardioAssessment, assessorNotes },
+      (key, value) => (key === "_id" ? undefined : value),
+    ),
+  );
+};
+const sameAssessment = (saved, sent) =>
+  isDeepStrictEqual(assessmentContent(saved), assessmentContent(sent));
 
 export const createAssessment = async (req, res, next) => {
   try {
@@ -108,6 +128,15 @@ export const createAssessment = async (req, res, next) => {
       if (error.code !== 11000) throw error;
       assessment = await F1Assessment.findOne({ intakeId: intake._id });
       if (!assessment) throw error;
+      // Gửi lặp đúng nội dung thì trả bản đã lưu. Nội dung khác thì báo để HLV mở bản cũ ra sửa, không bỏ phần vừa nhập trong im lặng.
+      const sent = new F1Assessment({ ...draftAssessment, assessorNotes: req.body?.assessorNotes || "" });
+      if (!sameAssessment(assessment, sent)) {
+        return res.status(409).json({
+          success: false,
+          code: "F1_ASSESSMENT_EXISTS",
+          message: "Khách này đã có đánh giá được lưu trước đó. Hãy tải lại trang để xem rồi sửa.",
+        });
+      }
       await F1Customer.updateOne(
         { _id: customer._id },
         {
@@ -219,6 +248,19 @@ export const updateAssessment = async (req, res, next) => {
     assessment.updatedBy = req.user.id;
 
     await assessment.save();
+    // Làm lại khảo sát kéo khách về bước này, nên lưu lại đánh giá phải đưa khách đi tiếp. Khách đã qua bước sau thì giữ nguyên.
+    await F1Customer.updateOne(
+      {
+        _id: customer._id,
+        status: { $in: ["new", "intake_in_progress", "intake_completed"] },
+      },
+      {
+        $set: {
+          status: "assessment_completed",
+          lastAssessmentId: assessment._id,
+        },
+      },
+    );
 
     return res.json({
       success: true,

@@ -126,14 +126,14 @@ describe("editing a review after the trainer designed the next stage", () => {
     trainingProfileGoal: { currentlyTraining: true, trainingDaysPerWeek: 4, sessionDurationMinutes: 60, primaryGoal: "fat_loss" },
   };
 
-  const designStageTwo = async (suffix, overrides = {}) => {
+  const designStageTwo = async (suffix, overrides = {}, goal = {}) => {
     const trainer = await createTrainer(`f1-sd-${suffix}@example.com`);
     const customer = await createCustomer(trainer.user._id, suffix);
     const base = `/api/f1-customers/${customer._id}`;
-    const put = (path, body) => withAuth(request(app).put(`${base}/phase-reviews/1${path}`), trainer.accessToken).send(body);
+    const put = (path, body) => withAuth(request(app).put(`${base}/phase-reviews/1${path}`), trainer.accessToken).set("X-Forwarded-For", trainer.address).send(body);
     await post(trainer, `${base}/result-predictions/generate`, { requestId: randomUUID(), customStage: design() });
     await put("", reviewBody);
-    await put("/profile", profileBody);
+    await put("/profile", { ...profileBody, trainingProfileGoal: { ...profileBody.trainingProfileGoal, ...goal } });
     const customStage = design({ phaseKey: "phase_3", durationWeeks: 8, overrides: { waistCm: 82 }, ...overrides });
     const saved = await put("/design", { customStage });
     expect(saved.status).toBe(200);
@@ -197,6 +197,48 @@ describe("editing a review after the trainer designed the next stage", () => {
     expect(edited.status).toBe(200);
     expect(edited.body.message).toBe("Đã lưu đánh giá cuối giai đoạn 1.");
     expect(edited.body.data.reviews[0].nextPlanSource).toBe("system");
+  });
+
+  it("đã có kết quả đánh giá thì không tạo lại giai đoạn 1", async()=>{
+    const { trainer, customer }=await designStageTwo("KEEPCHAIN");
+    const root="/api/f1-customers/"+customer._id;
+    const get=()=>withAuth(request(app).get(root+"/phase-reviews"),trainer.accessToken);
+    const before=await get();
+    expect(before.status).toBe(200);
+    expect(before.body.data.reviews).toHaveLength(1);
+    const replacement=await post(trainer,root+"/result-predictions/generate",
+      {requestId:randomUUID(),regenerate:true,customStage:design({durationWeeks:12})});
+    const after=await get();
+    expect(after.status).toBe(200);
+    expect(replacement.status).toBe(409);
+    expect(after.body.data.reviews).toHaveLength(1);
+  });
+
+  it("tóm tắt mục tiêu giai đoạn 2 khớp con số HLV đã chỉnh", async () => {
+    const { put, designed } = await designStageTwo("GOAL", { overrides: { weightKg: 60 } }, { targetWeightKg: 60 });
+    const fixed = await put("", { ...reviewBody, actual: { weightKg: 68, waistCm: 87 } });
+    expect(fixed.status).toBe(200);
+    for (const {nextOutcome} of [designed, fixed.body.data.reviews[0]]) {
+      const {baseline,checkpoint,goalProgress} = nextOutcome;
+      const row = {start:baseline.weightKg, target:goalProgress.targetWeightKg,
+        displayed:checkpoint.projected.weightKg, computed:goalProgress.projectedWeightKg,
+        achieved:goalProgress.achievedPercent};
+      expect(row.displayed).toBe(60);
+      expect(row.target).toBe(60);
+      expect(row.computed).toBe(row.displayed);
+      expect(row.achieved).toBe(100);
+    }
+  });
+
+  it("phân tích lại không kéo lùi khách đã vào lộ trình", async () => {
+    const trainer = await createTrainer("f1-rep-review@example.com");
+    const customer = await createCustomer(trainer.user._id, "REP");
+    await F1Customer.updateOne({ _id:customer._id }, { $set:{status:"program_started"} });
+    const response = await post(trainer, "/api/f1-customers/" + customer._id + "/ai-reports/generate",
+      {requestId: randomUUID(),regenerate:true});
+    expect(response.status).toBe(201);
+    const stored = await F1Customer.findById(customer._id);
+    expect(stored.status).toBe("program_started");
   });
 });
 

@@ -98,6 +98,8 @@ const F1AssessmentPanel = ({ customer, onBack, onSubmitted }) => {
   const [formData, setFormData] = useState(createInitialAssessmentForm());
   const [latestAssessmentId, setLatestAssessmentId] = useState(null);
   const [loadingLatest, setLoadingLatest] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [starterSuggestions, setStarterSuggestions] = useState(null);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
@@ -107,8 +109,9 @@ const F1AssessmentPanel = ({ customer, onBack, onSubmitted }) => {
       if (!customer?._id) return;
       try {
         setLoadingLatest(true);
+        setLoadError(null);
         const [res, intakeRes] = await Promise.all([
-          getLatestAssessment(customer._id).catch(() => null),
+          getLatestAssessment(customer._id),
           getLatestIntake(customer._id).catch(() => null),
         ]);
         const latest = res?.data;
@@ -190,15 +193,16 @@ const F1AssessmentPanel = ({ customer, onBack, onSubmitted }) => {
             }
           });
         }
-      } catch {
+      } catch (error) {
+        // Không biết khách đã có đánh giá hay chưa thì không mở form trống, để HLV không nhập đè lên bản cũ.
         setLatestAssessmentId(null);
-        setFormData(createInitialAssessmentForm());
+        setLoadError(error);
       } finally {
         setLoadingLatest(false);
       }
     };
     loadLatest();
-  }, [customer?._id]);
+  }, [customer?._id, loadAttempt]);
 
   useEffect(() => {
     const loadStarterSuggestions = async () => {
@@ -422,6 +426,17 @@ const F1AssessmentPanel = ({ customer, onBack, onSubmitted }) => {
           {loadingLatest ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-slate-500">
               Đang tải đánh giá thể chất...
+            </div>
+          ) : loadError ? (
+            <div role="alert" className="space-y-4 rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+              <p>{getUserErrorMessage(loadError, "Chưa tải được đánh giá đã lưu của khách. Vui lòng thử lại.")}</p>
+              <button
+                type="button"
+                onClick={() => setLoadAttempt((count) => count + 1)}
+                className="inline-flex min-h-11 items-center rounded-xl bg-red-700 px-5 font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2"
+              >
+                Thử lại
+              </button>
             </div>
           ) : (
             <div className="space-y-8">

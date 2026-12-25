@@ -911,7 +911,7 @@ export const validateCreateOrder = [
     .isEmail()
     .withMessage("Email không hợp lệ"),
   body("phone")
-    .optional()
+    .optional({ values: "falsy" })
     .isMobilePhone("vi-VN")
     .withMessage("Số điện thoại không hợp lệ"),
   body("package")
@@ -948,6 +948,7 @@ export const validateUpdateOrder = [
   body("phone").optional().isString(),
   body("package").optional().isString(),
   body("sessions").optional().isInt({ min: 0, max: 10000 }),
+  body("expectedSessions").optional().isInt({ min: 0, max: 10000 }).toInt(),
   body("totalSessions").optional().isInt({ min: 1, max: 10000 }),
   body("status")
     .optional()

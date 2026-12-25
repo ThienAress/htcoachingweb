@@ -39,6 +39,7 @@ import WorkspacePageHeader from "../../components/WorkspacePageHeader";
 import SelectField from "../../components/SelectField";
 import { getUserErrorMessage } from "../../utils/errorMessages";
 import { isValidDateKey } from "../../utils/vietnamDate";
+import { forgetPendingCheckin, pendingCheckinId } from "../../utils/pendingCheckin";
 
 const registrationDate = new Intl.DateTimeFormat("vi-VN");
 const checkinTime = new Intl.DateTimeFormat("vi-VN", {
@@ -197,13 +198,12 @@ const Checkin = ({ embedded = false }) => {
     return `${new Date().getFullYear()}-01-01T00:00`;
   }, []);
 
-  const checkinRequestIdRef = useRef(null);
-
   const createCheckinMutation = useMutation({
     mutationFn: createCheckin,
-    onSuccess: () => {
-      checkinRequestIdRef.current = null;
-      toast.success("Check-in thành công!");
+    onSuccess: (res, { clientRequestId }) => {
+      forgetPendingCheckin(clientRequestId);
+      if (res?.data?.idempotentReplay) toast.info("Buổi này đã được lưu ở lần gửi trước, không trừ thêm buổi.");
+      else toast.success("Check-in thành công!");
       reset({ time: "", muscle: [], note: "" });
       setSelection({ customer: "", orderId: "", orderData: null });
       queryClient.invalidateQueries({
@@ -229,13 +229,12 @@ const Checkin = ({ embedded = false }) => {
         return;
       }
       const muscleString = data.muscle.join(", ");
-      checkinRequestIdRef.current ||= crypto.randomUUID();
       createCheckinMutation.mutate({
         time: new Date(data.time).toISOString(),
         muscle: muscleString,
         note: data.note,
         orderId: selection.orderId,
-        clientRequestId: checkinRequestIdRef.current,
+        clientRequestId: pendingCheckinId(selection.orderId, data.time.slice(0, 10)),
       });
     },
     [selection, createCheckinMutation],

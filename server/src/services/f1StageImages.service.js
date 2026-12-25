@@ -63,16 +63,28 @@ export async function saveFollowUpPhoto({ customer, prediction, review, stageOrd
   return F1PhaseReview.findById(review._id);
 }
 
+/** Ảnh tư thế bản dự đoán đang dùng. Ảnh đó đã bị thay thì lấy ảnh mới nhất cùng góc. */
+async function firstStagePhotos(customerId, { frontMediaId, sideMediaId } = {}) {
+  const current = async (id, type) => (await readyMedia(customerId, id))
+    ?? F1Media.findOne({ customerId, type, status: "ready" }).sort({ createdAt: -1, _id: -1 });
+  const photos = await Promise.all([current(frontMediaId, "before_front"), current(sideMediaId, "before_side")]);
+  if (photos.some(photo => !photo)) throw beforeRequired();
+  return photos.map(({ _id }) => _id);
+}
+
 /** Giữ một lượt tạo ảnh cho giai đoạn 1. */
 export async function claimFirstStage({ customer, prediction, phaseKey, requestId, force }) {
+  const [frontId, sideId] = await firstStagePhotos(customer._id, prediction.beforeImages);
   const now = new Date();
+  const reservedUntil = new Date(now.getTime() + RESERVATION_MS);
   const stage = { phaseKey, "generation.attemptCount": { $lt: MAX_STAGE_IMAGE_ATTEMPTS }, $or: [
-    { imageStatus: { $ne: "generating" } }, { "generation.reservedUntil": { $lte: now } }, { "generation.reservationId": requestId },
+    { imageStatus: { $ne: "generating" } }, { "generation.reservedUntil": { $lte: now } },
   ] };
   const claimed = await F1ResultPrediction.findOneAndUpdate({ _id: prediction._id, customerId: customer._id, visualStages: { $elemMatch: stage } }, {
     $set: {
+      "beforeImages.frontMediaId": frontId, "beforeImages.sideMediaId": sideId,
       "visualStages.$.imageStatus": "generating", "visualStages.$.generation.reservationId": requestId,
-      "visualStages.$.generation.reservedUntil": new Date(now.getTime() + RESERVATION_MS),
+      "visualStages.$.generation.reservedUntil": reservedUntil,
       "visualStages.$.generation.lastRequestedAt": now, "visualStages.$.generation.lastError": "",
     },
     $inc: { "visualStages.$.generation.attemptCount": 1 },
@@ -82,7 +94,10 @@ export async function claimFirstStage({ customer, prediction, phaseKey, requestI
     throw notClaimed(Number(latest?.visualStages?.find(item => item.phaseKey === phaseKey)?.generation?.attemptCount || 0));
   }
   const { images } = claimed.visualStages.find(item => item.phaseKey === phaseKey);
-  const mine = { _id: prediction._id, visualStages: { $elemMatch: { phaseKey, "generation.reservationId": requestId } } };
+  // Gửi lại cùng mã sau khi lượt cũ hết hạn vẫn là lượt mới, nên phân biệt thêm bằng hạn giữ chỗ.
+  const mine = { _id: prediction._id, visualStages: { $elemMatch: {
+    phaseKey, "generation.reservationId": requestId, "generation.reservedUntil": reservedUntil,
+  } } };
   return {
     media: { customerId: customer._id, intakeId: claimed.intakeId, predictionId: claimed._id, phaseKey },
     before: [claimed.beforeImages?.frontMediaId, claimed.beforeImages?.sideMediaId], previous: [images?.frontMediaId, images?.sideMediaId],
@@ -110,18 +125,19 @@ export async function claimFirstStage({ customer, prediction, phaseKey, requestI
 export async function claimFollowUpStage({ customer, prediction, review, intake, stageOrder, requestId, force }) {
   const { visual = {}, nextPhasePlan: { phaseKey } } = review;
   if (!visual.beforeFrontMediaId || !visual.beforeSideMediaId) throw beforeRequired();
+  const reservedUntil = new Date(Date.now() + RESERVATION_MS);
   const claimed = await F1PhaseReview.findOneAndUpdate({
     _id: review._id, "visual.attemptCount": { $lt: MAX_STAGE_IMAGE_ATTEMPTS },
     $or: [{ "visual.reservedUntil": null }, { "visual.reservedUntil": { $lt: new Date() } }],
   }, {
     $inc: { "visual.attemptCount": 1 },
     $set: {
-      "visual.imageStatus": "generating", "visual.reservationId": requestId, "visual.reservedUntil": new Date(Date.now() + RESERVATION_MS),
+      "visual.imageStatus": "generating", "visual.reservationId": requestId, "visual.reservedUntil": reservedUntil,
       "visual.lastError": "",
     },
   }, { returnDocument: "after", ...quiet });
   if (!claimed) throw notClaimed(Number(visual.attemptCount || 0));
-  const mine = { _id: review._id, "visual.reservationId": requestId };
+  const mine = { _id: review._id, "visual.reservationId": requestId, "visual.reservedUntil": reservedUntil };
   const { beforeFrontMediaId, beforeSideMediaId, frontMediaId, sideMediaId } = claimed.visual;
   return {
     media: { customerId: customer._id, intakeId: prediction.intakeId, predictionId: prediction._id, stageOrder, phaseKey },

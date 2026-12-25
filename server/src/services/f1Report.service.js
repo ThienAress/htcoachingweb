@@ -23,6 +23,11 @@ export async function readF1ReportSources(customerId) {
   return { intake, assessment, report };
 }
 
+/** Phân tích lại không kéo lùi khách đã vào lộ trình hoặc đã lưu trữ. */
+export const reportCustomerUpdate = (customer, report) => ({
+  lastAiReportId: report._id, ...["program_started", "archived"].includes(customer.status) ? {} : { status: "ai_report_generated" },
+});
+
 export async function createF1Report({ customer, actor, context, requestId, regenerate }) {
   const { intake, assessment } = await readF1ReportSources(customer._id);
   if (!intake || intake.isDraft) throw problem(400, "F1_INTAKE_REQUIRED", "F1 intake is required");
@@ -32,10 +37,7 @@ export async function createF1Report({ customer, actor, context, requestId, rege
   const { artifact } = await createIdempotentF1Artifact({
     Model: F1AiReport, customerId: customer._id, requestId, regenerate, payload, engineVersion: payload.engineVersion,
     sourceFields: { customerId: customer._id, intakeId: intake._id, assessmentId: assessment._id }, sourceDocuments: [intake, assessment],
-    // Phân tích lại không kéo lùi khách đã vào lộ trình hoặc đã lưu trữ.
-    customerUpdate: report => ({
-      lastAiReportId: report._id, ...["program_started", "archived"].includes(customer.status) ? {} : { status: "ai_report_generated" },
-    }),
+    customerUpdate: report => reportCustomerUpdate(customer, report),
     audit: { ...context, actorId: actor.id, actorRole: actor.role, action: "generate_f1_ai_report", targetType: "f1_ai_report" },
   });
   return { intake, assessment, report: artifact };

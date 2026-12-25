@@ -202,3 +202,45 @@ it("trao đổi với khách trên giáo án rồi xóa cả giáo án lẫn tra
   const saved = data(await coach("put", path + "/" + draft.id).send({ ...content({ sections }), updatedAt: draft.updatedAt }), coachPlanResponse);
   expect(saved.sections[1].exercises.map(item => [item.name, item.sets, item.maxWeight])).toEqual([["Leg Press", "4", ""], ["Goblet Squat", "5", "40"]]);
 });
+
+it("giữ đúng kết quả khi xóa bài khởi động cùng tên với bài chính", async () => {
+  const warmUp = { name: "Khởi động", icon: "", exercises: [exercise({ sets: "1", reps: "15" })] };
+  const main = { name: "Bài chính", icon: "", exercises: [exercise({ sets: "4", reps: "6" })] };
+  const original = await create({ sections: [warmUp, main] });
+  await WorkoutPlan.updateOne({ _id: original.id }, { $set: {
+    "sections.0.exercises.0.maxWeight": "5", "sections.1.exercises.0.maxWeight": "40",
+  } });
+  const url = path + "/" + original.id;
+  const loaded = data(await coach("get", url), coachPlanResponse);
+  const before = loaded.sections.map(section => section.exercises[0].maxWeight);
+  expect(before).toEqual(["5", "40"]);
+  const edit = content({ sections: [main], updatedAt: loaded.updatedAt });
+  const saved = data(await coach("put", url).send(edit), coachPlanResponse);
+  const final = await WorkoutPlan.findById(original.id).lean();
+  expect(saved.sections[0].exercises[0].maxWeight).toBe("40");
+});
+
+it("bài trùng tên: đổi thứ tự hoặc sửa một bài thì mỗi bài vẫn giữ đúng kết quả của mình, không rõ thì không đoán", async () => {
+  const light = exercise({ sets: "1", reps: "15" });
+  const heavy = exercise({ sets: "4", reps: "6" });
+  const section = exercises => ({ name: "Bài chính", icon: "", exercises });
+  const original = await create({ sections: [section([light, heavy])] });
+  await WorkoutPlan.updateOne({ _id: original.id }, { $set: {
+    "sections.0.exercises.0.maxWeight": "5", "sections.0.exercises.1.maxWeight": "40",
+  } });
+  const url = path + "/" + original.id;
+  let { updatedAt } = data(await coach("get", url), coachPlanResponse);
+  const save = async exercises => coach("put", url).send(content({ sections: [section(exercises)], updatedAt }));
+  const weights = plan => plan.sections[0].exercises.map(item => item.maxWeight);
+
+  const unclear = await save([exercise({ sets: "2", reps: "12" }), exercise({ sets: "5", reps: "5" })]);
+  expect(code(unclear)).toEqual([409, "WORKOUT_PLAN_RESULT_UNCLEAR"]);
+  expect(unclear.body.message).toContain("sửa từng bài một");
+  expect((await WorkoutPlan.findById(original.id).lean()).sections[0].exercises.map(item => item.maxWeight)).toEqual(["5", "40"]);
+
+  let saved = data(await save([heavy, light]), coachPlanResponse);
+  expect(weights(saved)).toEqual(["40", "5"]);
+  ({ updatedAt } = saved);
+  saved = data(await save([exercise({ sets: "5", reps: "5" }), light]), coachPlanResponse);
+  expect(weights(saved)).toEqual(["40", "5"]);
+});
