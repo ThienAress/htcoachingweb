@@ -53,7 +53,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   });
 
   const deletion = useMutation({
-    mutationFn: (acknowledged: boolean) => session.deleteAccount(acknowledged),
+    mutationFn: ({ acknowledged, seen }: { acknowledged: boolean; seen: DeletionPreview }) => session.deleteAccount(acknowledged, seen),
     onError: async error => {
       if (!(error instanceof ApiError)) return;
       if (error.code === "REAUTH_REQUIRED") {
@@ -107,7 +107,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
                       onPress={() => {
                         if (sending.current || blocked) return;
                         sending.current = true;
-                        deletion.mutate(losses && accepted === preview);
+                        deletion.mutate({ acknowledged: losses && accepted === preview, seen: preview });
                       }} />
                   </>
                 )}

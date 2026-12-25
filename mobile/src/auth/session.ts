@@ -2,9 +2,9 @@ import {
   appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, avatarResponse, browserLoginRequest, googleLoginRequest,
   contactRequest, contactResponse,
   deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
-  reauthenticationRequest, revokeOthersResponse, revokeSessionResponse,
+  reauthenticationRequest, revokeOthersResponse, revokeSessionResponse, seenLossesOf,
   sessionParams, sessionsResponse,
-  type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type ContactRequest, type GoogleLoginRequest, type Me, type RefreshReason,
+  type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type ContactRequest, type DeletionPreview, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
 import { ApiError, causeOf, check, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
@@ -314,10 +314,13 @@ export class Session {
     if (previous && previous.value !== data.accessToken) void this.endSession(previous.value);
   }
 
-  async deleteAccount(acknowledgedLosses: boolean) {
+  /** `seen` là bản xem trước khách đang nhìn. Quyền lợi vừa đổi thì máy chủ từ chối để khách xem lại. */
+  async deleteAccount(acknowledgedLosses: boolean, seen?: DeletionPreview) {
     if (this.state.phase !== "active" || this.state.profile.role !== "user") throw expired();
     const epoch = this.epoch;
-    const input = deleteAccountRequest.safeParse({ confirm: true, acknowledgedLosses });
+    const input = deleteAccountRequest.safeParse({
+      confirm: true, acknowledgedLosses, ...(seen && { seenLosses: seenLossesOf(seen) }),
+    });
     if (!input.success) throw new ApiError();
     const owner = this.state.profile.id;
     if (this.device) await this.device.beforeExit();

@@ -24,6 +24,7 @@ jest.mock("../../auth/providers", () => ({
 const originalOS = Platform.OS;
 afterEach(() => { Platform.OS = originalOS; });
 const noLoss = { ...preview, walletBalance: 0, packages: [], fitnessPlus: null };
+const { packages, fitnessPlus } = preview;
 
 async function open(initial = preview) {
   const { session, store, fetchImpl } = member();
@@ -69,7 +70,7 @@ it.each(["Google", "Apple"])("đăng nhập lại bằng %s và xác nhận theo
   await fireEvent.press(screen.getByText("Xóa vĩnh viễn"));
   await waitFor(() => expect(screen.getByRole("button", { name: "Xóa vĩnh viễn" })).toBeDisabled());
   expect(remove).toHaveBeenLastCalledWith(expect.objectContaining({
-    body: JSON.stringify({ confirm: true, acknowledgedLosses: true }),
+    body: JSON.stringify({ confirm: true, acknowledgedLosses: true, seenLosses: { walletBalance: 83000, packages, fitnessPlus } }),
     headers: expect.objectContaining({ Authorization: "Bearer " + tokens(2).accessToken }),
   }));
   last.resolve(ok({ deleted: true }));
@@ -94,7 +95,9 @@ it("lỗi mạng khi xóa giữ kho phiên và cho phép thử lại", async () 
   expect(screen.getByRole("button", { name: "Xóa vĩnh viễn" })).toBeEnabled();
   expect(store.clear).not.toHaveBeenCalled();
   expect(fetchImpl).toHaveBeenLastCalledWith(expect.stringContaining("/me"),
-    expect.objectContaining({ body: JSON.stringify({ confirm: true, acknowledgedLosses: false }) }));
+    expect.objectContaining({ body: JSON.stringify({
+      confirm: true, acknowledgedLosses: false, seenLosses: { walletBalance: 0, packages: [], fitnessPlus: null },
+    }) }));
 });
 
 it("quyền lợi mới phát sinh bắt buộc xem lại và xác nhận mất mát", async () => {

@@ -78,8 +78,7 @@ nên không thể ghi dữ liệu. Kịch bản đã sửa để chỉ gọi `12
 
 ### Lượt soát độc lập
 
-Codex soát phần máy chủ và web đã đổi từ 23/12, báo 28 lỗi (22 lỗi có từ trước). Đã sửa 24 lỗi kèm test. Lỗi thứ 25 là quyền lợi đổi
-trong lúc khách đang xác nhận xóa tài khoản: máy chủ đã kiểm được, web và app chưa gửi kèm quyền lợi khách đã xem. Ba lỗi còn lại đều cần một yêu cầu gửi trùng
+Codex soát phần máy chủ và web đã đổi từ 23/12, báo 28 lỗi (22 lỗi có từ trước). Đã sửa 25 lỗi kèm test. Ba lỗi còn lại đều cần một yêu cầu gửi trùng
 đến rất muộn mới xảy ra, trong đó một lỗi cần thêm bảng dữ liệu. Lượt soát chưa phủ phần phân quyền theo ID, ảnh riêng tư, phiên đăng nhập và giới hạn lượt gọi.
 
 ## 6. Chưa kiểm được

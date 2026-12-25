@@ -89,7 +89,7 @@ export default function DeleteAccountSection({ userId }) {
   }, []);
 
   const mutation = useMutation({
-    mutationFn: deleteMyAccount,
+    mutationFn: ({ losses: acknowledged, preview: seen }) => deleteMyAccount(acknowledged, seen),
     retry: false,
     onSuccess: async () => {
       toast.success(t("deletion.success"));
@@ -128,7 +128,7 @@ export default function DeleteAccountSection({ userId }) {
       heading.current?.focus();
       return;
     }
-    mutation.mutate(losses);
+    mutation.mutate({ losses, preview });
   }
 
   return (
