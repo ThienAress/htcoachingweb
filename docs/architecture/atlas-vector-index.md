@@ -78,6 +78,13 @@ Atlas nested-vector support uses `parentFilter` and `nestedOptions` in the
 [nested embeddings release](https://www.mongodb.com/products/updates/now-ga-vector-search-over-nested-embeddings/)
 and [$vectorSearch query documentation](https://www.mongodb.com/docs/vector-search/query/aggregation-stages/vector-search-stage/).
 
+## Read concern
+
+Atlas only runs `$vectorSearch` at read concern `local`. The durable production
+connection defaults every read to `majority`, so `atlasVectorSearch` sets `local`
+on its own aggregate. Without it Atlas rejects every query and retrieval silently
+drops to the bounded fallback (`kb.vector_search_fallback` in the logs).
+
 ## Freshness filtering
 
 Both queries prefilter evidence before ANN ranking. An entry is eligible when
