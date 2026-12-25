@@ -9,7 +9,7 @@ Chủ dịch vụ cần đặt lệnh trong cấu hình Render của từng môi
 | --- | --- |
 | Runtime | Node, phiên bản theo `.node-version` ở gốc repo |
 | Root Directory | `server` |
-| Build Command | `npm ci && npm run build:render` |
+| Build Command | `npm ci && npm run build:render --if-present` |
 | Start Command | `node server.js` |
 | Auto-Deploy trên production | Giữ tắt như chủ dự án đã đặt ngày 22/12/2026 |
 
@@ -18,6 +18,10 @@ Thư mục build cần có cả `server` và `packages/contracts` từ cùng m�
 của contracts theo lockfile, gồm Zod và TypeScript với `--include=dev` ngay cả khi
 `NODE_ENV=production`, rồi biên dịch sang `packages/contracts/dist`. Lệnh khởi động
 trực tiếp bỏ qua hook `prestart` của npm.
+
+Giữ `--if-present` trong lệnh. Bản trước PR 385, gồm bản production đang chạy `472f832a` (PR 384), chưa có script
+`build:render`. Thiếu cờ này thì dựng lại bản cũ để quay lui sẽ dừng với mã lỗi 1. Test
+`scripts/native-server-build.test.mjs` chặn việc bản mới bỏ mất script.
 
 ## Thứ tự triển khai và kiểm tra
 
@@ -43,6 +47,19 @@ Root Directory, liên kết tới thư mục contracts, phiên bản mã và bư
 nhắc `zod`, kiểm tra bước cài phụ thuộc của chính contracts và việc giữ thư mục này
 trong môi trường chạy. Có thể kiểm tra trên bản sao sạch từ `server` bằng Build Command
 ở trên rồi chạy `node src/routes/v1/index.js` với `NODE_ENV=production` và `AI_PROVIDER=mock`.
+
+### Chọn cách quay lui trên gói miễn phí
+
+Dịch vụ web miễn phí của Render chỉ giữ sản phẩm dựng trong 7 ngày, trừ bản đang chạy
+([tài liệu Render](https://render.com/docs/rollbacks), đọc ngày 25/12/2026). Bản đang chạy lâu ngày có thể hết hạn
+ngay khi bản mới thay chỗ. Trước khi triển khai, ghi lại SHA đang chạy, không chỉ ID bản triển khai.
+
+1. Nếu danh sách Deploys còn nút **Rollback** ở bản tốt gần nhất thì dùng nút đó. Render dùng lại sản phẩm đã dựng.
+2. Nếu không còn nút, chọn **Manual Deploy → Deploy a specific commit** rồi dán SHA tốt gần nhất. Render dựng lại từ
+   đầu bằng Build Command hiện tại, nên lệnh phải có `--if-present`.
+3. Hai cách này đều tắt Auto-Deploy. Kiểm tra lại mục đó sau khi quay lui.
+
+### Các bước
 
 Khi build lỗi, tiến trình khởi động lại liên tục hoặc một trong hai kiểm tra sức khỏe
 không đạt, dừng triển khai tiếp. Trên dịch vụ bị ảnh hưởng, dùng ID đã ghi để quay về
