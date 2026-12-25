@@ -208,6 +208,8 @@ test("staging acceptance maintenance modes are explicit and preserve acceptance 
     "search-cohort-rollback-apply",
     "ai-catalog-preflight",
     "ai-catalog-apply",
+    "ai-catalog-price-refresh-preflight",
+    "ai-catalog-price-refresh-apply",
     "ai-catalog-rollback-preflight",
     "ai-catalog-rollback-apply",
   ]) assert.match(workflow, new RegExp(operation));
@@ -218,6 +220,7 @@ test("staging acceptance maintenance modes are explicit and preserve acceptance 
   assert.match(workflow, /CONFIRM_STAGING_SEARCH_INDEX_COHORT_ROLLBACK: "yes"/);
   assert.match(workflow, /CONFIRM_STAGING_AI_CATALOG_ROLLOUT: "yes"/);
   assert.match(workflow, /CONFIRM_STAGING_AI_CATALOG_ROLLBACK: "yes"/);
+  assert.match(workflow, /CONFIRM_STAGING_AI_CATALOG_PRICE_REFRESH: "yes"/);
   assert.match(workflow, /if: \$\{\{ inputs\.operation == 'acceptance'/);
   assert.match(workflow, /data\.head_branch !== "staging"/);
   assert.match(workflow, /data\.head_repository\?\.full_name !== context\.repo\.owner \+ "\/" \+ context\.repo\.repo/);

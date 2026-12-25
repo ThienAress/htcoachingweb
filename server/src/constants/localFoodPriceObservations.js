@@ -1,4 +1,6 @@
 export const LOCAL_FOOD_PRICE_OBSERVED_AT = "2026-08-11T00:00:00.000Z";
+// Ba món dùng cho nghiệm thu HT Assistant trên staging, xem lại trang bán ngày 2026-12-25.
+export const STAGING_ACCEPTANCE_PRICE_OBSERVED_AT = "2026-12-25T00:00:00.000Z";
 
 export const LOCAL_FOOD_PRICE_OBSERVATIONS = Object.freeze([
   {
@@ -9,16 +11,16 @@ export const LOCAL_FOOD_PRICE_OBSERVATIONS = Object.freeze([
     promotionalPriceVnd: null,
     sourceUrl:
       "https://www.bachhoaxanh.com/thit-ga/uc-ga-tuoi-phi-le-khay-500g",
-    observedAt: LOCAL_FOOD_PRICE_OBSERVED_AT,
+    observedAt: STAGING_ACCEPTANCE_PRICE_OBSERVED_AT,
   },
   {
     foodLabel: "Khoai tây",
     sourceKey: "bach_hoa_xanh",
-    packGrams: 500,
-    regularPriceVnd: 15_900,
+    packGrams: 300,
+    regularPriceVnd: 9_540,
     promotionalPriceVnd: null,
     sourceUrl: "https://www.bachhoaxanh.com/cu/khoai-tay-500g",
-    observedAt: LOCAL_FOOD_PRICE_OBSERVED_AT,
+    observedAt: STAGING_ACCEPTANCE_PRICE_OBSERVED_AT,
   },
   {
     foodLabel: "Đậu phụ",
@@ -84,9 +86,9 @@ export const LOCAL_FOOD_PRICE_OBSERVATIONS = Object.freeze([
     foodLabel: "Bơ trái",
     sourceKey: "bach_hoa_xanh",
     packGrams: 500,
-    regularPriceVnd: 20_200,
-    promotionalPriceVnd: 15_500,
+    regularPriceVnd: 19_000,
+    promotionalPriceVnd: null,
     sourceUrl: "https://www.bachhoaxanh.com/trai-cay-tuoi-ngon/bo-1kg",
-    observedAt: LOCAL_FOOD_PRICE_OBSERVED_AT,
+    observedAt: STAGING_ACCEPTANCE_PRICE_OBSERVED_AT,
   },
 ]);

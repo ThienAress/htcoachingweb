@@ -145,6 +145,17 @@ export const validateStagingAiCatalogManifest = () => {
   return { exercises: 5, foods: 3, prices: 3 };
 };
 
+const manifestPrices = () => LOCAL_FOOD_PRICE_OBSERVATIONS
+  .filter(({ foodLabel }) =>
+    STAGING_AI_CATALOG_FOODS.some(({ label }) => label === foodLabel))
+  .map((observation) => structuredClone(observation));
+
+/** Làm mới giá chỉ dùng manifest trong repo, không cần đọc Exercise/Food từ API nguồn. */
+export const createStagingAiCatalogPriceSource = () => {
+  validateStagingAiCatalogManifest();
+  return { exercises: [], foods: [], prices: manifestPrices() };
+};
+
 export const createStagingAiCatalogSource = ({ exercises, foods } = {}) => {
   validateStagingAiCatalogManifest();
   const exerciseById = new Map(
@@ -156,10 +167,6 @@ export const createStagingAiCatalogSource = ({ exercises, foods } = {}) => {
       sanitizeExercise(exerciseById.get(manifest.id), manifest)),
     foods: STAGING_AI_CATALOG_FOODS.map((manifest) =>
       sanitizeFood(foodByLabel.get(manifest.label), manifest)),
-    prices: LOCAL_FOOD_PRICE_OBSERVATIONS
-      .filter(({ foodLabel }) => foodByLabel.has(foodLabel))
-      .filter(({ foodLabel }) =>
-        STAGING_AI_CATALOG_FOODS.some(({ label }) => label === foodLabel))
-      .map((observation) => structuredClone(observation)),
+    prices: manifestPrices().filter(({ foodLabel }) => foodByLabel.has(foodLabel)),
   };
 };
