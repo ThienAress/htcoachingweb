@@ -5,6 +5,7 @@ import {
   STAGING_AI_CATALOG_EXERCISES,
   STAGING_AI_CATALOG_FOODS,
   STAGING_AI_CATALOG_PLAN_DIGEST_VARIABLE,
+  STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION,
   createStagingAiCatalogPlanDigest,
   validateStagingAiCatalogAuthorization,
 } from "../stagingAiCatalogRollout.contract.js";
@@ -60,6 +61,41 @@ describe("staging AI catalog rollout contract", () => {
       argv: ["--target=staging", "--apply"],
       env,
     })).toThrowError(/STAGING_AI_CATALOG_APPLY_CONFIRMATION_REQUIRED/);
+  });
+
+  it("gives the price refresh its own flag, confirmation and digest", () => {
+    const digest = "c".repeat(64);
+    const argv = ["--target=staging", "--refresh-prices"];
+    const applyArgv = [...argv, "--apply", "--confirm-ai-catalog-price-refresh"];
+    const env = stagingEnv({
+      [STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION]: "yes",
+      [STAGING_AI_CATALOG_PLAN_DIGEST_VARIABLE]: digest,
+    });
+    expect(validateStagingAiCatalogAuthorization({ argv, env: stagingEnv() }))
+      .toMatchObject({ operation: "refresh_prices", apply: false });
+    expect(validateStagingAiCatalogAuthorization({ argv: applyArgv, env }))
+      .toMatchObject({ operation: "refresh_prices", apply: true, expectedPlanDigest: digest });
+
+    expect(() => validateStagingAiCatalogAuthorization({
+      argv: [...argv, "--apply", "--confirm-ai-catalog-rollout"], env,
+    })).toThrowError(/STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION_REQUIRED/);
+    expect(() => validateStagingAiCatalogAuthorization({
+      argv: applyArgv,
+      env: stagingEnv({
+        [STAGING_AI_CATALOG_APPLY_CONFIRMATION]: "yes",
+        [STAGING_AI_CATALOG_PLAN_DIGEST_VARIABLE]: digest,
+      }),
+    })).toThrowError(/STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION_REQUIRED/);
+    expect(() => validateStagingAiCatalogAuthorization({
+      argv: [...argv, "--rollback"], env,
+    })).toThrowError(/STAGING_AI_CATALOG_OPERATION_CONFLICT/);
+  });
+
+  it("binds the price refresh digest to the reviewed prices", () => {
+    const digest = (regularPriceVnd) => createStagingAiCatalogPlanDigest({
+      operation: "refresh_prices", source: { prices: [{ regularPriceVnd }] }, target: {},
+    });
+    expect(digest(9_540)).not.toBe(digest(9_541));
   });
 
   it("rejects production and a non-staging database before any connection", () => {

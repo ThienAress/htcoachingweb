@@ -13,10 +13,9 @@ import {
   marker,
   markerHash,
   priceHash,
-  priceIdentity,
-  pricePayload,
   profileHash,
 } from "./stagingAiCatalogRollout.integrity.js";
+import { buildPriceRefresh, planPrices } from "./stagingAiCatalogRollout.prices.js";
 const indexUnique = (rows, key, code) => {
   const result = new Map();
   for (const row of rows || []) {
@@ -139,54 +138,6 @@ const planFoods = ({ source, target, operations, summary, now }) => {
     summary.updateFood += 1;
   }
 };
-const planPrices = ({ source, target, operations, summary, now }) => {
-  const foodIds = new Map((target.foods || []).map((food) => [food.label, id(food._id)]));
-  const byIdentity = new Map();
-  for (const observation of target.priceObservations || []) {
-    const key = `${id(observation.foodId)}|${observation.sourceKey}|${new Date(observation.observedAt).toISOString()}`;
-    if (byIdentity.has(key)) {
-      throw stagingAiCatalogError("STAGING_AI_CATALOG_PRICE_IDENTITY_DUPLICATE");
-    }
-    byIdentity.set(key, observation);
-  }
-  for (const sourcePrice of source.prices) {
-    const observedAt = new Date(sourcePrice.observedAt);
-    if (Number.isNaN(observedAt.getTime()) || observedAt > now ||
-      observedAt < new Date(now.getTime() - 90 * 86_400_000)) {
-      throw stagingAiCatalogError("STAGING_AI_CATALOG_PRICE_SOURCE_STALE");
-    }
-    const foodId = foodIds.get(sourcePrice.foodLabel);
-    if (!foodId) throw stagingAiCatalogError("STAGING_AI_CATALOG_PRICE_FOOD_MISSING");
-    const desired = pricePayload({ ...sourcePrice, foodId });
-    const desiredHash = priceHash(desired);
-    const key = `${foodId}|${desired.sourceKey}|${desired.observedAt.toISOString()}`;
-    const current = byIdentity.get(key);
-    if (current) {
-      if (priceHash(current) !== desiredHash) {
-        throw stagingAiCatalogError("STAGING_AI_CATALOG_PRICE_CONTENT_DRIFT");
-      }
-      if (!isOwned(current, "price")) {
-        throw stagingAiCatalogError("STAGING_AI_CATALOG_PRICE_OWNERSHIP_CONFLICT");
-      }
-      summary.unchanged += 1;
-      continue;
-    }
-    operations.push({
-      type: "insert_price",
-      document: {
-        ...desired,
-        _stagingAiCatalogRollout: marker({
-          kind: "price",
-          sourceKey: priceIdentity(desired),
-          sourceHash: desiredHash,
-          priorState: { mode: "inserted" },
-          now,
-        }),
-      },
-    });
-    summary.insertPrice += 1;
-  }
-};
 const buildSync = ({ source, target, now }) => {
   if (!source) throw stagingAiCatalogError("STAGING_AI_CATALOG_SOURCE_REQUIRED");
   assertNoForeignOwnedRows(target);
@@ -255,5 +206,8 @@ export const buildStagingAiCatalogPlan = ({
 } = {}) => {
   if (operation === "sync") return buildSync({ source, target, now });
   if (operation === "rollback") return buildRollback({ target });
+  if (operation === "refresh_prices") {
+    return buildPriceRefresh({ source, target, emptySummary, now });
+  }
   throw stagingAiCatalogError("STAGING_AI_CATALOG_OPERATION_INVALID");
 };

@@ -117,6 +117,8 @@
     "rollback:search-index-cohort:staging": "node src/scripts/stagingSearchIndexCohortSync.js --target=staging --rollback --apply --confirm-search-index-cohort-rollback",
     "preflight:ai-catalog:staging": "node src/scripts/stagingAiCatalogRollout.js --target=staging",
     "sync:ai-catalog:staging": "node src/scripts/stagingAiCatalogRollout.js --target=staging --apply --confirm-ai-catalog-rollout",
+    "preflight:refresh-ai-catalog-prices:staging": "node src/scripts/stagingAiCatalogRollout.js --target=staging --refresh-prices",
+    "refresh:ai-catalog-prices:staging": "node src/scripts/stagingAiCatalogRollout.js --target=staging --refresh-prices --apply --confirm-ai-catalog-price-refresh",
     "preflight:rollback-ai-catalog:staging": "node src/scripts/stagingAiCatalogRollout.js --target=staging --rollback",
     "rollback:ai-catalog:staging": "node src/scripts/stagingAiCatalogRollout.js --target=staging --rollback --apply --confirm-ai-catalog-rollback",
     "preflight:search-recipe-nutrition:staging": "node src/scripts/stagingRecipeNutritionSync.js --target=staging",

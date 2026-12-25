@@ -87,7 +87,7 @@ const hasExactKeys = (value, expected) =>
   value && typeof value === "object" && !Array.isArray(value) &&
   Object.keys(value).sort().join("|") === [...expected].sort().join("|");
 
-const hasValidMarkerIntegrity = (document, kind, expectedSourceKey) => {
+export const hasValidMarkerIntegrity = (document, kind, expectedSourceKey) => {
   const owned = document?._stagingAiCatalogRollout;
   if (!isOwned(document, kind)) return false;
   const expectedKeys = [

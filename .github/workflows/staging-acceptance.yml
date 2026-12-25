@@ -14,6 +14,8 @@ on:
           - search-cohort-rollback-apply
           - ai-catalog-preflight
           - ai-catalog-apply
+          - ai-catalog-price-refresh-preflight
+          - ai-catalog-price-refresh-apply
           - ai-catalog-rollback-preflight
           - ai-catalog-rollback-apply
       expected_plan_digest:
@@ -156,6 +158,12 @@ jobs:
             ai-catalog-apply)
               npm run --silent sync:ai-catalog:staging > "$STAGING_MAINTENANCE_OUTPUT"
               ;;
+            ai-catalog-price-refresh-preflight)
+              npm run --silent preflight:refresh-ai-catalog-prices:staging > "$STAGING_MAINTENANCE_OUTPUT"
+              ;;
+            ai-catalog-price-refresh-apply)
+              npm run --silent refresh:ai-catalog-prices:staging > "$STAGING_MAINTENANCE_OUTPUT"
+              ;;
             ai-catalog-rollback-preflight)
               npm run --silent preflight:rollback-ai-catalog:staging > "$STAGING_MAINTENANCE_OUTPUT"
               ;;
@@ -184,6 +192,7 @@ jobs:
           CONFIRM_STAGING_SEARCH_INDEX_COHORT_ROLLBACK: "yes"
           CONFIRM_STAGING_AI_CATALOG_ROLLOUT: "yes"
           CONFIRM_STAGING_AI_CATALOG_ROLLBACK: "yes"
+          CONFIRM_STAGING_AI_CATALOG_PRICE_REFRESH: "yes"
       - name: Reverify deploy identity after staging catalog maintenance
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation != 'acceptance' }}
         run: npm run verify:staging-deploys
