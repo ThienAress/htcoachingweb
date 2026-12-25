@@ -41,6 +41,7 @@ async function openAccount(page, { role = "user", onPreview, onDelete } = {}) {
 }
 
 const empty = { ...preview, walletBalance: 0, packages: [], fitnessPlus: null };
+const seen = ({ walletBalance, packages, fitnessPlus }) => ({ walletBalance, packages, fitnessPlus });
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const removal = page => page.getByRole("region", { name: "Xoá tài khoản" });
 const accept = "Tôi chấp nhận mất các quyền lợi trên";
@@ -78,7 +79,7 @@ test("xác nhận, huỷ, xác nhận lại, khoá nút và về trang chủ khi
   try {
     await expect(button(panel, "Đang xoá tài khoản…")).toBeDisabled();
     await expect.poll(() => requests.length).toBe(1);
-    expect(requests).toEqual([{ body: { confirm: true, acknowledgedLosses: true }, hasCsrf: true }]);
+    expect(requests).toEqual([{ body: { confirm: true, acknowledgedLosses: true, seenLosses: seen(preview) }, hasCsrf: true }]);
   } finally {
     pending.resolve();
   }
@@ -126,8 +127,8 @@ test("lỗi khi tải, phát sinh quyền lợi rồi xác nhận lại theo s�
   await expect(panel.getByRole("alert")).toContainText("Hệ thống đang bận");
   await expect(button(panel, accept)).toBeEnabled();
   expect(requests).toEqual([
-    { confirm: true, acknowledgedLosses: false },
-    { confirm: true, acknowledgedLosses: true },
+    { confirm: true, acknowledgedLosses: false, seenLosses: seen(empty) },
+    { confirm: true, acknowledgedLosses: true, seenLosses: seen(preview) },
   ]);
 });
 
