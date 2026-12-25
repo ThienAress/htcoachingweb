@@ -16,7 +16,7 @@ Các bản dựng `main` trước đây báo lỗi đều là lượt không đ�
 
 ## 2. Việc phải xong trước khi triển khai
 
-- [ ] Sao lưu production mới. Bản xác minh gần nhất là ngày 22/10, chính sách yêu cầu không quá 24 giờ.
+- [x] Sao lưu production mới: [bản 16:30 ngày 25/12](production-backup-record-2026-12-25.md), dùng được tới 16:30 ngày 26/12. Quá giờ thì sao lưu lại.
 - [ ] Chủ dự án chọn: chạy [cổng phát hành đầy đủ](../runbooks/release-promotion.md) cho đúng SHA, hoặc quyết định bỏ qua
       cho lần này. Thiếu bằng chứng của cổng thì kết luận theo luật repo là `NO-GO FOR PRODUCTION`.
       Bằng chứng và phê duyệt gắn với đúng một SHA. Commit gộp vào `main` có SHA khác staging, nên cổng phải chạy trên SHA sẽ triển khai,
