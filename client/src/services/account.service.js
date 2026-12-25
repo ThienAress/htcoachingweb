@@ -1,4 +1,4 @@
-import { deleteAccountRequest, deleteAccountResponse, deletionPreviewResponse, seenLossesOf } from "@htcoaching/contracts";
+import { deleteAccountRequest, deleteAccountResponse, deletionPreviewResponse } from "@htcoaching/contracts";
 import api from "../utils/api";
 
 export async function getDeletionPreview({ signal } = {}) {
@@ -6,11 +6,9 @@ export async function getDeletionPreview({ signal } = {}) {
   return deletionPreviewResponse.parse(response.data).data;
 }
 
-export async function deleteMyAccount(acknowledgedLosses, preview) {
+export async function deleteMyAccount(acknowledgedLosses) {
   const response = await api.delete("/v1/me", {
-    data: deleteAccountRequest.parse({
-      confirm: true, acknowledgedLosses, ...(preview && { seenLosses: seenLossesOf(preview) }),
-    }),
+    data: deleteAccountRequest.parse({ confirm: true, acknowledgedLosses }),
   });
   return deleteAccountResponse.parse(response.data).data;
 }

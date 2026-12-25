@@ -60,7 +60,7 @@ khi đã bật tính năng app, nên không ảnh hưởng lần triển khai n�
 ## 5. Đã tập dượt gì
 
 Chạy trên máy phát triển ngày 25/12/2026 với `NODE_ENV=production`, cơ sở dữ liệu riêng và dữ liệu giả. Buổi sáng chạy đủ bảng dưới. Buổi chiều, sau khi
-sửa lỗi, chạy lại 46 màn ở hai cách ghép với máy chủ mới, 32 bước ghi ở bốn cách ghép và năm ca trên trình duyệt cho các lỗi vừa sửa.
+sửa lỗi, chạy lại 46 màn ở hai cách ghép với máy chủ mới, 32 bước ghi ở bốn cách ghép và các ca trên trình duyệt cho những lỗi vừa sửa.
 
 Một lệnh thử `POST /api/check-ins` đi nhầm ra API production lúc khoảng 13:49 vì công cụ thử tự tra tên miền thật. Lệnh mang phiên và mã gói giả
 nên không thể ghi dữ liệu. Kịch bản đã sửa để chỉ gọi `127.0.0.1`; hai địa chỉ `live` và `ready` của production sau đó đều trả 200.
@@ -78,7 +78,8 @@ nên không thể ghi dữ liệu. Kịch bản đã sửa để chỉ gọi `12
 
 ### Lượt soát độc lập
 
-Codex soát phần máy chủ và web đã đổi từ 23/12, báo 28 lỗi (22 lỗi có từ trước). Đã sửa 25 lỗi kèm test. Ba lỗi chưa sửa đều cần một yêu cầu gửi trùng
+Codex soát phần máy chủ và web đã đổi từ 23/12, báo 28 lỗi (22 lỗi có từ trước). Đã sửa 24 lỗi kèm test. Lỗi thứ 25 là quyền lợi đổi
+trong lúc khách đang xác nhận xóa tài khoản: máy chủ đã kiểm được, web và app chưa gửi kèm quyền lợi khách đã xem. Ba lỗi còn lại đều cần một yêu cầu gửi trùng
 đến rất muộn mới xảy ra, trong đó một lỗi cần thêm bảng dữ liệu. Lượt soát chưa phủ phần phân quyền theo ID, ảnh riêng tư, phiên đăng nhập và giới hạn lượt gọi.
 
 ## 6. Chưa kiểm được
