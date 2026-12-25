@@ -4,6 +4,7 @@ import F1AiReport from "../../models/F1AiReport.js";
 import { F1Customer, assertCustomerAccess } from "./shared.js";
 import { buildAiReport } from "./aiReport.helpers.js";
 import { createIdempotentF1Artifact } from "../../services/f1ArtifactIntegrity.service.js";
+import { reportCustomerUpdate } from "../../services/f1Report.service.js";
 
 export const generateAiReport = async (req, res, next) => {
   try {
@@ -61,10 +62,7 @@ export const generateAiReport = async (req, res, next) => {
       requestId: req.body.requestId,
       regenerate: Boolean(req.body.regenerate),
       payload: reportPayload,
-      customerUpdate: (report) => ({
-        status: "ai_report_generated",
-        lastAiReportId: report._id,
-      }),
+      customerUpdate: (report) => reportCustomerUpdate(customer, report),
       audit: {
         actorId: req.user.id,
         actorRole: req.user.role,

@@ -1,3 +1,4 @@
+import { buffer } from "node:stream/consumers";
 import * as contractService from "../services/contract.service.js";
 import { notifyContractSent } from "../services/contractNotice.service.js";
 import { referencesSameDocument } from "../utils/mongooseReference.js";
@@ -273,11 +274,12 @@ export const clientDownloadContract = async (req, res) => {
       return res.status(403).json({ success: false, message: "Không có quyền tải hợp đồng này" });
     }
 
+    // Đọc được tệp rồi mới tính lượt tải duy nhất của khách.
+    const pdf = await buffer(contractService.getSignedPdfStream(contract));
     await contractService.trackClientDownload(req.params.id);
-    const stream = contractService.getSignedPdfStream(contract);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename=hop-dong-${contract._id}.pdf`);
-    stream.pipe(res);
+    res.send(pdf);
   } catch (error) {
     sendApiError(res, error, "contract.request_failed", { status: 400, exposeClientMessage: true });
   }

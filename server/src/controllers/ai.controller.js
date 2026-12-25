@@ -1294,6 +1294,7 @@ export const chatStream = async (req, res) => {
     ];
     const urgentSafetyResponse = getUrgentSafetyResponse(routingDecision);
     if (urgentSafetyResponse) {
+      await refundUnusedSmartSearch(req, res);
       incrementMetric("provider.gemini_chat_not_required");
       responseModel = "static_safety_v1";
       aiLogger.chatStart(actorId, conversation._id);
@@ -1346,6 +1347,7 @@ export const chatStream = async (req, res) => {
       !structuredAction
     ) {
       const intake = buildTdeeIntakeResponse(message);
+      await refundUnusedSmartSearch(req, res);
       incrementMetric("provider.gemini_chat_not_required");
       responseModel = "server_tdee_intake_v1";
       aiLogger.chatStart(actorId, conversation._id);

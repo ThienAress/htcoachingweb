@@ -5,7 +5,7 @@ import {
   phaseReviewInput as reviewInput,
 } from "../../services/f1PhaseReview.service.js";
 import { buildNextStage } from "./phaseReview.projection.js";
-import { PHASE_META } from "./resultPrediction.helpers.js";
+import { PHASE_META, buildGoalProgress } from "./resultPrediction.helpers.js";
 import { applyOverrides } from "./stageDesign.helpers.js";
 
 // Dựng giai đoạn kế tiếp theo thiết kế của HLV (giai đoạn NASM, số tuần, số buổi do HLV chọn).
@@ -40,7 +40,14 @@ export const buildDesignedNext = ({ chain, review, stageOrder, custom }) => {
 
 // Kế hoạch và dự đoán để lưu: phần HLV chọn thắng, phần để trống lấy theo hệ thống.
 export const buildDesignedStage = ({ chain, review, stageOrder, custom, designedBy }) => {
-  const { built } = buildDesignedNext({ chain, review, stageOrder, custom });
+  const { built, intake } = buildDesignedNext({ chain, review, stageOrder, custom });
+  const { baseline } = built.nextOutcome;
+  const checkpoint = applyOverrides({
+    checkpoint: built.nextOutcome.checkpoint,
+    baseline,
+    overrides: custom.overrides,
+    stageIndex: stageOrder,
+  });
   return {
     nextPhasePlan: {
       ...built.nextPhasePlan,
@@ -55,12 +62,9 @@ export const buildDesignedStage = ({ chain, review, stageOrder, custom, designed
     },
     nextOutcome: {
       ...built.nextOutcome,
-      checkpoint: applyOverrides({
-        checkpoint: built.nextOutcome.checkpoint,
-        baseline: built.nextOutcome.baseline,
-        overrides: custom.overrides,
-        stageIndex: stageOrder,
-      }),
+      checkpoint,
+      // Tóm tắt mục tiêu phải tính theo con số HLV đã chỉnh, để khớp với bảng dự đoán.
+      goalProgress: buildGoalProgress({ intake, baseline, phaseCheckpoints: [checkpoint] }),
     },
   };
 };

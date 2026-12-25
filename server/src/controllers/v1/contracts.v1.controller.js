@@ -31,9 +31,16 @@ export const readMine = respond(myContractResponse, req => readMyContract(req.us
 export const view = respond(myContractResponse, req => viewMyContract(req.user.id, req.params, trace(req)));
 export const sign = respond(myContractResponse, req => signMyContract(req.user.id, req.params, req.body, trace(req)));
 export const download = respond(contractPdfResponse, async (req, res) => {
-  const { file, release } = await downloadMyContract(req.user.id, req.params);
+  let release;
+  let lost = false;
+  const giveBack = () => release().catch(() => safeLog.warn("contract.download_release_failed", "Chưa trả lại được lượt tải."));
+  // Theo dõi từ trước khi đọc tệp: mạng có thể đứt ngay trong lúc máy chủ còn đang đọc.
   res.once("close", () => {
-    if (!res.writableFinished) release().catch(() => safeLog.warn("contract.download_release_failed", "Chưa trả lại được lượt tải."));
+    lost = !res.writableFinished;
+    if (lost && release) giveBack();
   });
-  return file;
+  const download = await downloadMyContract(req.user.id, req.params);
+  release = download.release;
+  if (lost) await giveBack();
+  return download.file;
 });

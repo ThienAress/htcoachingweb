@@ -86,6 +86,7 @@ export default function ChatPanel({ initiallyOpen = false }) {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   // Câu hỏi khách đã gõ trước khi đồng ý, giữ lại để gửi ngay sau đó.
   const [pendingQuestion, setPendingQuestion] = useState("");
+  const agreedHereRef = useRef(false);
 
   const panelRef = useRef(null);
   const inputRef = useRef(null);
@@ -276,7 +277,10 @@ export default function ChatPanel({ initiallyOpen = false }) {
     if (!isOpen || !consentGiven || !pendingQuestion) return;
     const timer = setTimeout(() => {
       setPendingQuestion("");
-      sendFollowingMessage(pendingQuestion, buildCurrentContext());
+      // Đồng ý ở thẻ khác thì câu hỏi thành bản nháp, khách tự bấm gửi.
+      if (agreedHereRef.current) sendFollowingMessage(pendingQuestion, buildCurrentContext());
+      else setInput((draft) => draft.trim() ? draft : pendingQuestion);
+      agreedHereRef.current = false;
     }, 0);
     return () => clearTimeout(timer);
   }, [buildCurrentContext, consentGiven, isOpen, pendingQuestion, sendFollowingMessage]);
@@ -446,6 +450,8 @@ export default function ChatPanel({ initiallyOpen = false }) {
       setPendingQuestion(text);
       return;
     }
+    // Câu hỏi mới thay cho câu cũ còn chờ đồng ý.
+    setPendingQuestion("");
     setTimeout(() => {
       sendFollowingMessage(text, buildCurrentContext());
     }, 200);
@@ -469,7 +475,10 @@ export default function ChatPanel({ initiallyOpen = false }) {
       headingRef={consentHeadingRef}
       guest={!user}
       question={pendingQuestion}
-      onAgree={() => setAgreed(true)}
+      onAgree={() => {
+        agreedHereRef.current = Boolean(pendingQuestion);
+        setAgreed(true);
+      }}
     />
   );
 

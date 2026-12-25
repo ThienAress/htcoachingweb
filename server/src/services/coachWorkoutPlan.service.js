@@ -105,17 +105,33 @@ const contentKey = ({ clientId, title, trainerNote, status, sections }, dateKey)
   sections.map(section => [section.name, section.icon || "", section.exercises.map(item => pick(item, exerciseFields))]),
 ]);
 
-// Bản nháp trên web có thể đã chấm trước vài bài. Sửa trên app thì giữ kết quả theo tên bài.
+const resultOf = item => ({ assessment: item.assessment || "", ...pick(item, resultFields) });
+const flat = sections => sections.flatMap(section => (section.exercises || []).map(item => ({ item, section: section.name })));
+const contentOf = ({ item }) => JSON.stringify(pick(item, exerciseFields));
+
+// Bản nháp trên web có thể đã chấm trước vài bài. Sửa trên app thì giữ kết quả của đúng bài đó: ghép bài giống hệt trong cùng phần,
+// rồi bài giống hệt ở phần khác, rồi bài cùng tên. Bài trùng tên mà không biết kết quả thuộc bài nào thì không đoán.
 function keepResults(sections, saved) {
-  const previous = saved.flatMap(section => section.exercises || []);
+  const previous = flat(saved);
+  const next = flat(sections);
+  const kept = new Map();
+  const match = same => {
+    for (const entry of next) {
+      if (kept.has(entry.item)) continue;
+      const index = previous.findIndex(old => same(old, entry));
+      if (index >= 0) kept.set(entry.item, resultOf(previous.splice(index, 1)[0].item));
+    }
+  };
+  match((old, entry) => old.section === entry.section && contentOf(old) === contentOf(entry));
+  match((old, entry) => contentOf(old) === contentOf(entry));
+  for (const name of new Set(next.map(({ item }) => item.name))) {
+    const wanted = next.filter(({ item }) => item.name === name && !kept.has(item)).length;
+    const results = new Set(previous.filter(({ item }) => item.name === name).map(({ item }) => JSON.stringify(resultOf(item))));
+    if (wanted && results.size > 1) throw fail(409, "WORKOUT_PLAN_RESULT_UNCLEAR");
+  }
+  match((old, entry) => old.item.name === entry.item.name);
   return sections.map((section, sortOrder) => ({
-    ...section, sortOrder,
-    exercises: section.exercises.map(exercise => {
-      const index = previous.findIndex(item => item.name === exercise.name);
-      if (index < 0) return exercise;
-      const [old] = previous.splice(index, 1);
-      return { ...exercise, assessment: old.assessment || "", ...pick(old, resultFields) };
-    }),
+    ...section, sortOrder, exercises: section.exercises.map(item => ({ ...item, ...kept.get(item) })),
   }));
 }
 

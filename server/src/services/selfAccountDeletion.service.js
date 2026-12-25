@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import AuditLog from "../models/AuditLog.js";
 import AuthIdentity from "../models/AuthIdentity.js";
 import AuthSession from "../models/AuthSession.js";
@@ -88,7 +89,7 @@ const revokeAfterCommit = async (identity, options) => {
   }
 };
 
-export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses }, options) => {
+export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses, seenLosses }, options) => {
   checkRole(user.role);
   const userId = user.id;
   let apple;
@@ -99,7 +100,11 @@ export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses }, 
       if (!(await recentLogin(userId, sessionId, session))) {
         reject(403, "REAUTH_REQUIRED", "Vui lòng đăng nhập lại rồi xác nhận xóa tài khoản trong vòng 10 phút.");
       }
-      const { walletBalance, packages, fitnessPlus } = await readLosses(userId, session);
+      const losses = await readLosses(userId, session);
+      const { walletBalance, packages, fitnessPlus } = losses;
+      if (seenLosses && !isDeepStrictEqual(losses, seenLosses)) {
+        reject(409, "DELETION_LOSS_NOT_ACKNOWLEDGED", "Số dư, buổi tập hoặc gói của bạn vừa thay đổi. Hãy xem lại rồi xác nhận.");
+      }
       if ((walletBalance > 0 || packages.length || fitnessPlus) && acknowledgedLosses !== true) {
         reject(409, "DELETION_LOSS_NOT_ACKNOWLEDGED", "Hãy xem lại và xác nhận mất quyền sử dụng số dư, buổi tập và gói còn hạn.");
       }

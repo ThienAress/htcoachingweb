@@ -51,7 +51,7 @@
     "keep": {
       "title": "How long it is kept",
       "rows": [
-        ["Assistant conversations", "30 days after your last message."],
+        ["Assistant conversations", "30 days after your last message, or 24 hours if you are not signed in."],
         ["What the assistant remembers", "Up to 180 days. You can delete it at any time."],
         ["Scanned food photos", "Not saved to your profile after the analysis."],
         ["Training, meals, health", "Until you delete your account."],

@@ -2,6 +2,7 @@ import F1Intake from "../../models/F1Intake.js";
 import F1Media from "../../models/F1Media.js";
 import F1Assessment from "../../models/F1Assessment.js";
 import F1AiReport from "../../models/F1AiReport.js";
+import F1PhaseReview from "../../models/F1PhaseReview.js";
 import F1ResultPrediction from "../../models/F1ResultPrediction.js";
 import { F1Customer, assertCustomerAccess } from "./shared.js";
 import { buildPhaseRoadmap } from "./resultPrediction.helpers.js";
@@ -119,9 +120,15 @@ export const generateResultPrediction = async (req, res, next) => {
     // Đã có lộ trình thì chỉ tạo lại giai đoạn 1 theo đúng cách đang dùng và chưa khoá; đổi cách phải qua "Thay đổi dự đoán".
     const existing = await F1ResultPrediction.findOne({ customerId: customer._id })
       .sort({ createdAt: -1 })
-      .select("planSource")
+      .select("planSource requestId")
       .lean();
-    if (existing) {
+    if (existing && existing.requestId !== req.body.requestId) {
+      if (await F1PhaseReview.exists({ customerId: customer._id, predictionId: existing._id })) {
+        throw planModeError(
+          "Khách đã có kết quả đánh giá giai đoạn nên không tạo lại giai đoạn 1 được. Hãy tải lại trang để xem lộ trình đang dùng.",
+          "F1_PREDICTION_LOCKED",
+        );
+      }
       const state = describePlanMode({ customer, prediction: existing });
       if (state.locked) {
         throw planModeError(

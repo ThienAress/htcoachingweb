@@ -97,6 +97,7 @@ const Orders = ({ embedded = false }) => {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editingStatus, setEditingStatus] = useState(null);
+  const [editingSessions, setEditingSessions] = useState(null);
   const [editingTrainerId, setEditingTrainerId] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
@@ -189,6 +190,7 @@ const Orders = ({ embedded = false }) => {
     });
     setEditingId(null);
     setEditingStatus(null);
+    setEditingSessions(null);
     setEditingTrainerId(null);
     setShowModal(false);
   }, [reset]);
@@ -256,6 +258,11 @@ const Orders = ({ embedded = false }) => {
         delete safeApprovedUpdate.sessions;
         submitData = safeApprovedUpdate;
       }
+      if (editingId && submitData.sessions !== undefined) {
+        // Khách có thể check-in trong lúc form đang mở: không đổi số buổi thì không gửi lại con số cũ.
+        if (submitData.sessions === editingSessions) delete submitData.sessions;
+        else submitData.expectedSessions = editingSessions;
+      }
       if (submitData.trainerId === "") submitData.trainerId = null;
       if (editingId) {
         updateOrderMutation.mutate({ id: editingId, data: submitData });
@@ -265,6 +272,7 @@ const Orders = ({ embedded = false }) => {
     },
     [
       editingId,
+      editingSessions,
       isTrainerEditingApproved,
       updateOrderMutation,
       createOrderMutation,
@@ -297,6 +305,7 @@ const Orders = ({ embedded = false }) => {
       setValue("originId", "");
       setEditingId(order._id);
       setEditingStatus(order.status);
+      setEditingSessions(order.sessions);
       setEditingTrainerId(order.trainerId?._id || order.trainerId || null);
       setShowModal(true);
     },

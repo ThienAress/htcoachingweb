@@ -222,3 +222,17 @@ it("hai máy cùng tạo một ngày thì chỉ một bên thành công", async 
   expect(results.map(item => item.status).sort()).toEqual([201, 409]);
   expect(await CoachingDay.countDocuments()).toBe(1);
 });
+
+const submitVideo = (id, label) => f.send("put", "/online-workouts/" + day + "/exercises/" + id + "/video")
+  .attach("video", Buffer.from(label), { filename: "mau.mov", contentType: "video/quicktime" });
+
+it("thêm bài vào ngày đã xong phải tính lại trạng thái", async () => {
+  const created = await create();
+  const first = created.exercises[0];
+  expect((await submitVideo(first.id, "clip1")).body.data.completed).toBe(true);
+  const current = await read();
+  const next = await save(current.revision, { exercises: [keep(first), exercise({ name: "Lunge" })] });
+  const summary = data(await coach("get", list()), coachOnlineWorkoutsResponse).items[0];
+  expect(next.completed).toBe(false);
+  expect(summary.completed).toBe(false);
+});

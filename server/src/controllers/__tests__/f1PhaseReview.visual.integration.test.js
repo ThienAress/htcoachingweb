@@ -20,6 +20,7 @@ import F1Media from "../../models/F1Media.js";
 import F1PhaseReview from "../../models/F1PhaseReview.js";
 import F1ResultPrediction from "../../models/F1ResultPrediction.js";
 import TrainerSubscription from "../../models/TrainerSubscription.js";
+import { saveF1StagePhoto } from "../../services/f1StagePhotos.service.js";
 import {
   resetF1MediaStorageAdapterForTests,
   setF1MediaStorageAdapterForTests,
@@ -263,5 +264,98 @@ describe("F1 follow-up stage photos and generated images", () => {
     const review = await F1PhaseReview.findOne({ customerId: customer._id }).lean();
     expect(review.visual.attemptCount).toBe(0);
     expect(review.visual.imageStatus).toBe("failed");
+  });
+
+  it("gửi lại cùng yêu cầu lúc ảnh đang tạo thì chỉ tính một lượt", async () => {
+    const trainer = await createTrainer("f1-vis-retry@example.com");
+    const { customer, prediction } = await createFixture(trainer.user._id, { withReview: false });
+    const [front, side] = await Promise.all(["before_front", "before_side"].map(async (type) => {
+      const media = await F1Media.create({
+        customerId: customer._id, intakeId: prediction.intakeId, type, provider: "mock", storageKey: `mock/${type}.webp`,
+        status: "ready", uploadedBy: trainer.user._id, checksum: type, mimeType: "image/webp", sizeBytes: 10,
+      });
+      return media._id;
+    }));
+    await F1ResultPrediction.updateOne({ _id: prediction._id }, { $set: {
+      beforeImages: { frontMediaId: front, sideMediaId: side }, visualStages: [{ phaseKey: "phase_2", label: "Phase 2" }],
+    } });
+    aiMock.generate.mockResolvedValue({ frontUrl: dataUrl, sideUrl: dataUrl, provider: "mock", model: "mock" });
+    const post = (body) =>
+      withAuth(
+        request(app).post(`/api/f1-customers/${customer._id}/result-predictions/${prediction._id}/visual-stages/phase_2/generate-images`),
+        trainer.accessToken,
+      ).send({ requestId: randomUUID(), ...body });
+    let unblockFirst;
+    let tellStarted;
+    const started = new Promise(resolve => { tellStarted = resolve; });
+    const finish = new Promise(resolve => { unblockFirst = resolve; });
+    aiMock.generate.mockImplementationOnce(async () => {
+      tellStarted();
+      await finish;
+      return { frontUrl: dataUrl, sideUrl: dataUrl, provider: "mock", model: "mock" };
+    });
+    const requestId = randomUUID();
+    const pending = post({ requestId }).then(response => response);
+    await Promise.race([started, pending.then(() => { throw new Error("first request did not reach the mock"); })]);
+    let retry;
+    try {
+      retry = await post({ requestId });
+    } finally {
+      unblockFirst();
+    }
+    expect((await pending).status).toBe(200);
+    expect(retry.status).toBe(409);
+    const final = await F1ResultPrediction.findById(prediction._id).lean();
+    const stage = final.visualStages[0];
+    expect(aiMock.generate).toHaveBeenCalledTimes(1);
+    expect(stage.imageStatus).toBe("generated");
+    expect(stage.generation.attemptCount).toBe(1);
+  });
+
+  it("HLV thay ảnh giai đoạn 1 trên app thì web vẫn tạo ảnh được bằng ảnh mới", async () => {
+    const trainer = await createTrainer("f1-vis-photo@example.com");
+    const { customer, prediction } = await createFixture(trainer.user._id, { withReview: false });
+    const [front, side] = await Promise.all(["before_front", "before_side"].map(async (type) => {
+      const media = await F1Media.create({
+        customerId: customer._id, intakeId: prediction.intakeId, type, provider: "mock", storageKey: `mock/${type}.webp`,
+        status: "ready", uploadedBy: trainer.user._id, checksum: type, mimeType: "image/webp", sizeBytes: 10,
+      });
+      return media._id;
+    }));
+    await F1ResultPrediction.updateOne({ _id: prediction._id }, { $set: {
+      beforeImages: { frontMediaId: front, sideMediaId: side }, visualStages: [{ phaseKey: "phase_2", label: "Phase 2" }],
+    } });
+    aiMock.generate.mockResolvedValue({ frontUrl: dataUrl, sideUrl: dataUrl, provider: "mock", model: "mock" });
+    const post = (body) =>
+      withAuth(
+        request(app).post(`/api/f1-customers/${customer._id}/result-predictions/${prediction._id}/visual-stages/phase_2/generate-images`),
+        trainer.accessToken,
+      ).send({ requestId: randomUUID(), ...body });
+    await saveF1StagePhoto({
+      customer, actor: { id: trainer.user.id, role: "trainer" }, context: {}, stage: 1, view: "front", buffer: await png(),
+    });
+    const replacement = await F1Media.findOne({ customerId: customer.id, type: "before_front", status: "ready" });
+    expect(replacement.id).not.toBe(String(front));
+    const response = await post();
+    const current = await F1ResultPrediction.findById(prediction._id).lean();
+    expect(response.status).toBe(200);
+    expect(current.beforeImages.frontMediaId).toEqual(replacement._id);
+    expect(current.beforeImages.sideMediaId).toEqual(side);
+    expect(current.visualStages[0].generation.attemptCount).toBe(1);
+  });
+
+  it("thiếu ảnh tư thế thì báo ngay, không tính lượt tạo ảnh", async () => {
+    const trainer = await createTrainer("f1-vis-missing@example.com");
+    const { customer, prediction } = await createFixture(trainer.user._id, { withReview: false });
+    await F1ResultPrediction.updateOne({ _id: prediction._id }, { $set: { visualStages: [{ phaseKey: "phase_2", label: "Phase 2" }] } });
+    const response = await withAuth(
+      request(app).post(`/api/f1-customers/${customer._id}/result-predictions/${prediction._id}/visual-stages/phase_2/generate-images`),
+      trainer.accessToken,
+    ).send({ requestId: randomUUID() });
+    expect(response.status).toBe(400);
+    const { visualStages: [stage] } = await F1ResultPrediction.findById(prediction._id).lean();
+    expect(stage.generation?.attemptCount || 0).toBe(0);
+    expect(stage.imageStatus).not.toBe("failed");
+    expect(aiMock.generate).not.toHaveBeenCalled();
   });
 });

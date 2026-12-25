@@ -49,8 +49,14 @@ export const updateCheckin = async (req, res) => {
 
 export const deleteCheckin = async (req, res) => {
   try {
-    await removeCheckin(req.user, req.params.id, { platform: "web" });
-    res.json({ success: true, message: "Đã xóa và hoàn lại buổi tập" });
+    const { refunded } = await removeCheckin(req.user, req.params.id, { platform: "web" });
+    res.json({
+      success: true,
+      ...(refunded ? {} : { refunded: false }),
+      message: refunded
+        ? "Đã xóa và hoàn lại buổi tập"
+        : "Đã xóa check-in. Gói đang đủ số buổi nên không cộng thêm.",
+    });
   } catch (err) {
     if (err.expose && err.status === 404) return res.status(404).json({ message: "Không tìm thấy checkin" });
     safeLog.error("checkin.delete_failed", new Error("Check-in deletion failed"));

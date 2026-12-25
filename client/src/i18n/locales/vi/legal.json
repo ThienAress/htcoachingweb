@@ -51,7 +51,7 @@
     "keep": {
       "title": "Giữ trong bao lâu",
       "rows": [
-        ["Trò chuyện với trợ lý", "30 ngày kể từ lần nhắn cuối."],
+        ["Trò chuyện với trợ lý", "30 ngày kể từ lần nhắn cuối. Nếu bạn chưa đăng nhập thì 24 giờ."],
         ["Điều trợ lý ghi nhớ", "Tối đa 180 ngày, bạn xóa được bất cứ lúc nào."],
         ["Ảnh quét món ăn", "Không lưu vào hồ sơ sau khi phân tích."],
         ["Tập luyện, ăn uống, sức khỏe", "Đến khi bạn xóa tài khoản."],

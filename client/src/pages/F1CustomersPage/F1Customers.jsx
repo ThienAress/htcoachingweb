@@ -278,7 +278,8 @@ const F1Customers = () => {
   const handleAiReportGenerated = async (result) => {
     setSelectedCustomer((prev) => ({
       ...prev,
-      status: "ai_report_generated",
+      // Phân tích lại không kéo lùi khách đã vào lộ trình hoặc đã lưu trữ.
+      status: ["program_started", "archived"].includes(prev?.status) ? prev.status : "ai_report_generated",
       lastAiReportId: result?._id || result?.data?._id || prev?.lastAiReportId,
     }));
     await invalidateCustomers();

@@ -227,6 +227,18 @@ async function generateSignedPdf(contract, signatureBase64) {
   y -= 35;
 
   let currentPage = p2;
+  // Hết chỗ thì sang trang mới, để chữ không bị vẽ xuống dưới mép giấy.
+  const drawLines = (lines, x, { step = 15, ...opts } = {}) => {
+    for (const line of lines) {
+      if (y < 50) {
+        currentPage = pdfDoc.addPage([W, H]);
+        decoratePage(currentPage);
+        y = H - 50;
+      }
+      dt(currentPage, line, x, y, opts);
+      y -= step;
+    }
+  };
   const sections = customSections || [];
   for (const sec of sections) {
     if (y < 80) {
@@ -235,26 +247,9 @@ async function generateSignedPdf(contract, signatureBase64) {
       y = H - 50;
     }
     // Section title — Bold, size 12
-    dt(currentPage, sec.title || "", 50, y, { size: 12, bold: true });
-    y -= 20;
-    if (sec.content) {
-      const lines = wrapText(sec.content, font, 10, 460);
-      for (const line of lines) { dt(currentPage, line, 80, y); y -= 15; }
-    }
-    if (sec.items) {
-      for (let i = 0; i < sec.items.length; i++) {
-        const lines = wrapText(`${i + 1}. ${sec.items[i]}`, font, 10, 440);
-        for (const line of lines) {
-          if (y < 50) {
-            currentPage = pdfDoc.addPage([W, H]);
-            decoratePage(currentPage);
-            y = H - 50;
-          }
-          dt(currentPage, line, 90, y);
-          y -= 15;
-        }
-      }
-    }
+    drawLines(wrapText(sec.title || "", fontBold, 12, 510), 50, { step: 20, size: 12, bold: true });
+    if (sec.content) drawLines(wrapText(sec.content, font, 10, 460), 80);
+    (sec.items || []).forEach((item, i) => drawLines(wrapText(`${i + 1}. ${item}`, font, 10, 440), 90));
     y -= 12;
   }
 
@@ -402,6 +397,9 @@ async function generateSignedPdf(contract, signatureBase64) {
 
 // Wrap text to fit maxWidth
 function wrapText(text, font, fontSize, maxWidth) {
+  // Mỗi lần xuống dòng HLV đã gõ là một đoạn riêng.
+  const paragraphs = text.split(/\r?\n/);
+  if (paragraphs.length > 1) return paragraphs.flatMap((part) => part.trim() ? wrapText(part, font, fontSize, maxWidth) : [""]);
   const words = text.split(" ");
   const lines = [];
   let current = "";
@@ -528,6 +526,7 @@ export async function markAsViewed(
   ipAddress,
   userAgent,
 ) {
+  await expireOldContracts({ _id: contractId, clientId });
   const contract = await Contract.findOneAndUpdate(
     { _id: contractId, clientId, status: "sent" },
     { $set: { status: "viewed" }, $push: { auditTrail: { action: "viewed", ipAddress, userAgent, timestamp: new Date() } } },
@@ -550,6 +549,7 @@ export async function sendToClient(
     _id: contractId,
     ...(trainerId ? { trainerId } : {}),
   };
+  await expireOldContracts(ownerFilter);
   const contract = await Contract.findOneAndUpdate(
     { ...ownerFilter, status: "draft", ...revisionPredicate(expectedRevision), trainerSignature: { $type: "string", $ne: "" } },
     { $set: { status: "sent" }, $inc: { revision: 1 }, $push: { auditTrail: { action: "sent", ipAddress, userAgent, timestamp: new Date() } } },
@@ -574,6 +574,7 @@ export async function signContract({
     throw error;
   }
 
+  await expireOldContracts({ _id: contractId, clientId });
   const reservation = await reserveSigningAttempt({ contractId, clientId });
 
   if (!reservation) {
@@ -721,10 +722,11 @@ export async function getMyContracts(userId) {
     .lean();
 }
 
-export async function expireOldContracts() {
+/** Việc định kỳ quét tất cả mỗi ngày. Lúc gửi, xem và ký thì đóng ngay đúng hợp đồng đó nếu đã quá hạn. */
+export async function expireOldContracts(scope = {}) {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const result = await Contract.updateMany(
-    { status: { $in: ["draft", "sent", "viewed"] }, createdAt: { $lt: sevenDaysAgo } },
+    { ...scope, status: { $in: ["draft", "sent", "viewed"] }, createdAt: { $lt: sevenDaysAgo } },
     {
       $set: { status: "expired", isActive: false },
       $push: { auditTrail: { action: "expired", timestamp: new Date() } },

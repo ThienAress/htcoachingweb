@@ -320,6 +320,7 @@ export const upsertCoachingDay = async (req, res) => {
     let plan;
     if (existingPlan) {
       existingPlan.set(planUpdate);
+      updateClientStatus(existingPlan);
       plan = await existingPlan.save();
     } else {
       plan = await CoachingDay.create({
