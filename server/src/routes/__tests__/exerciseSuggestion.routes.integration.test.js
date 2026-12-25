@@ -9,6 +9,7 @@ import {
   teardownTestDB,
   withAuth,
 } from "../../__tests__/setup.js";
+import { exerciseSuggestionLimiter } from "../../middlewares/rateLimit.js";
 import ExerciseSuggestion from "../../models/ExerciseSuggestion.js";
 import exerciseSuggestionRoutes from "../exerciseSuggestion.routes.js";
 
@@ -31,6 +32,7 @@ describe("exercise suggestion route contracts", () => {
   });
 
   afterEach(async () => {
+    await exerciseSuggestionLimiter.resetKey("127.0.0.1");
     await clearCollections();
   });
 
@@ -72,6 +74,77 @@ describe("exercise suggestion route contracts", () => {
       description: "Add a chest-supported variation.",
       status: "pending",
     });
+  });
+
+  test("keeps anonymous submissions independent even when the names match", async () => {
+    const body = { name: "Incline row" };
+    const first = await anonymousSuggestion(app, body);
+    const second = await anonymousSuggestion(app, body);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body.data._id).not.toBe(first.body.data._id);
+    expect(await ExerciseSuggestion.countDocuments({ suggestedBy: null })).toBe(2);
+  });
+
+  const suggest = (accessToken, name, description) =>
+    withAuth(request(app).post("/api/exercise-suggestions"), accessToken)
+      .send({ name, description });
+
+  test("returns the original pending suggestion on retry and treats regex characters literally", async () => {
+    const { accessToken, user } = await createTestUser();
+    const first = await suggest(accessToken, "Kéo   tạ (A+B) [2].*", "Bản đầu");
+    const retry = await suggest(accessToken, "  KÉO\ttạ (a+b) [2].*  ", "Gửi lại");
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({
+      success: true, message: "Cảm ơn bạn đã góp ý!",
+      data: { suggestedBy: user.id, status: "pending", description: "Bản đầu" },
+    });
+    expect(retry.status).toBe(201);
+    expect(retry.body).toEqual(first.body);
+    expect(await ExerciseSuggestion.countDocuments()).toBe(1);
+
+    const different = await suggest(accessToken, "Kéo tạ (A+B) [2].* ngang");
+    expect(different.status).toBe(201);
+    expect(await ExerciseSuggestion.countDocuments()).toBe(2);
+  });
+
+  test("keeps the admin note private when retrying a pending suggestion", async () => {
+    const { accessToken, user } = await createTestUser();
+    const pending = await ExerciseSuggestion.create({
+      name: "Incline\u00a0row", suggestedBy: user.id, adminNote: "Nội bộ",
+    });
+    const retry = await suggest(accessToken, "Incline row");
+    expect(retry.status).toBe(201);
+    expect(retry.body.data).toMatchObject({ _id: pending.id, adminNote: "" });
+    expect((await ExerciseSuggestion.findById(pending.id)).adminNote).toBe("Nội bộ");
+  });
+
+  test("separates accounts and distinct names even when one matches a regex in the other", async () => {
+    const first = await createTestUser();
+    const second = await createTestUser({ email: "second@example.com" });
+    expect((await suggest(first.accessToken, "Row A")).status).toBe(201);
+    expect((await suggest(second.accessToken, "Row A")).status).toBe(201);
+    expect((await suggest(first.accessToken, "Row .*")).status).toBe(201);
+    expect(await ExerciseSuggestion.countDocuments({ suggestedBy: first.user.id })).toBe(2);
+    expect(await ExerciseSuggestion.countDocuments({ suggestedBy: second.user.id })).toBe(1);
+  });
+
+  test.each([
+    ["pending", 9, 1],
+    ["pending", 11, 2],
+    ["approved", 1, 2],
+    ["rejected", 1, 2],
+  ])("rechecks %s suggestions after %i minutes", async (status, minutes, count) => {
+    const { accessToken, user } = await createTestUser();
+    const name = "Incline row";
+    await ExerciseSuggestion.create({
+      name, suggestedBy: user.id, status, createdAt: new Date(Date.now() - minutes * 60_000),
+    });
+    const response = await suggest(accessToken, name);
+    expect(response.status).toBe(201);
+    expect(response.body.data.status).toBe("pending");
+    expect(await ExerciseSuggestion.countDocuments({ suggestedBy: user.id })).toBe(count);
   });
 
   test("bounds admin pagination before executing the list query", async () => {

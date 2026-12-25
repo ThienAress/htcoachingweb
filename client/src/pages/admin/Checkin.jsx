@@ -38,6 +38,24 @@ import { useDebounce } from "../../hooks/useDebounce";
 import WorkspacePageHeader from "../../components/WorkspacePageHeader";
 import SelectField from "../../components/SelectField";
 import { getUserErrorMessage } from "../../utils/errorMessages";
+import { isValidDateKey } from "../../utils/vietnamDate";
+import { forgetPendingCheckin, pendingCheckinId } from "../../utils/pendingCheckin";
+
+const registrationDate = new Intl.DateTimeFormat("vi-VN");
+const checkinTime = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+const formatDate = (value, formatter) => {
+  if (typeof value !== "string" || !isValidDateKey(value.slice(0, 10))) return "Chưa có";
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? formatter.format(timestamp) : "Chưa có";
+};
 
 const muscles = [
   "Ngực",
@@ -180,13 +198,12 @@ const Checkin = ({ embedded = false }) => {
     return `${new Date().getFullYear()}-01-01T00:00`;
   }, []);
 
-  const checkinRequestIdRef = useRef(null);
-
   const createCheckinMutation = useMutation({
     mutationFn: createCheckin,
-    onSuccess: () => {
-      checkinRequestIdRef.current = null;
-      toast.success("Check-in thành công!");
+    onSuccess: (res, { clientRequestId }) => {
+      forgetPendingCheckin(clientRequestId);
+      if (res?.data?.idempotentReplay) toast.info("Buổi này đã được lưu ở lần gửi trước, không trừ thêm buổi.");
+      else toast.success("Check-in thành công!");
       reset({ time: "", muscle: [], note: "" });
       setSelection({ customer: "", orderId: "", orderData: null });
       queryClient.invalidateQueries({
@@ -212,13 +229,12 @@ const Checkin = ({ embedded = false }) => {
         return;
       }
       const muscleString = data.muscle.join(", ");
-      checkinRequestIdRef.current ||= crypto.randomUUID();
       createCheckinMutation.mutate({
         time: new Date(data.time).toISOString(),
         muscle: muscleString,
         note: data.note,
         orderId: selection.orderId,
-        clientRequestId: checkinRequestIdRef.current,
+        clientRequestId: pendingCheckinId(selection.orderId, data.time.slice(0, 10)),
       });
     },
     [selection, createCheckinMutation],
@@ -530,7 +546,7 @@ const Checkin = ({ embedded = false }) => {
                       </div>
                       <div className="flex items-center gap-3 text-sm text-gray-300">
                         <Clock className="w-4 h-4 text-primary" />
-                        <span>Ngày đăng ký: <strong className="text-white">{new Date(selection.orderData.createdAt).toLocaleDateString("vi-VN")}</strong></span>
+                        <span>Ngày đăng ký: <strong className="text-white">{formatDate(selection.orderData.createdAt, registrationDate)}</strong></span>
                       </div>
                       <div className="flex items-center gap-3 text-sm text-gray-300">
                         <Info className="w-4 h-4 text-primary" />
@@ -595,14 +611,7 @@ const Checkin = ({ embedded = false }) => {
                         <td className="px-4 py-4 text-gray-300">{c.package}</td>
                         <td className="px-4 py-4 text-gray-300 flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-primary" />
-                          {new Date(c.time).toLocaleString("vi-VN", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: false,
-                          })}
+                          {formatDate(c.time, checkinTime)}
                         </td>
                         <td className="px-4 py-4 text-gray-300">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs font-medium text-white">

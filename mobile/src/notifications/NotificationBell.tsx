@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import Bell from "lucide-react-native/icons/bell";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { View } from "react-native";
 import { useMember } from "../auth/AuthGate";
-import { color, radius, size, space, type } from "../theme";
+import { useTheme } from "../theme";
+import { IconButton } from "../ui/Surfaces";
 
 export function useInbox(status: "all" | "unread" = "all", page = 1) {
   const { profile, session } = useMember();
@@ -14,28 +15,18 @@ export function useInbox(status: "all" | "unread" = "all", page = 1) {
   });
 }
 
-export function NotificationBell() {
-  const unread = useInbox().data?.unreadCount;
+export function NotificationBell({ ink = false }: { ink?: boolean }) {
+  const c = useTheme();
+  const inbox = useInbox();
+  const unread = inbox.isSuccess ? inbox.data.unreadCount : undefined;
   return (
-    <Pressable accessibilityRole="button"
-      accessibilityLabel={unread === undefined ? "Thông báo" : "Thông báo, " + unread + " chưa đọc"}
-      style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
-      onPress={() => router.push("/notifications")}>
-      <Bell size={size.icon} color={color.text} />
-      {!!unread && <Text style={styles.count}>{unread > 99 ? "99+" : unread}</Text>}
-    </Pressable>
+    <IconButton label={unread === undefined ? "Thông báo" : "Thông báo, " + unread + " chưa đọc"}
+      ink={ink} onPress={() => router.push("/notifications")}>
+      <Bell size={22} color={ink ? c.white : c.text} />
+      {!!unread && <View style={{
+        position: "absolute", right: 10, top: 9, width: 14, height: 14, borderRadius: 7,
+        borderWidth: 2, borderColor: ink ? c.ink3 : c.surface, backgroundColor: c.brand,
+      }} />}
+    </IconButton>
   );
 }
-
-const styles = StyleSheet.create({
-  bell: {
-    minWidth: size.touch, minHeight: size.touch, justifyContent: "center", alignItems: "center",
-    borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border,
-  },
-  pressed: { backgroundColor: color.muted },
-  count: {
-    ...type.caption, color: color.surface, backgroundColor: color.primary, position: "absolute",
-    right: -space.xs, top: -space.xs, minWidth: 20, paddingHorizontal: space.xs,
-    textAlign: "center", borderRadius: radius.md,
-  },
-});

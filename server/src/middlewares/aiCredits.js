@@ -57,10 +57,13 @@ const limitedResponse = (operation, { authenticated, smartSearch, required }) =>
  * Cổng dùng thử Meal Scan: chỉ guest và user thường có hạn mức riêng (tính bằng credit, một lần).
  * Các nhóm còn lại không có cổng lượt, chỉ bị trừ credit trong pool chung.
  */
+export const mealScanTrialCost = policy => policy?.unitLabel === "credit" ? AI_CREDIT_COSTS.meal_scan : 1;
+
 export const enforceMealScanTrial = async (req, res, next) => {
   try {
     const { policy } = await resolveRequestServicePolicy(req, "meal_scan");
     if (policy.mode !== "quota") return next();
+    req.mealScanTrialCost = mealScanTrialCost(policy);
   } catch (error) {
     safeLog.error("meal_scan.trial_policy_failed", error);
     return res.status(503).json({
@@ -71,10 +74,13 @@ export const enforceMealScanTrial = async (req, res, next) => {
   }
   return enforceSharedServiceUsage("meal_scan", {
     // Policy cũ theo lượt (snapshot) trừ 1; policy credit mới trừ đúng giá một lượt quét.
-    resolveCost: (request) =>
-      request.serviceAccessPolicy?.policy?.unitLabel === "credit"
-        ? AI_CREDIT_COSTS.meal_scan
-        : 1,
+    resolveCost: request => request.mealScanTrialCost,
+    resolveOperationKey: request => request.mealScanOperationKey,
+    rejectReplay: Boolean(req.mealScanOperationKey),
+    limitedResponse: req.mealScanOperationKey ? {
+      code: "MEAL_SCAN_TRIAL_EXHAUSTED",
+      message: "Bạn đã dùng hết lượt quét thử của tài khoản.",
+    } : undefined,
   })(req, res, next);
 };
 
@@ -92,7 +98,7 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
     const actor = resolveServiceUsageActor(req);
     const charge = resolveAiCreditCharge(operation, req);
     const operationKey =
-      operation === "meal_scan" ? undefined : req.aiChatRequest?.value?.requestId;
+      operation === "meal_scan" ? req.mealScanOperationKey : req.aiChatRequest?.value?.requestId;
     const consume = (cost, suffix = "") =>
       consumeServiceUsage({
         serviceKey: AI_CREDIT_SERVICE_KEY,
@@ -100,6 +106,8 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
         policy,
         actor,
         operationKey: operationKey ? `${operationKey}${suffix}` : undefined,
+        // Khách dùng chung ngân sách theo IP, nhưng mỗi phiên sở hữu các lượt chat riêng.
+        operationScope: operation === "chat" ? req.aiActor?.guestKey : undefined,
         cost,
       });
     const refundReservation = async (key) => {
@@ -119,7 +127,10 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
         await req.refundServiceUsage().catch((error) =>
           safeLog.error("ai_credits.meal_scan_refund_failed", error));
       }
-      const limited = limitedResponse(operation, { authenticated, smartSearch, required });
+      const limited = req.mealScanOperationKey ? {
+        code: "MEAL_SCAN_CREDITS_INSUFFICIENT",
+        message: "Bạn chưa đủ credit AI để quét món ăn. Vui lòng thử lại khi hạn mức được làm mới.",
+      } : limitedResponse(operation, { authenticated, smartSearch, required });
       return res.status(429).json({
         success: false,
         code: limited.code,
@@ -129,13 +140,25 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
     };
 
     const base = await consume(charge.base);
+    // Khác với chat, app không lưu kết quả quét để phát lại. Khoá cũ không được gọi AI lần nữa.
+    if (req.mealScanOperationKey && base.allowed && !base.consumed) {
+      await req.refundServiceUsage?.();
+      return res.status(409).json({
+        success: false, code: "SERVICE_USAGE_REQUEST_REPLAYED",
+        message: "Yêu cầu này đã được xử lý. Hãy kiểm tra lại hạn mức.",
+        meta: { quota: base.quota },
+      });
+    }
     if (!base.allowed) {
       return reject(base.quota, { smartSearch: false, required: charge.base + charge.surcharge });
     }
     if (base.consumed) reservations.base = base.reservation;
     let quota = base.quota;
 
-    if (charge.surcharge > 0) {
+    // Khoá đã trừ chỉ được xem lại hội thoại. Lượt khác có thể đang giữ và sắp hoàn khoản đó.
+    if (operation === "chat" && !base.consumed) {
+      req.aiCreditReplay = true;
+    } else if (charge.surcharge > 0) {
       const surcharge = await consume(charge.surcharge, ":web");
       if (!surcharge.allowed) {
         const refunded = await refundReservation("base");
@@ -144,8 +167,13 @@ export const enforceAiCredits = (operation) => async (req, res, next) => {
           required: charge.base + charge.surcharge,
         });
       }
-      if (surcharge.consumed) reservations.surcharge = surcharge.reservation;
-      quota = surcharge.quota;
+      if (surcharge.consumed) {
+        reservations.surcharge = surcharge.reservation;
+        quota = surcharge.quota;
+      } else {
+        req.aiCreditReplay = true;
+        quota = await refundReservation("base");
+      }
     }
 
     const setQuota = (next) => {

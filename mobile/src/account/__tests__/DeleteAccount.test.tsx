@@ -24,12 +24,18 @@ jest.mock("../../auth/providers", () => ({
 const originalOS = Platform.OS;
 afterEach(() => { Platform.OS = originalOS; });
 const noLoss = { ...preview, walletBalance: 0, packages: [], fitnessPlus: null };
+const { packages, fitnessPlus } = preview;
 
 async function open(initial = preview) {
   const { session, store, fetchImpl } = member();
+  jest.spyOn(session.customer, "training").mockResolvedValue({ packages: [], checkins: [], total: 0 });
+  jest.spyOn(session.customer, "packages").mockResolvedValue({ training: [], fitness: [], coach: [] });
+  jest.spyOn(session.customer, "notifications").mockResolvedValue({
+    items: [], unreadCount: 0, pagination: { page: 1, limit: 20, total: 0 },
+  });
   fetchImpl.mockResolvedValueOnce(ok({ sessions: devices })).mockResolvedValueOnce(ok(initial));
   await render(<AuthGate session={session}><Account /></AuthGate>);
-  await fireEvent.press(await screen.findByText("Xoá tài khoản"));
+  await fireEvent.press(await screen.findByText("Xóa tài khoản"));
   expect(await screen.findByText("Hồ sơ cá nhân")).toBeVisible();
   expect(screen.getByText("Chứng từ thanh toán")).toBeVisible();
   return { store, fetchImpl };
@@ -52,24 +58,24 @@ it.each(["Google", "Apple"])("đăng nhập lại bằng %s và xác nhận theo
   expect(screen.getByText(/75\.000/)).toBeVisible();
   expect(screen.getByText(/Nâng cao.*6 buổi/)).toBeVisible();
   expect(screen.getByText(/Gói năm.*13\/04\/2027/)).toBeVisible();
-  expect(screen.queryByText("Xoá vĩnh viễn")).toBeNull();
+  expect(screen.queryByText("Xóa vĩnh viễn")).toBeNull();
   await fireEvent.press(screen.getByText("Tôi chấp nhận mất các quyền lợi trên"));
   expect(remove).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByText("Xoá vĩnh viễn"));
+  await fireEvent.press(screen.getByText("Xóa vĩnh viễn"));
   await fireEvent.press(await screen.findByLabelText("Tiếp tục với " + provider));
   expect(await screen.findByText(/83\.000/)).toBeVisible();
   expect(remove).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText("Xoá vĩnh viễn")).toBeNull();
+  expect(screen.queryByText("Xóa vĩnh viễn")).toBeNull();
   await fireEvent.press(screen.getByText("Tôi chấp nhận mất các quyền lợi trên"));
-  await fireEvent.press(screen.getByText("Xoá vĩnh viễn"));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Xoá vĩnh viễn" })).toBeDisabled());
+  await fireEvent.press(screen.getByText("Xóa vĩnh viễn"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Xóa vĩnh viễn" })).toBeDisabled());
   expect(remove).toHaveBeenLastCalledWith(expect.objectContaining({
-    body: JSON.stringify({ confirm: true, acknowledgedLosses: true }),
+    body: JSON.stringify({ confirm: true, acknowledgedLosses: true, seenLosses: { walletBalance: 83000, packages, fitnessPlus } }),
     headers: expect.objectContaining({ Authorization: "Bearer " + tokens(2).accessToken }),
   }));
   last.resolve(ok({ deleted: true }));
-  expect(await screen.findByText("Tài khoản đã được xoá.")).toBeVisible();
-  expect(screen.getByText("Đăng nhập")).toBeVisible();
+  expect(await screen.findByText("Tài khoản đã được xóa.")).toBeVisible();
+  expect(screen.getByText("Tiếp tục với Google")).toBeVisible();
   expect(store.clear).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalledTimes(2);
 });
@@ -77,38 +83,40 @@ it.each(["Google", "Apple"])("đăng nhập lại bằng %s và xác nhận theo
 it("phiên cũ yêu cầu đăng nhập lại ngay từ bản xem trước", async () => {
   const { fetchImpl } = await open({ ...noLoss, requiresRecentLogin: true });
   expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
-  expect(screen.queryByText("Xoá vĩnh viễn")).toBeNull();
+  expect(screen.queryByText("Xóa vĩnh viễn")).toBeNull();
   expect(fetchImpl).toHaveBeenCalledTimes(4);
 });
 
-it("lỗi mạng khi xoá giữ kho phiên và cho phép thử lại", async () => {
+it("lỗi mạng khi xóa giữ kho phiên và cho phép thử lại", async () => {
   const { store, fetchImpl } = await open(noLoss);
   fetchImpl.mockRejectedValueOnce(new TypeError("offline"));
-  await fireEvent.press(screen.getByText("Xoá vĩnh viễn"));
+  await fireEvent.press(screen.getByText("Xóa vĩnh viễn"));
   expect(await screen.findByText(/Chưa kết nối được/)).toBeVisible();
-  expect(screen.getByRole("button", { name: "Xoá vĩnh viễn" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Xóa vĩnh viễn" })).toBeEnabled();
   expect(store.clear).not.toHaveBeenCalled();
   expect(fetchImpl).toHaveBeenLastCalledWith(expect.stringContaining("/me"),
-    expect.objectContaining({ body: JSON.stringify({ confirm: true, acknowledgedLosses: false }) }));
+    expect.objectContaining({ body: JSON.stringify({
+      confirm: true, acknowledgedLosses: false, seenLosses: { walletBalance: 0, packages: [], fitnessPlus: null },
+    }) }));
 });
 
 it("quyền lợi mới phát sinh bắt buộc xem lại và xác nhận mất mát", async () => {
   const { store, fetchImpl } = await open(noLoss);
   fetchImpl.mockResolvedValueOnce(fail(409, "DELETION_LOSS_NOT_ACKNOWLEDGED"))
     .mockResolvedValueOnce(ok({ ...noLoss, packages: preview.packages }));
-  await fireEvent.press(screen.getByText("Xoá vĩnh viễn"));
+  await fireEvent.press(screen.getByText("Xóa vĩnh viễn"));
   expect(await screen.findByText(/Nâng cao.*6 buổi/)).toBeVisible();
-  expect(screen.queryByText("Xoá vĩnh viễn")).toBeNull();
+  expect(screen.queryByText("Xóa vĩnh viễn")).toBeNull();
   expect(store.clear).not.toHaveBeenCalled();
 });
 
-it("thử lại khi mở kho thất bại sau xoá chỉ dọn máy một lần nữa", async () => {
+it("thử lại khi mở kho thất bại sau xóa chỉ dọn máy một lần nữa", async () => {
   const { store, fetchImpl } = await open(noLoss);
   store.clear.mockRejectedValueOnce(new Error());
   fetchImpl.mockResolvedValueOnce(ok({ deleted: true }));
-  await fireEvent.press(screen.getByText("Xoá vĩnh viễn"));
+  await fireEvent.press(screen.getByText("Xóa vĩnh viễn"));
   await fireEvent.press(await screen.findByText("Thử lại"));
-  expect(await screen.findByText("Tài khoản đã được xoá.")).toBeVisible();
+  expect(await screen.findByText("Tài khoản đã được xóa.")).toBeVisible();
   expect(store.clear).toHaveBeenCalledTimes(2);
   expect(fetchImpl).toHaveBeenCalledTimes(5);
 });

@@ -8,6 +8,13 @@ import { inbox, today, training } from "../customerFixtures";
 const mockMealDay = jest.fn(async () => jest.requireActual("../mealFixtures").emptyDay);
 const mockCapabilities = jest.fn(async () => jest.requireActual("../coachFixtures").customer);
 jest.mock("../../src/api/checkins", () => ({ createCheckinsApi: () => ({ capabilities: mockCapabilities }) }));
+const mockPackages = jest.fn(async () => ({ training: [], fitness: [], coach: [] }));
+jest.mock("../../src/api/customer", () => {
+  const { createCustomerApi } = jest.requireActual("../../src/api/customer");
+  return { createCustomerApi: (request: never) => ({ ...createCustomerApi(request), packages: mockPackages }) };
+});
+const mockContracts = jest.fn(async () => []);
+jest.mock("../../src/api/contracts", () => ({ createCoachContractsApi: () => ({}), createMyContractsApi: () => ({ list: mockContracts }) }));
 jest.mock("../../src/api/meals", () => ({ createMealsApi: () => ({ day: mockMealDay }) }));
 
 jest.mock("expo-font", () => ({ useFonts: () => [true, null], isLoaded: () => true }));
@@ -61,25 +68,38 @@ it("từ đăng nhập vào đủ bốn tab, xem thiết bị thật từ DTO, �
       expect(screen.getByLabelText(label)).toBeVisible();
     }
     expect(await screen.findByText("Deadlift")).toBeVisible();
+    await fireEvent.press(screen.getByRole("button", { name: "Ghi" }));
+    expect(await screen.findByLabelText("Chụp bữa ăn")).toBeTruthy();
+    expect(screen.queryByLabelText("Mở bữa ăn trong ngày")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Đóng Ghi nhanh"));
+    expect(screen.getByLabelText("Mở bữa ăn trong ngày")).toBeVisible();
     await fireEvent.press(await screen.findByLabelText("Thông báo, 1 chưa đọc"));
     expect(await screen.findByText("Nhật ký ngày")).toBeVisible();
-    await fireEvent.press(screen.getByText("Quay lại"));
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
     expect(await screen.findByText("Deadlift")).toBeVisible();
     await testRouter.navigate("/meals");
-    expect(screen.getByText(/ghi lại bữa ăn/)).toBeVisible();
-    expect(await screen.findByText("Bạn chưa ghi bữa nào trong ngày.")).toBeVisible();
+    expect(await screen.findByText("Chụp bữa đầu tiên")).toBeVisible();
     expect(mockMealDay).toHaveBeenCalledTimes(1);
     await testRouter.navigate("/training");
-    expect(screen.getByText(/lịch tập và hướng dẫn/)).toBeVisible();
-    expect(await screen.findByText("Gói tập của tôi")).toBeVisible();
+    expect(screen.getByLabelText("Lịch tập")).toBeVisible();
+    expect(await screen.findByText(training.packages[0]!.package)).toBeVisible();
+    await testRouter.navigate("/khong-co");
+    expect(await screen.findByText("Không tìm thấy trang")).toBeVisible();
+    await fireEvent.press(screen.getByText("Về trang chủ"));
+    expect(await screen.findByText(/lịch hoạt động hằng ngày/)).toBeVisible();
     await testRouter.navigate("/account");
+    await fireEvent.press(await screen.findByText("Thiết bị đăng nhập"));
     expect(await screen.findByText("Thiết bị này")).toBeVisible();
-    expect(screen.getByText(profile.name)).toBeVisible();
+    await fireEvent.press(screen.getByLabelText("Quay lại"));
+    expect(await screen.findByText(profile.name)).toBeVisible();
+    expect(screen.getByText("A").parent).toHaveStyle({ minWidth: 72, minHeight: 72 });
     expect(screen.getByText("Khách hàng")).toBeVisible();
     await fireEvent.press(screen.getByText("Đăng xuất trên thiết bị này"));
     expect(await screen.findByText("Tiếp tục với Google")).toBeVisible();
     expect(send).toHaveBeenCalledTimes(4);
     expect(mockCapabilities).toHaveBeenCalledTimes(1);
+    expect(mockPackages).toHaveBeenCalledTimes(1);
+    expect(mockContracts).toHaveBeenCalledTimes(1);
     expect(reads).toHaveBeenCalledTimes(3);
     expect(transport).toHaveBeenCalledTimes(7);
   } finally {

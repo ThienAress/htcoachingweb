@@ -1,11 +1,12 @@
 import {
-  appleLinkRequest, appleLoginRequest, googleLoginRequest, reauthenticationRequest, refreshRequest, sessionParams,
+  appleLinkRequest, appleLoginRequest, browserLoginRequest, googleLoginRequest, reauthenticationRequest, refreshRequest, sessionParams,
 } from "@htcoaching/contracts";
+import { isAppBrowserLoginEnabled } from "../../config/appBrowserLogin.js";
 import { readProviderConfig } from "../../config/providerAuth.js";
 import {
   getMySessions, revokeOtherSessions, revokeSession,
 } from "../../controllers/authSessions.controller.js";
-import { createAppAuthController, logout, refresh } from "../../controllers/v1/authApp.controller.js";
+import { createAppAuthController, loginBrowser, logout, refresh } from "../../controllers/v1/authApp.controller.js";
 import { defineRoute } from "./defineRoute.js";
 import { validateV1 } from "./validate.js";
 
@@ -15,6 +16,13 @@ const googleLogin = validateV1({ body: googleLoginRequest });
 const appleLogin = validateV1({ body: appleLoginRequest });
 const appleLink = validateV1({ body: appleLinkRequest });
 const appRefresh = validateV1({ body: refreshRequest });
+const validateBrowserLogin = validateV1({ body: browserLoginRequest });
+const browserLogin = (req, res, next) => {
+  if (isAppBrowserLoginEnabled()) return validateBrowserLogin(req, res, next);
+  return res.status(404).json({
+    success: false, code: "NOT_FOUND", message: "Không tìm thấy nội dung bạn cần.",
+  });
+};
 const appleDisabled = (_req, res) => res.status(503).json({
   success: false, code: "APPLE_SIGN_IN_DISABLED",
   message: "Đăng nhập bằng Apple chưa sẵn sàng. Vui lòng dùng cách đăng nhập khác.",
@@ -30,6 +38,10 @@ export const registerAuthRoutes = (router, { env, fetchImpl } = {}) => {
   defineRoute(router, {
     method: "post", path: "/auth/apple", auth: "public",
     operation: "auth.apple", validate: config.apple ? appleLogin : appleDisabled, handler: loginApple,
+  });
+  defineRoute(router, {
+    method: "post", path: "/auth/browser", auth: "public",
+    operation: "auth.browser", validate: browserLogin, handler: loginBrowser,
   });
   defineRoute(router, {
     method: "post", path: "/auth/identities/apple", auth: "bearer",

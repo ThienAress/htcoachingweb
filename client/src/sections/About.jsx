@@ -94,7 +94,7 @@ const About = ({ imagesByKey, images }) => {
   }, [displayImages.length]);
 
   return (
-    <section id="about" className="py-(--spacing-fluid-section) bg-light">
+    <section id="about" className="overflow-x-clip py-(--spacing-fluid-section) bg-light">
       <div className="container-custom flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
         {/* LEFT */}
         <div ref={leftRef} className="w-full md:w-1/2 lg:flex-1 min-w-0">

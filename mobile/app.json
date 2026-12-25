@@ -2,17 +2,29 @@
   "expo": {
     "name": "HT Coaching",
     "slug": "htcoaching",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-apple-authentication",
       "expo-sqlite",
       "expo-image",
-      ["expo-notifications", { "defaultChannel": "htcoaching" }],
+      "expo-sharing",
+      ["expo-splash-screen", {
+        "image": "./assets/images/icon-android.png",
+        "imageWidth": 288,
+        "backgroundColor": "#111111"
+      }],
+      ["expo-notifications", {
+        "defaultChannel": "htcoaching",
+        "icon": "./assets/images/icon-thong-bao.png",
+        "color": "#ff5a00"
+      }],
       ["expo-image-picker", {
-        "cameraPermission": "Cho phép HT Coaching chụp ảnh để bạn ghi lại bữa ăn trong ngày.",
-        "photosPermission": "Cho phép HT Coaching dùng ảnh bạn chọn để đính kèm vào bữa ăn.",
-        "microphonePermission": false
+        "cameraPermission": "Cho phép HT Coaching chụp ảnh bữa ăn, đổi ảnh đại diện và quay video bài tập gửi HLV.",
+        "photosPermission": "Cho phép HT Coaching dùng ảnh và video bạn chọn cho bữa ăn, ảnh đại diện và bài tập.",
+        "microphonePermission": "Cho phép HT Coaching ghi âm khi bạn quay video bài tập gửi HLV."
       }]
     ],
     "extra": {

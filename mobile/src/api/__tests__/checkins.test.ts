@@ -81,7 +81,7 @@ it("thu hồi phiên quản trị trả về muộn khi người dùng đã đă
   expect(session.snapshot().phase).toBe("guest");
 });
 
-it("403 xác thực lại không tự làm mới, đổi người hoặc xoá dữ liệu thiết bị", async () => {
+it("403 xác thực lại không tự làm mới, đổi người hoặc xóa dữ liệu thiết bị", async () => {
   const { session, store, fetchImpl } = coachMember(administrator);
   await session.restore();
   fetchImpl.mockResolvedValueOnce(fail(403, "REAUTH_REQUIRED"))

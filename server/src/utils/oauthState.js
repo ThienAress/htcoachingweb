@@ -21,6 +21,7 @@ export const createOAuthState = ({
   secret,
   clientUrl,
   nonce,
+  app,
   now = Date.now(),
 }) => {
   if (!secret || !nonce) {
@@ -31,6 +32,7 @@ export const createOAuthState = ({
       clientUrl: String(clientUrl || ""),
       nonce: String(nonce),
       iat: now,
+      ...(app ? { app } : {}),
     }),
   ).toString("base64url");
   return `${data}.${signData(data, secret)}`;

@@ -12,6 +12,8 @@ const PUBLIC_PAGES = [
   { path: "/tdee-calculator", expectedTitle: "TDEE" },
   { path: "/exercises", expectedTitle: "HTCOACHING" },
   { path: "/club", expectedTitle: "HTCOACHING" },
+  { path: "/quyen-rieng-tu", expectedTitle: "Quyền riêng tư" },
+  { path: "/xoa-tai-khoan", expectedTitle: "xóa tài khoản" },
   { path: "/login", expectedTitle: "HTCOACHING" },
 ];
 

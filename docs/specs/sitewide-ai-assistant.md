@@ -67,7 +67,17 @@ các tool cá nhân; dữ liệu draft, dữ liệu riêng và instruction nằm
 
 - Always: CSRF cho POST chat; ownership ở mọi query conversation; public projection; fail closed.
 - Ask first: migration/backfill production, đổi quota thương mại hoặc lưu guest lâu hơn 24 giờ.
-- Never: raw IP trong DB/log, guest truy cập dữ liệu user, tự gọi model trước click, đưa raw DOM vào prompt.
+- Never: gửi câu hỏi cho AI khi khách chưa đồng ý, raw IP trong DB/log, guest truy cập dữ liệu user, tự gọi model trước click, đưa raw DOM vào prompt.
+
+## Đồng ý trước khi gửi dữ liệu cho AI (web)
+
+- Chưa đồng ý thì ô nhắn tin và gợi ý được thay bằng phần hỏi nêu tên DeepSeek, Google Gemini và Brave Search (khách chưa đăng nhập chỉ
+  gửi câu hỏi nên chỉ nêu hai tên đầu). Cuộc trò chuyện cũ vẫn đọc được. Câu hỏi gõ ở ô dưới trang được giữ lại và gửi ngay sau khi đồng ý.
+- Lựa chọn lưu trong `localStorage`, tách theo từng tài khoản và khách (`chatConsent.js`), không gửi lên server. Không đọc được bộ nhớ thì hỏi lại.
+- `useAiChat` chặn ở chốt cuối: mặc định `consentGiven = false` nên gửi, sửa câu và hỏi lại đều không gọi API, kể cả khi thêm nút mới.
+- Dòng "Quyền riêng tư" cuối khung chat mở hộp xem lại và rút đồng ý. Đang trả lời mà rút thì dừng câu trả lời đó.
+- Đổi dữ liệu được gửi hoặc công ty nhận: sửa `ChatDataUse.jsx`, màn xin đồng ý trên app và trang Quyền riêng tư trong cùng PR, rồi tăng số
+  phiên bản trong `chatConsent.js` để hỏi lại.
 
 ## Success Criteria
 

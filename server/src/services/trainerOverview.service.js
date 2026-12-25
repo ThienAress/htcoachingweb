@@ -85,13 +85,17 @@ export const getTrainerClientOverview = async ({
   clientId,
   dateKey,
   days,
+  includeCoachingFeedback = false,
 }) => {
   await assertTrainerWeeklyCheckinRead({ actor, clientId });
   const client = await User.findById(clientId)
     .select("_id name email avatar")
     .lean();
   const [rawToday, progress, attentionResult] = await Promise.all([
-    getTodayDashboard({ userId: clientId, dateKey, actorScope: "trainer" }),
+    getTodayDashboard({
+      userId: clientId, dateKey, actorScope: "trainer",
+      feedbackTrainerId: includeCoachingFeedback ? actor.id : undefined,
+    }),
     getTrainerClientProgress({ actor, clientId, days, endDateKey: dateKey }),
     getTrainerClientAttention({ clientId, dateKey }),
   ]);

@@ -3,7 +3,59 @@
 Sổ bài học rút bằng `/improve`: mỗi bài học ghi chỗ chặn nó (test, script, luật, skill, docs). Bài học đã có mà tái
 phát thì nâng chỗ chặn lên bậc cao hơn.
 
-Lần chạy gần nhất: 472f832 · 18/12/2026 (từ 4fa6c88: 48 commit ngày 16–18/12, 10 task ht-bridge, 5 câu hỏi của Codex)
+Lần chạy gần nhất: af957b50 · 24/12/2026 (từ 472f832: 182 commit ngày 18–24/12, 11 lần CI đỏ, 12 task ht-bridge)
+
+## Test app bấm nút khi màn còn đang tải lại
+Triệu chứng: 9 trong 11 lần CI đỏ của nhánh app và `staging` ngày 22–24/12 là do test app. Một ca trong
+`coachPlanReview.test.tsx` đỏ 5 lần, trong đó 4 lần trên `staging`.
+Gốc rễ: 36 file test tự chép một hàm bấm nút không chờ nút mở khóa. Màn mở lại hiện dữ liệu cũ ngay và khóa nút tới khi tải xong; CI chậm hơn nên test
+bấm trúng lúc khóa và không có gì xảy ra. Bốn ca còn lại đọc kết quả ngay sau thao tác thay vì chờ.
+Bằng chứng: run 51500589761, 51504585503, 51508640169, 51510495206, 51517712562; sửa từng ca ở 5096c063, 7c36b1ef, 0c7aeb3a, 3d5306ea.
+Chặn bằng: test — `mobile/tests/tap.ts` (`tap` chờ nút mở khóa, `tapLocked` cho nút cố ý khóa), 36 file dùng chung; luật — `mobile/CLAUDE.md` (Kiểm chứng).
+
+## Route app thiếu lớp bảo vệ mà web đã có
+Triệu chứng: sửa giới hạn lượt của `/api/v1` bốn lần: thiếu mã lỗi, dùng nhầm một bộ đếm cho cả đọc và ghi, sai mã khi đặt mục tiêu, tạo phân tích F1
+không có giới hạn 20 lượt mỗi giờ như web.
+Gốc rễ: route v1 viết mới chỉ kế thừa giới hạn chung. Không có bước đặt route web và route app cạnh nhau để so từng lớp.
+Bằng chứng: 0ebc314d, e49aa3ef, b0cffee7, PR #438.
+Chặn bằng: test — `v1RateLimit.contract.test.js` (mọi giới hạn trả mã), `v1Policy.contract.test.js` (giới hạn riêng của route F1); skill — `app-feature` bước 3
+(bảng lớp bảo vệ kèm bằng chứng).
+
+## Chạm hai lần liền nhau gửi hai yêu cầu
+Triệu chứng: hai lần chạm sát nhau gửi hai email thực hành; nút xác nhận đổi lịch vẫn sáng sau khi đã gửi.
+Gốc rễ: nút khóa theo `isPending`, giá trị này chỉ đổi ở lần vẽ sau. Lần chạm thứ hai tới trước đó, và mỗi lần sinh một mã yêu cầu mới nên server không gộp được.
+Bằng chứng: 19dc9bad, a3ec85e2.
+Chặn bằng: test — ca bấm hai lần trong một `act` ở `practiceCenter.test.tsx`; luật — `mobile/CLAUDE.md` (khóa bằng `useRef`).
+
+## Màu đúng ở nền sáng, chìm ở nền tối
+Triệu chứng: chữ cam trên nền nhạt không đủ tương phản, nút và ảnh chữ trên thẻ đen trùng màu thẻ ở nền tối. Sửa ở bốn commit khác nhau.
+Gốc rễ: `c.ink3` có cùng giá trị ở hai bảng màu, còn `c.panel` ở nền tối lại đúng bằng giá trị đó. Màu được chọn theo một nền rồi dùng cho cả hai.
+Bằng chứng: 0fb774ee, 24c0618c, d4b9399b, 624c7817.
+Chặn bằng: test — `mobile/tests/__tests__/darkTheme.test.tsx` (cặp màu tương phản 4,5, nút trên thẻ đen); luật — `mobile/CLAUDE.md`; skill — `app-feature` bước 5.
+
+## Khóa máy làm mất phần đang nhập
+Triệu chứng: HLV đang đặt buổi, đặt mục tiêu, giao thói quen hoặc sửa bài mà khóa máy hoặc sang app khác thì mất hết.
+Gốc rễ: màn Khách tự đóng khi app xuống nền để không lộ dữ liệu sức khỏe, còn phần đang nhập nằm trong chính màn đó.
+Bằng chứng: c3fcb130 (năm bảng nhập), 6d691fdc (chiều ngược lại: mất quyền thì phải bỏ phần đang nhập).
+Chặn bằng: test — ca khóa máy trong `coachGoals`, `coachLessons`, `coachOnline`, `coachPlans`; luật — `mobile/CLAUDE.md`.
+
+## Quy ước chủ dự án phải nhắc lại
+Triệu chứng: chủ dự án phải nhắc nhiều lần: vẽ và duyệt trước khi code giao diện, xem web trước khi hỏi, HLV không chữa bệnh, bật Auto-fix cho mọi PR.
+Gốc rễ: quy ước nằm trong bộ nhớ của Claude và trong hội thoại, phiên hoặc agent khác không thấy.
+Bằng chứng: 8a982fe7 và phiên làm việc 23–24/12/2026.
+Chặn bằng: skill — `.claude/skills/app-feature/SKILL.md`; luật — `mobile/CLAUDE.md`. Auto-fix là thói quen của Claude, giữ trong bộ nhớ.
+
+## Render thiếu bản build của gói contracts
+Triệu chứng: API production ngừng hoạt động từ đêm 18/12 đến 22/12/2026. Giám sát ghi nhận lần chạy tốt cuối
+lúc 21:04 ngày 18/12 giờ Việt Nam. Chủ dự án không check-in được. Ngày 22/12 staging vẫn trả HTTP 200 sau
+khoảng 38 giây khởi động lại vì ngủ đông, do còn chạy bản 14/12 chưa nhập gói contracts.
+Gốc rễ: PR #385 thêm import từ `@htcoaching/contracts` trỏ tới `dist/index.js`. CI kiểm tra khởi động qua Docker
+đã build gói này. Render chạy thẳng `node server.js` sau `npm ci`, bỏ qua `prestart` nên thiếu tệp đã biên dịch.
+Bằng chứng: ở `e0f581b2`, chạy `npm ci` trong `server` trên bản sao sạch với `NODE_ENV=production` rồi
+`node src/routes/v1/index.js` báo `ERR_MODULE_NOT_FOUND` cho `@htcoaching/contracts/dist/index.js`.
+Chặn bằng: CI — bước `Verify native Render build` của job `server` trong `.github/workflows/ci.yml` chạy trên
+bản sao sạch. Test — `scripts/native-server-build.test.mjs` trong `test:ops`. Vận hành theo
+[runbook Render](./operations/runbooks/render-native-runtime.md).
 
 ## PR song song và xếp chồng kẹt merge
 Triệu chứng: chủ dự án không merge được #381 và #382 vì conflict; Claude phải merge `main` vào nhánh 6 lần; #382 phải
@@ -95,6 +147,10 @@ Chặn bằng: plan mobile yêu cầu chạy `npx jest --clearCache` trước `n
 chờ riêng cho test render router nặng.
 
 ## Đã xét, chưa đủ điều kiện
+- Đổi dấu hàng loạt "huỷ" thành "hủy" làm hỏng "Khuỷu tay" (0a7af018, sửa trước khi merge): 1 lần. Khi thay chữ hàng loạt, soát lại mọi từ chứa cụm đó.
+- Bộ đếm dung lượng nhầm mã băm chứa "F1" với trang F1 (88f4ea9e): 1 lần, script đã sửa.
+- Menu dưới và icon hiện sai chỉ trên iPhone (b8d7c6c6, 43087acf): hai gốc rễ khác nhau; luật flexGrow đã có, icon có ca trong glassMenu.test.tsx.
+- Codex dừng vì heartbeat hoặc câu hỏi hết hạn (t-20261218-iwty2y, t-20261222-ficuay): đã có bài "Câu hỏi qua ht-bridge hết hạn".
 - Đồng hồ giả dùng chung làm màn khóa hiện giờ chụp thay giờ nhận xét (T2 vòng 1): 1 lần.
 - `at()` chờ 5 s hụt bước tự chuyển (T3 vòng 1): 1 lần; `prototypes/app-gd3/tests/mobile.mjs` đã nâng lên 10 s.
 - `codex_not_received` (T2): 1 lần, skill chung đã có cách xử lý.

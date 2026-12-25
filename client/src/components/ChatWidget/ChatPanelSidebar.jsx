@@ -128,7 +128,7 @@ export default function ChatPanelSidebar({
                       event.stopPropagation();
                       setDeleteConfirmId(conv._id);
                     }}
-                    className="p-1.5 rounded-md text-gray-400 opacity-0 transition-[color,background-color,opacity] hover:bg-red-50 hover:text-red-500 group-hover:opacity-100 group-focus-within:opacity-100 dark:hover:bg-red-500/10"
+                    className="p-1.5 rounded-md text-gray-400 opacity-0 transition-[color,background-color,opacity] hover:bg-red-50 hover:text-red-500 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 dark:hover:bg-red-500/10"
                     aria-label={`Xóa ${title}`}
                     title="Xóa cuộc trò chuyện"
                   >

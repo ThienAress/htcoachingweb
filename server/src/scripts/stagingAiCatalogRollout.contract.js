@@ -13,6 +13,8 @@ export const STAGING_AI_CATALOG_APPLY_CONFIRMATION =
   "CONFIRM_STAGING_AI_CATALOG_ROLLOUT";
 export const STAGING_AI_CATALOG_ROLLBACK_CONFIRMATION =
   "CONFIRM_STAGING_AI_CATALOG_ROLLBACK";
+export const STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION =
+  "CONFIRM_STAGING_AI_CATALOG_PRICE_REFRESH";
 export const STAGING_AI_CATALOG_PLAN_DIGEST_VARIABLE =
   "STAGING_AI_CATALOG_EXPECTED_PLAN_DIGEST";
 export const STAGING_AI_CATALOG_MONGO_CONNECT_OPTIONS = Object.freeze({
@@ -64,6 +66,32 @@ export const STAGING_AI_CATALOG_FOODS = Object.freeze([
 
 export const stagingAiCatalogError = (code, message = code) =>
   Object.assign(new Error(`${code}: ${message}`), { code });
+
+const APPLY_GUARDS = Object.freeze({
+  sync: Object.freeze({
+    flag: "--confirm-ai-catalog-rollout",
+    confirmationVariable: STAGING_AI_CATALOG_APPLY_CONFIRMATION,
+    errorCode: "STAGING_AI_CATALOG_APPLY_CONFIRMATION_REQUIRED",
+  }),
+  rollback: Object.freeze({
+    flag: "--confirm-ai-catalog-rollback",
+    confirmationVariable: STAGING_AI_CATALOG_ROLLBACK_CONFIRMATION,
+    errorCode: "STAGING_AI_CATALOG_ROLLBACK_CONFIRMATION_REQUIRED",
+  }),
+  refresh_prices: Object.freeze({
+    flag: "--confirm-ai-catalog-price-refresh",
+    confirmationVariable: STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION,
+    errorCode: "STAGING_AI_CATALOG_PRICE_REFRESH_CONFIRMATION_REQUIRED",
+  }),
+});
+
+const readOperation = (args) => {
+  if (args.has("--rollback") && args.has("--refresh-prices")) {
+    throw stagingAiCatalogError("STAGING_AI_CATALOG_OPERATION_CONFLICT");
+  }
+  if (args.has("--rollback")) return "rollback";
+  return args.has("--refresh-prices") ? "refresh_prices" : "sync";
+};
 
 const databaseName = (uri) => {
   try {
@@ -121,26 +149,16 @@ export const validateStagingAiCatalogAuthorization = ({
     );
   }
 
-  const operation = args.has("--rollback") ? "rollback" : "sync";
+  const operation = readOperation(args);
   const apply = args.has("--apply");
   let expectedPlanDigest = "";
   if (apply) {
-    const rollback = operation === "rollback";
-    const flag = rollback
-      ? "--confirm-ai-catalog-rollback"
-      : "--confirm-ai-catalog-rollout";
-    const confirmationVariable = rollback
-      ? STAGING_AI_CATALOG_ROLLBACK_CONFIRMATION
-      : STAGING_AI_CATALOG_APPLY_CONFIRMATION;
+    const { flag, confirmationVariable, errorCode } = APPLY_GUARDS[operation];
     if (
       !args.has(flag) ||
       String(env[confirmationVariable] || "").toLowerCase() !== "yes"
     ) {
-      throw stagingAiCatalogError(
-        rollback
-          ? "STAGING_AI_CATALOG_ROLLBACK_CONFIRMATION_REQUIRED"
-          : "STAGING_AI_CATALOG_APPLY_CONFIRMATION_REQUIRED",
-      );
+      throw stagingAiCatalogError(errorCode);
     }
     expectedPlanDigest = readExpectedDigest(argv, env);
     assertStagingOperation({ env, confirmationVariable });
@@ -179,7 +197,7 @@ export const createStagingAiCatalogPlanDigest = ({ operation, source, target }) 
   hashStagingAiCatalogPayload({
     version: STAGING_AI_CATALOG_ROLLOUT_VERSION,
     operation,
-    source: operation === "sync" ? source : null,
+    source: operation === "rollback" ? null : source,
     target: {
       exercises: sortDocuments(target?.exercises),
       foods: sortDocuments(target?.foods),

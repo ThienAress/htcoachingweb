@@ -2,35 +2,15 @@ import F1Intake from "../../models/F1Intake.js";
 import F1Media from "../../models/F1Media.js";
 import F1Assessment from "../../models/F1Assessment.js";
 import F1AiReport from "../../models/F1AiReport.js";
+import F1PhaseReview from "../../models/F1PhaseReview.js";
 import F1ResultPrediction from "../../models/F1ResultPrediction.js";
 import { F1Customer, assertCustomerAccess } from "./shared.js";
-import {
-  buildFramework,
-  determinePhaseCeiling,
-  buildPersonalizedPath,
-  buildPhaseRoadmap,
-  buildOutcomeTable,
-  buildVisualStages,
-} from "./resultPrediction.helpers.js";
-import { buildStageImageGenerationPayload } from "./resultPredictionImage.helpers.js";
+import { buildPhaseRoadmap } from "./resultPrediction.helpers.js";
 import { buildTrainerStageOne, normalizeCustomStage } from "./stageDesign.helpers.js";
 import { PLAN_MODE_LABELS, describePlanMode, planModeError } from "./planMode.helpers.js";
-import { generateStageImagesWithAI } from "../../services/aiImageGenerator.service.js";
 import { createIdempotentF1Artifact } from "../../services/f1ArtifactIntegrity.service.js";
-import {
-  createF1MediaFromReference,
-  queueF1MediaDeletion,
-} from "../../services/f1MediaLifecycle.service.js";
-import { getPrivateImageReference } from "../../services/f1MediaStorage.service.js";
-
-const MAX_AI_IMAGE_ATTEMPTS_PER_STAGE = Math.max(
-  Number(process.env.MAX_AI_IMAGE_ATTEMPTS_PER_STAGE || 3),
-  1,
-);
-const IMAGE_RESERVATION_MS = Math.max(
-  Number(process.env.F1_IMAGE_RESERVATION_MS || 5 * 60 * 1000),
-  30_000,
-);
+import { PREDICTION_ENGINE, buildPredictionPayload } from "../../services/f1Prediction.service.js";
+import { MAX_STAGE_IMAGE_ATTEMPTS, claimFirstStage, drawStageImages } from "../../services/f1StageImages.service.js";
 
 const mediaContentPath = (customerId, mediaId) =>
   mediaId
@@ -140,9 +120,15 @@ export const generateResultPrediction = async (req, res, next) => {
     // Đã có lộ trình thì chỉ tạo lại giai đoạn 1 theo đúng cách đang dùng và chưa khoá; đổi cách phải qua "Thay đổi dự đoán".
     const existing = await F1ResultPrediction.findOne({ customerId: customer._id })
       .sort({ createdAt: -1 })
-      .select("planSource")
+      .select("planSource requestId")
       .lean();
-    if (existing) {
+    if (existing && existing.requestId !== req.body.requestId) {
+      if (await F1PhaseReview.exists({ customerId: customer._id, predictionId: existing._id })) {
+        throw planModeError(
+          "Khách đã có kết quả đánh giá giai đoạn nên không tạo lại giai đoạn 1 được. Hãy tải lại trang để xem lộ trình đang dùng.",
+          "F1_PREDICTION_LOCKED",
+        );
+      }
       const state = describePlanMode({ customer, prediction: existing });
       if (state.locked) {
         throw planModeError(
@@ -158,48 +144,6 @@ export const generateResultPrediction = async (req, res, next) => {
         );
       }
     }
-    let phaseCeiling;
-    let framework;
-    let phaseRoadmap;
-    let outcomeTable;
-    let visualStages;
-    if (custom) {
-      const built = buildTrainerStageOne({ intake, assessment, aiReport, custom, trainerId: req.user.id });
-      phaseCeiling = custom.phaseKey;
-      ({ framework, phaseRoadmap, outcomeTable, visualStages } = built);
-    } else {
-      phaseCeiling = determinePhaseCeiling({
-        intake,
-        assessment,
-        aiReport,
-      });
-      const personalizedPath = buildPersonalizedPath(
-        recommendedStartPhase,
-        phaseCeiling,
-      );
-      framework = buildFramework({
-        recommendedStartPhase,
-        phaseCeiling,
-        personalizedPath,
-      });
-      phaseRoadmap = buildPhaseRoadmap({
-        personalizedPath,
-        intake,
-        assessment,
-        aiReport,
-      });
-      outcomeTable = buildOutcomeTable({
-        intake,
-        assessment,
-        personalizedPath,
-        phaseRoadmap,
-      });
-      visualStages = buildVisualStages({
-        personalizedPath,
-        intake,
-        assessment,
-      });
-    }
 
     const result = await createIdempotentF1Artifact({
       Model: F1ResultPrediction,
@@ -211,39 +155,19 @@ export const generateResultPrediction = async (req, res, next) => {
         aiReportId: aiReport._id,
       },
       sourceDocuments: [intake, assessment, aiReport],
-      engineVersion: "result-prediction-v2",
+      engineVersion: PREDICTION_ENGINE,
       requestId: req.body.requestId,
       // Bản HLV thiết kế luôn là một phiên bản mới.
       regenerate: Boolean(req.body.regenerate) || Boolean(custom),
-      payload: {
-        planSource: custom ? "trainer" : "system",
-        framework,
-        phaseRoadmap,
-        outcomeTable,
-        beforeImages: {
-          frontMediaId: frontMedia?._id || null,
-          sideMediaId: sideMedia?._id || null,
-          frontUrl: "",
-          sideUrl: "",
-        },
-        visualStages,
-        sourceSummary: {
-          primaryGoal: intake?.trainingProfileGoal?.primaryGoal || "",
-          currentWeightKg: Number(intake?.bodyMetrics?.weightKg || 0) || null,
-          targetWeightKg:
-            Number(intake?.trainingProfileGoal?.targetWeightKg || 0) || null,
-          bodyFatPercent:
-            Number(intake?.bodyMetrics?.bodyFatPercent || 0) || null,
-          restingHeartRate:
-            Number(intake?.bodyMetrics?.restingHeartRate || 0) || null,
-          overallPhysicalLevel: assessment?.overallPhysicalLevel || "",
-          readinessStatus: aiReport?.inputSummary?.readinessStatus || "",
-          startPhase: custom ? custom.phaseKey : recommendedStartPhase,
-          phaseCeiling,
-          hasBeforeFront: Boolean(frontMedia),
-          hasBeforeSide: Boolean(sideMedia),
-        },
-      },
+      payload: buildPredictionPayload({
+        intake,
+        assessment,
+        aiReport,
+        frontMedia,
+        sideMedia,
+        custom,
+        trainerId: req.user.id,
+      }),
       customerUpdate: (prediction) => ({
         lastResultPredictionId: prediction._id,
       }),
@@ -288,63 +212,17 @@ export const getLatestResultPrediction = async (req, res, next) => {
   }
 };
 
-const reserveStageGeneration = ({
-  predictionId,
-  customerId,
-  phaseKey,
-  requestId,
-}) => {
-  const now = new Date();
-  return F1ResultPrediction.findOneAndUpdate(
-    {
-      _id: predictionId,
-      customerId,
-      visualStages: {
-        $elemMatch: {
-          phaseKey,
-          "generation.attemptCount": {
-            $lt: MAX_AI_IMAGE_ATTEMPTS_PER_STAGE,
-          },
-          $or: [
-            { imageStatus: { $ne: "generating" } },
-            { "generation.reservedUntil": { $lte: now } },
-            { "generation.reservationId": requestId },
-          ],
-        },
-      },
-    },
-    {
-      $set: {
-        "visualStages.$.imageStatus": "generating",
-        "visualStages.$.generation.reservationId": requestId,
-        "visualStages.$.generation.reservedUntil": new Date(
-          now.getTime() + IMAGE_RESERVATION_MS,
-        ),
-        "visualStages.$.generation.lastRequestedAt": now,
-        "visualStages.$.generation.lastError": "",
-      },
-      $inc: { "visualStages.$.generation.attemptCount": 1 },
-    },
-    { returnDocument: "after" },
-  );
-};
-
 const getSerializedStage = (prediction, phaseKey) =>
   serializePrediction(prediction)?.visualStages?.find(
     (stage) => stage.phaseKey === phaseKey,
   );
 
 export const generateResultPredictionStageImages = async (req, res, next) => {
-  const requestId = req.body.requestId;
-  let createdFront = null;
-  let createdSide = null;
-  let reservationAcquired = false;
-  let prediction = null;
-
   try {
+    const { requestId, forceRegenerate } = req.body;
     const customer = await F1Customer.findById(req.params.id);
     assertCustomerAccess(customer, req);
-    prediction = await F1ResultPrediction.findOne({
+    const prediction = await F1ResultPrediction.findOne({
       _id: req.params.predictionId,
       customerId: customer._id,
     });
@@ -364,225 +242,39 @@ export const generateResultPredictionStageImages = async (req, res, next) => {
         message: "Không tìm thấy phase tương ứng trong result prediction",
       });
     }
-    if (
-      currentStage.imageStatus === "generated" &&
-      currentStage.generation?.reservationId === requestId
-    ) {
+    const sent = currentStage.generation?.reservationId === requestId;
+    if (currentStage.imageStatus === "generated" && (sent || !forceRegenerate)) {
       return res.json({
         success: true,
         data: getSerializedStage(prediction, phaseKey),
         idempotentReplay: true,
-      });
-    }
-    if (
-      currentStage.imageStatus === "generated" &&
-      !req.body.forceRegenerate
-    ) {
-      return res.json({
-        success: true,
-        data: getSerializedStage(prediction, phaseKey),
-        idempotentReplay: true,
-        message: "Phase này đã có ảnh AI, không cần tạo lại",
+        ...(!sent && { message: "Phase này đã có ảnh AI, không cần tạo lại" }),
       });
     }
 
-    const reserved = await reserveStageGeneration({
-      predictionId: prediction._id,
-      customerId: customer._id,
+    const claim = await claimFirstStage({
+      customer,
+      prediction,
       phaseKey,
       requestId,
+      force: forceRegenerate,
     });
-    if (!reserved) {
-      const latest = await F1ResultPrediction.findById(prediction._id);
-      const latestStage = latest?.visualStages?.find(
-        (item) => item.phaseKey === phaseKey,
-      );
-      const error = new Error(
-        Number(latestStage?.generation?.attemptCount || 0) >=
-          MAX_AI_IMAGE_ATTEMPTS_PER_STAGE
-          ? `Phase này đã đạt giới hạn ${MAX_AI_IMAGE_ATTEMPTS_PER_STAGE} lần tạo ảnh AI`
-          : "Một request khác đang tạo ảnh cho phase này",
-      );
-      error.status =
-        Number(latestStage?.generation?.attemptCount || 0) >=
-        MAX_AI_IMAGE_ATTEMPTS_PER_STAGE
-          ? 400
-          : 409;
-      error.code =
-        error.status === 409
-          ? "F1_IMAGE_GENERATION_IN_PROGRESS"
-          : "F1_IMAGE_ATTEMPTS_EXHAUSTED";
-      throw error;
-    }
-    reservationAcquired = true;
-
-    const [frontMedia, sideMedia] = await Promise.all([
-      F1Media.findOne({
-        _id: reserved.beforeImages?.frontMediaId,
-        customerId: customer._id,
-        status: "ready",
-      }),
-      F1Media.findOne({
-        _id: reserved.beforeImages?.sideMediaId,
-        customerId: customer._id,
-        status: "ready",
-      }),
-    ]);
-    if (!frontMedia || !sideMedia) {
-      const error = new Error(
-        "Thiếu ảnh before front hoặc before side ở private storage",
-      );
-      error.status = 400;
-      error.code = "F1_BEFORE_MEDIA_REQUIRED";
-      throw error;
-    }
-    const [frontReference, sideReference] = await Promise.all([
-      getPrivateImageReference(frontMedia),
-      getPrivateImageReference(sideMedia),
-    ]);
-    const promptPrediction = reserved.toObject();
-    promptPrediction.beforeImages.frontUrl = frontReference;
-    promptPrediction.beforeImages.sideUrl = sideReference;
-    const generationPayload = buildStageImageGenerationPayload({
-      customer,
-      prediction: promptPrediction,
-      phaseKey,
-      forceRegenerate: req.body.forceRegenerate,
+    const updated = await drawStageImages({
+      claim,
+      actor: req.user,
+      context: getRequestContext(req),
     });
-    const aiResult = await generateStageImagesWithAI({
-      beforeImages: generationPayload.beforeImages,
-      prompts: generationPayload.prompts,
-      context: generationPayload.context,
-      phaseKey,
-    });
-    const mediaBase = {
-      customerId: customer._id,
-      intakeId: reserved.intakeId,
-      predictionId: reserved._id,
-      phaseKey,
-      actorId: req.user.id,
-      actorRole: req.user.role,
-      requestContext: getRequestContext(req),
-    };
-    createdFront = (
-      await createF1MediaFromReference({
-        ...mediaBase,
-        type: "prediction_front",
-        reference: aiResult.frontUrl,
-      })
-    ).media;
-    createdSide = (
-      await createF1MediaFromReference({
-        ...mediaBase,
-        type: "prediction_side",
-        reference: aiResult.sideUrl,
-      })
-    ).media;
-
-    const oldStage = prediction.visualStages.find(
-      (item) => item.phaseKey === phaseKey,
-    );
-    const updated = await F1ResultPrediction.findOneAndUpdate(
-      {
-        _id: prediction._id,
-        customerId: customer._id,
-        visualStages: {
-          $elemMatch: {
-            phaseKey,
-            "generation.reservationId": requestId,
-            imageStatus: "generating",
-          },
-        },
-      },
-      {
-        $set: {
-          "visualStages.$.imageStatus": "generated",
-          "visualStages.$.images.frontMediaId": createdFront._id,
-          "visualStages.$.images.sideMediaId": createdSide._id,
-          "visualStages.$.images.frontUrl": "",
-          "visualStages.$.images.sideUrl": "",
-          "visualStages.$.generation.generatedAt": new Date(),
-          "visualStages.$.generation.provider": aiResult.provider || "",
-          "visualStages.$.generation.model": aiResult.model || "",
-          "visualStages.$.generation.lastError": "",
-          "visualStages.$.generation.reservedUntil": null,
-        },
-      },
-      { returnDocument: "after" },
-    );
-    if (!updated) {
-      const error = new Error("Image generation reservation is no longer valid");
-      error.status = 409;
-      error.code = "F1_IMAGE_RESERVATION_LOST";
-      throw error;
-    }
-
-    const oldIds = [
-      oldStage?.images?.frontMediaId,
-      oldStage?.images?.sideMediaId,
-    ].filter(Boolean);
-    if (oldIds.length > 0) {
-      const oldMedia = await F1Media.find({ _id: { $in: oldIds } });
-      await Promise.all(
-        oldMedia.map((media) =>
-          queueF1MediaDeletion({
-            media,
-            actorId: req.user.id,
-            actorRole: req.user.role,
-            requestContext: getRequestContext(req),
-          }),
-        ),
-      );
-    }
 
     return res.json({
       success: true,
       data: {
         predictionId: updated._id,
         ...getSerializedStage(updated, phaseKey),
-        maxAttempts: MAX_AI_IMAGE_ATTEMPTS_PER_STAGE,
+        maxAttempts: MAX_STAGE_IMAGE_ATTEMPTS,
       },
       message: "Đã tạo ảnh AI cho phase thành công",
     });
   } catch (error) {
-    // Lỗi do nhà cung cấp ảnh (quá tải, hết hạn mức, từ chối) không tính vào số lượt.
-    const providerFault = String(error.code || "").startsWith("AI_IMAGE_PROVIDER");
-    if (reservationAcquired && prediction) {
-      await F1ResultPrediction.updateOne(
-        {
-          _id: prediction._id,
-          visualStages: {
-            $elemMatch: {
-              phaseKey: req.params.phaseKey,
-              "generation.reservationId": requestId,
-            },
-          },
-        },
-        {
-          ...(providerFault
-            ? { $inc: { "visualStages.$.generation.attemptCount": -1 } }
-            : {}),
-          $set: {
-            "visualStages.$.imageStatus": "failed",
-            "visualStages.$.generation.lastError": String(
-              error.code || "F1_IMAGE_GENERATION_FAILED",
-            ).slice(0, 100),
-            "visualStages.$.generation.reservedUntil": null,
-          },
-        },
-      ).catch(() => undefined);
-    }
-    const unattached = [createdFront, createdSide].filter(Boolean);
-    await Promise.all(
-      unattached.map((media) =>
-        queueF1MediaDeletion({
-          media,
-          actorId: req.user?.id,
-          actorRole: req.user?.role,
-          requestContext: getRequestContext(req),
-        }).catch(() => undefined),
-      ),
-    );
     return next(error);
   }
 };

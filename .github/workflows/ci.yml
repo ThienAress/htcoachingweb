@@ -98,7 +98,7 @@ jobs:
 
   server:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -109,6 +109,17 @@ jobs:
           cache-dependency-path: |
             packages/contracts/package-lock.json
             server/package-lock.json
+      - name: Verify native Render build
+        env:
+          NODE_ENV: production
+          AI_PROVIDER: mock
+        run: |
+          mkdir "$RUNNER_TEMP/render"
+          git archive HEAD server packages/contracts | tar -x -C "$RUNNER_TEMP/render"
+          cd "$RUNNER_TEMP/render/server"
+          npm ci
+          npm run build:render
+          node src/routes/v1/index.js
       - run: npm ci
         working-directory: packages/contracts
       - run: npm ci

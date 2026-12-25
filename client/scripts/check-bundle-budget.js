@@ -37,6 +37,10 @@ if (!existsSync(MANIFEST_PATH)) {
   throw new Error("Bundle manifest is missing. Run vite build first.");
 }
 
+// Khoá của chunk dùng chung là "_<tên>-<mã băm>.js". Bỏ mã băm, vì băm ngẫu nhiên có thể chứa "F1"
+// và kéo một chunk không liên quan vào nhóm.
+const sourceName = (source) => source.replace(/^_(.+)-[\w-]{8}(\.\w+)$/, "$1$2");
+
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
 const chunks = new Map();
 
@@ -97,7 +101,7 @@ console.table(rows.sort((a, b) => Number(b.rawKb) - Number(a.rawKb)).slice(0, 15
 
 const familyRows = routeFamilies.map((family) => {
   const matchingChunks = [...chunks.values()].filter((chunk) =>
-    family.sourcePattern.test(chunk.sources.join(" ")),
+    family.sourcePattern.test(chunk.sources.map(sourceName).join(" ")),
   );
   const raw = matchingChunks.reduce((total, chunk) => total + chunk.raw, 0);
   const gzip = matchingChunks.reduce((total, chunk) => total + chunk.gzip, 0);

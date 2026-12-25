@@ -201,6 +201,8 @@ export const runBrowserAcceptance = async ({
     await page.goto(clientUrl, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Mở HT Assistant" }).click();
     await page.getByRole("dialog", { name: "HT Assistant" }).waitFor();
+    // Trình duyệt mới luôn bị hỏi đồng ý trước khi có ô nhắn tin.
+    await page.getByRole("button", { name: "Đồng ý xử lý dữ liệu và trò chuyện" }).click();
     const assistantBodies = page.locator(".markdown-body");
 
     await send(page, fixture.question);

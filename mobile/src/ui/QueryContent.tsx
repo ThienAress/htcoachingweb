@@ -1,25 +1,23 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { userMessage } from "../api/client";
-import { color, radius, space, type } from "../theme";
-import { Action, Loading, Notice } from "./controls";
+import { StyleSheet, View } from "react-native";
+import { color, space, type } from "../theme";
+import { Action, Loading } from "./controls";
+import { LoadFailure } from "./LoadFailure";
+import { Text } from "./Text";
 
 type ResultProps<T> = {
   query: UseQueryResult<T>;
   loading: string;
+  /** Phần còn lại của màn vẫn dùng được khi phần này chưa tải xong. */
+  part?: boolean;
   children: (value: T) => ReactNode;
 };
 
-export function QueryContent<T>({ query, loading, children }: ResultProps<T>) {
+export function QueryContent<T>({ query, loading, part, children }: ResultProps<T>) {
   if (query.isPending) return <Loading label={loading} />;
   if (query.isError) {
-    return (
-      <>
-        <Notice>{userMessage(query.error)}</Notice>
-        <Action label="Thử lại" busy={query.isFetching} onPress={() => { void query.refetch(); }} />
-      </>
-    );
+    return <LoadFailure error={query.error} loading={loading} part={part} busy={query.isFetching} retry={() => { void query.refetch(); }} />;
   }
   return children(query.data);
 }
@@ -49,8 +47,7 @@ export const layout = StyleSheet.create({
     flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, justifyContent: "space-between",
   },
   card: {
-    gap: space.sm, padding: space.lg, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
+    gap: space.sm, padding: space.lg, borderRadius: 20, backgroundColor: color.surface,
   },
   stack: { gap: space.md },
   accent: { ...type.label, color: color.primary },

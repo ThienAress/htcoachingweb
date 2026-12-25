@@ -1,0 +1,113 @@
+{
+  "privacy": {
+    "seo_title": "Privacy policy for the HT Coaching app and website",
+    "seo_description": "What HT Coaching collects when you train, log meals and use the assistant, who receives it, how long it is kept, and how to view, correct or delete it.",
+    "title": "Privacy policy",
+    "updated": "Updated on 24 December 2026",
+    "intro": "HT Coaching needs some information so your coach can guide you and so the app can work. This page explains what is collected, what it is used for and how to delete it. It applies to the HT Coaching app and the website htcoachingweb.io.vn.",
+    "toc": "On this page",
+    "summary": [
+      "HT Coaching does not sell your data.",
+      "Your coach can see the training, meal and health data you share.",
+      "You can delete your account yourself, inside the app."
+    ],
+    "collect": {
+      "title": "What is collected",
+      "rows": [
+        ["Account", "Name, email and profile photo from Google or Apple. Phone number and address if you add them."],
+        ["Training", "Training package, sessions, schedule, workout plans, results for each exercise and videos you send to your coach."],
+        ["Meals", "What you ate, meal photos, saved meal plans and nutrition targets."],
+        ["Health", "Weight, measurements, sleep, stress level, sore areas, progress photos and your fitness assessment answers."],
+        ["HT Assistant", "Your questions, the answers and anything you allow the assistant to remember."],
+        ["Payments", "Website only: the package you bought, the amount and the bank transfer reference."],
+        ["Devices", "Device type, sign-in times and the code used to send notifications. Your IP address is recorded when you sign a contract or when an important action is taken."]
+      ]
+    },
+    "use": {
+      "title": "What it is used for",
+      "items": [
+        "So your coach can follow your progress and guide you.",
+        "To send schedule reminders and the notifications you turned on.",
+        "To calculate nutrition, suggest exercises and answer your questions.",
+        "To keep your account safe and fix problems."
+      ],
+      "note": "Health data is never used for advertising."
+    },
+    "share": {
+      "title": "Who receives it",
+      "intro": "Your coach and HT Coaching administrators can see the data needed for your training. The companies below only receive the part they need for the service to work. Some of them run servers outside Vietnam.",
+      "rows": [
+        ["Google, Apple", "Confirm your sign-in."],
+        ["DeepSeek, Google Gemini", "Answer your questions. Google Gemini also analyses food photos. Nothing is sent until you agree."],
+        ["Brave Search", "Looks things up when you turn on smart search. Your question is filtered first."],
+        ["Google Gemini, OpenAI", "Create an illustration of your goal from assessment photos, when you have allowed it."],
+        ["Cloudinary", "Stores photos and videos."],
+        ["MongoDB, Render, Netlify", "Store data and run the servers."],
+        ["Resend, Expo", "Send emails and phone notifications."],
+        ["SePay", "Matches bank transfers when you pay on the website."],
+        ["Google Analytics", "Counts page views on the website. The app does not use it."]
+      ]
+    },
+    "keep": {
+      "title": "How long it is kept",
+      "rows": [
+        ["Assistant conversations", "30 days after your last message, or 24 hours if you are not signed in."],
+        ["What the assistant remembers", "Up to 180 days. You can delete it at any time."],
+        ["Scanned food photos", "Not saved to your profile after the analysis."],
+        ["Training, meals, health", "Until you delete your account."],
+        ["Orders, contracts, transactions", "Kept after account deletion for as long as accounting law requires."]
+      ]
+    },
+    "rights": {
+      "title": "Your rights",
+      "items": [
+        "View and correct your details under Account, Personal information.",
+        "Turn off each type of notification.",
+        "Withdraw your consent to AI, download or delete what the assistant remembers, and delete any conversation."
+      ],
+      "delete": "Delete your whole account, see <guide>how to delete your account</guide>.",
+      "note": "If you are under 16, a parent or guardian must agree before you use HT Coaching."
+    },
+    "contact": {
+      "title": "Contact",
+      "text": "If you have a question about your data, write to <email>{{email}}</email>, or use Zalo or phone <phone>{{phone}}</phone>."
+    }
+  },
+  "deletion": {
+    "seo_title": "How to delete your HT Coaching account",
+    "seo_description": "Delete your HT Coaching account in the app or right here on the website, without installing the app. See each step, what is deleted and what is kept.",
+    "title": "Delete your HT Coaching account",
+    "intro": "You can delete your account in the HT Coaching app or right here on the website. A deleted account cannot be restored.",
+    "app": {
+      "title": "Delete in the app",
+      "steps": [
+        "Open the HT Coaching app and go to <b>Tài khoản</b> (Account).",
+        "Tap <b>Xóa tài khoản</b> (Delete account) and review what you will lose.",
+        "Tap <b>Xóa vĩnh viễn</b> (Delete permanently)."
+      ]
+    },
+    "web": {
+      "title": "Delete on the website",
+      "text": "You do not need the app. Sign in, open the Delete account tab and confirm.",
+      "login": "Sign in to delete your account",
+      "open": "Open account deletion"
+    },
+    "help": {
+      "title": "You cannot sign in, or you are a coach",
+      "text": "Send a request from your sign-in email to <email>{{email}}</email>, or use Zalo or phone <phone>{{phone}}</phone>. A coach's clients must be moved to another coach before the account is deleted."
+    },
+    "deleted": {
+      "title": "What is deleted",
+      "items": [
+        "Your profile and sign-ins on every device.",
+        "Schedule, workout plans, meals, journal, measurements and photos.",
+        "Conversations, what the assistant remembers and notifications."
+      ],
+      "note": "Remaining sessions, wallet balance and active packages are lost too."
+    },
+    "kept": {
+      "title": "What is kept",
+      "text": "Orders, contracts, money transactions and system logs are kept for reconciliation, for as long as the law requires. See the <guide>Privacy policy</guide>."
+    }
+  }
+}

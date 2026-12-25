@@ -21,11 +21,15 @@ Tên ở cột DTO là schema cho toàn bộ phản hồi thành công trong
 | GET | `/today/:dateKey` | Bearer | `todayDashboardReadLimiter` | `getTodayDashboard` | `todayResponse` |
 | GET | `/today/prompt-eligibility` | Bearer | `todayDashboardReadLimiter` | `getTodayProgressPromptEligibility` | `promptEligibilityResponse` |
 | GET | `/me/training` | Bearer | `apiLimiter` | `getCustomerTraining` dùng chung với `GET /api/check-ins/me` | `trainingResponse` |
+| GET | `/me/packages` | Bearer | `v1IpLimiter`, `v1ReadLimiter` | `getMyPackages` đọc `Order`, `FitnessSubscription`, `TrainerSubscription` của chính tài khoản | `packagesResponse` |
 | GET | `/notifications` | Bearer | — | `listInAppNotifications` | `notificationsResponse` |
 | POST | `/notifications/:notificationId/read` | Bearer | `notificationMutationLimiter` | `markNotificationRead` | `notificationReadResponse` |
 | POST | `/notifications/read-all` | Bearer | `notificationMutationLimiter` | `markAllNotificationsRead` | `notificationsReadAllResponse` |
 | GET | `/notifications/preferences` | Bearer | — | `getNotificationPreference` | `notificationPreferencesResponse` |
 | PUT | `/notifications/preferences` | Bearer | `notificationMutationLimiter` | `updateNotificationPreference` | `notificationPreferencesResponse` |
+| GET | `/me/profile` | Bearer | `v1IpLimiter`, `v1ReadLimiter` | `readContact` | `contactResponse` |
+| PATCH | `/me/profile` | Bearer | `v1IpLimiter`, `v1WriteLimiter` | `changeContact` chỉ ghi tên, số điện thoại, địa chỉ có trong yêu cầu | `contactResponse` |
+| PUT | `/me/avatar` | Bearer | `v1IpLimiter`, `v1WriteLimiter`, `avatarUploadLimiter` (10 lượt mỗi giờ) | `replaceAvatar` | `avatarResponse` |
 | GET | `/me/deletion-preview` | Cookie hoặc Bearer | `deletionPreviewLimiter` (20 lượt mỗi 15 phút) | `previewAccountDeletion`, `getActiveFitnessPlusSubscription` | `deletionPreviewResponse` |
 | DELETE | `/me` | Cookie hoặc Bearer | `selfDeletionLimiter` (5 lượt mỗi giờ) | `deleteOwnAccount`, `deleteAccountData`, `revokeAppleToken` | `deleteAccountResponse` |
 
@@ -61,11 +65,35 @@ Dữ liệu phản hồi được chiếu theo danh sách trường công khai r
   Màn cài đặt cũng cho biết quyền thông báo trên thiết bị và cho phép khách bật thông báo đẩy.
   Hôm nay và thông báo cùng qua cổng `requireTodayPlatform` của web.
 
+## Mục Tài khoản và ảnh đại diện
+
+Tài khoản chỉ chứa phần cài đặt: ảnh đại diện, thông báo, thiết bị đăng nhập, liên kết Apple, đổi khu vực,
+đăng xuất và xoá tài khoản. Ngoài ra có một dòng **Gói của tôi**, cùng nguồn với tab Đơn hàng trên web: gói đang chờ, đang dùng và
+đã kết thúc. Khách thấy gói tập và HT Fitness+, khu HLV chỉ thấy gói HLV. Server không trả giá, mã giao dịch hay thông tin liên hệ, app
+không có cách mua hoặc gia hạn (ADR 0004). Gói quá hạn mà lịch dọn chưa chạy vẫn báo hết hạn. Số ngày còn lại tính theo ngày Việt Nam. Số buổi còn lại của gói nằm ở **Tập luyện**. HLV xem số check-in ở **Check-in**.
+Lối vào thư viện bài tập và công thức của HLV vẫn ở đây vì chế độ HLV chưa có tab khác cho hai mục này.
+
+Chạm ảnh đại diện để chọn từ thư viện hoặc chụp mới. Mọi vai trò đổi được ảnh của chính mình.
+App cho cắt ảnh vuông, mã hoá lại rồi gửi `multipart/form-data` với một tệp `photo` tối đa 5 MB.
+Máy chủ kiểm nội dung thật của tệp, mã hoá lại để bỏ EXIF, lưu cùng thư mục và cách cắt với web.
+Đổi xong, máy chủ dọn ảnh cũ nếu ảnh đó do người dùng tải lên. Ảnh lấy từ Google giữ nguyên.
+Tệp sai hoặc quá lớn trả 400 `INVALID_AVATAR`. Chưa có ảnh hoặc không tải được thì app hiện chữ cái đầu của tên.
+
 ## Tự xoá trong Tài khoản
 
 Chỉ vai trò `user` được xem trước và tự xoá. Với `trainer` hoặc `admin`, server trả
 403 `ACCOUNT_DELETION_NOT_SELF_SERVICE` kèm hướng dẫn liên hệ quản trị viên.
 Luồng quản trị `DELETE /api/users/:id` tiếp tục gọi dịch vụ xoá theo quyền quản trị.
+Trong app, HLV có dòng **Xóa tài khoản** mở màn hướng dẫn: vì sao cần HT Coaching xóa giúp, điều gì xảy ra, nút soạn sẵn email và nút gọi điện.
+App không gửi gì lên server ở màn này. Quản trị viên không có dòng đó. Apple mục 5.1.1(v) đòi app cho tạo tài khoản phải cho bắt đầu xóa ngay trong app;
+cách gửi email có thể chưa đủ, cần chủ dự án quyết trước khi nộp App Store.
+
+## Trang công khai cho cửa hàng ứng dụng
+
+Web có hai trang song ngữ, không cần đăng nhập: `/quyen-rieng-tu/` và `/xoa-tai-khoan/` (`client/src/pages/legal/`, chữ trong `locales/*/legal.json`,
+email và số điện thoại trong `client/src/config/contact.js` và `mobile/src/links.ts`). App mở trang Quyền riêng tư từ màn đăng nhập, Tài khoản và phần xin đồng ý
+của HT Assistant; bản nối API thử thì mở web thử. Đổi nhà cung cấp AI, tra cứu, lưu trữ, thanh toán hay thời hạn giữ dữ liệu thì sửa trang này và câu xin đồng ý trên app lẫn web trong cùng PR,
+rồi đổi ngày cập nhật. Nút xóa trên web đưa khách qua đăng nhập và về thẳng `/account?tab=deletion`.
 
 1. Khi khách chọn **Xoá tài khoản**, web và ứng dụng tải bản xem trước riêng của tài khoản.
    Cả hai hiển thị số dư ví, tên và số buổi còn lại của từng đơn đã duyệt, tên và ngày hết hạn

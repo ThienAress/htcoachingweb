@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAnchoredPanel, useDisclosure } from "../../hooks/useDisclosure";
 import { useMutation } from "@tanstack/react-query";
 import { X, Plus, Trash2, GripVertical } from "lucide-react";
 import { toast } from "react-toastify";
@@ -18,24 +19,46 @@ const DEFAULT_SECTIONS = [
 const inputClass = "w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-primary/50 transition-colors";
 
 const SectionBlock = ({ section, onUpdate, onRemove }) => {
+  const icons = useDisclosure();
+  const position = useAnchoredPanel(icons.open, icons.triggerProps.ref);
   const updateField = (field, val) => onUpdate({ ...section, [field]: val });
   return (
     <div className="flex items-center gap-2 p-2 bg-gray-800/50 rounded-lg border border-gray-700/50 hover:border-gray-600 transition-colors">
       <GripVertical className="w-4 h-4 text-gray-500" />
       
-      {/* Icon Selector Button */}
-      <div className="relative group">
-        <button type="button" className="text-xl px-2 py-1 bg-gray-800 rounded hover:bg-gray-700 border border-gray-600 transition-colors">
+      <div className="relative" {...icons.rootProps}>
+        <button
+          type="button"
+          {...icons.triggerProps}
+          aria-label={`Chọn biểu tượng ${section.name}`}
+          className="text-xl px-2 py-1 bg-gray-800 rounded hover:bg-gray-700 border border-gray-600 transition-colors"
+        >
           {section.icon || "📋"}
         </button>
-        {/* Simple dropdown for icon on hover */}
-        <div className="absolute top-full left-0 mt-1 hidden group-hover:flex bg-gray-800 border border-gray-700 p-1 rounded shadow-xl z-10 gap-1 w-[180px] flex-wrap">
-          {["🔥", "🏋️", "🍑", "🧘", "💪", "⚡", "🎯", "📋"].map(ic => (
-            <button key={ic} type="button" onClick={() => updateField("icon", ic)} className="text-lg p-1 hover:bg-gray-700 rounded transition-colors grayscale hover:grayscale-0">
-              {ic}
-            </button>
-          ))}
-        </div>
+        {icons.open && (
+          <div
+            {...icons.panelProps}
+            {...position}
+            className="fixed inset-auto z-10 m-0 w-[180px] overflow-y-auto rounded border border-gray-700 bg-gray-800 p-1 shadow-xl"
+          >
+            <div className="flex flex-wrap gap-1">
+              {["🔥", "🏋️", "🍑", "🧘", "💪", "⚡", "🎯", "📋"].map((icon) => (
+                <button
+                  key={icon}
+                  type="button"
+                  onClick={() => {
+                    updateField("icon", icon);
+                    icons.close();
+                    icons.triggerProps.ref.current?.focus();
+                  }}
+                  className="rounded p-1 text-lg grayscale transition-colors hover:bg-gray-700 hover:grayscale-0 focus-visible:grayscale-0"
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <input
@@ -43,7 +66,7 @@ const SectionBlock = ({ section, onUpdate, onRemove }) => {
         value={section.name}
         onChange={(e) => updateField("name", e.target.value)}
         placeholder="Tên Section (vd: WARM UP)"
-        className="flex-1 bg-transparent text-white font-semibold text-sm focus:outline-none focus:border-b border-primary px-1"
+        className="min-w-0 flex-1 bg-transparent text-white font-semibold text-sm focus:outline-none focus:border-b border-primary px-1"
       />
       <button aria-label="Xóa bài tập" type="button" onClick={onRemove} className="p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors ml-auto">
         <Trash2 className="w-4 h-4" />

@@ -149,6 +149,22 @@ describe("staging AI catalog runtime seam", () => {
     expect(runtime.disconnect).toHaveBeenCalledOnce();
   });
 
+  it("refreshes prices from the repository manifest without reading the source API", async () => {
+    const runtime = dependencies();
+    const result = await runStagingAiCatalogRollout({
+      argv: ["--target=staging", "--refresh-prices"],
+      env: env(),
+      dependencies: runtime,
+    });
+    expect(result).toMatchObject({
+      mode: "preflight",
+      operation: "refresh_prices",
+      source: { exercises: 0, foods: 0, prices: 3 },
+    });
+    expect(runtime.loadSource).not.toHaveBeenCalled();
+    expect(runtime.applyPlan).not.toHaveBeenCalled();
+  });
+
   it("applies and post-verifies only when the reviewed digest still matches", async () => {
     const digest = "a".repeat(64);
     const runtime = dependencies();

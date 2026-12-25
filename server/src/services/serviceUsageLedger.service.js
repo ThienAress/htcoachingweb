@@ -83,6 +83,7 @@ export async function consumeServiceUsage({
   policy,
   actor: rawActor,
   operationKey = randomUUID(),
+  operationScope,
   cost = 1,
   now = new Date(),
   model = ServiceUsageBucket,
@@ -107,9 +108,8 @@ export async function consumeServiceUsage({
   const bucketId = digest(
     `v2|${serviceKey}|${policyGroup}|${actor.actorKind}|${actor.actorKey}`,
   );
-  const operationHash = digest(
-    String(operationKey || randomUUID()).slice(0, 200),
-  );
+  const key = String(operationKey || randomUUID()).slice(0, 200);
+  const operationHash = digest(operationScope ? `${operationScope}:${key}` : key);
   const bucket = await updateServiceUsageBucket({
     model,
     bucketId,
@@ -121,6 +121,7 @@ export async function consumeServiceUsage({
       policyGroup,
       windows,
       operationHash,
+      legacyOperationHash: operationScope ? digest(key) : undefined,
       cost,
       now,
     }),

@@ -4,13 +4,13 @@
     "agentGovernance": "working_tree_candidates",
     "productSurfaces": "git_index"
   },
-  "skills": 16,
+  "skills": 17,
   "evalCorpora": 9,
   "evalScenarios": 49,
   "testFiles": {
-    "client": 208,
-    "server": 435,
-    "e2e": 35
+    "client": 215,
+    "server": 488,
+    "e2e": 37
   },
   "serverModules": {
     "models": 89,

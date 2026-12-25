@@ -1,60 +1,31 @@
 import type { JournalDay } from "@htcoaching/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Text, View } from "react-native";
+import Droplets from "lucide-react-native/icons/droplets";
+import Footprints from "lucide-react-native/icons/footprints";
+import Moon from "lucide-react-native/icons/moon";
+import { useState, type ReactNode } from "react";
+import { View } from "react-native";
 import { useMember } from "../auth/AuthGate";
-import { Choice, Field } from "../meals/fields";
 import { type } from "../theme";
 import { Action, Notice } from "../ui/controls";
+import { Input } from "../ui/Inputs";
 import { layout } from "../ui/QueryContent";
-import { Meter, TrackingResult } from "../ui/Tracking";
-import { invalidNumber, numberValue } from "./numbers";
-import { ConfirmMissing, NumberField, SaveFailure } from "./ReportFields";
+import { Text } from "../ui/Text";
+import { TrackingResult } from "../ui/Tracking";
+import { AmountRow } from "./AmountRow";
+import { invalidNumber } from "./numbers";
+import { RatingScale } from "./RatingScale";
+import { ConfirmMissing, SaveFailure } from "./ReportFields";
+import { StatusBanner } from "./StatusBanner";
 import { useDayWrite } from "./useDayWrite";
 import { goals, optionIndex, optionValue, ratings, wellnessPatch, wellnessValues, type Values } from "./wellness";
 
-const display = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
-
-function Targets({ dateKey, values }: { dateKey: string; values: Values }) {
-  const { session, profile } = useMember();
-  const query = useQuery({
-    queryKey: ["journal", profile.id, dateKey, "target"],
-    queryFn: () => session.journal.target(dateKey),
-  });
-  return (
-    <View style={layout.card}>
-      <Text style={type.heading} accessibilityRole="header">Mục tiêu sức khỏe</Text>
-      <TrackingResult query={query} loading="Đang tải mục tiêu…">
-        {target => !target ? <Text style={type.small}>HLV chưa đặt mục tiêu cho ngày này.</Text> : (
-          <>
-            {goals.map(({ key, title, unit }) => {
-              const raw = numberValue(values[key]);
-              const value = raw !== null && Number.isFinite(raw) ? raw : null;
-              const goal = target.targets[key];
-              const percent = value === null || !goal ? null : Math.min(100, Math.round(value / goal * 100));
-              const scale = key === "waterMl" ? 1000 : 1;
-              const actual = value === null ? "Chưa ghi" : display.format(value / scale);
-              return (
-                <View key={key}>
-                  <View style={layout.row}>
-                    <Text style={type.label}>{title}</Text>
-                    <Text style={type.small}>{actual} / {display.format(goal / scale)} {unit}</Text>
-                  </View>
-                  <Meter label={"Mục tiêu " + title.toLowerCase()} percent={percent} />
-                </View>
-              );
-            })}
-            {!!target.note && <Text style={type.body}>{target.note}</Text>}
-          </>
-        )}
-      </TrackingResult>
-    </View>
-  );
-}
+const icons = { sleepHours: Moon, waterMl: Droplets, steps: Footprints };
 
 type Draft = { values: Values; base: JournalDay };
 
-export function WellnessForm({ day, reload }: { day: JournalDay; reload: () => void }) {
+export function WellnessForm({ day, reload, children }: { day: JournalDay; reload: () => void; children: ReactNode }) {
+  const { session, profile } = useMember();
   const [draft, setDraft] = useState<Draft>();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -65,7 +36,14 @@ export function WellnessForm({ day, reload }: { day: JournalDay; reload: () => v
   };
   const write = useDayWrite(day.dateKey, reset);
   const self = day.accessMode === "self_managed";
-  const locked = self ? day.revision > 0 : day.status === "submitted";
+  const target = useQuery({
+    queryKey: ["journal", profile.id, day.dateKey, "target"],
+    queryFn: () => session.journal.target(day.dateKey), enabled: !self,
+  });
+  // Phiên bản của cả ngày cũng tăng khi chỉ ghi bữa ăn hoặc đánh dấu thói quen.
+  const locked = self
+    ? Object.values(day.wellness).some(value => value !== null && value !== "")
+    : day.status === "submitted";
   const used = !self && locked && day.correctionCount > 0;
   const disabled = !day.canEdit || write.active || used || (locked && !editing);
   const initial = wellnessValues(day);
@@ -96,70 +74,70 @@ export function WellnessForm({ day, reload }: { day: JournalDay; reload: () => v
     cancel();
     reload();
   }
-  const submitLabel = self ? "Lưu sức khỏe" : locked ? "Gửi cập nhật" : "Gửi nhật ký ngày";
+  const submitLabel = self ? "Lưu nhật ký" : locked ? "Gửi cập nhật" : "Gửi nhật ký ngày";
+  const hint = used ? "Bạn đã dùng lượt cập nhật duy nhất cho ngày này."
+    : !self && day.canEdit ? "Bạn còn một lượt cập nhật chung cho sức khỏe và thói quen." : undefined;
 
   return (
     <>
-      {!self && <Targets dateKey={day.dateKey} values={values} />}
-      <View style={layout.card}>
-        <View style={layout.row}>
-          <Text style={type.heading} accessibilityRole="header">Sức khỏe trong ngày</Text>
-          {locked && <Text style={layout.accent}>{self ? "Đã lưu" : "Đã gửi HLV"}</Text>}
+      {locked && (!self || !changed) && <StatusBanner title={self ? "Đã lưu" : "Đã gửi HLV"} hint={hint} />}
+      {!day.canEdit && <Text style={type.small}>Ngày này hiện chỉ cho phép xem nhật ký.</Text>}
+      <View style={{ marginVertical: -16 }}>
+        {goals.map((spec, index) => {
+          const goal = target.data?.targets[spec.key];
+          return (
+            <AmountRow key={spec.key} spec={spec} icon={icons[spec.key]} value={values[spec.key]} disabled={disabled}
+              divider={index > 0} goal={goal && goal / spec.scale} change={value => change({ [spec.key]: value })} />
+          );
+        })}
+      </View>
+      {!self && !target.isPending && (
+        <TrackingResult part query={target} loading="Đang tải mục tiêu…">
+          {goal => goal?.note || !goal
+            ? <Text style={type.small}>{goal ? "HLV dặn: " + goal.note : "HLV chưa đặt mục tiêu cho ngày này."}</Text> : null}
+        </TrackingResult>
+      )}
+      {ratings.map(({ key, label, choices }) => {
+        const selected = optionIndex(values[key]);
+        return (
+          <RatingScale key={key} label={label} choices={choices} value={selected} disabled={disabled}
+            onChange={index => change({ [key]: index === selected ? null : optionValue(key, index) })} />
+        );
+      })}
+      {pain > 0 && <Input label="Vị trí đau" value={values.painArea} editable={!disabled} maxLength={120}
+        placeholder="Ví dụ: vai trái" onChangeText={painArea => change({ painArea })} />}
+      {pain === 2 && (
+        <Notice tone="warning">Mức đau cao. Hãy dừng bài gây đau và gặp bác sĩ. Thông báo này không phải chẩn đoán.</Notice>
+      )}
+      {children}
+      {!self && (
+        <View style={{ gap: 8 }}>
+          <Text style={type.heading}>Ghi chú cho HLV</Text>
+          <Input label="Ghi chú cho HLV" hideLabel value={values.sharedNote} editable={!disabled} multiline
+            placeholder="Ví dụ: đau vai trái khi đẩy ngực" maxLength={2000}
+            onChangeText={sharedNote => change({ sharedNote })} />
         </View>
-        {!day.canEdit && <Text style={type.small}>Ngày này hiện chỉ cho phép xem nhật ký.</Text>}
-        {used && <Text style={type.small}>Bạn đã dùng lượt cập nhật duy nhất cho ngày này.</Text>}
-        {!used && !self && locked && day.canEdit && (
-          <Text style={type.small}>Bạn còn một lượt cập nhật chung cho sức khỏe và thói quen.</Text>
-        )}
-        {goals.map(spec => (
-          <NumberField key={spec.key} spec={spec} value={values[spec.key]} disabled={disabled}
-            change={value => change({ [spec.key]: value })} />
-        ))}
-        <Text style={type.small}>Chọn mô tả gần nhất với cảm nhận của bạn. Chạm lại để bỏ chọn.</Text>
-        {ratings.map(({ key, label, choices }) => (
-          <View key={key} style={layout.stack}>
-            <Text style={type.label}>{label}</Text>
-            <View style={layout.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
-              {choices.map((choice, index) => {
-                const selected = optionIndex(values[key]) === index;
-                return (
-                  <Choice key={choice} label={choice} disabled={disabled} selected={selected}
-                    onPress={() => change({ [key]: selected ? null : optionValue(key, index) })} />
-                );
-              })}
-            </View>
-          </View>
-        ))}
-        {pain > 0 && <Field label="Vị trí đau" value={values.painArea} editable={!disabled} maxLength={120}
-          onChangeText={painArea => change({ painArea })} />}
-        {pain === 2 && (
-          <Notice>{self
-            ? "Mức đau cao. Hãy dừng bài gây đau và liên hệ chuyên gia y tế phù hợp. Thông báo này không phải chẩn đoán."
-            : "Mức đau cao. Hãy dừng bài gây đau và liên hệ HLV hoặc chuyên gia y tế phù hợp. Thông báo này không phải chẩn đoán."}</Notice>
-        )}
-        {!self && <Field label="Ghi chú cho HLV" value={values.sharedNote} editable={!disabled} multiline
-          maxLength={2000} onChangeText={sharedNote => change({ sharedNote })} />}
+      )}
+      <View style={layout.stack}>
         {outdated && (
           <>
-            <Notice>Sức khỏe đã thay đổi trên thiết bị khác. Tải bản mới sẽ thay thế phần bạn đang nhập.</Notice>
+            <Notice tone="warning">Sức khỏe đã thay đổi trên thiết bị khác. Tải bản mới sẽ thay thế phần bạn đang nhập.</Notice>
             <Action label="Tải bản mới" onPress={loadLatest} />
           </>
         )}
-        {write.error && <SaveFailure error={write.error} retry={write.retry} reload={loadLatest} />}
-        {write.success && <Notice success>{self ? "Đã lưu sức khỏe." : "Đã gửi nhật ký ngày cho HLV."}</Notice>}
+        {write.error && <SaveFailure error={write.error} verb={self ? "lưu" : "gửi"} retry={write.retry} reload={loadLatest} />}
+        {write.success && <Notice success>{self ? "Đã lưu nhật ký." : "Đã gửi nhật ký ngày cho HLV."}</Notice>}
         {confirm && !disabled && !outdated && <ConfirmMissing labels={missing} send={send} cancel={() => setConfirm(false)} />}
         {locked && !editing ? (
-          !used && <Action label="Cập nhật" accessibilityLabel="Cập nhật sức khỏe" disabled={!day.canEdit || write.active}
+          !used && <Action big label="Cập nhật" accessibilityLabel="Cập nhật sức khỏe" disabled={!day.canEdit || write.active}
             onPress={() => { write.reset(); setEditing(true); }} />
-        ) : (
-          <>
-            <Action label={submitLabel} tone="primary" busy={write.pending}
-              disabled={disabled || invalid || !!outdated || confirm || ((locked || self) && !changed)}
-              onPress={() => !self && missing.length ? setConfirm(true) : send()} />
-            {editing && <Action label="Hủy" accessibilityLabel="Hủy cập nhật sức khỏe" disabled={write.active}
-              onPress={cancel} />}
-          </>
+        ) : !confirm && (
+          <Action big label={submitLabel} tone="primary" busy={write.pending}
+            disabled={disabled || invalid || !!outdated || ((locked || self) && !changed)}
+            onPress={() => !self && missing.length ? setConfirm(true) : send()} />
         )}
+        {editing && <Action label="Hủy" accessibilityLabel="Hủy cập nhật sức khỏe" disabled={write.active}
+          onPress={cancel} />}
       </View>
     </>
   );

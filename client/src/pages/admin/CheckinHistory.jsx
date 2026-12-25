@@ -98,8 +98,9 @@ const CheckinHistory = () => {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: deleteCheckin,
-    onSuccess: () => {
-      toast.success("Xóa check-in thành công");
+    onSuccess: (res) => {
+      if (res?.data?.refunded === false) toast.info(res.data.message);
+      else toast.success("Xóa check-in thành công");
       invalidateByKey(queryClient, adminQueryKeys.checkins.all());
     },
     onError: (err) => toast.error(getUserErrorMessage(err, "Không thực hiện được. Vui lòng thử lại.")),

@@ -1,14 +1,32 @@
 import {
-  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, googleLoginRequest,
+  appleLinkRequest, appleLinkResponse, appleLoginRequest, authResponse, avatarResponse, browserLoginRequest, googleLoginRequest,
+  contactRequest, contactResponse,
   deleteAccountRequest, deleteAccountResponse, logoutResponse, meResponse, refreshRequest,
-  reauthenticationRequest, revokeOthersResponse, revokeSessionResponse,
+  reauthenticationRequest, revokeOthersResponse, revokeSessionResponse, seenLossesOf,
   sessionParams, sessionsResponse,
-  type AppleLoginRequest, type AuthData, type GoogleLoginRequest, type Me, type RefreshReason,
+  type AppleLoginRequest, type AuthData, type BrowserLoginRequest, type ContactRequest, type DeletionPreview, type GoogleLoginRequest, type Me, type RefreshReason,
 } from "@htcoaching/contracts";
-import { ApiError, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
+import { ApiError, causeOf, check, userMessage, type Client, type RequestOptions, type ResponseSchema } from "../api/client";
 import { createMealsApi } from "../api/meals";
+import { createMealScansApi } from "../api/mealScans";
 import { createCheckinsApi } from "../api/checkins";
+import { createCoachClientsApi } from "../api/coachClients";
+import { createCoachPlansApi } from "../api/coachPlans";
+import { createCoachGoalsApi } from "../api/coachGoals";
+import { createPracticeCenterApi } from "../api/practiceCenter";
+import { createCoachAssessmentsApi } from "../api/coachAssessments";
+import { createCoachOnlineApi } from "../api/coachOnline";
+import { createCoachPackagesApi } from "../api/coachPackages";
+import { createCoachContractsApi, createMyContractsApi } from "../api/contracts";
+import { createCoachMealsApi } from "../api/coachMeals";
+import { createOnlineWorkoutsApi } from "../api/onlineWorkouts";
+import { createSelfAssessmentsApi } from "../api/selfAssessments";
+import { createWorkoutsApi } from "../api/workouts";
+import { createCatalogReviewsApi } from "../api/catalogReviews";
+import { createNutritionApi } from "../api/nutrition";
+import { createAssistantApi } from "../api/assistant";
 import { createCustomerApi } from "../api/customer";
+import { createF1CustomersApi } from "../api/f1Customers";
 import { createJournalApi } from "../api/journal";
 import { createProgressApi } from "../api/progress";
 import type { MobileDevice } from "../device";
@@ -16,21 +34,44 @@ import type { TokenStore } from "./tokenStore";
 
 export type Login =
   | { provider: "google"; body: GoogleLoginRequest }
-  | { provider: "apple"; body: AppleLoginRequest };
+  | { provider: "apple"; body: AppleLoginRequest }
+  | { provider: "browser"; body: BrowserLoginRequest };
+
+const loginRequests = { google: googleLoginRequest, apple: appleLoginRequest, browser: browserLoginRequest };
 
 type State =
   | { phase: "loading" }
   | { phase: "guest" | "clearFailed"; accountDeleted?: boolean }
-  | { phase: "unavailable"; message: string }
+  | { phase: "unavailable"; message: string; offline?: boolean }
+  | { phase: "outdated"; signedIn: boolean }
   | { phase: "active"; profile: Me };
 
 const expired = () => new ApiError("Phiên đã hết hạn. Vui lòng đăng nhập lại.", 401);
+const outdated = (error: unknown) => error instanceof ApiError && error.code === "APP_UPDATE_REQUIRED";
 const sessionRejected = (error: unknown): error is ApiError =>
   error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_INVALID");
 
 export class Session {
   readonly checkins = createCheckinsApi(this.request.bind(this));
+  readonly coachClients = createCoachClientsApi(this.request.bind(this));
+  readonly coachPlans = createCoachPlansApi(this.request.bind(this));
+  readonly coachGoals = createCoachGoalsApi(this.request.bind(this));
+  readonly coachAssessments = createCoachAssessmentsApi(this.request.bind(this));
+  readonly coachOnline = createCoachOnlineApi(this.request.bind(this));
+  readonly coachPackages = createCoachPackagesApi(this.request.bind(this));
+  readonly coachContracts = createCoachContractsApi(this.request.bind(this));
+  readonly contracts = createMyContractsApi(this.request.bind(this));
+  readonly coachMeals = createCoachMealsApi(this.request.bind(this));
+  readonly practiceCenter = createPracticeCenterApi(this.request.bind(this));
+  readonly f1Customers = createF1CustomersApi(this.request.bind(this));
   readonly meals = createMealsApi(this.request.bind(this));
+  readonly mealScans = createMealScansApi(this.request.bind(this));
+  readonly workouts = createWorkoutsApi(this.request.bind(this));
+  readonly onlineWorkouts = createOnlineWorkoutsApi(this.request.bind(this));
+  readonly selfAssessments = createSelfAssessmentsApi(this.request.bind(this));
+  readonly reviews = createCatalogReviewsApi(this.request.bind(this));
+  readonly nutrition = createNutritionApi(this.request.bind(this));
+  readonly assistant = createAssistantApi(this.request.bind(this));
   readonly customer = createCustomerApi(this.request.bind(this));
   readonly journal = createJournalApi(this.request.bind(this));
   readonly progress = createProgressApi(this.request.bind(this));
@@ -44,11 +85,24 @@ export class Session {
   private writes = Promise.resolve();
 
   constructor(
-    private readonly send: Client,
+    private readonly client: Client,
     private readonly store: TokenStore,
     private readonly reason: () => RefreshReason,
     readonly device?: MobileDevice,
   ) {}
+
+  // Máy chủ báo bản quá cũ ở bất kỳ yêu cầu nào thì dừng gửi nền, giữ bữa đang chờ và chỉ hiện lời nhắc cập nhật.
+  private send: Client = async (path, schema, options) => {
+    try {
+      return await this.client(path, schema, options);
+    } catch (error) {
+      if (outdated(error)) {
+        this.device?.pause();
+        this.update({ phase: "outdated", signedIn: !!this.access });
+      }
+      throw error;
+    }
+  };
 
   snapshot = () => this.state;
   subscribe = (listener: () => void) => {
@@ -178,9 +232,21 @@ export class Session {
     this.update({ phase: "active", profile });
   }
 
+  readonly contact = () => this.request("/me/profile", contactResponse);
+
+  async changeContact(input: ContactRequest) {
+    const contact = await this.request("/me/profile", contactResponse, { method: "PATCH", body: check(contactRequest.safeParse(input)) });
+    if (this.state.phase === "active") this.update({ phase: "active", profile: { ...this.state.profile, name: contact.name } });
+    return contact;
+  }
+
+  async changeAvatar(uri: string) {
+    const { avatar } = await this.request("/me/avatar", avatarResponse, { method: "PUT", photo: { uri } });
+    if (this.state.phase === "active") this.update({ phase: "active", profile: { ...this.state.profile, avatar } });
+  }
+
   private async authenticate(login: Login) {
-    const schema = login.provider === "apple" ? appleLoginRequest : googleLoginRequest;
-    const input = schema.safeParse(login.body);
+    const input = loginRequests[login.provider].safeParse(login.body);
     if (!input.success) throw new ApiError();
     return this.send("/auth/" + login.provider, authResponse, { method: "POST", body: input.data });
   }
@@ -205,6 +271,7 @@ export class Session {
   }
 
   private async verifyAdmin(login: Login) {
+    if (login.provider === "browser") throw new ApiError("Hãy đăng nhập lại bằng đúng tài khoản quản trị.");
     const proof = login.provider === "google"
       ? { provider: login.provider, idToken: login.body.idToken, nonce: login.body.nonce }
       : { provider: login.provider, identityToken: login.body.identityToken, rawNonce: login.body.rawNonce };
@@ -225,7 +292,7 @@ export class Session {
       await this.endSession(data.accessToken);
       this.check(epoch);
       if (admin) throw new ApiError("Hãy đăng nhập lại bằng đúng tài khoản quản trị.");
-      throw new ApiError("Vui lòng đăng nhập lại bằng đúng tài khoản bạn muốn xoá.");
+      throw new ApiError("Vui lòng đăng nhập lại bằng đúng tài khoản bạn muốn xóa.");
     }
 
     // Lượt làm mới cũ không được ghi đè phiên tương tác, kể cả khi phản hồi về muộn.
@@ -247,10 +314,13 @@ export class Session {
     if (previous && previous.value !== data.accessToken) void this.endSession(previous.value);
   }
 
-  async deleteAccount(acknowledgedLosses: boolean) {
+  /** `seen` là bản xem trước khách đang nhìn. Quyền lợi vừa đổi thì máy chủ từ chối để khách xem lại. */
+  async deleteAccount(acknowledgedLosses: boolean, seen?: DeletionPreview) {
     if (this.state.phase !== "active" || this.state.profile.role !== "user") throw expired();
     const epoch = this.epoch;
-    const input = deleteAccountRequest.safeParse({ confirm: true, acknowledgedLosses });
+    const input = deleteAccountRequest.safeParse({
+      confirm: true, acknowledgedLosses, ...(seen && { seenLosses: seenLossesOf(seen) }),
+    });
     if (!input.success) throw new ApiError();
     const owner = this.state.profile.id;
     if (this.device) await this.device.beforeExit();
@@ -284,7 +354,7 @@ export class Session {
         await this.clear(epoch);
         return;
       }
-      this.update({ phase: "unavailable", message: userMessage(error) });
+      if (!outdated(error)) this.update({ phase: "unavailable", message: userMessage(error), ...causeOf(error) === "offline" && { offline: true } });
     }
   }
 

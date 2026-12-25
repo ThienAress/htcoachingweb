@@ -30,6 +30,14 @@ export const reauthenticationRequest = z.discriminatedUnion("provider", [
   z.strictObject({ provider: z.literal("apple"), identityToken: text(16384), rawNonce: text(512) }),
 ]);
 
+/** Đổi mã một lần từ trình duyệt lấy phiên app. Chỉ staging bật, dùng cho Expo Go. */
+export const browserLoginRequest = z.strictObject({
+  code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  codeVerifier: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
+  clientType,
+  deviceLabel,
+});
+
 export const refreshRequest = z.strictObject({
   refreshToken: text(4096),
   reason: refreshReason.optional(),
@@ -70,6 +78,7 @@ export const revokeSessionResponse = successEnvelope(z.strictObject({ revoked: z
 export const revokeOthersResponse = successEnvelope(z.strictObject({ revokedCount: z.int().nonnegative() }));
 
 export type GoogleLoginRequest = z.infer<typeof googleLoginRequest>;
+export type BrowserLoginRequest = z.infer<typeof browserLoginRequest>;
 export type AppleLoginRequest = z.infer<typeof appleLoginRequest>;
 export type AppleLinkRequest = z.infer<typeof appleLinkRequest>;
 export type RefreshRequest = z.infer<typeof refreshRequest>;

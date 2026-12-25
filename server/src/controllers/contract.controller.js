@@ -1,5 +1,6 @@
+import { buffer } from "node:stream/consumers";
 import * as contractService from "../services/contract.service.js";
-import { sendContractMail } from "../utils/sendMail.js";
+import { notifyContractSent } from "../services/contractNotice.service.js";
 import { referencesSameDocument } from "../utils/mongooseReference.js";
 import { safeLog } from "../utils/safeLogger.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
@@ -127,19 +128,7 @@ export const sendContract = async (req, res) => {
       { trainerId: req.isAdmin ? null : req.user.id, expectedRevision: req.body.expectedRevision },
     );
 
-    // Gửi email cho khách hàng
-    const clientEmail = contract.clientInfo?.email;
-    if (clientEmail) {
-      const clientUrl = process.env.CLIENT_URL || "https://htcoachingweb.io.vn";
-      const contractLink = `${clientUrl}/contracts/${contract._id}`;
-      await sendContractMail(clientEmail, {
-        clientName: contract.clientInfo.name,
-        trainerName: contract.trainerInfo?.name || "HLV",
-        packageName: contract.packageDetails?.packageName || "",
-        sessions: contract.packageDetails?.sessions || 0,
-        contractLink,
-      });
-    }
+    await notifyContractSent(contract);
 
     res.json({ success: true, data: contract });
   } catch (error) {
@@ -285,11 +274,12 @@ export const clientDownloadContract = async (req, res) => {
       return res.status(403).json({ success: false, message: "Không có quyền tải hợp đồng này" });
     }
 
+    // Đọc được tệp rồi mới tính lượt tải duy nhất của khách.
+    const pdf = await buffer(contractService.getSignedPdfStream(contract));
     await contractService.trackClientDownload(req.params.id);
-    const stream = contractService.getSignedPdfStream(contract);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename=hop-dong-${contract._id}.pdf`);
-    stream.pipe(res);
+    res.send(pdf);
   } catch (error) {
     sendApiError(res, error, "contract.request_failed", { status: 400, exposeClientMessage: true });
   }

@@ -1,3 +1,4 @@
+import { weeklyMeasurements } from "@htcoaching/contracts";
 import { z } from "zod";
 import {
   getMonthWeekPeriod,
@@ -21,27 +22,24 @@ export const getMissingWeeklyFields = (values = {}) =>
     ({ key }) => !hasSubmittedValue(values[key]),
   );
 
-const optionalNumber = (min, max, integer = false) =>
-  z.preprocess(
+const optionalNumber = (field) => {
+  const { minValue: min, maxValue: max } = field.unwrap();
+  const message = `Nhập số đo từ ${min} đến ${max}.`;
+  return z.preprocess(
     (value) => {
       if (value === "" || value === undefined || value === null) return null;
       const numeric = Number(value);
       return Number.isNaN(numeric) ? value : numeric;
     },
-    (integer ? z.number().int() : z.number())
-      .min(min, `Nhập số đo từ ${min} đến ${max}.`)
-      .max(max, `Nhập số đo từ ${min} đến ${max}.`)
-      .nullable(),
+    z.number().min(min, message).max(max, message).nullable(),
   );
+};
 
-export const weeklyFormSchema = z.object({
-  weightKg: optionalNumber(30, 350),
-  waistCm: optionalNumber(30, 300),
-  hipCm: optionalNumber(30, 300),
-  abdomenCm: optionalNumber(30, 300),
-  bodyFatPercent: optionalNumber(1, 80),
-  skeletalMusclePercent: optionalNumber(1, 80),
-});
+export const weeklyFormSchema = z.object(
+  Object.fromEntries(
+    Object.entries(weeklyMeasurements.shape).map(([key, field]) => [key, optionalNumber(field)]),
+  ),
+);
 
 export const weeklyCheckinSchema = weeklyFormSchema.extend({
   correctionReason: z.string().trim().max(500),

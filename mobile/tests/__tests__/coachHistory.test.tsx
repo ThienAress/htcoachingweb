@@ -7,12 +7,12 @@ import { AuthGate } from "../../src/auth/AuthGate";
 import { googleCredentials } from "../../src/auth/providers";
 import { administrator, checkin, coachMember, credentials, history, trainer } from "../coachFixtures";
 import { devices, fail, ok, pending } from "../fixtures";
+import { tap as press } from "../tap";
 
 jest.mock("../../src/auth/providers", () => ({ googleCredentials: jest.fn() }));
 jest.mock("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
 
 const empty = { items: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } };
-const press = async (label: string | RegExp) => fireEvent.press(await screen.findByLabelText(label));
 
 async function open(rights = trainer) {
   const context = coachMember(rights);

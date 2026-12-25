@@ -1,11 +1,13 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
-import { ApiError, userMessage } from "../api/client";
-import { color, radius, space, type } from "../theme";
-import { Action, Loading, Notice } from "./controls";
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { ApiError } from "../api/client";
+import { space, type, useTheme } from "../theme";
+import { Action, Loading } from "./controls";
+import { LoadFailure } from "./LoadFailure";
 import { layout } from "./QueryContent";
+import { Text } from "./Text";
 
 export function TrackingHeader({ title }: { title: string }) {
   return (
@@ -16,71 +18,43 @@ export function TrackingHeader({ title }: { title: string }) {
   );
 }
 
-export function PlanLink({ fitness = false }: { fitness?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  const url = "https://htcoachingweb.io.vn/" + (fitness ? "?plan=fitness-plus" : "") + "#pricing";
-  return (
-    <>
-      <Action label={fitness ? "Xem gói HT Fitness+" : "Xem gói huấn luyện"} tone="primary" onPress={() => {
-        setFailed(false);
-        void Linking.openURL(url).catch(() => setFailed(true));
-      }} />
-      {failed && <Notice>Chưa mở được trang gói tập. Vui lòng thử lại.</Notice>}
-    </>
-  );
-}
-
-export function FitnessWelcome() {
-  return (
-    <View style={layout.card}>
-      <Text style={type.heading} accessibilityRole="header">Bắt đầu hành trình tập luyện của bạn</Text>
-      <Text style={type.body}>HT Fitness+ giúp bạn tự theo dõi khi muốn chủ động lịch tập.</Text>
-      <Text style={type.small}>Tự đánh giá và kiểm tra thể lực an toàn</Text>
-      <Text style={type.small}>Lên thực đơn, quét món ăn và ghi nhanh bữa ăn</Text>
-      <Text style={type.small}>Ghi sức khỏe, thói quen và số đo tuần của bạn</Text>
-      <Text style={type.small}>Theo dõi cân nặng và số đo qua biểu đồ</Text>
-      <PlanLink fitness />
-    </View>
-  );
-}
-
 type ResultProps<T> = {
   query: UseQueryResult<T>;
   loading: string;
+  /** Phần còn lại của màn vẫn dùng được khi phần này chưa tải xong. */
+  part?: boolean;
   children: (value: T) => ReactNode;
 };
 
-export function TrackingResult<T>({ query, loading, children }: ResultProps<T>) {
+export function TrackingResult<T>({ query, loading, part, children }: ResultProps<T>) {
   if (query.isPending) return <Loading label={loading} />;
   const error = query.error instanceof ApiError ? query.error : null;
   const denied = error?.status === 401 || error?.status === 403;
   const needsPlan = error?.status === 403 && error.code.endsWith("_ENTITLEMENT_REQUIRED");
+  const shown = !denied && query.data !== undefined;
   // Khi làm mới gặp lỗi kết nối, giữ biểu mẫu đang nhập. Thu hồi quyền thì ẩn cả bản đã lưu trong bộ nhớ.
   return (
     <>
       {query.isError && (
-        <View style={layout.stack}>
-          {needsPlan && <Text style={type.heading} accessibilityRole="header">Chưa có gói huấn luyện</Text>}
-          <Notice>{userMessage(query.error)}</Notice>
-          {needsPlan && <PlanLink />}
-          <Action label="Thử lại" busy={query.isFetching} onPress={() => { void query.refetch(); }} />
-        </View>
+        <LoadFailure error={query.error} loading={loading} title={needsPlan ? "Chưa có gói huấn luyện" : undefined} part={part}
+          loadedAt={shown ? query.dataUpdatedAt : undefined} busy={query.isFetching} retry={() => { void query.refetch(); }} />
       )}
-      {!denied && query.data !== undefined && children(query.data)}
+      {shown && children(query.data!)}
     </>
   );
 }
 
 export function Meter({ label, percent }: { label: string; percent: number | null }) {
+  const c = useTheme();
   return (
-    <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={label}
+    <View style={[styles.track, { backgroundColor: c.muted }]} accessibilityRole="progressbar" accessibilityLabel={label}
       accessibilityValue={percent === null ? { text: "Chưa có dữ liệu" } : { min: 0, max: 100, now: percent }}>
-      <View style={[styles.fill, { width: `${percent ?? 0}%` }]} />
+      <View style={[styles.fill, { width: `${percent ?? 0}%`, backgroundColor: c.brand }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: space.sm, backgroundColor: color.muted, borderRadius: radius.sm, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: color.primary },
+  track: { height: space.sm, borderRadius: 4, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4 },
 });

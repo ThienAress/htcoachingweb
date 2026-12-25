@@ -30,25 +30,25 @@ it("Hôm nay tải lại sau lỗi, đúng thứ tự, xem ngày kế và ngày 
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
   expect(await screen.findByText(/Đang tải kế hoạch/)).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa mở được ngày này."));
-  expect(await screen.findByText("Chưa mở được ngày này.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được kế hoạch trong ngày.")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Deadlift")).toBeVisible();
-  expect(screen.getByText(/09:00–10:00 · Tại phòng tập/)).toBeVisible();
+  expect(screen.getByText(/09:00 đến 10:00, Tại phòng tập/)).toBeVisible();
   expect(screen.getByText(/Một phần dữ liệu/)).toBeVisible();
   expect(screen.getByText(/75%/)).toBeVisible();
   expect(screen.getByText("Đang thực hiện")).toBeVisible();
-  expect(screen.getAllByText(/^(Lịch & bài tập|Dinh dưỡng|Nhật ký & thói quen|Tiến trình cơ thể)$/)
-    .map(node => node.props.children)).toEqual(["Lịch & bài tập", "Dinh dưỡng", "Nhật ký & thói quen", "Tiến trình cơ thể"]);
+  expect(screen.getAllByText(/^(Tập luyện|Bữa ăn|Nhật ký|Tiến trình)$/)
+    .map(node => node.props.children)).toEqual(["Tập luyện", "Bữa ăn", "Nhật ký", "Tiến trình"]);
   expect(screen.getByText("Chưa có thực đơn áp dụng")).toBeVisible();
   expect(screen.getByText(/sắp có trên app/)).toBeVisible();
   await fireEvent.press(screen.getByLabelText("Thông báo, 1 chưa đọc"));
   expect(router.push).toHaveBeenCalledWith("/notifications");
   await fireEvent.press(screen.getByLabelText("Ngày tiếp theo"));
   expect(await screen.findByText("Hoàn thiện nhật ký trong ngày")).toBeVisible();
-  expect(screen.queryByText("Lịch & bài tập")).toBeNull();
+  expect(screen.queryByText("Tập luyện")).toBeNull();
   await fireEvent.press(screen.getByText("Về hôm nay"));
-  expect(await screen.findByText("Chưa đăng ký")).toBeVisible();
-  expect(screen.queryByText("Việc tiếp theo")).toBeNull();
+  expect(await screen.findByText("Bắt đầu với phần miễn phí")).toBeVisible();
+  expect(screen.queryByText("Buổi tiếp theo")).toBeNull();
   expect(read).toHaveBeenLastCalledWith(expect.stringContaining("/today/" + vietnamDateKey()));
 });
 
@@ -61,7 +61,7 @@ it("Tập luyện chờ, lỗi, tải lại, xem đúng số buổi và lịch s
   await render(<AuthGate session={session}><TrainingScreen /></AuthGate>);
   expect(await screen.findByText(/Đang tải lịch sử/)).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa xem được lịch sử."));
-  expect(await screen.findByText("Chưa xem được lịch sử.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được lịch tập")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Gói tập của tôi")).toBeVisible();
   expect(screen.getByText(/Tổng buổi: 12/)).toBeVisible();
@@ -92,7 +92,7 @@ it("Thông báo tải lại sau lỗi, phân trang và lọc chưa đọc", asyn
   await render(<AuthGate session={session}><Notifications /></AuthGate>);
   expect(await screen.findByText(/Đang tải thông báo/)).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa có kết nối."));
-  expect(await screen.findByText("Chưa có kết nối.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được thông báo")).toBeVisible();
   await fireEvent.press(screen.getByText("Thử lại"));
   expect(await screen.findByText("Nhật ký ngày")).toBeVisible();
   expect(screen.getByText("Chưa nhập: Căng thẳng")).toBeVisible();
@@ -112,7 +112,7 @@ it("đọc từng thông báo rồi đọc tất cả cập nhật chuông và k
     .mockResolvedValueOnce(ok({ ...inbox, items: [{ ...item, readAt: item.createdAt }], unreadCount: 0 }));
   await render(<AuthGate session={session}><NotificationBell /><Notifications /></AuthGate>);
   expect(await screen.findByLabelText("Thông báo, 2 chưa đọc")).toBeVisible();
-  await fireEvent.press(screen.getByText("Đánh dấu đã đọc"));
+  await fireEvent.press(screen.getByLabelText("Đánh dấu đã đọc, Nhật ký ngày"));
   await waitFor(() => expect(screen.getByRole("button", { name: "Đọc tất cả" })).toBeDisabled());
   marked.resolve(ok({ ...item, readAt: item.createdAt }));
   expect(await screen.findByLabelText("Thông báo, 1 chưa đọc")).toBeVisible();
@@ -130,7 +130,9 @@ it("tuỳ chọn có phiên bản, tải lại khi xung đột và xác nhận e
     .mockResolvedValueOnce(ok({ ...preferences, revision: 5, customerEmailConfigured: true, checkinEmail: true }));
   await render(<AuthGate session={session}><Notifications /></AuthGate>);
   await fireEvent.press(await screen.findByText("Cài đặt thông báo"));
-  await fireEvent(await screen.findByLabelText("Bình luận huấn luyện"), "valueChange", true);
+  const comments = await screen.findByLabelText("Bình luận huấn luyện");
+  expect(comments.props.hitSlop).toBeGreaterThanOrEqual(10);
+  await fireEvent(comments, "valueChange", true);
   await fireEvent.press(screen.getByText("Lưu tùy chọn"));
   expect(await screen.findByText("Tùy chọn đã thay đổi.")).toBeVisible();
   expect(JSON.parse(fetchImpl.mock.calls[4][1].body)).toEqual({

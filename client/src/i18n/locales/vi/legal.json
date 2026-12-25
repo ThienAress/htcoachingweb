@@ -1,0 +1,113 @@
+{
+  "privacy": {
+    "seo_title": "Quyền riêng tư của app và web HT Coaching",
+    "seo_description": "HT Coaching thu thông tin nào khi bạn tập, ăn và dùng trợ lý, ai nhận được, giữ trong bao lâu và cách bạn xem, sửa hoặc xóa dữ liệu của mình.",
+    "title": "Quyền riêng tư",
+    "updated": "Cập nhật ngày 24/12/2026",
+    "intro": "HT Coaching cần một số thông tin để HLV hướng dẫn đúng và để app chạy được. Trang này nói rõ thông tin nào được thu, dùng vào việc gì và bạn xóa bằng cách nào. Áp dụng cho app HT Coaching và web htcoachingweb.io.vn.",
+    "toc": "Trong trang này",
+    "summary": [
+      "HT Coaching không bán dữ liệu của bạn.",
+      "HLV phụ trách xem được dữ liệu tập, ăn và sức khỏe mà bạn chia sẻ.",
+      "Bạn tự xóa được tài khoản ngay trong app."
+    ],
+    "collect": {
+      "title": "Thông tin được thu",
+      "rows": [
+        ["Tài khoản", "Tên, email và ảnh đại diện từ Google hoặc Apple. Số điện thoại, địa chỉ nếu bạn điền."],
+        ["Tập luyện", "Gói tập, số buổi, lịch tập, giáo án, kết quả từng bài và video bạn gửi HLV."],
+        ["Ăn uống", "Món đã ăn, ảnh bữa ăn, thực đơn đã lưu và mục tiêu dinh dưỡng."],
+        ["Sức khỏe", "Cân nặng, số đo, giấc ngủ, mức căng thẳng, chỗ đau, ảnh tiến trình và câu trả lời khi đánh giá thể lực."],
+        ["HT Assistant", "Câu hỏi, câu trả lời và những điều bạn cho phép trợ lý ghi nhớ."],
+        ["Thanh toán", "Chỉ có trên web: gói đã mua, số tiền và mã giao dịch chuyển khoản."],
+        ["Thiết bị", "Loại máy, thời gian đăng nhập và mã để gửi thông báo. Địa chỉ IP được ghi khi ký hợp đồng hoặc có thao tác quan trọng."]
+      ]
+    },
+    "use": {
+      "title": "Dùng vào việc gì",
+      "items": [
+        "Để HLV theo dõi và hướng dẫn bạn.",
+        "Để nhắc lịch và gửi những thông báo bạn đã bật.",
+        "Để tính dinh dưỡng, gợi ý bài tập và trả lời câu hỏi của bạn.",
+        "Để giữ tài khoản an toàn và sửa lỗi."
+      ],
+      "note": "Dữ liệu sức khỏe không được dùng cho quảng cáo."
+    },
+    "share": {
+      "title": "Ai nhận được",
+      "intro": "HLV phụ trách bạn và quản trị viên HT Coaching xem được dữ liệu cần cho việc huấn luyện. Các công ty dưới đây chỉ nhận phần họ cần để dịch vụ chạy được. Một số công ty đặt máy chủ ngoài Việt Nam.",
+      "rows": [
+        ["Google, Apple", "Xác nhận đăng nhập của bạn."],
+        ["DeepSeek, Google Gemini", "Trả lời câu hỏi của bạn. Google Gemini còn phân tích ảnh món ăn. Bạn đồng ý rồi mới gửi."],
+        ["Brave Search", "Tra cứu khi bạn bật tìm kiếm thông minh. Câu hỏi được lọc trước khi gửi."],
+        ["Google Gemini, OpenAI", "Tạo ảnh minh họa mục tiêu từ ảnh đánh giá, khi bạn đã cho phép."],
+        ["Cloudinary", "Lưu ảnh và video."],
+        ["MongoDB, Render, Netlify", "Lưu dữ liệu và chạy máy chủ."],
+        ["Resend, Expo", "Gửi email và thông báo tới điện thoại."],
+        ["SePay", "Đối chiếu tiền chuyển khoản khi bạn thanh toán trên web."],
+        ["Google Analytics", "Đếm lượt xem trang trên web. App không dùng."]
+      ]
+    },
+    "keep": {
+      "title": "Giữ trong bao lâu",
+      "rows": [
+        ["Trò chuyện với trợ lý", "30 ngày kể từ lần nhắn cuối. Nếu bạn chưa đăng nhập thì 24 giờ."],
+        ["Điều trợ lý ghi nhớ", "Tối đa 180 ngày, bạn xóa được bất cứ lúc nào."],
+        ["Ảnh quét món ăn", "Không lưu vào hồ sơ sau khi phân tích."],
+        ["Tập luyện, ăn uống, sức khỏe", "Đến khi bạn xóa tài khoản."],
+        ["Đơn hàng, hợp đồng, giao dịch", "Vẫn giữ sau khi xóa tài khoản, theo thời hạn pháp luật về kế toán yêu cầu."]
+      ]
+    },
+    "rights": {
+      "title": "Quyền của bạn",
+      "items": [
+        "Xem và sửa thông tin trong Tài khoản, mục Thông tin cá nhân.",
+        "Tắt từng loại thông báo.",
+        "Rút đồng ý dùng AI, tải về hoặc xóa điều trợ lý ghi nhớ, xóa từng cuộc trò chuyện."
+      ],
+      "delete": "Xóa toàn bộ tài khoản, xem <guide>cách xóa tài khoản</guide>.",
+      "note": "Bạn dưới 16 tuổi thì cần cha mẹ hoặc người giám hộ đồng ý trước khi dùng."
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "text": "Có câu hỏi về dữ liệu của mình, bạn gửi tới <email>{{email}}</email> hoặc Zalo, điện thoại <phone>{{phone}}</phone>."
+    }
+  },
+  "deletion": {
+    "seo_title": "Cách xóa tài khoản HT Coaching",
+    "seo_description": "Xóa tài khoản HT Coaching trong app hoặc ngay trên web mà không cần cài app. Xem từng bước, dữ liệu nào bị xóa, dữ liệu nào được giữ lại.",
+    "title": "Xóa tài khoản HT Coaching",
+    "intro": "Bạn xóa được trong app HT Coaching hoặc ngay trên web. Xóa rồi thì không khôi phục được.",
+    "app": {
+      "title": "Xóa trong app",
+      "steps": [
+        "Mở app HT Coaching, vào <b>Tài khoản</b>.",
+        "Bấm <b>Xóa tài khoản</b> và xem những gì sẽ mất.",
+        "Bấm <b>Xóa vĩnh viễn</b>."
+      ]
+    },
+    "web": {
+      "title": "Xóa trên web",
+      "text": "Không cần cài app. Đăng nhập, vào tab Xoá tài khoản rồi xác nhận.",
+      "login": "Đăng nhập để xóa tài khoản",
+      "open": "Mở phần xóa tài khoản"
+    },
+    "help": {
+      "title": "Không đăng nhập được, hoặc bạn là HLV",
+      "text": "Gửi yêu cầu từ chính email đăng nhập của bạn tới <email>{{email}}</email> hoặc Zalo, điện thoại <phone>{{phone}}</phone>. Tài khoản HLV cần chuyển khách sang HLV khác trước khi xóa."
+    },
+    "deleted": {
+      "title": "Dữ liệu bị xóa",
+      "items": [
+        "Hồ sơ cá nhân và đăng nhập trên mọi thiết bị.",
+        "Lịch tập, giáo án, bữa ăn, nhật ký, số đo và ảnh.",
+        "Trò chuyện, điều trợ lý ghi nhớ và thông báo."
+      ],
+      "note": "Số buổi còn lại, số dư ví và gói đang dùng cũng mất theo."
+    },
+    "kept": {
+      "title": "Dữ liệu được giữ lại",
+      "text": "Đơn hàng, hợp đồng, giao dịch tiền và nhật ký hệ thống vẫn được giữ để đối soát, theo thời hạn pháp luật yêu cầu. Xem <guide>Quyền riêng tư</guide>."
+    }
+  }
+}

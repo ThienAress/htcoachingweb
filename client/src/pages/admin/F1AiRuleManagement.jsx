@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAnchoredPanel, useDisclosure } from "../../hooks/useDisclosure";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateByKey } from "../../queries/invalidation";
 import { adminQueryKeys } from "../../queries/queryKeys";
@@ -9,6 +10,36 @@ import { getF1AiRules, createF1AiRule, updateF1AiRule, deleteF1AiRule } from "..
 import SelectField from "../../components/SelectField";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { getUserErrorMessage } from "../../utils/errorMessages";
+
+function ConditionHelp() {
+  const help = useDisclosure();
+  const position = useAnchoredPanel(help.open, help.triggerProps.ref, "end", 8);
+  return (
+    <div {...help.rootProps}>
+      <button
+        type="button"
+        {...help.triggerProps}
+        aria-label="Ví dụ điều kiện kích hoạt"
+        className="inline-flex size-9 items-center justify-center rounded text-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-400"
+      >
+        <HelpCircle size={16} />
+      </button>
+      {help.open && (
+        <div
+          {...help.panelProps}
+          {...position}
+          className="fixed inset-auto z-10 m-0 w-72 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg bg-gray-800 p-3 text-xs wrap-anywhere text-white shadow-xl"
+        >
+          Ví dụ:<br/>
+          [<br/>
+          &nbsp;&nbsp;{'{'}"field": "flags.lifestyleFlags", "operator": "INCLUDES", "value": "sleep_low"{'}'},<br/>
+          &nbsp;&nbsp;{'{'}"field": "phase", "operator": "NOT_EQUals", "value": "pending_review"{'}'}<br/>
+          ]
+        </div>
+      )}
+    </div>
+  );
+}
 
 const F1AiRuleManagement = () => {
   const queryClient = useQueryClient();
@@ -266,20 +297,11 @@ const F1AiRuleManagement = () => {
               </div>
 
               <div>
-                <label className="flex items-center justify-between text-sm font-medium text-gray-700 mb-1">
-                  Điều kiện kích hoạt (JSON Array) *
-                  <div className="group relative">
-                    <HelpCircle size={16} className="text-indigo-400" />
-                    <div className="absolute right-0 bottom-full mb-2 w-72 p-3 bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition z-10 pointer-events-none">
-                      Ví dụ:<br/>
-                      [<br/>
-                      &nbsp;&nbsp;{'{'}"field": "flags.lifestyleFlags", "operator": "INCLUDES", "value": "sleep_low"{'}'},<br/>
-                      &nbsp;&nbsp;{'{'}"field": "phase", "operator": "NOT_EQUals", "value": "pending_review"{'}'}<br/>
-                      ]
-                    </div>
-                  </div>
-                </label>
-                <textarea rows={6} required className="w-full p-3 font-mono text-sm border border-gray-300 rounded-xl bg-gray-50" value={formData.conditionsJson} onChange={e => setFormData({...formData, conditionsJson: e.target.value})} />
+                <div className="mb-1 flex items-center justify-between text-sm font-medium text-gray-700">
+                  <label htmlFor="conditions-json">Điều kiện kích hoạt (JSON Array) *</label>
+                  <ConditionHelp />
+                </div>
+                <textarea id="conditions-json" rows={6} required className="w-full p-3 font-mono text-sm border border-gray-300 rounded-xl bg-gray-50" value={formData.conditionsJson} onChange={e => setFormData({...formData, conditionsJson: e.target.value})} />
               </div>
 
               <div>

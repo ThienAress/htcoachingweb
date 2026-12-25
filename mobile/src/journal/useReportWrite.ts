@@ -8,10 +8,13 @@ export function useReportWrite<Input, Result>(
   key: string[],
   send: (attempt: Attempt<Input>) => Promise<Result>,
   saved: (result: Result, input: Input) => void | Promise<void>,
+  /** Nơi giữ mã của lần gửi trước khi bảng nhập có thể bị đóng rồi mở lại. */
+  kept?: { current: unknown },
 ) {
   const client = useQueryClient();
   const active = useIsMutating({ mutationKey: key }) > 0;
-  const previous = useRef<Attempt<Input> | null>(null);
+  const own = useRef<Attempt<Input> | null>(null);
+  const previous = kept as typeof own | undefined ?? own;
   const mutation = useMutation({
     mutationKey: key,
     networkMode: "always",

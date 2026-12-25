@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import Progress from "../../app/progress";
 import { fail, ok, pending } from "../fixtures";
 import { assessment, assessments, emptyProgress, progress } from "../journalFixtures";
 import { renderTracking } from "../tracking";
+import { tap } from "../tap";
 
 const mockParams: { section?: string } = {};
 jest.mock("expo-router", () => jest.requireActual("../trackingParams").trackingParams(() => mockParams));
@@ -13,7 +14,6 @@ afterEach(() => {
   delete mockParams.section;
 });
 
-const tap = async (label: string) => fireEvent.press(await screen.findByLabelText(label));
 const self = {
   ...progress, accessMode: "self_managed",
   compliance: { mealCompliance: progress.compliance.mealCompliance, habitCompliance: progress.compliance.habitCompliance },
@@ -31,24 +31,25 @@ it("tiến trình tải, lỗi, thử lại, trống chỉ số và trống kế
     ? get() : ok({ ...assessments, items: [], total: 0 }));
   expect(await screen.findByText("Đang tải tiến trình…")).toBeVisible();
   first.resolve(fail(503, "UNAVAILABLE", "Chưa tải được tiến trình."));
-  expect(await screen.findByText("Chưa tải được tiến trình.")).toBeVisible();
+  expect(await screen.findByText("Chưa tải được tiến trình")).toBeVisible();
   await tap("Thử lại");
   expect(await screen.findByText("Chưa có dữ liệu tiến trình trong khoảng này.")).toBeVisible();
   await tap("Số đo cơ thể");
   expect(await screen.findByText("Chưa có dữ liệu cân nặng trong khoảng đang chọn.")).toBeVisible();
+  expect(await screen.findByText("HLV chưa gửi kết quả đo nào")).toBeVisible();
   await tap("Phân bố thành phần cơ thể");
   expect(await screen.findByText("Chưa có kết quả đo được gửi.")).toBeVisible();
 });
 
-it("thiếu quyền hiện thông báo và liên kết gói như web, không tải đánh giá", async () => {
+it("thiếu quyền hiện thông báo, không mở trang giá hay tải đánh giá", async () => {
   mockParams.section = "composition";
   const link = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   const request = await renderTracking(<Progress />, () =>
     fail(403, "PROGRESS_ENTITLEMENT_REQUIRED", "Bạn cần có gói coaching hoặc HT Fitness+ còn hiệu lực để xem tiến trình."));
   expect(await screen.findByText("Chưa có gói huấn luyện")).toBeVisible();
   expect(screen.getByText(/Bạn cần có gói coaching/)).toBeVisible();
-  await tap("Xem gói huấn luyện");
-  expect(link).toHaveBeenCalledWith("https://htcoachingweb.io.vn/#pricing");
+  expect(screen.queryByText("Xem gói huấn luyện")).toBeNull();
+  expect(link).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledTimes(3);
 });
 
@@ -60,15 +61,17 @@ it("mức độ thực hiện, đồ thị cân nặng, ngày bắt đầu kỳ 
   });
   await tap("Mức độ thực hiện");
   expect(await screen.findByText("Lịch tập với HLV")).toBeVisible();
-  expect(screen.getByText("75% · 3/4")).toBeVisible();
+  expect(screen.getByText("75%")).toBeVisible();
+  expect(screen.getByText("3 trên 4 lần")).toBeVisible();
   await tap("7 ngày");
   await waitFor(() => expect(paths).toContain("/progress?days=7"));
   await tap("Số đo cơ thể");
   const chart = await screen.findByLabelText(/Biểu đồ cân nặng.*giảm.*gần nhất 63,5 kg/i);
   expect(chart).toBeVisible();
+  expect(screen.getByText("Giảm 0,5 kg")).toBeVisible();
   expect(screen.queryByLabelText("7 ngày")).toBeNull();
   await tap("Điểm trước");
-  expect(screen.getByText(/01\/12\/2026 · 64 kg/)).toBeVisible();
+  expect(screen.getByText(/01\/12\/2026: 64 kg/)).toBeVisible();
   await tap("Lịch sử số đo");
   expect(await screen.findByText("01/12/2026")).toBeVisible();
   await tap("6 tháng");
@@ -88,7 +91,7 @@ it("tự theo dõi chỉ có mức độ cá nhân, nhận diện giá trị cũ
   expect(screen.getByText("Thói quen cá nhân")).toBeVisible();
   expect(screen.queryByText("Lịch tập với HLV")).toBeNull();
   await tap("Sức khỏe trung bình");
-  expect(await screen.findByText(/Trung bình 7,5 giờ từ 1 ngày/)).toBeVisible();
+  expect(await screen.findByText(/Trung bình 1 ngày ghi nhận/)).toBeVisible();
   await tap("Năng lượng");
   expect(await screen.findByLabelText(/Biểu đồ năng lượng.*gần nhất Rất sung sức/i)).toBeVisible();
   await tap("Mức đau");
@@ -105,10 +108,10 @@ it("thông báo mở đánh giá, so sánh đúng đơn vị và chỉ nối d�
   });
   expect(await screen.findByText("Đo buổi sáng")).toBeVisible();
   expect(screen.getByText(/Máy A/)).toBeVisible();
-  expect(screen.getByText(/\+0,5 kg/)).toBeVisible();
+  expect(screen.getAllByText("Tăng 0,5 kg")[0]).toBeVisible();
   expect(screen.getByLabelText("Lần đo đầu tiên")).toBeDisabled();
   await tap("So với mức tham chiếu (%)");
-  expect(await screen.findByText(/\+10%/)).toBeVisible();
+  expect((await screen.findAllByText("Tăng 10 điểm"))[0]).toBeVisible();
   await tap("Tải thêm lần đo");
   await waitFor(() => expect(screen.getByLabelText("Lần đo đầu tiên")).toBeEnabled());
   await tap("Lần đo đầu tiên");

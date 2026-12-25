@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import AuditLog from "../models/AuditLog.js";
 import AuthIdentity from "../models/AuthIdentity.js";
 import AuthSession from "../models/AuthSession.js";
@@ -29,7 +30,7 @@ const reject = (status, code, message) => {
 
 const checkRole = role => {
   if (role !== "user") {
-    reject(403, "ACCOUNT_DELETION_NOT_SELF_SERVICE", "Vui lòng liên hệ quản trị viên để xoá tài khoản này.");
+    reject(403, "ACCOUNT_DELETION_NOT_SELF_SERVICE", "Vui lòng liên hệ quản trị viên để xóa tài khoản này.");
   }
 };
 
@@ -63,7 +64,7 @@ export const previewAccountDeletion = async ({ user, sessionId }) => {
     deletedGroups: [
       "Hồ sơ cá nhân, liên kết đăng nhập và phiên trên mọi thiết bị",
       "Lịch tập, điểm danh, giáo án, dữ liệu sức khoẻ và dinh dưỡng",
-      "Hồ sơ đánh giá đã liên kết và ảnh, video huấn luyện thuộc diện xoá",
+      "Hồ sơ đánh giá đã liên kết và ảnh, video huấn luyện thuộc diện xóa",
       "Hội thoại, ghi nhớ của trợ lý, thông báo và tuỳ chọn nhận tin",
     ],
     retainedGroups: ACCOUNT_DELETION_RETAINED_COLLECTIONS.map(key => retainedLabels[key]),
@@ -88,7 +89,7 @@ const revokeAfterCommit = async (identity, options) => {
   }
 };
 
-export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses }, options) => {
+export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses, seenLosses }, options) => {
   checkRole(user.role);
   const userId = user.id;
   let apple;
@@ -97,9 +98,13 @@ export const deleteOwnAccount = async ({ user, sessionId, acknowledgedLosses }, 
     beforeDelete: async ({ role, session }) => {
       checkRole(role);
       if (!(await recentLogin(userId, sessionId, session))) {
-        reject(403, "REAUTH_REQUIRED", "Vui lòng đăng nhập lại rồi xác nhận xoá tài khoản trong vòng 10 phút.");
+        reject(403, "REAUTH_REQUIRED", "Vui lòng đăng nhập lại rồi xác nhận xóa tài khoản trong vòng 10 phút.");
       }
-      const { walletBalance, packages, fitnessPlus } = await readLosses(userId, session);
+      const losses = await readLosses(userId, session);
+      const { walletBalance, packages, fitnessPlus } = losses;
+      if (seenLosses && !isDeepStrictEqual(losses, seenLosses)) {
+        reject(409, "DELETION_LOSS_NOT_ACKNOWLEDGED", "Số dư, buổi tập hoặc gói của bạn vừa thay đổi. Hãy xem lại rồi xác nhận.");
+      }
       if ((walletBalance > 0 || packages.length || fitnessPlus) && acknowledgedLosses !== true) {
         reject(409, "DELETION_LOSS_NOT_ACKNOWLEDGED", "Hãy xem lại và xác nhận mất quyền sử dụng số dư, buổi tập và gói còn hạn.");
       }

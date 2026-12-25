@@ -5,14 +5,14 @@
     "requireOffDeviceRecovery": true
   },
   "latestVerifiedBackup": {
-    "backupId": "production-logical-backup-20261022T060744Z",
-    "completedAt": "2026-10-22T06:08:51.624Z",
+    "backupId": "production-logical-backup-20261225T092914Z",
+    "completedAt": "2026-12-25T09:30:05.896Z",
     "backupType": "logical_mongodump",
     "archiveIntegrityVerified": true,
     "isolatedRestoreVerified": true,
     "sourceFingerprintMatched": true,
     "continuousRecoveryAvailable": false,
     "offDeviceRecoveryVerified": true,
-    "evidence": "docs/operations/production/production-backup-record-2026-10-22.md"
+    "evidence": "docs/operations/production/production-backup-record-2026-12-25.md"
   }
 }

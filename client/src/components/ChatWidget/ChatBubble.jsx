@@ -357,7 +357,7 @@ const ChatBubble = memo(function ChatBubble({
         ))}
 
         {isUser && message.content && !isEditing && (
-          <div className="flex items-center gap-1 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <div className="flex items-center gap-1 mt-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200">
             <button
               onClick={handleCopy}
               title={copied ? "Đã sao chép!" : "Sao chép câu hỏi"}

@@ -7,16 +7,13 @@ import { buildTrainerPlanUpdate } from "../utils/coachingPlan.js";
 import { incrementMetric } from "../observability/metrics.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
 import { safeLog } from "../utils/safeLogger.js";
-import { isTodayPlatformEnabled } from "../config/todayPlatform.js";
+import { removeCoachingDay } from "../services/coachingDay.service.js";
 import {
-  deleteCoachingCommentsForTargets,
-} from "../services/coachingCommentPrivacy.service.js";
-import { enqueueAccountDeletionMedia } from "../services/accountDeletionMedia.service.js";
+  removeFeedbackVideo,
+  saveFeedbackVideo,
+  updateClientStatus,
+} from "../services/coachingFeedbackVideo.service.js";
 import {
-  collectCoachingMediaDeletionInventory,
-  createPrivateCoachingMedia,
-  deletePrivateCoachingMedia,
-  getPrivateCoachingMediaUrl,
   serializeCoachingPlanMedia,
   serializeCoachingPlansMedia,
 } from "../services/coachingPrivateMedia.service.js";
@@ -41,13 +38,6 @@ const stripClientFeedbackMedia = (rawExercises) => {
     const { clientFeedbackVideo: _ignoredSignedUrl, ...safeExercise } = exercise;
     return safeExercise;
   });
-};
-
-const updateClientStatus = (plan) => {
-  const allCompleted =
-    plan.exercises.length > 0 &&
-    plan.exercises.every((exercise) => exercise.completed);
-  plan.clientStatus = allCompleted ? "completed" : "pending";
 };
 
 // ================= KHÁCH HÀNG (CLIENT) =================
@@ -330,6 +320,7 @@ export const upsertCoachingDay = async (req, res) => {
     let plan;
     if (existingPlan) {
       existingPlan.set(planUpdate);
+      updateClientStatus(existingPlan);
       plan = await existingPlan.save();
     } else {
       plan = await CoachingDay.create({
@@ -362,8 +353,6 @@ export const upsertCoachingDay = async (req, res) => {
 
 // 7. Xoá giáo án của một ngày tập cụ thể
 export const deleteCoachingDay = async (req, res) => {
-  const todayPlatformEnabled = isTodayPlatformEnabled();
-  const session = await mongoose.startSession();
   try {
     const { userId, dateString } = req.params;
 
@@ -384,35 +373,7 @@ export const deleteCoachingDay = async (req, res) => {
       deleteFilter.trainerId = req.user.id;
     }
 
-    let deleted = null;
-    await session.withTransaction(async () => {
-      deleted = await CoachingDay.findOneAndDelete(deleteFilter).session(
-        session,
-      );
-      if (!deleted) return;
-      const mediaInventory = collectCoachingMediaDeletionInventory(deleted);
-      if (mediaInventory.unsupported.length > 0) {
-        throw Object.assign(
-          new Error("Cần xác minh nguồn video trước khi xóa giáo án"),
-          { status: 409, code: "COACHING_MEDIA_OWNERSHIP_REQUIRED" },
-        );
-      }
-      await enqueueAccountDeletionMedia({
-        targetUserId: deleted.userId,
-        assets: mediaInventory.assets,
-        session,
-      });
-      if (todayPlatformEnabled) {
-        await deleteCoachingCommentsForTargets({
-          targets: [{
-            targetType: "coaching_day",
-            targetId: deleted._id,
-          }],
-          session,
-        });
-      }
-    });
-
+    const deleted = await removeCoachingDay(deleteFilter);
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Không tìm thấy giáo án tập để xóa" });
     }
@@ -429,8 +390,6 @@ export const deleteCoachingDay = async (req, res) => {
       message:
         err.status && err.message ? err.message : "Lỗi xóa giáo án tập luyện",
     });
-  } finally {
-    await session.endSession();
   }
 };
 
@@ -500,54 +459,15 @@ export const retireLegacyClientFeedbackUpload = (_req, res) =>
 
 // 10. Tải lên video phản hồi kỹ thuật bài tập của Client
 export const uploadClientFeedbackVideo = async (req, res) => {
-  let uploadedMedia = null;
-  let session = null;
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: "Không tìm thấy file tải lên" });
     }
 
-    uploadedMedia = createPrivateCoachingMedia(req.file);
-    const signedUrl = await getPrivateCoachingMediaUrl(uploadedMedia);
-    const { planId, exerciseId } = req.coachingFeedbackUpload || {};
-    session = await mongoose.startSession();
-    let updatedPlan = null;
-    await session.withTransaction(async () => {
-      const plan = await CoachingDay.findOne({
-        _id: planId,
-        userId: req.user.id,
-        "exercises._id": exerciseId,
-      }).session(session);
-      const exercise = plan?.exercises.id(exerciseId);
-      if (!plan || !exercise) {
-        throw Object.assign(
-          new Error("Không tìm thấy bài tập thuộc giáo án của bạn"),
-          { status: 404 },
-        );
-      }
-
-      const previousMedia = exercise.clientFeedbackVideo;
-      exercise.clientFeedbackVideo = uploadedMedia;
-      exercise.completed = true;
-      updateClientStatus(plan);
-      await plan.save({ session });
-
-      if (previousMedia) {
-        const mediaInventory = collectCoachingMediaDeletionInventory({
-          clientFeedbackVideo: previousMedia,
-          exercises: [],
-        });
-        await enqueueAccountDeletionMedia({
-          targetUserId: plan.userId,
-          assets: mediaInventory.assets,
-          session,
-        });
-      }
-      updatedPlan = plan;
-    });
-
-    // DB đã tham chiếu asset mới và cleanup asset cũ đã được ghi bền vững.
-    uploadedMedia = null;
+    const { url: signedUrl, plan: updatedPlan } = await saveFeedbackVideo(
+      { ...req.coachingFeedbackUpload, userId: req.user.id },
+      req.file,
+    );
 
     privateResponse(res);
     return res.json({
@@ -558,63 +478,21 @@ export const uploadClientFeedbackVideo = async (req, res) => {
       message: "Tải lên video phản hồi thành công",
     });
   } catch (err) {
-    if (uploadedMedia) {
-      try {
-        await deletePrivateCoachingMedia(uploadedMedia);
-      } catch (cleanupError) {
-        incrementMetric("coaching.cleanup_failures");
-        safeLog.error("coaching.new_feedback_cleanup_failed", cleanupError);
-      }
-    }
     safeLog.error("coaching.feedback_video_upload_failed", err);
     return res.status(err.status || 500).json({
       success: false,
       message:
         err.status && err.message ? err.message : "Lỗi tải lên video phản hồi",
     });
-  } finally {
-    if (session) await session.endSession();
   }
 };
 
 // 11. Gỡ video bằng action riêng; không nhận URL delivery từ client.
 export const removeClientFeedbackVideo = async (req, res) => {
-  const session = await mongoose.startSession();
   try {
-    const { planId, exerciseId } = req.coachingFeedbackUpload || {};
-    let updatedPlan = null;
-    await session.withTransaction(async () => {
-      const plan = await CoachingDay.findOne({
-        _id: planId,
-        userId: req.user.id,
-        "exercises._id": exerciseId,
-      }).session(session);
-      const exercise = plan?.exercises.id(exerciseId);
-      if (!plan || !exercise) {
-        throw Object.assign(
-          new Error("Không tìm thấy bài tập thuộc giáo án của bạn"),
-          { status: 404 },
-        );
-      }
-
-      const previousMedia = exercise.clientFeedbackVideo;
-      exercise.clientFeedbackVideo = "";
-      exercise.completed = false;
-      updateClientStatus(plan);
-      await plan.save({ session });
-
-      if (previousMedia) {
-        const mediaInventory = collectCoachingMediaDeletionInventory({
-          clientFeedbackVideo: previousMedia,
-          exercises: [],
-        });
-        await enqueueAccountDeletionMedia({
-          targetUserId: plan.userId,
-          assets: mediaInventory.assets,
-          session,
-        });
-      }
-      updatedPlan = plan;
+    const updatedPlan = await removeFeedbackVideo({
+      ...req.coachingFeedbackUpload,
+      userId: req.user.id,
     });
 
     return res.json({
@@ -629,7 +507,5 @@ export const removeClientFeedbackVideo = async (req, res) => {
       success: false,
       message: err.status && err.message ? err.message : "Lỗi gỡ video phản hồi",
     });
-  } finally {
-    await session.endSession();
   }
 };

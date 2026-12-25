@@ -51,17 +51,27 @@ không nhiễm chéo cho một SKU cụ thể.
 
 ## Vòng đời dữ liệu giá
 
-Ba quan sát giá hiện tại có `observedAt=2026-08-11T00:00:00.000Z`. Với cửa sổ
-90 ngày, chúng còn hợp lệ tại đúng `2026-11-09T00:00:00.000Z` và stale ngay sau
-thời điểm đó. Lên lịch refresh trước ngày 2026-11-09.
+Ba quan sát giá hiện tại có `observedAt=2026-12-25T00:00:00.000Z`. Với cửa sổ
+90 ngày, chúng còn hợp lệ tại đúng `2027-03-25T00:00:00.000Z` và stale ngay sau
+thời điểm đó. Lên lịch refresh trước ngày 2027-03-25. Giá quá hạn làm Staging Live
+Acceptance dừng ở `STAGING_AI_CATALOG_NOT_READY` (đã gặp ngày 2026-12-25).
 
-Refresh bắt buộc theo thứ tự:
+Khi chỉ giá hết hạn, làm mới riêng ba quan sát giá:
 
-1. Dùng release đang quản lý cohort hiện tại để chạy rollback preflight/apply.
-2. Xác minh lại URL, pack size, regular/promotional price và ngày quan sát cho đúng
-   ba Food; cập nhật manifest và bump
-   `STAGING_AI_CATALOG_ROLLOUT_VERSION`.
-3. Deploy exact SHA mới, chạy lại preflight/apply theo trình tự rollout ở trên.
+1. Xác minh lại URL, pack size, regular/promotional price và ngày quan sát cho đúng
+   ba Food trên trang bán; cập nhật manifest. Giữ nguyên
+   `STAGING_AI_CATALOG_ROLLOUT_VERSION` vì marker của Exercise và Food không đổi.
+2. Deploy exact SHA mới, chạy `ai-catalog-price-refresh-preflight`.
+3. Review đúng 3 price deletes và 3 price inserts, 0 exercise và 0 food; sau đó chạy
+   `ai-catalog-price-refresh-apply` với đúng digest.
+
+Thao tác này chạy trong một transaction, chỉ thay các quan sát giá mang marker của
+rollout và dừng khi marker của Food hoặc giá bị drift. Exercise không bị ghi, nên một
+bài tập đã bị sửa trên staging không chặn việc làm mới giá (gặp ngày 2026-12-25).
+
+Khi đổi Exercise hoặc Food trong cohort thì vẫn theo trình tự đầy đủ: dùng release đang
+quản lý cohort chạy rollback preflight/apply, cập nhật manifest và bump
+`STAGING_AI_CATALOG_ROLLOUT_VERSION`, rồi deploy SHA mới và chạy lại preflight/apply.
 
 Không ghi đè observation cũ tại chỗ, không để marker version cũ tồn tại rồi chạy
 binary version mới, và không kéo dài freshness bằng cách chỉ sửa ngày quan sát.

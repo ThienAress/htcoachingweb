@@ -184,6 +184,7 @@ it("đọc lại vai trò và quyền HLV qua đăng ký trên từng lần gọ
 });
 
 it("bộ chọn lọc theo phân công kể cả admin chính, chỉ tên, gói và số buổi", async () => {
+  await Order.updateOne({ _id: order.id }, { phone: "0901234567" });
   const admin = await actor("admin");
   vi.stubEnv("DEFAULT_ADMIN_TRAINER_ID", admin.id);
   const own = await newOrder({ trainerId: admin.id });

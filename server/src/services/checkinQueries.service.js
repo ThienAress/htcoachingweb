@@ -1,5 +1,6 @@
 import Checkin from "../models/Checkin.js";
 import Order from "../models/Order.js";
+import User from "../models/User.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
 import { getVietnamDateKey, getVietnamDayRangeUtc } from "../utils/dateKey.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
@@ -17,11 +18,15 @@ export const listCheckinOrders = async (actor, filters, { forApp = false } = {})
     query.$and = [{ $or: [{ name: regex }, { email: regex }] }];
   }
 
-  const orders = await trackDbQuery("order.checkin_options", () => Order.find(query)
-    .select(forApp ? "name package sessions" : "name email package sessions totalSessions trainerId")
+  const found = await trackDbQuery("order.checkin_options", () => Order.find(query)
+    .select(forApp ? "name package sessions userId" : "name email phone createdAt package sessions totalSessions trainerId userId")
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean());
+  // Khách đã xóa tài khoản thì gói chỉ còn là chứng từ, không chọn để check-in được nữa.
+  const clients = found.flatMap(({ userId }) => userId ? [userId] : []);
+  const alive = new Set((await User.distinct("_id", { _id: { $in: clients } })).map(String));
+  const orders = found.flatMap(({ userId, ...order }) => !userId || alive.has(String(userId)) ? [order] : []);
   if (!forApp || !orders.length) return orders;
 
   // H02 cảnh báo buổi thứ hai trong ngày. Chỉ lấy mốc giờ của các gói
@@ -48,9 +53,12 @@ export const listCheckins = async (actor, filters, { forApp = false } = {}) => {
     query.name = { $regex: escapeRegex(search, 50), $options: "i" };
   }
   if (month && year) {
+    // Tháng tính theo giờ Việt Nam, vì máy chủ chạy giờ quốc tế.
+    const firstDay = new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10);
+    const nextFirstDay = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
     query.time = {
-      $gte: new Date(year, month - 1, 1),
-      $lte: new Date(year, month, 0, 23, 59, 59),
+      $gte: getVietnamDayRangeUtc(firstDay).start,
+      $lt: getVietnamDayRangeUtc(nextFirstDay).start,
     };
   }
   const total = await Checkin.countDocuments(query);

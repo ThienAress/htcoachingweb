@@ -1,25 +1,34 @@
 import { todayParams } from "@htcoaching/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import Plus from "lucide-react-native/icons/plus";
-import { useState, useSyncExternalStore } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { StyleSheet, View } from "react-native";
 import { ApiError, userMessage } from "../src/api/client";
 import { useMember } from "../src/auth/AuthGate";
 import { MealCapture, type Editor } from "../src/meals/MealCapture";
+import { useMealLaunch } from "../src/meals/MealLaunch";
 import { MealComments } from "../src/meals/MealComments";
-import { MealList, Totals } from "../src/meals/MealList";
-import { MealPlan } from "../src/meals/MealPlan";
+import { DayPicker, FirstMeal, MealHeader, SubmitDay } from "../src/meals/MealDayParts";
+import { MealLoading, OfflineMeals } from "../src/meals/MealStatus";
+import { MealList } from "../src/meals/MealList";
+import { MealPlan, PlannedRows } from "../src/meals/MealPlan";
 import type { MealQueue } from "../src/meals/queue";
 import type { MealJob } from "../src/meals/storage";
-import { color, space, type } from "../src/theme";
-import { Action, Loading, Notice, Page } from "../src/ui/controls";
-import { fullDate, shiftDateKey, shortDate } from "../src/ui/dates";
+import { useWeekCounts } from "../src/today/useWeekCounts";
+import { NutritionSummary } from "../src/ui/Nutrition";
+import { Sheet } from "../src/ui/Surfaces";
+import { Text } from "../src/ui/Text";
+import { WeekStrip } from "../src/ui/WeekStrip";
+import { dark, type } from "../src/theme";
+import { Action, Notice, Page } from "../src/ui/controls";
+import { shiftDateKey, shortDate } from "../src/ui/dates";
 import { layout } from "../src/ui/QueryContent";
+import { useOffline } from "../src/ui/useOffline";
 import { useVietnamToday } from "../src/ui/useVietnamToday";
 
 function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string }) {
   const today = useVietnamToday();
+  const [openedOn] = useState(today);
   const { session, profile } = useMember();
   const cache = useQueryClient();
   const [editor, setEditor] = useState<(Editor & { dateKey: string })>();
@@ -37,9 +46,15 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
     queryFn: () => session.meals.day(dateKey),
     networkMode: "always",
   });
-  const day = query.data;
-  const offline = query.error instanceof ApiError && query.error.status === 0;
-  const editable = (day?.canEdit ?? offline) && !submitting && !queue.error;
+  const disconnected = useOffline();
+  const denied = query.error instanceof ApiError && query.error.status === 403;
+  const day = denied ? undefined : query.data;
+  const networkError = query.error instanceof ApiError && query.error.status === 0;
+  const offline = networkError || (disconnected && !!day);
+  // Qua nửa đêm, quyền ghi trả về khi mở ngày có thể đã hết hạn.
+  const dateError = (offline || openedOn !== today) && (dateKey > today || dateKey < shiftDateKey(today, -7))
+    ? "Chỉ có thể ghi bữa ăn cho hôm nay và 7 ngày trước đó." : undefined;
+  const editable = (day?.canEdit ?? offline) && !dateError && !submitting && !queue.error;
   const entries = day?.entries.filter(entry => !local.some(row => row.id === entry.entryId)) ?? [];
   const full = entries.length + local.length >= 10;
   const eaten = entries.some(entry => entry.status === "eaten") || local.some(job => job.body.status === "eaten");
@@ -47,11 +62,27 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
     !entries.some(entry => entry.plannedMealKey === meal.key) &&
     !local.some(job => job.body.mode === "follow_plan" && job.body.plannedMealKey === meal.key)) ?? [];
 
+  const launch = useMealLaunch();
+  const request = launch?.request;
+  const quick = request && request.kind !== "scan" && (request.dateKey || today) === dateKey;
+  const refused = quick && request.refused;
+  const capture = editor
+    ?? (quick && !refused && editable && !full ? { dateKey, camera: request.kind === "camera", draft: request.draft } : undefined);
+  const refuse = launch?.refuse;
+  const refusing = !!quick && !refused && !queue.error && (!!day || submitting || !!dateError) && (!editable || full);
+  useEffect(() => {
+    if (refusing) refuse?.();
+  }, [refusing, refuse]);
+  function closeEditor() {
+    if (quick) launch?.clear();
+    setEditor(undefined);
+  }
+
   function change(next: string) {
     router.setParams({ dateKey: next === today ? "" : next });
     setConfirm(false);
     setProblem("");
-    setEditor(undefined);
+    closeEditor();
   }
   function reload() {
     void query.refetch();
@@ -68,78 +99,84 @@ function MealDayScreen({ queue, initial }: { queue: MealQueue; initial?: string 
     }
   }
 
+  const dates = { dateKey, today, onChange: change };
+  const counts = useWeekCounts(profile.id);
+  const hasMeals = entries.length + local.length > 0;
+  const empty = !hasMeals && editable;
+  const loading = query.isPending && !active.length && !others.length && !queue.error;
+  const [choosing, setChoosing] = useState(false);
+  const partial = local.length > 0 || entries.some(entry => entry.status === "eaten" && !entry.actualTotals);
+  const mealList = (hasMeals || submitting) && (
+    <MealList day={day} jobs={active} queue={queue} edit={edit} disabled={!editable} offline={offline} />
+  );
+  function followPlan() {
+    if (available.length) edit({ planned: available[0] });
+    else router.push("/meal-plans");
+  }
+
   return (
-    <Page tab refreshing={query.isRefetching} onRefresh={reload}>
-      <View style={layout.stack}>
-        <Text style={type.screen} accessibilityRole="header">Bữa ăn</Text>
-        <Text style={type.small}>Chọn ngày để ghi lại bữa ăn và xem nhận xét của huấn luyện viên.</Text>
-        <Text style={type.label} accessibilityLiveRegion="polite">
-          {fullDate.format(new Date(dateKey + "T12:00:00+07:00"))}
-        </Text>
-        <View style={layout.row}>
-          <Action label="Trước" accessibilityLabel="Ngày trước" onPress={() => change(shiftDateKey(dateKey, -1))} />
-          {dateKey === today ? <Text style={layout.accent}>Hôm nay</Text>
-            : <Action label="Về hôm nay" onPress={() => change(today)} />}
-          <Action label="Sau" accessibilityLabel="Ngày tiếp theo" onPress={() => change(shiftDateKey(dateKey, 1))} />
-        </View>
-      </View>
-      {queue.error ? <Notice>{queue.error}</Notice> : null}
-      {others.length > 0 && (
-        <View style={layout.card}>
-          <Text style={type.label}>Ngày còn mục chưa gửi</Text>
-          <View style={styles.days}>
-            {others.map(key => (
-              <Action key={key} label={shortDate.format(new Date(key + "T12:00:00+07:00"))}
-                onPress={() => change(key)} />
-            ))}
-          </View>
-        </View>
-      )}
-      {query.isPending && <Loading label="Đang tải bữa ăn…" />}
-      {query.isError && <Notice>{userMessage(query.error)}</Notice>}
-      {(query.isError || queue.error) && <Action label="Thử lại" onPress={reload} />}
-      {day && (
-        <View style={[layout.card, styles.totals]}>
-          <Text style={type.heading} accessibilityRole="header">Dinh dưỡng đã ghi</Text>
-          <Totals value={day.dailyTotals} />
-          <Text style={type.small}>Tổng từ các bữa đã ăn có dữ liệu dinh dưỡng và đã gửi thành công.</Text>
-          {day.submittedAt && day.accessMode === "coaching"
-            ? <Text style={layout.accent}>Đã nộp dinh dưỡng</Text>
-            : !day.canEdit && <Text style={type.label}>Bạn chỉ có thể xem bữa ăn ngày này.</Text>}
-        </View>
-      )}
-      {editable && <Action label="Thêm bữa ăn" icon={<Plus size={20} color={color.surface} />}
-        tone="primary" disabled={full} onPress={() => edit({})} />}
-      {full && <Text style={type.small}>Bạn đã ghi đủ 10 bữa trong ngày.</Text>}
-      {day && <MealPlan key={dateKey} day={day} available={available} full={!editable || full}
-        pending={active.length > 0 || !editable} onAdd={planned => edit({ planned })} />}
-      {(day || active.length > 0) && (
-        <MealList day={day} jobs={active} queue={queue} edit={edit} disabled={!editable} />
-      )}
-      {day?.accessMode === "coaching" && editable && (
-        <View style={layout.stack}>
-          {confirm ? (
-            <>
-              <Text style={type.body}>
-                Sau khi nộp, bạn không thể sửa bữa ăn trong ngày. Các bữa đang chờ sẽ được gửi trước khi nộp.
-              </Text>
-              {problem ? <Notice>{problem}</Notice> : null}
-              <Action label="Xác nhận nộp" tone="primary" disabled={!eaten} onPress={submit} />
-              <Action label="Huỷ" onPress={() => setConfirm(false)} />
-            </>
-          ) : (
-            <>
-              {!eaten && <Text style={type.small}>Xác nhận ít nhất một bữa đã ăn để nộp cho huấn luyện viên.</Text>}
-              <Action label="Nộp dinh dưỡng" disabled={!eaten} onPress={() => setConfirm(true)} />
-            </>
+    <Page tab edge refreshing={query.isRefetching} onRefresh={reload}
+      heroColor={dark.warningBg} hero={offline && <OfflineMeals updatedAt={query.dataUpdatedAt} />}>
+      <MealHeader calendar={() => setChoosing(true)} />
+      <WeekStrip {...dates} counts={counts} />
+      {choosing && <DayPicker {...dates} close={() => setChoosing(false)} />}
+      {loading ? (
+        <View style={styles.body}><MealLoading /></View>
+      ) : (
+        <View style={[styles.body, empty && { paddingTop: 24 }, offline && { paddingTop: 20 }]}>
+          {queue.error ? <Notice>{queue.error}</Notice> : null}
+          {refused && !dateError && (!editable || full) && (
+            <Notice tone="warning">{full ? "Ngày này đã đủ 10 bữa nên chưa ghi thêm được."
+              : submitting || day?.submittedAt ? "Ngày này đã nộp cho huấn luyện viên nên không ghi thêm được."
+                : "Bạn chỉ có thể xem bữa ăn ngày này nên không ghi thêm được."}</Notice>
           )}
+          {others.length > 0 && (
+            <Sheet style={{ padding: 16, gap: 12 }}>
+              <Text style={type.label}>Ngày còn mục chưa gửi</Text>
+              <View style={styles.days}>
+                {others.map(key => (
+                  <Action key={key} label={shortDate.format(new Date(key + "T12:00:00+07:00"))}
+                    onPress={() => change(key)} />
+                ))}
+              </View>
+            </Sheet>
+          )}
+          {offline && mealList}
+          {query.isError && !networkError && <Notice>{userMessage(query.error)}</Notice>}
+          {dateError && !editor && <Notice>{dateError}</Notice>}
+          {(query.isError || queue.error) && <Action label="Thử lại" busy={query.isFetching} onPress={reload} />}
+          {empty && <FirstMeal camera={() => edit({ camera: true })} plan={followPlan}
+            today={dateKey === today} coaching={day?.accessMode === "coaching"} known={!!day} />}
+          {day && hasMeals && (
+            <View style={{ marginHorizontal: -4, gap: 8 }}>
+              <NutritionSummary value={day.dailyTotals} target={day.assignment?.totals} />
+              {partial && <Text style={[type.small, { marginHorizontal: 4 }]}>
+                Chỉ tính các bữa đã gửi và có dữ liệu dinh dưỡng.
+              </Text>}
+            </View>
+          )}
+          {day?.submittedAt && day.accessMode === "coaching"
+            ? <Text style={layout.accent}>Đã nộp dinh dưỡng</Text>
+            : day && !day.canEdit && <Text style={type.label}>Bạn chỉ có thể xem bữa ăn ngày này.</Text>}
+          {!offline && mealList}
+          {day && <PlannedRows day={day} available={available} full={!editable || full}
+            onAdd={planned => edit({ planned })} />}
+          {day && !hasMeals && !editable && <Text style={type.body}>Bạn chưa ghi bữa nào trong ngày.</Text>}
+          {editable && <Action label="Thêm bữa ăn" tone={hasMeals ? "secondary" : "link"} disabled={full}
+            style={!hasMeals && { marginTop: -16 }} onPress={() => edit({})} />}
+          {full && <Text style={[type.small, { marginTop: -12 }]}>Bạn đã ghi đủ 10 bữa trong ngày.</Text>}
+          {day?.accessMode === "coaching" && editable && hasMeals && (
+            <SubmitDay confirm={confirm} today={dateKey === today} eaten={eaten} problem={problem}
+              onConfirm={setConfirm} onSubmit={submit} />
+          )}
+          {day?.journalId && day.accessMode === "coaching" && (
+            <MealComments key={day.journalId} journalId={day.journalId} />
+          )}
+          {day && <MealPlan key={dateKey} day={day} pending={active.length > 0 || !editable} />}
         </View>
       )}
-      {day?.journalId && day.accessMode === "coaching" && (
-        <MealComments key={day.journalId} journalId={day.journalId} />
-      )}
-      {editor && <MealCapture {...editor} queue={queue} available={available}
-        close={() => setEditor(undefined)} />}
+      {capture && <MealCapture {...capture} queue={queue} available={available} dateError={dateError}
+        close={closeEditor} />}
     </Page>
   );
 }
@@ -153,6 +190,6 @@ export default function Meals() {
 }
 
 const styles = StyleSheet.create({
-  totals: { backgroundColor: color.subtle, gap: space.md },
-  days: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  body: { gap: 24, paddingHorizontal: 20, paddingTop: 16 },
+  days: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

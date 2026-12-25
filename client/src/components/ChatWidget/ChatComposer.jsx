@@ -48,7 +48,7 @@ export default function ChatComposer({
             type="button"
             aria-label="Xóa ảnh đã chọn"
             onClick={onRemoveImage}
-            className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+            className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
           >
             <X size={12} />
           </button>

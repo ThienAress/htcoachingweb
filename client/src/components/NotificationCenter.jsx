@@ -126,7 +126,7 @@ export const NotificationCenter = ({ userId, solid = false }) => {
           id={panelId}
           role="dialog"
           aria-label="Thông báo và tùy chọn"
-          className="absolute right-0 top-full z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-left shadow-2xl"
+          className="fixed inset-x-0 z-50 mx-auto mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-left shadow-2xl sm:absolute sm:left-auto sm:top-full sm:mx-0"
         >
           <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
             <div>

@@ -39,4 +39,4 @@ export function pending<T>() {
   return { promise, resolve };
 }
 
-export const settings = { baseUrl: "https://api.example.invalid", version: "0.1.0", development: false };
+export const settings = { baseUrl: "https://api.example.invalid", version: "0.1.0", platform: "ios", development: false };

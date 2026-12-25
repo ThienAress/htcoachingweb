@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AuthGate } from "../src/auth/AuthGate";
 import { member } from "./customerFixtures";
 import { ok } from "./fixtures";
-import { calendar, day, week } from "./journalFixtures";
+import { calendar, day, emptyProgress, week } from "./journalFixtures";
 import { thread } from "./mealFixtures";
 
 type Handle = (path: string, method: string, body: Record<string, unknown>) => Response | Promise<Response> | undefined;
@@ -24,6 +24,7 @@ export async function renderTracking(children: ReactNode, handle: Handle) {
     }
     if (path.startsWith("/weekly-checkins/")) return ok(week);
     if (path.startsWith("/daily-journals/")) return ok(day);
+    if (path.startsWith("/progress")) return ok(emptyProgress);
     throw new Error("Yêu cầu ngoài kịch bản");
   });
   await render(<AuthGate session={session}>{children}</AuthGate>);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAnchoredPanel, useDisclosure } from "../hooks/useDisclosure";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Clock, Eye, ChevronRight, ChevronDown, Flame, Dumbbell, CheckCircle2 } from "lucide-react";
@@ -148,6 +149,66 @@ const SidebarCard = ({ post }) => {
   );
 };
 
+function CategoryTab({ cat, selected, subCategory, onSelect }) {
+  const { t } = useTranslation("blog");
+  const subs = SUB_CATEGORIES[cat.value];
+  const menu = useDisclosure();
+  const position = useAnchoredPanel(menu.open, menu.triggerProps.ref, "start", 8);
+
+  return (
+    <div className="relative shrink-0 py-1.5" {...(subs ? menu.rootProps : {})}>
+      <button
+        type="button"
+        {...(subs ? menu.triggerProps : {})}
+        onClick={(event) => {
+          onSelect("");
+          if (subs) menu.triggerProps.onClick(event);
+        }}
+        className={`px-5 py-2 rounded-full text-fluid-xs font-bold whitespace-nowrap transition-[color,background-color,box-shadow,scale] duration-300 motion-reduce:transition-none flex items-center gap-1.5 ${
+          selected && !subCategory
+            ? "bg-slate-900 text-white shadow-[0_4px_12px_rgba(0,0,0,0.15)] scale-102"
+            : selected
+            ? "bg-slate-200 text-slate-800 font-bold"
+            : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        }`}
+      >
+        <span>{t(cat.key)}</span>
+        {subs && (
+          <ChevronDown className={`w-3.5 h-3.5 opacity-60 transition-transform duration-300 ${menu.open ? "rotate-180" : ""}`} />
+        )}
+      </button>
+      {subs && menu.open && (
+        <div
+          {...menu.panelProps}
+          {...position}
+          className="fixed inset-auto z-50 m-0 w-56 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-slate-100 bg-white p-2 shadow-2xl"
+        >
+          <div className="flex flex-col gap-0.5">
+            {subs.map((sub) => (
+              <button
+                key={sub.value}
+                type="button"
+                onClick={() => {
+                  onSelect(sub.value);
+                  menu.close();
+                  menu.triggerProps.ref.current?.focus({ preventScroll: true });
+                }}
+                className={`w-full text-left px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none ${
+                  selected && subCategory === sub.value
+                    ? "bg-primary/10 text-primary"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                {t(sub.key)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const Blog = () => {
   const { t, i18n } = useTranslation("blog");
   const [category, setCategory] = useState("");
@@ -221,60 +282,22 @@ const Blog = () => {
       </section>
 
       {/* ===== CATEGORY TABS ===== */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-lg border-b border-slate-200/80 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] md:overflow-visible">
+      <div className="sticky top-[73px] 2xl:top-20 z-30 bg-white/95 backdrop-blur-lg border-b border-slate-200/80 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] md:overflow-visible">
         <div className="container-custom md:overflow-visible">
-          <div className="flex items-center gap-1 overflow-x-auto py-2.5 md:overflow-visible">
-            {CATEGORIES.map((cat) => {
-              const hasSubs = cat.value && SUB_CATEGORIES[cat.value];
-              return (
-                <div key={cat.value} className="relative group py-1.5 shrink-0">
-                  <button
-                    onClick={() => {
-                      setCategory(cat.value);
-                      setSubCategory("");
-                      setPage(1);
-                    }}
-                    className={`px-5 py-2 rounded-full text-fluid-xs font-bold whitespace-nowrap transition-all duration-300 flex items-center gap-1.5 ${
-                      category === cat.value && !subCategory
-                        ? "bg-slate-900 text-white shadow-[0_4px_12px_rgba(0,0,0,0.15)] scale-102"
-                        : category === cat.value && subCategory
-                        ? "bg-slate-200 text-slate-800 font-bold"
-                        : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    <span>{t(cat.key)}</span>
-                    {hasSubs && (
-                      <ChevronDown className="w-3.5 h-3.5 opacity-60 group-hover:rotate-180 transition-transform duration-300" />
-                    )}
-                  </button>
-
-                  {/* Dropdown menu con mượt mà khi hover */}
-                  {hasSubs && (
-                    <div className="absolute left-0 mt-2 w-56 rounded-xl border border-slate-100 bg-white p-2 shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 z-50">
-                      <div className="flex flex-col gap-0.5">
-                        {(SUB_CATEGORIES[cat.value] || []).map((sub) => (
-                          <button
-                            key={sub.value}
-                            onClick={() => {
-                              setCategory(cat.value);
-                              setSubCategory(sub.value);
-                              setPage(1);
-                            }}
-                            className={`w-full text-left px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 ${
-                              category === cat.value && subCategory === sub.value
-                                ? "bg-primary/10 text-primary"
-                               : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                            }`}
-                          >
-                            {t(sub.key)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="flex items-center gap-1 overflow-x-auto py-2.5">
+            {CATEGORIES.map((cat) => (
+              <CategoryTab
+                key={cat.value}
+                cat={cat}
+                selected={category === cat.value}
+                subCategory={subCategory}
+                onSelect={(value) => {
+                  setCategory(cat.value);
+                  setSubCategory(value);
+                  setPage(1);
+                }}
+              />
+            ))}
           </div>
         </div>
       </div>

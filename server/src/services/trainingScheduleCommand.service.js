@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
+import { selfBookingMinutes } from "@htcoaching/contracts";
 
 import AuditLog from "../models/AuditLog.js";
 import TrainerSubscription from "../models/TrainerSubscription.js";
@@ -16,7 +17,31 @@ import { resolveEffectiveClientCoach } from "./effectiveCoach.service.js";
 
 const REQUEST_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CLIENT_EDIT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+export const CLIENT_EDIT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export const CLIENT_TRAINING_TYPE = "Tự do (Khách đăng ký)";
+
+export function isUpcomingBooking(schedule, now = new Date()) {
+  return schedule.status === "scheduled" && schedule.isActive && (schedule.startAt ?? schedule.expiresAt) > now;
+}
+
+// Cổng app chạy sau kiểm chủ sở hữu và bên trong giao dịch, sau nhánh phát lại.
+function assertAppBooking(schedule, edit) {
+  if (!isUpcomingBooking(schedule) || (edit && schedule.exerciseType !== CLIENT_TRAINING_TYPE)) {
+    throw commandError(409, "Không thể thay đổi lịch này. Vui lòng tải lại.", "SCHEDULE_NOT_EDITABLE");
+  }
+}
+
+function clockMinutes(time, end = false) {
+  return end && time === "00:00" ? 1440 : Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+}
+
+// Trên app, khách chỉ chọn giờ bắt đầu. Thời lượng do HLV quyết định.
+function assertAppDuration({ startAt, endAt }, minutes) {
+  if (endAt - startAt !== minutes * 60_000) {
+    throw commandError(400, "Thời lượng buổi tập do HLV quyết định.", "BOOKING_DURATION_FIXED");
+  }
+}
 
 const commandError = (statusCode, message, code) => {
   const error = new Error(message);
@@ -252,6 +277,7 @@ const duplicateConflict = async ({
 };
 
 export const createTrainingOccurrence = async ({
+  appBooking = false,
   actor,
   source,
   input,
@@ -261,7 +287,7 @@ export const createTrainingOccurrence = async ({
   const occurrence = normalizeOccurrenceInput(input);
   const textFields = normalizeTextFields(input, {
     exerciseType:
-      source === "client" ? "Tự do (Khách đăng ký)" : undefined,
+      source === "client" ? CLIENT_TRAINING_TYPE : undefined,
     color: source === "client" ? "#9ca3af" : "#ff5500",
   });
   const payloadFingerprint = fingerprint({
@@ -280,9 +306,11 @@ export const createTrainingOccurrence = async ({
     payloadFingerprint,
   });
   if (prior) return prior;
+  if (appBooking) assertAppDuration(occurrence, selfBookingMinutes);
 
   const session = await mongoose.startSession();
   let schedule;
+  let idempotentReplay = false;
   try {
     await session.withTransaction(async () => {
       const replay = await findReplay({
@@ -294,6 +322,7 @@ export const createTrainingOccurrence = async ({
         session,
       });
       if (replay) {
+        idempotentReplay = true;
         schedule = replay.schedule;
         return;
       }
@@ -382,7 +411,7 @@ export const createTrainingOccurrence = async ({
         { session },
       );
     });
-    return { schedule, idempotentReplay: false };
+    return { schedule, idempotentReplay };
   } catch (error) {
     incrementMetric("schedule.transaction_aborts");
     return await duplicateConflict({
@@ -423,6 +452,7 @@ const assertScheduleAccess = (schedule, actor, source) => {
 };
 
 export const rescheduleTrainingOccurrence = async ({
+  appBooking = false,
   actor,
   source,
   scheduleId,
@@ -448,6 +478,7 @@ export const rescheduleTrainingOccurrence = async ({
 
   const session = await mongoose.startSession();
   let updatedSchedule;
+  let idempotentReplay = false;
   try {
     await session.withTransaction(async () => {
       const replay = await findReplay({
@@ -459,6 +490,7 @@ export const rescheduleTrainingOccurrence = async ({
         session,
       });
       if (replay) {
+        idempotentReplay = true;
         updatedSchedule = replay.schedule;
         return;
       }
@@ -470,6 +502,7 @@ export const rescheduleTrainingOccurrence = async ({
         throw commandError(404, "Không tìm thấy lịch tập", "SCHEDULE_NOT_FOUND");
       }
       assertScheduleAccess(schedule, actor, source);
+      if (appBooking) assertAppBooking(schedule, true);
       if (schedule.status !== "scheduled" || !schedule.isActive) {
         throw commandError(
           409,
@@ -549,6 +582,7 @@ export const rescheduleTrainingOccurrence = async ({
         startTime: input.startTime || schedule.startTime,
         endTime: input.endTime || schedule.endTime,
       });
+      if (appBooking) assertAppDuration(occurrence, clockMinutes(schedule.endTime, true) - clockMinutes(schedule.startTime));
       const textFields = normalizeTextFields(input, schedule);
 
       await TrainingSlotClaim.deleteMany({
@@ -638,7 +672,7 @@ export const rescheduleTrainingOccurrence = async ({
         { session },
       );
     });
-    return { schedule: updatedSchedule, idempotentReplay: false };
+    return { schedule: updatedSchedule, idempotentReplay };
   } catch (error) {
     incrementMetric("schedule.transaction_aborts");
     return await duplicateConflict({
@@ -655,6 +689,7 @@ export const rescheduleTrainingOccurrence = async ({
 };
 
 const transitionTrainingOccurrence = async ({
+  appBooking = false,
   actor,
   source,
   scheduleId,
@@ -688,6 +723,7 @@ const transitionTrainingOccurrence = async ({
 
   const session = await mongoose.startSession();
   let updatedSchedule;
+  let idempotentReplay = false;
   try {
     await session.withTransaction(async () => {
       const replay = await findReplay({
@@ -699,6 +735,7 @@ const transitionTrainingOccurrence = async ({
         session,
       });
       if (replay) {
+        idempotentReplay = true;
         updatedSchedule = replay.schedule;
         return;
       }
@@ -709,6 +746,7 @@ const transitionTrainingOccurrence = async ({
         throw commandError(404, "Không tìm thấy lịch tập", "SCHEDULE_NOT_FOUND");
       }
       assertScheduleAccess(schedule, actor, source);
+      if (appBooking) assertAppBooking(schedule, false);
       if (source === "client" && commandType === "complete") {
         throw commandError(
           403,
@@ -797,7 +835,7 @@ const transitionTrainingOccurrence = async ({
         { session },
       );
     });
-    return { schedule: updatedSchedule, idempotentReplay: false };
+    return { schedule: updatedSchedule, idempotentReplay };
   } catch (error) {
     incrementMetric("schedule.transaction_aborts");
     return await duplicateConflict({

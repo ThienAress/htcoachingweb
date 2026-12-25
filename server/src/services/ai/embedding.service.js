@@ -442,6 +442,12 @@ const ATLAS_VECTOR_PATH = Object.freeze({
   content: "contentEmbeddings.embedding",
 });
 
+// Atlas rejects $vectorSearch at any other level, and the production connection
+// defaults every read to "majority".
+const ATLAS_VECTOR_OPTIONS = Object.freeze({
+  readConcern: Object.freeze({ level: "local" }),
+});
+
 async function atlasVectorSearch(KnowledgeEntry, queryVector, options) {
   const scope = atlasScope(options);
   const indexName = readAtlasIndexName(scope);
@@ -497,7 +503,7 @@ async function atlasVectorSearch(KnowledgeEntry, queryVector, options) {
         ...buildCurrentReviewFilter(options.now),
       },
     },
-  ]);
+  ], ATLAS_VECTOR_OPTIONS);
 
   return entries.map((entry) => {
     if (scope === "content") {

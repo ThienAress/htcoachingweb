@@ -1,7 +1,8 @@
 import {
   notificationPreferencesResponse, notificationReadResponse, notificationsReadAllResponse,
-  notificationsResponse, promptEligibilityResponse, todayResponse, trainingResponse,
+  notificationsResponse, packagesResponse, promptEligibilityResponse, todayResponse, trainingResponse,
 } from "@htcoaching/contracts";
+import { getMyPackages } from "../../services/customerPackages.service.js";
 import { getCustomerTraining } from "../../services/customerTraining.service.js";
 import {
   listInAppNotifications, markAllNotificationsRead, markNotificationRead,
@@ -54,6 +55,8 @@ export const getTraining = respond(trainingResponse, async req => {
     total,
   };
 });
+
+export const getPackages = respond(packagesResponse, req => getMyPackages(req.user.id));
 
 const notificationDto = item => ({
   id: String(item._id), title: item.title, missingFields: item.missingFields,

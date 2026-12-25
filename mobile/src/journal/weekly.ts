@@ -1,5 +1,5 @@
 import type { WeeklyCheckin, WeeklyMeasurements, WeeklyPeriod } from "@htcoaching/contracts";
-import { numberValue } from "./numbers";
+import { numberText, numberValue } from "./numbers";
 
 export const measures = [
   { key: "weightKg", label: "Cân nặng", unit: "kg", min: 30, max: 350 },
@@ -13,7 +13,7 @@ export const measures = [
 export type WeekValues = Record<keyof WeeklyMeasurements, string>;
 
 export function formValues(body: WeeklyMeasurements) {
-  return Object.fromEntries(measures.map(({ key }) => [key, String(body[key] ?? "")])) as WeekValues;
+  return Object.fromEntries(measures.map(({ key }) => [key, numberText(body[key])])) as WeekValues;
 }
 
 export function measurements(values: WeekValues): WeeklyMeasurements {
@@ -32,6 +32,22 @@ export function waistHipRatio({ waistCm, hipCm }: WeeklyMeasurements) {
 
 export function periodAt(periods: WeeklyPeriod[], date: string) {
   return periods.find(period => period.rangeStartDateKey <= date && date <= period.endDateKey);
+}
+
+const weekday = (key: string) => key.slice(8).replace(/^0/, "");
+const monthName = (key: string) => "tháng " + key.slice(5, 7).replace(/^0/, "");
+export function periodText({ rangeStartDateKey: from, endDateKey: to }: WeeklyPeriod) {
+  return weekday(from) + (monthOf(from) === monthOf(to) ? "" : " " + monthName(from)) + " đến " + weekday(to) + " " + monthName(to);
+}
+
+/** Kỳ đang mở: theo lựa chọn, theo ngày trong thông báo, rồi tới kỳ chứa ngày đang xem hoặc hôm nay. */
+export function openedPeriod(periods: WeeklyPeriod[], { dateKey, today, direct, chosen }: {
+  dateKey: string; today: string; direct: boolean; chosen?: string;
+}) {
+  const initial = periodAt(periods, dateKey) ?? periodAt(periods, today);
+  const selected = periods.find(period => period.startDateKey === chosen);
+  const key = selected?.startDateKey ?? (direct ? dateKey : initial?.startDateKey ?? dateKey);
+  return { key, period: periods.find(period => period.startDateKey === key) };
 }
 
 export const dayMonth = (date: string) => date.slice(8) + "/" + date.slice(5, 7);

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { expectPanel } from "./fixtures/overflow";
+import { resizePage, VIEWPORTS } from "./fixtures/viewports";
 import { getMonthWeekPeriod } from "../client/src/utils/vietnamDate.js";
 
 const getVietnamDateKey = () => {
@@ -414,6 +416,44 @@ test.describe("Today Dashboard private journey", () => {
       /noindex/i,
     );
   });
+
+  for (const path of ["/notifications", "/dashboard/today"]) {
+    test(`keeps the notification popover inside the viewport on ${path}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize(VIEWPORTS[0]);
+      await page.goto(path);
+      if (path === "/dashboard/today") {
+        await expect(page.getByRole("heading", { name: "Tổng quan hôm nay" })).toBeVisible();
+      }
+      // The mock inbox has just one item. Provide scroll room even on a tall tablet.
+      await page.addStyleTag({ content: "body { min-height: calc(100vh + 400px) }" });
+      const trigger = page.getByRole("button", { name: /Thông báo, 1 chưa đọc/ });
+      const panel = page.getByRole("dialog", { name: "Thông báo và tùy chọn" });
+      for (const viewport of VIEWPORTS) {
+        const { width } = viewport;
+        await resizePage(page, viewport);
+        for (const offset of [0, 180]) {
+          await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), offset);
+          await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBe(offset);
+          await trigger.click();
+          await expect(panel).toBeVisible();
+          const { left, right } = await panel.evaluate((element) => {
+            const bounds = element.getBoundingClientRect();
+            return { left: bounds.left, right: bounds.right };
+          });
+          expect.soft(left, `left at ${width}px`).toBeGreaterThanOrEqual(8);
+          expect.soft(right, `right at ${width}px`).toBeLessThanOrEqual(width - 8);
+          if (width >= 640) {
+            const triggerRight = await trigger.evaluate((button) => button.getBoundingClientRect().right);
+            expect(Math.abs(right - triggerRight)).toBeLessThan(1);
+          }
+          await expectPanel(panel, path + " " + width + " scroll " + offset);
+          await page.keyboard.press("Escape");
+          await expect(panel).toBeHidden();
+        }
+      }
+    });
+  }
 
   test("opens the notification popover with keyboard-safe dismissal", async ({
     page,

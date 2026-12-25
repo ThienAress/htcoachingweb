@@ -134,7 +134,7 @@ it.each([400, 404, 409])("lỗi %i giữ tệp, chặn nộp và cho sửa ngay 
   expect(files.size).toBe(0);
 });
 
-it("chỉ xoá sau khi máy chủ xác nhận đúng ảnh, bỏ bữa cũng huỷ nộp đang chờ", async () => {
+it("chỉ xóa sau khi máy chủ xác nhận đúng ảnh, bỏ bữa cũng huỷ nộp đang chờ", async () => {
   const { queue, api, files } = setup();
   const job = queue.enqueue(draft);
   queue.submit(date);
@@ -163,7 +163,7 @@ it("401 đợi đăng nhập lại đúng tài khoản và giữ dữ liệu", a
   expect(files.size).toBe(0);
 });
 
-it("đổi chủ trong lúc tải ảnh ngăn PUT bằng phiên mới, đăng xuất xoá sạch cả kho", async () => {
+it("đổi chủ trong lúc tải ảnh ngăn PUT bằng phiên mới, đăng xuất xóa sạch cả kho", async () => {
   const { queue, api, files, restart } = setup();
   const upload = pending<typeof photo>();
   api.upload.mockImplementationOnce(() => upload.promise);
@@ -203,7 +203,7 @@ it("thử lại theo thời gian tăng dần, dừng khi đủ lượt và cho t
 it("ảnh chờ đã được dọn trên máy chủ được tải lại từ cùng tệp và khoá khi thử lại", async () => {
   const { queue, api, files } = setup();
   const job = queue.enqueue(draft);
-  api.save.mockRejectedValueOnce(new ApiError("Ảnh đã bị xoá", 404, "MEAL_PHOTO_NOT_FOUND"));
+  api.save.mockRejectedValueOnce(new ApiError("Ảnh đã bị xóa", 404, "MEAL_PHOTO_NOT_FOUND"));
   await queue.online(true);
   expect(files.size).toBe(1);
   const newer = "e".repeat(24);

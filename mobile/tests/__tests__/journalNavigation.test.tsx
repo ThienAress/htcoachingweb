@@ -21,21 +21,22 @@ it("mở ngày đang xem và tiến trình từ Hôm nay", async () => {
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
   await fireEvent.press(await screen.findByLabelText("Mở nhật ký và thói quen"));
   expect(router.push).toHaveBeenCalledWith({ pathname: "/journal", params: { dateKey: key } });
-  expect(screen.getByText("Nhật ký: 100% hoàn thành")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Mở nhật ký và thói quen" })).toHaveTextContent("Nhật kýĐã hoàn thành");
   expect(screen.queryByText(/trên web/)).toBeNull();
   await fireEvent.press(screen.getByLabelText("Mở tiến trình cơ thể"));
   expect(router.push).toHaveBeenCalledWith("/progress");
 });
 
-it("chào mừng khi chưa đăng ký, đi thẳng tới gói HT Fitness+", async () => {
+it("chào mừng khi chưa đăng ký mà không dẫn ra trang giá", async () => {
   const { session, fetchImpl } = member();
   const link = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   fetchImpl.mockImplementation((url: string) => ok(url.includes("/notifications") ? inbox : {
     ...today, accessMode: "blocked", eligibility: { status: "never_coached" }, capabilities: { canViewSources: false },
   }));
   await render(<AuthGate session={session}><TodayScreen /></AuthGate>);
-  await fireEvent.press(await screen.findByText("Xem gói HT Fitness+"));
-  expect(link).toHaveBeenCalledWith("https://htcoachingweb.io.vn/?plan=fitness-plus#pricing");
+  expect(await screen.findByText("Bắt đầu với phần miễn phí")).toBeVisible();
+  expect(screen.queryByText(/Xem gói|quét món ăn/i)).toBeNull();
+  expect(link).not.toHaveBeenCalled();
 });
 
 it("bấm thông báo nhận xét ngày, duyệt tuần và công bố đánh giá mở đúng màn", async () => {
@@ -46,7 +47,9 @@ it("bấm thông báo nhận xét ngày, duyệt tuần và công bố đánh gi
   open("/meals?dateKey=2026-12-18");
   open("/journal?dateKey=2026-12-14&section=weekly");
   open("/progress?section=composition");
+  open("/contracts?id=" + "a".repeat(24));
   expect((router.navigate as jest.Mock).mock.calls).toEqual([
     ["/journal?dateKey=2026-12-18"], ["/journal?dateKey=2026-12-14&section=weekly"], ["/progress?section=composition"],
+    ["/contracts?id=" + "a".repeat(24)],
   ]);
 });

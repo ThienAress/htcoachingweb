@@ -122,12 +122,18 @@ function mergePersistedMessageIdentity(persistedMessages, localMessages) {
 export default function useAiChat({
   persistenceEnabled = true,
   webSearchEnabled = false,
+  consentGiven = false,
 } = {}) {
   const registryRef = useRef(null);
   const webSearchEnabledRef = useRef(webSearchEnabled);
   useEffect(() => {
     webSearchEnabledRef.current = webSearchEnabled;
   }, [webSearchEnabled]);
+  // Chốt cuối: chưa đồng ý thì không gửi, sửa hay hỏi lại, dù nút nào gọi tới.
+  const consentGivenRef = useRef(consentGiven);
+  useEffect(() => {
+    consentGivenRef.current = consentGiven;
+  }, [consentGiven]);
   if (!registryRef.current) {
     registryRef.current = createAiChatSessionRegistry();
   }
@@ -488,6 +494,7 @@ export default function useAiChat({
 
   const sendMessage = useCallback(
     async (text, context = {}, options = {}) => {
+      if (!consentGivenRef.current) return;
       const structuredAction =
         options.structuredAction || context.structuredAction || null;
       const replaceMessage = options.replaceMessage || null;
@@ -824,6 +831,7 @@ export default function useAiChat({
       sourceMessage = null,
       { retrySameConversation = false } = {},
     ) => {
+      if (!consentGivenRef.current) return;
       const sourceViewKey = registryRef.current.getSelectedKey();
       const sourceNavigationSequence = navigationSequenceRef.current;
       const sourceConversationId =

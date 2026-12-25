@@ -3,23 +3,12 @@ import {
   requireRoles,
   requireTrainerAccess as requireBaseTrainerAccess,
 } from "./auth.middleware.js";
-import TrainerSubscription from "../models/TrainerSubscription.js";
-import { getTrainerPlan } from "../services/trainerPlanCatalog.service.js";
+import { hasF1Entitlement } from "../services/f1Access.service.js";
 import { safeLog } from "../utils/safeLogger.js";
 
 const requireF1Entitlement = async (req, res, next) => {
-  if (req.user.role === "admin") return next();
-
   try {
-    const subscription =
-      req.trainerSubscription ||
-      (await TrainerSubscription.findOne({
-        userId: req.user.id,
-        isActive: true,
-        endDate: { $gt: new Date() },
-      }).lean());
-    const plan = getTrainerPlan(subscription?.planCode || subscription?.planTitle);
-    if (plan?.entitlements.f1CrmAi) return next();
+    if (await hasF1Entitlement(req.user, req.trainerSubscription)) return next();
 
     return res.status(403).json({
       success: false,

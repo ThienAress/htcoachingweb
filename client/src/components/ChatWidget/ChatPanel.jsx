@@ -5,12 +5,16 @@ import { Bot, X, PanelLeftOpen, ArrowUp, Maximize2, Sun, Moon } from "lucide-rea
 import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
 import useAiChat from "../../hooks/useAiChat";
+import useChatConsent from "../../hooks/useChatConsent";
 import useScrollDockHidden from "../../hooks/useScrollDockHidden";
 import ChatBubble from "./ChatBubble";
 import ChatComposer from "./ChatComposer";
+import ChatConsentCard from "./ChatConsentCard";
 import ChatCreditBadge from "./ChatCreditBadge";
 import { aiCreditsQueryOptions } from "../../queries/aiCredits.queries";
 import ChatPanelSidebar from "./ChatPanelSidebar";
+import ChatFootnote from "./ChatFootnote";
+import ChatPrivacyDialog from "./ChatPrivacyDialog";
 import ConversationNavigator from "./ConversationNavigator";
 import TdeeFormCard from "./cards/TdeeFormCard";
 import { createChatHistoryLoadGate } from "./chatHistoryLoadGate";
@@ -64,7 +68,7 @@ const QUOTA_STATUS_TONE_CLASSES = {
 const AiMemorySettings = lazy(() => import("./AiMemorySettings"));
 
 export default function ChatPanel({ initiallyOpen = false }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(initiallyOpen);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -79,9 +83,14 @@ export default function ChatPanel({ initiallyOpen = false }) {
   const [memorySettingsOpen, setMemorySettingsOpen] = useState(false);
   const [showTdeeForm, setShowTdeeForm] = useState(false);
   const [streamAnnouncement, setStreamAnnouncement] = useState("");
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  // Câu hỏi khách đã gõ trước khi đồng ý, giữ lại để gửi ngay sau đó.
+  const [pendingQuestion, setPendingQuestion] = useState("");
+  const agreedHereRef = useRef(false);
 
   const panelRef = useRef(null);
   const inputRef = useRef(null);
+  const consentHeadingRef = useRef(null);
   const pillInputRef = useRef(null);
   const pillRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -102,6 +111,11 @@ export default function ChatPanel({ initiallyOpen = false }) {
   const noAuthPaths = ["/login", "/register", "/login-success"];
   const hidePillPaths = ["/admin", "/trainer"];
 
+  const authenticatedUserId = user?._id || user?.id || null;
+  const [agreed, setAgreed] = useChatConsent(authenticatedUserId);
+  // Chưa biết đang là tài khoản nào thì chưa gửi gì cho AI.
+  const consentGiven = agreed && !authLoading;
+
   const {
     messages, isLoading, activeTool, error, terminalOutcome, isReconciling,
     quota, conversationId,
@@ -111,11 +125,11 @@ export default function ChatPanel({ initiallyOpen = false }) {
   } = useAiChat({
     persistenceEnabled: Boolean(user),
     webSearchEnabled: Boolean(user) && webSearchEnabled,
+    consentGiven,
   });
   const dockHiddenByScroll = useScrollDockHidden({
     disabled: isOpen || pillExpanded,
   });
-  const authenticatedUserId = user?._id || user?.id || null;
   const creditsQuery = useQuery(aiCreditsQueryOptions(authenticatedUserId, isOpen));
   // Quota từ SSE là trạng thái mới nhất sau mỗi lượt; khi chưa hỏi gì thì dùng số đọc từ server.
   const creditQuota = quota?.serviceKey === "ai_credits" ? quota : creditsQuery.data?.quota;
@@ -247,12 +261,29 @@ export default function ChatPanel({ initiallyOpen = false }) {
     setStreamAnnouncement(announcement);
   }, [isLoading, terminalOutcome]);
 
+  // Chưa đồng ý thì tiêu điểm đứng ở tiêu đề, không đứng ở nút, để phím Enter giữ lâu không bấm thay khách.
+  const focusEntry = useCallback(() => {
+    (inputRef.current || consentHeadingRef.current)?.focus();
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
-      const timer = setTimeout(() => inputRef.current?.focus(), 150);
+      const timer = setTimeout(focusEntry, 150);
       return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [consentGiven, focusEntry, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !consentGiven || !pendingQuestion) return;
+    const timer = setTimeout(() => {
+      setPendingQuestion("");
+      // Đồng ý ở thẻ khác thì câu hỏi thành bản nháp, khách tự bấm gửi.
+      if (agreedHereRef.current) sendFollowingMessage(pendingQuestion, buildCurrentContext());
+      else setInput((draft) => draft.trim() ? draft : pendingQuestion);
+      agreedHereRef.current = false;
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [buildCurrentContext, consentGiven, isOpen, pendingQuestion, sendFollowingMessage]);
 
   useEffect(() => {
     if (isOpen) {
@@ -352,7 +383,7 @@ export default function ChatPanel({ initiallyOpen = false }) {
     runChatActionWithAutoFollow(shouldFollowMessagesRef, clearHistory);
     setShowTdeeForm(false);
     if (isMobile) setSidebarOpen(false);
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setTimeout(focusEntry, 100);
   };
 
   const getContextSuggestions = useCallback(
@@ -399,6 +430,13 @@ export default function ChatPanel({ initiallyOpen = false }) {
     );
   }, [editMessage]);
 
+  const handleWithdraw = () => {
+    setPrivacyOpen(false);
+    setShowTdeeForm(false);
+    if (isLoading) cancelRequest();
+    setAgreed(false);
+  };
+
   if (noAuthPaths.includes(location.pathname)) return null;
   const showPill = !hidePillPaths.some((p) => location.pathname.startsWith(p));
 
@@ -408,6 +446,12 @@ export default function ChatPanel({ initiallyOpen = false }) {
     setPillInput("");
     setPillExpanded(false);
     setIsOpen(true);
+    if (!consentGiven) {
+      setPendingQuestion(text);
+      return;
+    }
+    // Câu hỏi mới thay cho câu cũ còn chờ đồng ý.
+    setPendingQuestion("");
     setTimeout(() => {
       sendFollowingMessage(text, buildCurrentContext());
     }, 200);
@@ -418,6 +462,25 @@ export default function ChatPanel({ initiallyOpen = false }) {
   };
 
   const quotaStatusLine = getChatQuotaStatusLine(creditQuota);
+  const isEmptyChat = messages.length === 0 && !isLoading && !showTdeeForm;
+
+  const renderConsentArea = () => authLoading ? (
+    <div
+      role="status"
+      aria-label="Đang tải"
+      className="mx-auto h-36 w-full max-w-3xl animate-pulse rounded-3xl bg-gray-100 motion-reduce:animate-none dark:bg-white/5"
+    />
+  ) : (
+    <ChatConsentCard
+      headingRef={consentHeadingRef}
+      guest={!user}
+      question={pendingQuestion}
+      onAgree={() => {
+        agreedHereRef.current = Boolean(pendingQuestion);
+        setAgreed(true);
+      }}
+    />
+  );
 
   const renderInputArea = () => (
     <div className="relative w-full max-w-3xl mx-auto flex flex-col gap-2">
@@ -626,13 +689,13 @@ export default function ChatPanel({ initiallyOpen = false }) {
 
             {/* Messages area */}
             <div className="flex-1 flex flex-col min-h-0 relative">
-              {messages.length === 0 && !isLoading && !showTdeeForm ? (
+              {isEmptyChat ? (
                 /* Empty state - Center aligned */
-                <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 via-emerald-400 to-cyan-400 flex items-center justify-center shadow-lg mb-6">
+                <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center-safe px-4 pt-20 pb-4 md:px-8">
+                  <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 via-emerald-400 to-cyan-400 flex items-center justify-center shadow-lg mb-6">
                     <Bot size={24} className="text-white" />
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-semibold mb-8 text-center text-gray-800 dark:text-gray-100">
+                  <h1 className="text-2xl md:text-3xl font-semibold mb-8 text-center text-balance text-gray-800 dark:text-gray-100">
                     {user?.name
                       ? `Tôi có thể giúp gì cho bạn, ${user.name}?`
                       : "Tôi có thể giúp gì cho bạn?"}
@@ -653,10 +716,10 @@ export default function ChatPanel({ initiallyOpen = false }) {
 
                   {/* Centered Input Area */}
                   <div className="w-full mb-8">
-                    {renderInputArea()}
+                    {consentGiven ? renderInputArea() : renderConsentArea()}
                   </div>
 
-                  {(() => {
+                  {consentGiven && (() => {
                     const actions = getContextSuggestions();
                     return (
                       <div className={`grid grid-cols-2 ${actions.length > 2 ? 'md:grid-cols-4' : 'md:grid-cols-2'} gap-3 w-full max-w-3xl mx-auto`}>
@@ -703,12 +766,12 @@ export default function ChatPanel({ initiallyOpen = false }) {
                           >
                             <ChatBubble
                               message={msg}
-                              onRetry={user && !isReconciling ? retryFollowingMessage : undefined}
-                              onEdit={user && !isReconciling ? handleEditMessage : undefined}
+                              onRetry={user && consentGiven && !isReconciling ? retryFollowingMessage : undefined}
+                              onEdit={user && consentGiven && !isReconciling ? handleEditMessage : undefined}
                               isThinking={isLastAssistant}
                               onFeedback={user ? handleFeedback : undefined}
                               onCardAction={handleTdeeSubmit}
-                              cardActionsDisabled={isLoading}
+                              cardActionsDisabled={isLoading || !consentGiven}
                               conversationId={conversationId}
                             />
                           </div>
@@ -739,7 +802,7 @@ export default function ChatPanel({ initiallyOpen = false }) {
                           className="flex items-center justify-between text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl px-4 py-3"
                         >
                           <span>{error}</span>
-                          {user && (
+                          {user && consentGiven && (
                             <button
                               onClick={() => retryFollowingMessage()}
                               disabled={isReconciling}
@@ -762,9 +825,13 @@ export default function ChatPanel({ initiallyOpen = false }) {
                   />
 
                   {/* Bottom Suggestions + Input Area */}
-                  <div className="shrink-0 px-4 md:px-6 pb-6 pt-2 bg-gradient-to-t from-white via-white to-transparent dark:from-[#131314] dark:via-[#131314] z-10">
+                  <div
+                    className={`shrink-0 px-4 md:px-6 pt-2 bg-gradient-to-t from-white via-white to-transparent dark:from-[#131314] dark:via-[#131314] z-10 ${
+                      consentGiven ? "" : "max-h-[65%] overflow-y-auto pb-6"
+                    }`}
+                  >
                     {/* Persistent suggestions */}
-                    {!isLoading && (() => {
+                    {consentGiven && !isLoading && (() => {
                       const actions = getContextSuggestions();
                       if (actions.length === 0) return null;
                       return (
@@ -782,29 +849,34 @@ export default function ChatPanel({ initiallyOpen = false }) {
                         </div>
                       );
                     })()}
-                    {renderInputArea()}
-                    <div className="text-center text-[11px] text-gray-500 dark:text-gray-500 mt-3">
-                      HT Assistant là AI và có thể mắc sai sót.
-                      {!user && (
-                        <>
-                          {" "}
-                          <Link
-                            to="/login"
-                            onClick={() => setIsOpen(false)}
-                            className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
-                          >
-                            Đăng nhập để hỏi thêm và lưu lịch sử.
-                          </Link>
-                        </>
-                      )}
-                    </div>
+                    {consentGiven ? renderInputArea() : renderConsentArea()}
                   </div>
                 </>
+              )}
+              {consentGiven && (
+                <ChatFootnote onOpenPrivacy={() => setPrivacyOpen(true)}>
+                  {!user && !isEmptyChat && (
+                    <Link
+                      to="/login"
+                      onClick={() => setIsOpen(false)}
+                      className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+                    >
+                      Đăng nhập để hỏi thêm và lưu lịch sử.
+                    </Link>
+                  )}
+                </ChatFootnote>
               )}
             </div>
           </div>
         </div>
       </div>
+      {isOpen && consentGiven && privacyOpen && (
+        <ChatPrivacyDialog
+          guest={!user}
+          onWithdraw={handleWithdraw}
+          onClose={() => setPrivacyOpen(false)}
+        />
+      )}
       {user && memorySettingsOpen && (
         <Suspense fallback={null}>
           <AiMemorySettings onClose={() => setMemorySettingsOpen(false)} />

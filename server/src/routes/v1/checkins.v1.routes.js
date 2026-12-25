@@ -3,7 +3,7 @@ import {
 } from "@htcoaching/contracts";
 import { isAppCheckinEnabled } from "../../config/appCheckin.js";
 import { capabilities, create, edit, history, options, remove } from "../../controllers/v1/checkins.v1.controller.js";
-import { apiLimiter } from "../../middlewares/rateLimit.js";
+import { v1IpLimiter, v1ReadLimiter, v1WriteLimiter } from "../../middlewares/rateLimit.js";
 import { resolveTrainerAccess } from "../../services/trainerAccess.service.js";
 import { sendApiError } from "../../utils/sendApiError.js";
 import { defineRoute } from "./defineRoute.js";
@@ -39,26 +39,32 @@ const coachInput = ({ adminOnly = false, ...schemas } = {}) => {
 export const registerCheckinRoutes = router => {
   defineRoute(router, {
     method: "get", path: "/coach-capabilities", auth: "bearer", operation: "coach.capabilities",
-    limiter: apiLimiter, validate: validateV1(), handler: capabilities,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: validateV1(), handler: capabilities,
   });
   defineRoute(router, {
     method: "get", path: "/orders/checkin-options", auth: "bearer", operation: "order.checkin_options",
-    limiter: apiLimiter, validate: coachInput({ query: checkinOptionsQuery }), handler: options,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: coachInput({ query: checkinOptionsQuery }), handler: options,
   });
   defineRoute(router, {
     method: "get", path: "/check-ins", auth: "bearer", operation: "checkin.list",
-    limiter: apiLimiter, validate: coachInput({ query: checkinHistoryQuery }), handler: history,
+    limiter: v1IpLimiter, userLimiter: v1ReadLimiter,
+    validate: coachInput({ query: checkinHistoryQuery }), handler: history,
   });
   defineRoute(router, {
     method: "post", path: "/check-ins", auth: "bearer", operation: "checkin.create",
-    limiter: apiLimiter, validate: coachInput({ body: checkinCreateRequest }), handler: create,
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: coachInput({ body: checkinCreateRequest }), handler: create,
   });
   defineRoute(router, {
     method: "put", path: "/check-ins/:id", auth: "bearer", operation: "checkin.update",
-    limiter: apiLimiter, validate: coachInput({ params: checkinParams, body: checkinUpdateRequest }), handler: edit,
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: coachInput({ params: checkinParams, body: checkinUpdateRequest }), handler: edit,
   });
   defineRoute(router, {
     method: "delete", path: "/check-ins/:id", auth: "bearer", operation: "checkin.delete",
-    limiter: apiLimiter, validate: coachInput({ params: checkinParams, adminOnly: true }), handler: remove,
+    limiter: v1IpLimiter, userLimiter: v1WriteLimiter,
+    validate: coachInput({ params: checkinParams, adminOnly: true }), handler: remove,
   });
 };

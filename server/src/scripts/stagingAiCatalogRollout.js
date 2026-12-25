@@ -15,6 +15,7 @@ import {
 } from "./stagingAiCatalogRollout.mongo.js";
 import { buildStagingAiCatalogPlan } from "./stagingAiCatalogRollout.plan.js";
 import { loadStagingAiCatalogSource } from "./stagingAiCatalogRollout.source.js";
+import { createStagingAiCatalogPriceSource } from "./stagingAiCatalogRollout.sourceContract.js";
 import { verifyStagingAiCatalogPostState } from "./stagingAiCatalogRollout.verify.js";
 
 export * from "./stagingAiCatalogRollout.contract.js";
@@ -37,6 +38,7 @@ const defaultDependencies = {
     }
   },
   loadSource: loadStagingAiCatalogSource,
+  loadPriceSource: createStagingAiCatalogPriceSource,
   loadTarget: loadStagingAiCatalogState,
   createDigest: createStagingAiCatalogPlanDigest,
   buildPlan: buildStagingAiCatalogPlan,
@@ -99,9 +101,11 @@ export const runStagingAiCatalogRollout = async ({
     await runtime.connect(env.MONGO_URI);
     connected = true;
     await runtime.assertConnectedTarget(authorization);
-    const source = authorization.operation === "sync"
-      ? await runtime.loadSource()
-      : undefined;
+    const loadSource = {
+      sync: runtime.loadSource,
+      refresh_prices: runtime.loadPriceSource,
+    }[authorization.operation];
+    const source = loadSource ? await loadSource() : undefined;
     const target = await runtime.loadTarget();
     const digestInput = { operation: authorization.operation, source, target };
     const planDigest = runtime.createDigest(digestInput);

@@ -55,7 +55,7 @@ const renderHook = (options = { persistenceEnabled: false }) => {
   hookRuntime.cursor = 0;
   // This Node-only fixture supplies its own React hook dispatcher.
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return useAiChat(options);
+  return useAiChat({ consentGiven: true, ...options });
 };
 
 const streamResponse = (...events) => {
@@ -102,6 +102,29 @@ describe("AI chat SSE completion", () => {
     hookRuntime.cursor = 0;
     vi.resetAllMocks();
     getAiConversations.mockResolvedValue({ data: [] });
+  });
+
+  it("sends nothing to the AI before the person agrees", async () => {
+    const options = { persistenceEnabled: true, consentGiven: false };
+    getAiHistory.mockResolvedValue({ data: {
+      conversationId: "conversation-old",
+      messages: [
+        { _id: "user-old", role: "user", content: "Câu hỏi cũ" },
+        { _id: "assistant-old", role: "assistant", content: "Trả lời cũ" },
+      ],
+    } });
+    await renderHook(options).loadHistory();
+    expect(renderHook(options).messages).toHaveLength(2);
+
+    await renderHook(options).sendMessage("Câu hỏi mới");
+    renderHook(options).editMessage("user-old", "Câu hỏi đã sửa");
+    renderHook(options).retryLastMessage("user-old");
+    await Promise.resolve();
+
+    expect(openAiChatStream).not.toHaveBeenCalled();
+    expect(forkAiConversation).not.toHaveBeenCalled();
+    expect(renderHook(options).messages.map((message) => message.content))
+      .toEqual(["Câu hỏi cũ", "Trả lời cũ"]);
   });
 
   it("preserves a persisted TDEE action for reload and retry", () => {

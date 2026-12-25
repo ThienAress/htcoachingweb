@@ -19,7 +19,7 @@ import {
 } from "../stagingAiCatalogRollout.mongo.js";
 import { buildStagingAiCatalogPlan } from "../stagingAiCatalogRollout.plan.js";
 
-const NOW = new Date("2026-09-18T08:00:00.000Z");
+const NOW = new Date("2026-12-25T08:00:00.000Z");
 const foodId = (index) => new mongoose.Types.ObjectId(
   (index + 1).toString(16).padStart(24, "0"),
 );

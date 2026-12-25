@@ -12,11 +12,11 @@ import { getMyWeeklyCheckin, listWeeklyCheckinRevisions } from "./weeklyCheckinR
 const measurements = Object.keys(weeklyMeasurements.shape);
 const measurementPaths = new Map(measurements.map(key => ["body." + key, key]));
 
-export const reportingCalendar = (now = new Date()) => {
+export const reportingCalendar = (now = new Date(), monthsBack = 3) => {
   const today = getVietnamDateKey(now);
   const periods = [];
   let cursor = today;
-  for (let offset = 0; offset <= 3; offset++) {
+  for (let offset = 0; offset <= monthsBack; offset++) {
     const month = getMonthWeekPeriods(cursor);
     periods.unshift(...month);
     cursor = addDaysToDateKey(month[0].rangeStartDateKey, -1);
@@ -91,9 +91,10 @@ export const customerWeekHistory = async (actor, weekStartDateKey, query) => {
 };
 
 export const customerProgress = async (actor, days) => {
-  const { range, accessMode, compliance, bodyProgress, wellness } = await getClientProgress({
-    clientId: actor.id, days,
-  });
+  return progressView(await getClientProgress({ clientId: actor.id, days }));
+};
+
+export const progressView = ({ range, accessMode, compliance, bodyProgress, wellness }) => {
   const { mealCompliance, habitCompliance } = compliance;
   return {
     range, accessMode, wellness,
@@ -113,7 +114,10 @@ export const customerAssessments = async (actor, query) => {
   if (accessMode !== "coaching") {
     throw progressError(403, "Mục này dành cho khách có HLV.", "COACHING_REQUIRED");
   }
-  const { items, pagination } = await listBodyAssessments({ actor, query });
+  return assessmentsView(await listBodyAssessments({ actor, query }));
+};
+
+export const assessmentsView = ({ items, pagination }) => {
   return {
     ...pagination,
     items: items.map(({ weekStartDateKey, published }) => ({

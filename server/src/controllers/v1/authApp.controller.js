@@ -2,6 +2,7 @@ import { authResponse } from "@htcoaching/contracts";
 import { isAppCheckinEnabled } from "../../config/appCheckin.js";
 import { incrementMetric } from "../../observability/metrics.js";
 import { exchangeAppleToken } from "../../services/appleToken.service.js";
+import { redeemBrowserCode } from "../../services/appBrowserLogin.service.js";
 import { linkAppleIdentity, resolveProviderLogin } from "../../services/authIdentity.service.js";
 import {
   createAppSession, logoutAppSession, refreshAppSession, replaceAdminSession,
@@ -83,6 +84,13 @@ export const createAppAuthController = ({ config, fetchImpl }) => {
   };
 
   return { loginGoogle, loginApple, linkApple, reauthenticate };
+};
+
+export const loginBrowser = async (req, res) => {
+  const { code, codeVerifier, clientType, deviceLabel } = req.body;
+  req.authPlatform = clientType;
+  const userId = redeemBrowserCode(code, codeVerifier);
+  return sendSession(req, res, await createAppSession({ _id: userId }, { clientType, deviceLabel }));
 };
 
 export const refresh = async (req, res) => {

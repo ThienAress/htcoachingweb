@@ -9,6 +9,11 @@ export const coachCapabilities = z.strictObject({
   coachMode: z.boolean(),
   customerMode: z.boolean(),
   checkinEnabled: z.boolean(),
+  mealScanEnabled: z.boolean().optional(),
+  assistantEnabled: z.boolean().optional(),
+  mealFeedEnabled: z.boolean().optional(),
+  clientsEnabled: z.boolean().optional(),
+  f1Enabled: z.boolean().optional(),
   canDelete: z.boolean(),
 });
 export const coachCapabilitiesResponse = successEnvelope(coachCapabilities);

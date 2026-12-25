@@ -1,6 +1,6 @@
 import {
   commentCreateRequest, commentEditRequest, commentParams, commentRemoveRequest, commentTargetParams,
-  mealAssignmentRequest, mealPageQuery, mealParams, mealRequest, mealSearchQuery, nutritionSubmitRequest, todayParams,
+  mealAssignmentRequest, mealPageQuery, mealParams, mealRequest, foodCatalogQuery, recipeCatalogQuery, nutritionSubmitRequest, todayParams,
 } from "@htcoaching/contracts";
 import {
   assignPlan, getMealDay, listFoods, listPlans, listRecipes, saveMeal, submitNutrition,
@@ -44,12 +44,12 @@ export const registerMealRoutes = router => {
   defineRoute(router, {
     method: "get", path: "/foods", auth: "bearer",
     operation: "food.list",
-    validate: input({ query: mealSearchQuery }), handler: listFoods,
+    validate: input({ query: foodCatalogQuery }), handler: listFoods,
   });
   defineRoute(router, {
     method: "get", path: "/recipes", auth: "bearer",
     operation: "recipe.public.list",
-    validate: input({ query: mealSearchQuery }), handler: listRecipes,
+    validate: input({ query: recipeCatalogQuery }), handler: listRecipes,
   });
   defineRoute(router, {
     method: "get", path: "/coaching-comments/:targetType/:targetId", auth: "bearer",

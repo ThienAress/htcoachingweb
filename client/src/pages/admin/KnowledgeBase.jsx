@@ -1203,7 +1203,7 @@ export default function KnowledgeBase() {
                             {pair.answer && getSuggestionSourcePair(pair) && (
                               <button
                                 onClick={() => addToKB(pair)}
-                                className="shrink-0 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-600 opacity-100 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                                className="shrink-0 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-600 opacity-100 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 md:[@media(hover:hover)]:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                               >
                                 <span className="flex items-center gap-1"><Star size={12} /> Thêm vào KB</span>
                               </button>

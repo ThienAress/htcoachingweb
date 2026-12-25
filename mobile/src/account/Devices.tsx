@@ -1,78 +1,79 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DeviceSession } from "@htcoaching/contracts";
-import Check from "lucide-react-native/icons/check";
 import Monitor from "lucide-react-native/icons/monitor";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import { useRef } from "react";
-import { AccessibilityInfo, Alert, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, StyleSheet, View } from "react-native";
 import { userMessage } from "../api/client";
 import type { Session } from "../auth/session";
-import { color, radius, space, type } from "../theme";
+import { type, useTheme } from "../theme";
 import { Action, Loading, Notice } from "../ui/controls";
 import { dateTime } from "../ui/dates";
+import { Sheet } from "../ui/Surfaces";
+import { Text } from "../ui/Text";
+import { LoadFailure } from "../ui/LoadFailure";
 
 const platform = { web: "Trình duyệt web", ios: "Ứng dụng iPhone", android: "Ứng dụng Android" };
 
+type Reader = Pick<Session, "listDevices">;
 type Props = {
   accountId: string;
-  session: Pick<Session, "listDevices" | "revokeDevice">;
+  session: Reader & Pick<Session, "revokeDevice">;
   disabled?: boolean;
 };
+
+const devicesKey = (accountId: string) => ["devices", accountId];
+
+export function useDevices(accountId: string, session: Reader) {
+  return useQuery({ queryKey: devicesKey(accountId), queryFn: () => session.listDevices(), retry: false, staleTime: 20_000 });
+}
 
 type DeviceProps = {
   device: DeviceSession;
   disabled: boolean;
+  divider: boolean;
   busy: boolean;
   onLogout: () => void;
 };
 
-function Device({ device, disabled, busy, onLogout }: DeviceProps) {
+function Device({ device, disabled, busy, divider, onLogout }: DeviceProps) {
+  const c = useTheme();
   const Icon = device.clientType === "web" ? Monitor : Smartphone;
   const label = device.deviceLabel || "Thiết bị không xác định";
   const signedIn = dateTime.format(new Date(device.createdAt));
   return (
-    <View style={styles.device}>
-      <View style={styles.identity}>
-        <View style={styles.icon}><Icon color={color.primary} size={22} /></View>
-        <View style={styles.name}>
-          <Text style={type.label}>{label}</Text>
-          <Text style={type.small}>{platform[device.clientType]}</Text>
+    <View style={[styles.device, divider && { borderTopWidth: 1, borderColor: c.border }]}>
+      <View style={[styles.icon, { backgroundColor: device.current ? c.tint : c.muted }]}>
+        <Icon color={device.current ? c.primary : c.secondary} size={22} />
+      </View>
+      <View style={styles.name}>
+        <View style={styles.line}>
+          <Text style={[type.label, styles.label]}>{label}</Text>
           {device.current && (
-            <View style={styles.badge}>
-              <Check color={color.success} size={15} />
-              <Text style={[type.caption, styles.current]}>Thiết bị này</Text>
-            </View>
+            <Text style={[type.caption, styles.badge, { color: c.success, backgroundColor: c.successBg }]}>Thiết bị này</Text>
           )}
         </View>
+        <Text style={type.small}>{platform[device.clientType]}</Text>
+        <Text style={type.small}>Dùng gần nhất {dateTime.format(new Date(device.lastUsedAt))}</Text>
+        <Text style={type.small}>Đăng nhập lúc {signedIn}</Text>
+        {!device.current && (
+          <Action small label="Đăng xuất" accessibilityLabel={`Đăng xuất ${label}, đăng nhập lúc ${signedIn}`}
+            style={styles.logout} disabled={disabled} busy={busy} onPress={onLogout} />
+        )}
       </View>
-      <View style={styles.dates}>
-        <View>
-          <Text style={type.caption}>Dùng gần nhất</Text>
-          <Text style={[type.small, styles.time]}>{dateTime.format(new Date(device.lastUsedAt))}</Text>
-        </View>
-        <View>
-          <Text style={type.caption}>Đăng nhập lúc</Text>
-          <Text style={[type.small, styles.time]}>{signedIn}</Text>
-        </View>
-      </View>
-      {!device.current && (
-        <Action label="Đăng xuất" accessibilityLabel={`Đăng xuất ${label}, đăng nhập lúc ${signedIn}`}
-          disabled={disabled} busy={busy} onPress={onLogout} />
-      )}
     </View>
   );
 }
 
 export function Devices({ accountId, session, disabled = false }: Props) {
   const queryClient = useQueryClient();
-  const queryKey = ["devices", accountId];
-  const query = useQuery({ queryKey, queryFn: () => session.listDevices(), retry: false });
+  const query = useDevices(accountId, session);
   const submitting = useRef(false);
   const revoke = useMutation({
     mutationFn: (id: string | null) => session.revokeDevice(id),
     retry: false,
     onSuccess: async count => {
-      await queryClient.invalidateQueries({ queryKey, exact: true });
+      await queryClient.invalidateQueries({ queryKey: devicesKey(accountId), exact: true });
       AccessibilityInfo.announceForAccessibility(`Đã đăng xuất ${count} thiết bị.`);
     },
     onSettled: () => { submitting.current = false; },
@@ -99,56 +100,41 @@ export function Devices({ accountId, session, disabled = false }: Props) {
 
   const sessions = query.data ?? [];
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={type.title}>Thiết bị đăng nhập</Text>
+    <>
       {revoke.isError && <Notice>{userMessage(revoke.error, "Không đăng xuất được thiết bị. Vui lòng thử lại.")}</Notice>}
       {revoke.isSuccess && <Notice success>{`Đã đăng xuất ${revoke.data} thiết bị.`}</Notice>}
       {query.isPending ? (
         <Loading label="Đang tải danh sách thiết bị" />
       ) : query.isError ? (
-        <>
-          <Notice>{userMessage(query.error, "Không tải được danh sách thiết bị. Vui lòng thử lại.")}</Notice>
-          <Action label="Thử lại" busy={query.isFetching} disabled={blocked} onPress={() => { void query.refetch(); }} />
-        </>
+        <LoadFailure error={query.error} title="Chưa tải được danh sách thiết bị" busy={query.isFetching} disabled={blocked}
+          retry={() => { void query.refetch(); }} />
       ) : !sessions.length ? (
         <Text style={type.body}>Chưa có thiết bị nào đang đăng nhập.</Text>
       ) : (
         <>
-          {sessions.some(row => !row.current) && (
-            <Action label="Đăng xuất các thiết bị khác" onPress={() => confirm(null)}
-              busy={revoke.isPending && revoke.variables === null} disabled={blocked} />
-          )}
-          <View style={styles.list}>
-            {sessions.map(device => (
-              <Device key={device.id} device={device} disabled={blocked}
+          <Sheet>
+            {sessions.map((device, index) => (
+              <Device key={device.id} device={device} disabled={blocked} divider={index > 0}
                 busy={revoke.isPending && revoke.variables === device.id} onLogout={() => confirm(device)} />
             ))}
-          </View>
+          </Sheet>
+          {sessions.some(row => !row.current) && (
+            <Action label="Đăng xuất các thiết bị khác" tone="danger" onPress={() => confirm(null)}
+              busy={revoke.isPending && revoke.variables === null} disabled={blocked} />
+          )}
+          <Text style={type.small}>Thấy thiết bị lạ? Hãy đăng xuất thiết bị đó rồi đổi mật khẩu tài khoản Google hoặc Apple của bạn.</Text>
         </>
       )}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space.md },
-  list: {
-    gap: 1, borderWidth: 1, borderColor: color.border, borderRadius: radius.lg,
-    backgroundColor: color.border, overflow: "hidden",
-  },
-  device: { backgroundColor: color.surface, padding: space.lg, gap: space.lg },
-  identity: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  icon: {
-    alignItems: "center", justifyContent: "center", backgroundColor: color.subtle,
-    borderRadius: radius.md, width: 44, height: 44,
-  },
-  name: { flex: 1, gap: space.xs },
-  badge: {
-    alignItems: "center", alignSelf: "flex-start", flexDirection: "row",
-    gap: space.xs, paddingVertical: space.xs, paddingHorizontal: space.sm,
-    backgroundColor: color.successBg, borderRadius: radius.lg,
-  },
-  current: { color: color.success, flexShrink: 1 },
-  dates: { flexDirection: "row", flexWrap: "wrap", gap: space.md, justifyContent: "space-between" },
-  time: { color: color.text },
+  device: { flexDirection: "row", gap: 14, paddingVertical: 16, marginHorizontal: 16 },
+  icon: { alignItems: "center", justifyContent: "center", borderRadius: 22, width: 44, height: 44 },
+  name: { flex: 1 },
+  line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 },
+  label: { flexShrink: 1 },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: "hidden" },
+  logout: { alignSelf: "flex-start", marginTop: 10 },
 });

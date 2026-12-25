@@ -59,10 +59,7 @@ export const bookingLimiter = rateLimit({
 export const exerciseSuggestionLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 giờ
   max: 5, // tối đa 5 góp ý
-  message: {
-    success: false,
-    message: "Bạn đã gửi quá nhiều góp ý. Vui lòng thử lại sau 1 giờ.",
-  },
+  message: limitMessage("Bạn đã gửi quá nhiều góp ý. Vui lòng thử lại sau 1 giờ."),
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -83,10 +80,10 @@ export const scheduleMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi lịch tập. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi lịch tập. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi lịch tập nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const todayDashboardReadLimiter = rateLimit({
@@ -106,12 +103,39 @@ export const createV1UserLimiter = (max, windowMs, message) => rateLimit({
   message: { success: false, code: "RATE_LIMITED", message },
 });
 
+const v1WindowMs = 15 * 60 * 1000;
+
+export const v1IpLimiter = rateLimit({
+  windowMs: v1WindowMs,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: limitMessage("Bạn đã gửi nhiều yêu cầu. Vui lòng thử lại sau 15 phút."),
+});
+
+export const v1ReadLimiter = createV1UserLimiter(
+  120, v1WindowMs, "Bạn đã tải dữ liệu nhiều lần. Vui lòng thử lại sau 15 phút.",
+);
+
+export const v1WriteLimiter = createV1UserLimiter(
+  50, v1WindowMs, "Bạn đã gửi nhiều thay đổi. Vui lòng thử lại sau 15 phút.",
+);
+
+export const orderMutationLimiter = createV1UserLimiter(
+  30, 60 * 60 * 1000, "Bạn đã thêm hoặc sửa gói tập nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
+/** Soạn xong một hợp đồng cần khoảng 6 lần gửi, nên 60 lần đủ cho cả buổi làm việc. */
+export const contractMutationLimiter = createV1UserLimiter(
+  60, 60 * 60 * 1000, "Bạn đã thao tác hợp đồng nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
 export const deletionPreviewLimiter = createV1UserLimiter(
   20, 15 * 60 * 1000, "Bạn đã xem trước nhiều lần. Vui lòng thử lại sau 15 phút.",
 );
 
 export const selfDeletionLimiter = createV1UserLimiter(
-  5, 60 * 60 * 1000, "Bạn đã yêu cầu xoá tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
+  5, 60 * 60 * 1000, "Bạn đã yêu cầu xóa tài khoản nhiều lần. Vui lòng thử lại sau một giờ.",
 );
 
 export const pushDeviceMutationLimiter = createV1UserLimiter(
@@ -120,6 +144,23 @@ export const pushDeviceMutationLimiter = createV1UserLimiter(
 
 export const mealPhotoUploadLimiter = createV1UserLimiter(
   30, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau.",
+);
+
+export const avatarUploadLimiter = createV1UserLimiter(
+  10, 60 * 60 * 1000, "Bạn đã đổi ảnh nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
+export const f1PhotoUploadLimiter = createV1UserLimiter(
+  60, 60 * 60 * 1000, "Bạn đã tải lên nhiều ảnh. Vui lòng thử lại sau một giờ.",
+);
+
+/** Cùng mức 20 lần mỗi giờ như f1GenerationLimiter của web, đếm theo tài khoản HLV thay cho địa chỉ mạng. */
+export const f1PlanGenerationLimiter = createV1UserLimiter(
+  20, 60 * 60 * 1000, "Bạn đã tạo hoặc tính lại kế hoạch F1 nhiều lần. Vui lòng thử lại sau một giờ.",
+);
+
+export const f1StageProjectionLimiter = createV1UserLimiter(
+  20, 60 * 60 * 1000, "Bạn đã tạo nhiều ảnh dự đoán. Vui lòng thử lại sau một giờ.",
 );
 
 export const dailyJournalMutationLimiter = rateLimit({
@@ -135,10 +176,7 @@ export const wellnessTargetMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi mục tiêu sức khỏe. Vui lòng thử lại sau.",
-  },
+  message: limitMessage("Quá nhiều thay đổi mục tiêu sức khỏe. Vui lòng thử lại sau."),
 });
 export const fitnessSelfAssessmentMutationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -156,10 +194,10 @@ export const savedMealPlanMutationLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Quá nhiều thay đổi meal plan. Vui lòng thử lại sau.",
-  },
+  message: limitMessage(
+    "Quá nhiều thay đổi meal plan. Vui lòng thử lại sau.",
+    "Bạn đã thay đổi thực đơn nhiều lần. Vui lòng thử lại sau.",
+  ),
 });
 
 export const coachingHabitMutationLimiter = rateLimit({

@@ -16,7 +16,7 @@ it("GET v1 chỉ dùng Bearer, không cookie, giữ phiên bản và parse DTO",
   expect(fetchImpl).toHaveBeenCalledWith(settings.baseUrl + "/api/v1/me", expect.objectContaining({
     method: "GET",
     credentials: "omit",
-    headers: expect.objectContaining({ Authorization: "Bearer " + accessToken, "x-app-version": settings.version }),
+    headers: expect.objectContaining({ Authorization: "Bearer " + accessToken, "x-app-version": settings.version, "x-app-platform": "ios" }),
   }));
   expect(fetchImpl.mock.calls[0]?.[1]?.headers).not.toHaveProperty("Cookie");
 });
@@ -69,6 +69,22 @@ it("hủy request quá thời gian, dọn timer", async () => {
     jest.advanceTimersByTime(30_000);
     await check;
     expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("quá giờ được đánh dấu riêng để màn không báo nhầm là mất mạng", async () => {
+  jest.useFakeTimers();
+  try {
+    fetchImpl.mockImplementationOnce((_, options) => new Promise((_, reject) => {
+      options?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+    }));
+    const check = expect(request("/me", meResponse)).rejects.toMatchObject({ status: 0, code: "TIMEOUT" });
+    jest.advanceTimersByTime(30_000);
+    await check;
+    fetchImpl.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await expect(request("/me", meResponse)).rejects.toMatchObject({ status: 0, code: "" });
   } finally {
     jest.useRealTimers();
   }

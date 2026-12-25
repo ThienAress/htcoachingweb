@@ -1,7 +1,7 @@
 import {
   deletionPreviewResponse, notificationParams, notificationPreferencesRequest,
   notificationPreferencesResponse, notificationQuery, notificationReadResponse,
-  notificationsReadAllResponse, notificationsResponse, promptEligibilityResponse,
+  notificationsReadAllResponse, notificationsResponse, packagesResponse, promptEligibilityResponse,
   todayParams, todayResponse, trainingQuery, trainingResponse,
   type NotificationPreferencesRequest, type NotificationQuery,
 } from "@htcoaching/contracts";
@@ -21,6 +21,7 @@ export function createCustomerApi(request: Client) {
       if (!query.success) throw new ApiError();
       return request("/me/training?limit=" + query.data.limit, trainingResponse);
     },
+    packages: () => request("/me/packages", packagesResponse),
     async notifications(status: NotificationQuery["status"] = "all", page = 1) {
       const params = { status, page: String(page), limit: "20" };
       if (!notificationQuery.safeParse(params).success) throw new ApiError();

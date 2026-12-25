@@ -9,7 +9,7 @@ import {
 import { createStagingAiCatalogSource } from "../stagingAiCatalogRollout.sourceContract.js";
 import { buildStagingAiCatalogPlan } from "../stagingAiCatalogRollout.plan.js";
 
-const NOW = new Date("2026-09-18T08:00:00.000Z");
+const NOW = new Date("2026-12-25T08:00:00.000Z");
 const objectId = (index) => index.toString(16).padStart(24, "0");
 
 const sourceExercises = () => STAGING_AI_CATALOG_EXERCISES.map(({ id, name }) => ({
@@ -212,7 +212,7 @@ describe("staging AI catalog rollout planner", () => {
       operation: "sync",
       source: source(),
       target: emptyTarget(),
-      now: new Date("2026-12-01T00:00:00.000Z"),
+      now: new Date("2027-03-26T00:00:00.000Z"),
     })).toThrowError(/STAGING_AI_CATALOG_PRICE_SOURCE_STALE/);
   });
 

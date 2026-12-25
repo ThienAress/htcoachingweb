@@ -4,10 +4,6 @@ import { sendMail } from "../utils/sendMail.js";
 import Checkin from "../models/Checkin.js";
 import Contract from "../models/Contract.js";
 import AuditLog from "../models/AuditLog.js";
-import User from "../models/User.js";
-import TrainerSubscription from "../models/TrainerSubscription.js";
-import TrainerTransferLock from "../models/TrainerTransferLock.js";
-import { getMaxClientsByPlan } from "../services/trainerPlanCatalog.service.js";
 import jwt from "jsonwebtoken";
 import { listCheckinOrders } from "../services/checkinQueries.service.js";
 import { trackDbQuery } from "../observability/queryTelemetry.js";
@@ -27,93 +23,14 @@ import {
   SERVICE_ACCESS_TIERS,
   createServiceEntitlementSnapshot,
 } from "../constants/serviceAccessPolicies.js";
-import { resolveDefaultAdminTrainer } from "../services/defaultAdminTrainer.service.js";
 import { resolveOrderCoach } from "../services/effectiveCoach.service.js";
+import {
+  acquireTrainerCapacity,
+  orderClientChanged,
+  orderError,
+  reserveOrderClient,
+} from "../services/orderClient.service.js";
 import { errorHandler } from "../middlewares/errorHandler.js";
-
-const orderError = (status, code, message, data = null) =>
-  Object.assign(new Error(message), {
-    status,
-    code,
-    ...(data ? { data } : {}),
-  });
-
-const acquireTrainerCapacity = async ({ trainerId, clientId, session }) => {
-  if (!mongoose.isValidObjectId(trainerId) || !mongoose.isValidObjectId(clientId)) {
-    throw orderError(
-      400,
-      "INVALID_TRAINER_ASSIGNMENT",
-      "Khách hàng hoặc HLV không hợp lệ",
-    );
-  }
-  await TrainerTransferLock.findOneAndUpdate(
-    { _id: trainerId },
-    { $inc: { revision: 1 } },
-    {
-      upsert: true,
-      returnDocument: "after",
-      setDefaultsOnInsert: true,
-      session,
-    },
-  );
-  const now = new Date();
-  const trainer = await User.findById(trainerId)
-    .select("role")
-    .session(session)
-    .lean();
-  if (trainer?.role === "admin") {
-    const defaultTrainer = await resolveDefaultAdminTrainer({ session });
-    if (String(defaultTrainer._id) === String(trainerId)) return;
-  }
-  const subscription = await TrainerSubscription.findOne({
-    userId: trainerId,
-    status: "active",
-    isActive: true,
-    endDate: { $gt: now },
-  })
-    .select("planCode planTitle")
-    .session(session)
-    .lean();
-  if (!trainer || (trainer.role !== "trainer" && !subscription)) {
-    throw orderError(
-      409,
-      "TARGET_TRAINER_INACTIVE",
-      "HLV được chọn không có quyền hoạt động",
-    );
-  }
-  const maxClients = getMaxClientsByPlan(
-    subscription?.planCode || subscription?.planTitle || "free",
-  );
-  if (maxClients < 1) {
-    throw orderError(
-      409,
-      "TARGET_TRAINER_PLAN_INVALID",
-      "Không xác định được giới hạn gói của HLV được chọn",
-    );
-  }
-  const existingClientIds = await Order.distinct("userId", {
-    trainerId,
-    userId: { $ne: null },
-    status: { $in: ["pending", "approved"] },
-    sessions: { $gt: 0 },
-  }).session(session);
-  const alreadyManaged = existingClientIds.some(
-    (existingClientId) => String(existingClientId) === String(clientId),
-  );
-  if (!alreadyManaged && existingClientIds.length >= maxClients) {
-    const planTitle = subscription?.planTitle || "Miễn phí";
-    throw orderError(
-      403,
-      "TRAINER_CAPACITY_EXCEEDED",
-      `Gói "${planTitle}" chỉ cho phép quản lý tối đa ${maxClients} học viên. Hiện tại đã có ${existingClientIds.length} học viên.`,
-      {
-        currentClients: existingClientIds.length,
-        maxClients,
-        planTitle,
-      },
-    );
-  }
-};
 
 const syncOrderDailyJournalRetention = async ({
   clientId,
@@ -173,31 +90,32 @@ export const createOrder = async (req, res) => {
         session,
       });
 
-      let user = await User.findOne({ email: normalizedEmail }).session(session);
-      if (!user) {
-        [user] = await User.create(
-          [{ name, email: normalizedEmail, role: "user" }],
-          { session },
-        );
-      }
+      const user = await reserveOrderClient({ name, email: normalizedEmail, trainerId, session });
+      const details = {
+        name: req.body.name,
+        email: normalizedEmail,
+        phone: req.body.phone || "",
+        package: req.body.package,
+        gym: req.body.gym,
+        schedule: req.body.schedule,
+        note: req.body.note || "",
+      };
 
-      if (trainerId) {
-        await acquireTrainerCapacity({
-          trainerId,
-          clientId: user._id,
-          session,
-        });
-      }
+      // Lần gửi trước đã lưu nhưng màn hình chưa nhận được trả lời: trả lại đơn đang chờ, không tạo thêm đơn giống hệt.
+      const waiting = await Order.find({
+        userId: user._id,
+        trainerId,
+        status: "pending",
+        sessions: Number(req.body.sessions),
+      }).session(session);
+      order = waiting.find((item) =>
+        Object.entries(details).every(([key, value]) => String(item[key] ?? "").trim() === String(value).trim()),
+      );
+      if (order) return;
 
       [order] = await Order.create(
         [{
-          name: req.body.name,
-          email: normalizedEmail,
-          phone: req.body.phone || "",
-          package: req.body.package,
-          gym: req.body.gym,
-          schedule: req.body.schedule,
-          note: req.body.note || "",
+          ...details,
           userId: user._id,
           trainerId,
           sessions: Number(req.body.sessions),
@@ -397,6 +315,18 @@ export const updateOrder = async (req, res) => {
         message: "Chỉ có thể sửa đơn đang chờ xác nhận hoặc đang hoạt động",
       });
     }
+    // Form mở từ trước có thể giữ số buổi cũ, trong lúc đó khách đã check-in thêm.
+    if (
+      req.body.sessions !== undefined &&
+      req.body.expectedSessions !== undefined &&
+      req.body.expectedSessions !== order.sessions
+    ) {
+      return res.status(409).json({
+        success: false,
+        code: "ORDER_STATE_CONFLICT",
+        message: "Số buổi của gói vừa thay đổi. Vui lòng tải lại rồi sửa.",
+      });
+    }
     const trainerAssignmentChanged =
       req.isAdmin &&
       req.body.trainerId !== undefined &&
@@ -455,6 +385,14 @@ export const updateOrder = async (req, res) => {
     if (updateData.email) {
       updateData.email = updateData.email.toLowerCase().trim();
     }
+    // Đơn chờ chưa dùng buổi nào, nên đổi số buổi là đổi cả tổng số buổi.
+    if (
+      order.status === "pending" &&
+      updateData.sessions !== undefined &&
+      updateData.totalSessions === undefined
+    ) {
+      updateData.totalSessions = updateData.sessions;
+    }
 
     const nextSessions = updateData.sessions ?? order.sessions;
     const nextTotalSessions = updateData.totalSessions ?? order.totalSessions;
@@ -498,9 +436,11 @@ export const updateOrder = async (req, res) => {
       updateData.status === "approved" &&
       !order.trainerId &&
       !updateData.trainerId;
+    const assignsTrainer = isInitialTrainerAssignment || assignsDefaultLeadOnApproval;
+    const changesClient = await orderClientChanged(order, updateData.email);
     let updated;
-    if (isInitialTrainerAssignment || assignsDefaultLeadOnApproval) {
-      if (!order.userId) {
+    if (assignsTrainer || changesClient) {
+      if (!order.userId && !changesClient) {
         return res.status(409).json({
           success: false,
           code: "ORDER_CLIENT_LINK_REQUIRED",
@@ -516,22 +456,38 @@ export const updateOrder = async (req, res) => {
               session,
             }));
           }
-          await acquireTrainerCapacity({
-            trainerId: updateData.trainerId,
-            clientId: order.userId,
-            session,
-          });
+          if (changesClient) {
+            const client = await reserveOrderClient({
+              name: updateData.name || order.name,
+              email: updateData.email,
+              trainerId: updateData.trainerId || order.trainerId,
+              session,
+              exceptOrderId: order._id,
+            });
+            updateData.userId = client._id;
+          } else {
+            await acquireTrainerCapacity({
+              trainerId: updateData.trainerId,
+              clientId: order.userId,
+              session,
+            });
+          }
           updated = await Order.findOneAndUpdate(
             {
               ...ownerFilter,
-              trainerId: null,
+              ...(assignsTrainer ? { trainerId: null } : {}),
               status: order.status,
               updatedAt: order.updatedAt,
             },
             { $set: updateData },
             { returnDocument: "after", runValidators: true, session },
           );
-          if (!updated) return;
+          if (!updated) {
+            // Đơn vừa đổi ở nơi khác: hủy cả tài khoản khách mới tạo trong giao dịch này.
+            await session.abortTransaction();
+            return;
+          }
+          if (!assignsTrainer) return;
           await AuditLog.create(
             [{
               actorId: req.user.id,

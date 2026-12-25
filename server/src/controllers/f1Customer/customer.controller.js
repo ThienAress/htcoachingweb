@@ -4,14 +4,16 @@ import {
   F1_STATUSES,
   safeRegex,
   assertCustomerAccess,
-  generateF1Code,
   buildLifecycleSummary,
 } from "./shared.js";
-import AuditLog from "../../models/AuditLog.js";
+import { F1_SOFT_DELETE_RETENTION_DAYS } from "../../services/f1CustomerQuota.service.js";
 import {
-  F1_SOFT_DELETE_RETENTION_DAYS,
-  assertF1CreateQuota,
-} from "../../services/f1CustomerQuota.service.js";
+  auditContext,
+  insertF1Customer,
+  listDeletedF1Customers,
+  restoreDeletedF1Customer,
+  softDeleteF1Customer,
+} from "../../services/f1Customers.service.js";
 import {
   assertConversionOriginAvailable,
   normalizeConversionOriginPersistenceError,
@@ -34,14 +36,7 @@ export const createF1Customer = async (req, res, next) => {
         conversionOrigin,
         session,
       });
-      await assertF1CreateQuota({
-        actor: req.user,
-        isAdmin: req.isAdmin,
-        session,
-      });
-      const code = await generateF1Code(session);
-      const created = await F1Customer.create([{
-        code,
+      customer = await insertF1Customer({ actor: req.user, isAdmin: req.isAdmin, session, fields: {
         fullName: req.body.fullName,
         age: req.body.age,
         gender: req.body.gender,
@@ -52,11 +47,9 @@ export const createF1Customer = async (req, res, next) => {
           ? req.body.assignedTrainerId || null
           : req.user.id,
         source: req.body.source || "manual",
-        createdBy: req.user.id,
         notesInternal: req.body.notesInternal || "",
         ...conversionOrigin,
-      }], { session });
-      customer = created[0];
+      } });
     });
 
     return res.status(201).json({
@@ -230,33 +223,11 @@ export const updateF1CustomerStatus = async (req, res, next) => {
   }
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const auditSoftDelete = (req, customer, action, metadata = {}) =>
-  AuditLog.create({
-    actorId: req.user.id,
-    actorRole: req.user.role === "admin" ? "admin" : "trainer",
-    action,
-    targetType: "f1_customer",
-    targetId: customer._id,
-    metadata: { requestId: req.id || "", ...metadata },
-    ipAddress: req.ip || "",
-    userAgent: req.get("user-agent") || "",
-  });
-
-// Xoá mềm: chỉ ẩn khỏi danh sách và hẹn giờ xoá vĩnh viễn; dữ liệu và ảnh giữ nguyên để khôi phục.
 export const deleteF1Customer = async (req, res, next) => {
   try {
     const customer = await F1Customer.findById(req.params.id);
     assertCustomerAccess(customer, req);
-    const now = new Date();
-    customer.softDeletedAt = now;
-    customer.purgeAt = new Date(
-      now.getTime() + F1_SOFT_DELETE_RETENTION_DAYS * DAY_MS,
-    );
-    customer.softDeletedBy = req.user.id;
-    await customer.save();
-    await auditSoftDelete(req, customer, "soft_delete_f1_customer");
+    await softDeleteF1Customer({ customer, actor: req.user, context: auditContext(req) });
     return res.json({
       success: true,
       data: {
@@ -273,19 +244,7 @@ export const deleteF1Customer = async (req, res, next) => {
 
 export const getDeletedF1Customers = async (req, res, next) => {
   try {
-    const filter = {
-      softDeletedAt: { $ne: null },
-      purgeAt: { $gt: new Date() },
-      deletionRequestedAt: null,
-      deletedAt: null,
-    };
-    if (!req.isAdmin) filter.assignedTrainerId = req.user.id;
-
-    const customers = await F1Customer.find(filter)
-      .select("code fullName status softDeletedAt purgeAt")
-      .sort({ softDeletedAt: -1 })
-      .limit(200)
-      .lean();
+    const customers = await listDeletedF1Customers(req.isAdmin ? null : req.user.id);
     return res.json({ success: true, data: customers });
   } catch (error) {
     return next(error);
@@ -296,28 +255,7 @@ export const restoreF1Customer = async (req, res, next) => {
   try {
     const customer = await F1Customer.findById(req.params.id);
     assertCustomerAccess(customer, req, { allowSoftDeleted: true });
-    if (!customer.softDeletedAt) {
-      return res.status(409).json({
-        success: false,
-        code: "F1_CUSTOMER_NOT_DELETED",
-        message: "Khách hàng này chưa bị xóa",
-      });
-    }
-    if (
-      customer.deletionRequestedAt ||
-      (customer.purgeAt && customer.purgeAt <= new Date())
-    ) {
-      return res.status(410).json({
-        success: false,
-        code: "F1_RESTORE_EXPIRED",
-        message: "Đã quá thời hạn khôi phục, khách hàng sẽ bị xóa vĩnh viễn",
-      });
-    }
-    customer.softDeletedAt = null;
-    customer.purgeAt = null;
-    customer.softDeletedBy = null;
-    await customer.save();
-    await auditSoftDelete(req, customer, "restore_f1_customer");
+    await restoreDeletedF1Customer({ customer, actor: req.user, context: auditContext(req) });
     return res.json({
       success: true,
       data: customer,

@@ -1,5 +1,5 @@
 import Order from "../models/Order.js";
-import TrainingSchedule from "../models/TrainingSchedule.js";
+import { upcomingTrainerFilter, upcomingTrainerSchedules } from "../services/trainerScheduleRead.service.js";
 import {
   cancelAllTrainerOccurrences,
   cancelTrainingOccurrence,
@@ -42,17 +42,7 @@ const sendCommandError = (res, error, event) => {
 
 export const getMySchedules = async (req, res) => {
   try {
-    const now = new Date();
-    const schedules = await TrainingSchedule.find({
-      trainerId: req.user.id,
-      status: "scheduled",
-      isActive: true,
-      $or: [
-        { startAt: { $gt: now } },
-        { startAt: { $exists: false }, expiresAt: { $gt: now } },
-      ],
-    })
-      .sort({ startAt: 1, dayOfWeek: 1, startTime: 1 })
+    const schedules = await upcomingTrainerSchedules(upcomingTrainerFilter(req.user.id))
       .populate("clientId", "name")
       .lean();
 
